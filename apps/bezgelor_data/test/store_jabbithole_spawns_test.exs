@@ -591,6 +591,73 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert away.(at.(x, z), at.(-28_718, -29_449)) < 50.0
   end
 
+  # GitHub #4490: the archive saw up to four kinds of plant at one place, and each got a node, one in the other. The live
+  # game had one node at a place (of 4,994 captured ones of other worlds six spots have two within 3 m), and its kind changed.
+  describe "a gathering place of Farside" do
+    setup do
+      {:ok, zone} = Store.get_creature_spawns(@farside)
+
+      nodes =
+        for s <- zone.creature_spawns ++ zone.object_spawns,
+            %{tradeskill_id: trade} when trade in [13, 15, 18, 20] <- [
+              BezgelorData.Tradeskills.harvest_node(s.creature_id)
+            ],
+            do: Map.put(s, :trade, trade)
+
+      %{nodes: nodes}
+    end
+
+    test "has one node of a trade", %{nodes: nodes} do
+      close =
+        for {trade, [_ | _] = of} <- Enum.group_by(nodes, & &1.trade),
+            {%{position: [x, y, z]} = a, i} <- Enum.with_index(of),
+            %{position: [x2, y2, z2]} = b <- Enum.drop(of, i + 1),
+            :math.sqrt((x - x2) ** 2 + (z - z2) ** 2) <= 10.0 and abs(y - y2) <= 20.0,
+            do: {trade, a.creature_id, b.creature_id, round(x), round(z)}
+
+      assert close == [], "#{length(close)} pairs, such as #{inspect(Enum.take(close, 5))}"
+    end
+
+    test "is still there, whatever grew on it", %{nodes: nodes} do
+      # Farming 87, Mining 79, Survivalist 57 (no "Farside Tree - Disguise 1", which stood in each tree), Relic Hunter 79
+      assert Enum.frequencies_by(nodes, & &1.trade) == %{20 => 87, 13 => 79, 15 => 57, 18 => 79}
+      refute Enum.any?(nodes, &(&1.creature_id == 29_538))
+    end
+
+    test "has every kind the archive saw there", %{nodes: nodes} do
+      kinds = fn x, z ->
+        [node] = Enum.filter(nodes, &match?(%{position: [^x, _, ^z], trade: 20}, &1))
+        assert node.creature_id in Enum.map(node.kinds, & &1.creature_id)
+        Enum.map(node.kinds, &{&1.creature_id, &1.display_info, &1.weight})
+      end
+
+      # where the report was made: Coralscale, Logicleaf and the Overgrown ones
+      assert kinds.(4299.0, -1378.0) ==
+               [
+                 {23_293, 24_922, 39_436},
+                 {23_294, 24_932, 15_455},
+                 {26_179, 24_932, 969},
+                 {27_959, 24_922, 2_340}
+               ]
+
+      all = for %{kinds: kinds} <- nodes, k <- kinds, uniq: true, do: k.creature_id
+
+      assert Enum.sort(all) ==
+               [23_276, 23_278, 23_293, 23_294, 26_179, 27_267, 27_959, 27_970, 28_033, 31_811]
+    end
+
+    test "keeps the nodes of two trades beside each other", %{nodes: nodes} do
+      for {x, z} <- [{1191, -1434}, {1972, -1333}] do
+        near =
+          for %{position: [a, _, b]} = s <- nodes,
+              abs(a - x) <= 2 and abs(b - z) <= 2,
+              do: s.trade
+
+        assert Enum.sort(near) == [15, 20], "at #{x}, #{z}"
+      end
+    end
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)

@@ -44,8 +44,9 @@ has no Creature2 row for because the client's name carries its plural (`add_plur
 Step 11 thins out units that shared their places and got a spawn each, and puts those that stay on their spots
 (`share_places`, `SHARED_PLACES`). Step 12, which runs before step 5, leaves out what an ability makes for a while: tether
 anchors, mines, vortexes, and the plants a harvest brings out now and then (`leave_out_transients`). Step 13 leaves out the
-units of the Beryl Forest that the minimaps of four recordings do not show (`leave_out_unseen`, `UNSEEN`).
-`--share-only` runs step 12 and steps 5 to 8, 10, 11 and 13 on the file as it is.
+units of the Beryl Forest that the minimaps of four recordings do not show (`leave_out_unseen`, `UNSEEN`). Step 14 makes the gathering nodes of one place in Farside one node with the list of
+its `kinds`, of which the zone draws one (`one_node`, `ONE_NODE_WORLDS`).
+`--share-only` runs step 12 and steps 5 to 8, 10, 11, 13 and 14 on the file as it is.
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit

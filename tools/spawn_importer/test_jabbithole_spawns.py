@@ -527,6 +527,71 @@ class Unseen(unittest.TestCase):
             self.assertEqual([row for row in rows if row[:3] in have], [])
 
 
+class OneNode(unittest.TestCase):
+    """One gathering node at a place, with the kinds the archive saw there (step 14, #4490)."""
+
+    TRADES = {23293: 20, 23294: 20, 27959: 20, 29536: 15, 24681: 13, 38681: None}
+
+    def tables(self):
+        return {"trade": self.TRADES.get}
+
+    def zone(self, *nodes, world_id=1421):
+        return {"world_id": world_id, "creature_spawns": [], "object_spawns": [
+            {"creature_id": c, "position": [float(x), float(y), float(z)], "display_info": c * 10} for c, x, y, z in nodes]}
+
+    def stands(self, zone):
+        return [(s["creature_id"], *s["position"], [k["creature_id"] for k in s.get("kinds", [])])
+                for s in zone["object_spawns"]]
+
+    def test_the_kinds_of_a_place_become_one_node(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), (27959, 0, 5, 0), (23293, 50, 5, 0))
+        self.assertEqual(js.one_node(zone, self.tables()), {20: 2})
+        self.assertEqual(self.stands(zone), [(23293, 0, 5, 0, [23293, 23294, 27959]), (23293, 50, 5, 0, [])])
+        self.assertEqual(zone["object_spawns"][0]["kinds"][1],
+                         {"creature_id": 23294, "display_info": 232940, "weight": js.KIND_WEIGHT[23294]})
+
+    def test_it_stands_where_most_of_them_were_seen(self):
+        zone = self.zone((23293, 0, 5, 0), (23294, 6, 5, 8), (27959, 6, 5, 8))
+        js.one_node(zone, self.tables())
+        self.assertEqual(self.stands(zone), [(23294, 6, 5, 8, [23293, 23294, 27959])])
+
+    def test_a_node_further_off_or_far_over_it_is_another_place(self):
+        nodes = [(23293, 0, 5, 0), (23294, 6, 5, 9), (23294, 0, 26, 0)]
+        zone = self.zone(*nodes)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(self.stands(zone), [(*n, []) for n in nodes])
+
+    def test_another_trade_or_a_quest_s_plant_stays_beside_it(self):
+        nodes = [(23293, 0, 5, 0), (29536, 1, 5, 0), (38681, 1, 5, 1), (38681, 2, 5, 1)]
+        zone = self.zone(*nodes)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(len(zone["object_spawns"]), 4)
+
+    def test_two_of_one_kind_become_one_without_a_choice(self):
+        zone = self.zone((24681, 0, 5, 0), (24681, 3, 5, 0))
+        self.assertEqual(js.one_node(zone, self.tables()), {13: 1})
+        self.assertEqual(self.stands(zone), [(24681, 0, 5, 0, [])])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0))
+        js.one_node(zone, self.tables())
+        before = self.stands(zone)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(self.stands(zone), before)
+
+    def test_a_kind_found_later_joins_the_others(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0))
+        js.one_node(zone, self.tables())
+        zone["object_spawns"] += self.zone((27959, 1, 5, 0))["object_spawns"]
+        js.one_node(zone, self.tables())
+        self.assertEqual(self.stands(zone), [(23293, 0, 5, 0, [23293, 23294, 27959])])
+
+    def test_another_world_is_left_alone(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), world_id=2997)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(len(zone["object_spawns"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
 

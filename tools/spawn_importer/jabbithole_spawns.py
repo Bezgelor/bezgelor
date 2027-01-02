@@ -157,6 +157,16 @@ units per captured spawn there):
       which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
       stood round its beacon for good; the holdout brings them itself.
 
+  14. One gathering node stands at a place, and its kind changes. The archive has up to four kinds of plant at one place,
+      and each got a node, one in the other. The captures have 4,994 nodes, and six spots with two within 3 m; at 230 of
+      their places the archive saw all four kinds. Two recordings of one spot in the Beryl Forest (1901, -1518) show one
+      Stoutroot (youtube.com/watch?v=swK4CKh8wYY, 2015, 13:21) and one Glowmelon (WGG_5i44250, 2017, 7:12).
+      So the nodes of one trade within `NODE_REACH` of each other become one (`one_node`), on the spot most of them have,
+      and its row lists the place's `kinds`; the zone draws one when it loads and each time the node comes back
+      (BezgelorWorld.Zone.Harvest). Of the captured farming nodes 0.3 to 1.2 % have another that near, of these 20 % had.
+      Nodes of two trades stay beside each other, and so do a quest's own plants (38681, 38682: no trade). The worlds are in
+      `ONE_NODE_WORLDS`: 1658, 2979 and 2997 have the same fault and were not looked at in a recording.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -167,7 +177,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 14 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -892,6 +902,8 @@ WRONG_ROWS = [
      "units of Farside name their places themselves (BindPoint 40, 41, 54, 55): Touchdown Site Bravo, Sovereign's "
      "Landing, Walker's Landing and Virtue's Landing. Each stands on the Eldan gate of the map 1.3 to 2.0 m from its "
      "sighting, as every captured terminal does"),
+    (1421, 29538, None, None, "\"Farside Tree - Disguise 1\": what a spell (33841) turns somebody into; the archive's old name of "
+     "the Logicwood Tree, \"Farside Tree\", was matched to it, and one stood in each of the 57 trees"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
     (1421, 28961, 37918, (-1281.0, -1279.0), "the boards of Farside are all named \"Bounty Board\"; this one stands in the "
@@ -1405,6 +1417,55 @@ def leave_out_unseen(zone, unseen=UNSEEN):
     return collections.Counter(s["creature_id"] for s in gone)
 
 
+# Step 14: the worlds it is for, and how near (seen from above, `LEVEL_APART` in height) two nodes of a trade are one place.
+ONE_NODE_WORLDS = (1421,)
+NODE_REACH = 10.0
+GATHERING = (13, 15, 18, 20)    # Mining, Survivalist, Relic Hunter, Farmer
+# How often a kind is the one that stands there, against the others of its place: for a plant what the archive counted as looted
+# from it in all zones. World 51's capture has 19 Coralscale, 6 Logicleaf and 2 Overgrown Coralscale (70, 22 and 7 %; here 68, 27
+# and 4 %). The two relic nodes have different places, so theirs is the loot of a place of Farside's moon (33,891 on 47, 75 on 2).
+KIND_WEIGHT = {
+    23293: 39436,   # Coralscale
+    23294: 15455,   # Logicleaf
+    27959: 2340,    # Overgrown Coralscale
+    26179: 969,     # Overgrown Logicleaf
+    23276: 26996,   # Stoutroot
+    23278: 8654,    # Glowmelon
+    27970: 1555,    # Overgrown Stoutroot
+    28033: 497,     # Overgrown Glowmelon
+    27267: 721,     # Advanced Relic Node
+    31811: 38,      # Dynamic Relic Node
+}
+
+
+def one_node(zone, tables, worlds=ONE_NODE_WORLDS):
+    """Step 14 on `zone` (changed in place). Returns how many nodes of each trade went."""
+    trades, gone = collections.defaultdict(list), collections.Counter()
+    for s in zone["object_spawns"] if zone["world_id"] in worlds else ():
+        trades[tables["trade"](s["creature_id"])].append(s)
+    drop = set()
+    for trade in GATHERING:
+        left = trades[trade]
+        while left:
+            place, left = left[:1], left[1:]
+            for s in place:         # (grows: a node near one of the place's is of the place)
+                near = [d2(s["position"], o["position"]) <= NODE_REACH ** 2
+                        and abs(s["position"][1] - o["position"][1]) <= LEVEL_APART for o in left]
+                place += [o for o, n in zip(left, near) if n]
+                left = [o for o, n in zip(left, near) if not n]
+            if len(place) == 1:
+                continue
+            on = collections.Counter(tuple(s["position"]) for s in place)
+            stays = min(place, key=lambda s: (-on[tuple(s["position"])], s["position"], -KIND_WEIGHT.get(s["creature_id"], 0)))
+            looks = {k["creature_id"]: k["display_info"] for s in place for k in s.get("kinds", [s])}
+            if len(looks) > 1:
+                stays["kinds"] = [{"creature_id": c, "display_info": looks[c], "weight": KIND_WEIGHT[c]} for c in sorted(looks)]
+            drop |= {id(s) for s in place if s is not stays}
+            gone[trade] += len(place) - 1
+    zone["object_spawns"] = [s for s in zone["object_spawns"] if id(s) not in drop]
+    return dict(gone)
+
+
 def still_left_out(skipped, plural=PLURAL_NAMES):
     """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
@@ -1460,6 +1521,11 @@ def client_tables():
     texts = json.loads((base / "texts.json").read_text())
     texts = texts.get("texts", texts)
     groups = rows("Creature2DisplayGroupEntry.json")
+    nodes, tiers = rows("TradeskillHarvestingInfo.json"), rows("TradeskillTier.json")
+
+    def trade(c):
+        info = nodes.get(creatures[c].get("tradeskillHarvestingInfoId"), {})
+        return tiers.get(info.get("tradeSkillTierId"), {}).get("tradeSkillId")
 
     def displays(c):
         entries = groups.get(creatures[c].get("creature2DisplayGroupId"), {}).get("entries", [])
@@ -1467,7 +1533,7 @@ def client_tables():
 
     return {"creatures": creatures, "quests": rows("quests.json"), "objectives": rows("quest_objectives.json"),
             "locations": rows("world_locations.json"), "groups": rows("TargetGroup.json"), "displays": displays,
-            "name": lambda c: texts.get(str(creatures[c].get("localizedTextIdName") or 0))}
+            "trade": trade, "name": lambda c: texts.get(str(creatures[c].get("localizedTextIdName") or 0))}
 
 
 def tag(entry, world_id):
@@ -1496,7 +1562,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11, 13 and 14 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1515,13 +1581,15 @@ def finish(zone, tables):
               % (zone["world_id"], list(units), n, moved))
     for unit, n in sorted(leave_out_unseen(zone).items()):
         print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
+    for trade, n in one_node(zone, tables).items():
+        print("world %d: %d gathering node(s) of trade %d out of another's place" % (zone["world_id"], n, trade))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11, 13 and 14, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

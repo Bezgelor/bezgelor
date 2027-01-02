@@ -42,6 +42,10 @@ defmodule BezgelorWorld.Zone.Harvest do
   framework; materials go to the supply satchel on pickup), and the gatherer's
   tradeskill gets its tier's XP (`BezgelorWorld.Tradeskills.award_xp/4`).
 
+  A place where the live game had now one plant and now another has one spawn with its `kinds`
+  (`tools/spawn_importer/jabbithole_spawns.py`, step 14): one of them stands there, drawn by weight when the
+  zone loads and each time the node comes back (`draw_kind/1`).
+
   Nodes of a residence's harvest plugs (`Zone.HousingPlugs`) follow the same
   rules, with two additions: only the owner, roommates and neighbours may gather
   them, and a neighbour's yield is split with the owner by the residence's
@@ -670,9 +674,28 @@ defmodule BezgelorWorld.Zone.Harvest do
   def respawn(state, %{housing: _} = spawn_def), do: HousingPlugs.respawn(state, spawn_def)
 
   def respawn(state, spawn_def) do
+    spawn_def = draw_kind(spawn_def)
     {_, zone_creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
     %{state | zone_creatures: Creatures.spawn_harvest_companion(zone_creatures, spawn_def)}
   end
+
+  @doc """
+  The spawn of a place with several `kinds` (`%{creature_id, display_info, weight}`) as one of them, by weight; any other
+  spawn as it is.
+  """
+  @spec draw_kind(map()) :: map()
+  def draw_kind(%{kinds: [_ | _] = kinds} = spawn_def) do
+    roll = kinds |> Enum.sum_by(& &1.weight) |> :rand.uniform()
+
+    kind =
+      Enum.reduce_while(kinds, roll, fn kind, left ->
+        if left <= kind.weight, do: {:halt, kind}, else: {:cont, left - kind.weight}
+      end)
+
+    Map.merge(spawn_def, Map.take(kind, [:creature_id, :display_info]))
+  end
+
+  def draw_kind(spawn_def), do: spawn_def
 
   defp schedule_respawn(spawn_def) do
     {low, high} = @respawn_ms

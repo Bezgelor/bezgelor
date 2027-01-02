@@ -16342,6 +16342,26 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Megatech Station) shows none in 104 of 110 frames where 4 to 7 would be in view, and one in 6. The rest of Farside, the Northern
   Wastes and Star-Comm Basin were not checked in a recording. What brings one out on the live servers no recording shows, and here
   nothing does: open. Status: derived.
+- **One gathering node stands at a place of Farside, and its kind changes** (GitHub #4490; 2027-01-01). The archive saw up to four
+  kinds of plant at one place and the import gave each a node, one in the other: 343 farming nodes on 87 places. Now a place has one
+  node and the row the list of its `kinds` (step 14 of `tools/spawn_importer/jabbithole_spawns.py`, `one_node`). Basis: of 4,994 captured
+  nodes of other worlds six spots have two within 3 m, and at 230 of their places the archive saw all four kinds; one spot of the Beryl
+  Forest has one Stoutroot in [2015](https://www.youtube.com/watch?v=swK4CKh8wYY&t=801) and one Glowmelon in
+  [2017](https://www.youtube.com/watch?v=WGG_5i44250&t=432).
+  - **What is one place:** nodes of one trade within 10 m of each other, seen from above, and 20 m in height (`NODE_REACH`,
+    `LEVEL_APART`). 0.3 to 1.2 % of the captured farming nodes have another that near, 20 % of Farside's had. It stands where most of its
+    kinds were seen. Nodes of two trades stay beside each other.
+  - **How often each kind:** by what the archive counted as looted from it in all zones (`KIND_WEIGHT`): Coralscale 68 %, Logicleaf
+    27 %, their Overgrown ones 4 and 2 %; Stoutroot 72 %, Glowmelon 23 %, Overgrown 4 and 1 %. The captured nodes of world 51 are
+    19, 6, 2 and 0, and 21, 4, 2 and 0. At the two places of a Dynamic Relic Node (31811) that is 5 %, an Advanced one the rest: by
+    the loot of a place of each on the moon.
+  - **When it changes:** drawn when the zone loads and each time the gathered node comes back (`Zone.Harvest.draw_kind/1`).
+    No recording shows the moment.
+  - "Farside Tree - Disguise 1" (29538), one in each of the 57 Logicwood Trees, is what a spell (33841) turns somebody into: left out
+    (`WRONG_ROWS`). No capture has one.
+  - The Northern Wastes, Star-Comm Basin and the Crimson Badlands have the same fault (29 of 29, 10 of 10 and 92 of 96 farming places)
+    and are as they were: no recording of them was looked at.
+  Status: reference (one node, that the kind changes), derived (the weights, the places), designed (10 m, the moment of the change).
 - **The animals of the Beryl Forest** (Farside, Bio-Dome 3, zone 2034; 2026-12-31). The import gave the forest 183 hostile wild
   units; 50 of them are left out (step 13 of `tools/spawn_importer/jabbithole_spawns.py`, `UNSEEN`, each row with its count). Basis:
   the minimaps of four recordings of the live game, which show a red dot for each hostile unit:
