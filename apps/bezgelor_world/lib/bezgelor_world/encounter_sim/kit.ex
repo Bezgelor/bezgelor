@@ -21,6 +21,7 @@ defmodule BezgelorWorld.EncounterSim.Kit do
     * `:raid` - quality orange, the highest item power of each.
   """
 
+  alias BezgelorCore.ItemClass
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.InterruptArmor
 
@@ -35,6 +36,8 @@ defmodule BezgelorWorld.EncounterSim.Kit do
   @medium [8, 9, 10, 11, 12, 13]
   @light [1, 2, 3, 4, 5, 6]
   @armor %{1 => @heavy, 2 => @heavy, 4 => @medium, 5 => @medium, 3 => @light, 7 => @light}
+  # 92093 "Scaling Item Test": a test item of the client's table, no gear a player can have.
+  @test_items [92_093]
   # EquippedItem: the primary weapon slot (DefaultAttack).
   @weapon_slot 16
 
@@ -128,7 +131,10 @@ defmodule BezgelorWorld.EncounterSim.Kit do
 
     candidates =
       Store.list(:items)
-      |> Enum.filter(&(&1.required_level in (level - 2)..level and &1.quality_id in qualities and &1.class_required in [0, class]))
+      |> Enum.filter(
+        &(&1.required_level in (level - 2)..level and &1.quality_id in qualities and ItemClass.allows?(&1.class_required, class) and
+            &1.id not in @test_items)
+      )
 
     pick = fn type ->
       of_type = Enum.filter(candidates, &(&1.type_id == type))

@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{HousingDoors, HousingPlugs, Instance, InstanceSupervisor}
 
   @open 625
   @mining_plot_info 167
@@ -1229,94 +1229,142 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     end
   end
 
-  test "inside the house the decor buffs go on and the rested pool grows; outside it doesn't", %{owner: owner, state: state} do
+  test "the decor buffs are on in the whole residence, at once: when decor is placed or crated, and on arrival",
+       %{owner: owner, visitor: visitor, state: state} do
     Bezgelor.Events.TestHelpers.subscribe([:housing_interior_buffs])
+    # (No tick in this test: nothing here may wait for one.)
+    Application.put_env(:bezgelor_world, :housing_buff_tick_ms, 600_000)
+    {state, key, pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    oguid = EntityId.player(owner.id)
+    [small, big, light] = [38_096, 38_098, 38_099]
+    [small_id, big_id, light_id] = Enum.map([small, big, light], &buff_decor(state, rid, &1))
+
+    # The owner stands outside, on the plots.
+    refute HousingDoors.inside(:sys.get_state(pid), :sys.get_state(pid).housing.residence) == [oguid]
+    assert decor_buffs(pid, oguid) == []
+
+    move_decor(state, rid, small_id, 4)
+    assert_buffs(pid, oguid, [small])
+    assert_receive {:event, :housing_interior_buffs, %{residence_id: ^rid, spells: [^small], rested_bonus: bonus, entered: false}}
+    assert_in_delta bonus, 0.2, 0.001
+
+    # The client is told, so it shows it.
+    [%{id: effect}] = BezgelorData.Store.get_spell4_effects(small)
+    assert shown_effect?(oguid, effect), "no ServerSpellGo lists the decor's effect #{effect} on the player"
+
+    # Another category is a second buff; a bigger decor of the same kind takes the small one's place.
+    move_decor(state, rid, light_id, 4)
+    assert_buffs(pid, oguid, [small, light])
+    move_decor(state, rid, big_id, 4)
+    assert_buffs(pid, oguid, [big, light])
+
+    # Inside the house they stay.
+    Instance.update_entity_position(key, oguid, {1482.4, -811.4, 1444.5})
+    assert HousingDoors.inside(:sys.get_state(pid), :sys.get_state(pid).housing.residence) == [oguid]
+    assert decor_buffs(pid, oguid) == [big, light]
+
+    # A visitor has them on arrival.
+    vguid = join(key, visitor, forwarder(:visitor), {1573.0, -707.0, 1322.0})
+    _ = summary(key)
+    assert_buffs(pid, vguid, [big, light])
+    visitor_id = visitor.id
+    assert_receive {:event, :housing_interior_buffs, %{character_id: ^visitor_id, spells: [^big, ^light], entered: true}}
+
+    # Back in the crate, the small one's buff returns; with nothing placed, none is left.
+    move_decor(state, rid, big_id, 0)
+    assert_buffs(pid, oguid, [small, light])
+    move_decor(state, rid, light_id, 0)
+    move_decor(state, rid, small_id, 0)
+    assert_buffs(pid, oguid, [])
+    assert_buffs(pid, vguid, [])
+  end
+
+  test "the rested pool grows in the residence, outside the house and inside it, faster with decor", %{owner: owner, state: state} do
     # (The pool is saved through the quest store: the database one, to read it back.)
     old_store = Application.get_env(:bezgelor_world, :quest_store)
     Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
     on_exit(fn -> Application.put_env(:bezgelor_world, :quest_store, old_store) end)
+    # (The test sends the ticks, each worth an hour.)
+    Application.put_env(:bezgelor_world, :housing_buff_tick_ms, 600_000)
     {state, key, pid} = at_home(state, owner)
     rid = Housing.residence_of(owner.id).id
+    oguid = EntityId.player(owner.id)
 
-    # A free-place decor with an interior buff, placed.
-    [spell, big_spell] = [38_096, 38_098]
-    decor_with = fn s -> Enum.find(BezgelorData.Housing.decor_list(), &(&1.housingDecorTypeId == 4 and &1.spell4IdInteriorBuff == s)).id end
-    [info, big] = Enum.map([spell, big_spell], decor_with)
-
-    {_, state} = Commands.run(["decor", "add", "#{info}", "1"], state)
-    [%{id: decor_id}] = Db.load(rid).decor
-
-    update = fn id, info, type ->
-      Housing.zone_request(state.session_data, {
-        :decor_update,
-        1,
-        [
-          %{
-            residence: {1, rid},
-            id: id,
-            decor_type: type,
-            mannequin: 0,
-            flags: 0,
-            hook_index: 0,
-            plot_index: 0x7FFF_FFFF,
-            scale: 1.0,
-            position: {50.0, -700.0, -100.0},
-            rotation: {0.0, 0.0, 0.0, 1.0},
-            decor_info_id: info,
-            active_prop_unit_id: 0,
-            parent_id: 0,
-            colour_shift: 0,
-            use_service_token: false
-          }
-        ]
-      })
+    # (The zone queues the write.)
+    pool = fn ->
+      :ok = BezgelorDb.WriteBehind.flush(owner.id)
+      Characters.get_character(owner.id).rest_bonus_xp || 0
     end
 
-    update.(decor_id, info, 4)
+    hour = fn ->
+      before = pool.()
+      send(pid, {:housing, :interior_tick})
+      _ = summary(key)
+      pool.() - before
+    end
 
-    assert {:ok, %{placed: 1}} = summary(key)
+    plain = hour.()
+    assert plain > 0
 
-    # The owner stands on the plots at first (outside): no buffs, no rest.
-    oguid = EntityId.player(owner.id)
-    pool = fn -> Characters.get_character(owner.id).rest_bonus_xp || 0 end
-    before = pool.()
-    Process.sleep(150)
-    assert {:ok, buffs} = call(key, :interior)
-    assert Map.get(buffs, oguid) == nil
-    assert pool.() == before
-
-    # Into the house (the Cozy Cassian's place inside, `HouseFloorTest`): the decor's spell goes on, the pool
-    # grows; the event says so.
+    # A small buff: 20% more.
+    move_decor(state, rid, buff_decor(state, rid, 38_096), 4)
+    assert_in_delta hour.(), plain * 1.2, 1.0
     Instance.update_entity_position(key, oguid, {1482.4, -811.4, 1444.5})
-    wait_until(fn -> match?({:ok, %{^oguid => %{spells: [^spell]}}}, call(key, :interior)) end, 3_000)
-    assert_receive {:event, :housing_interior_buffs, %{residence_id: ^rid, spells: [^spell], entered: true, rested_bonus: bonus}}
-    assert bonus > 0.19
-    wait_until(fn -> pool.() > before end, 3_000)
-    assert pool.() > before
+    assert_in_delta hour.(), plain * 1.2, 1.0
+  end
 
-    # It is a buff on the player, and the client is told, so it shows it.
-    [%{id: effect}] = BezgelorData.Store.get_spell4_effects(spell)
-    buff? = fn -> Enum.any?(Map.values(:sys.get_state(pid).player_info[oguid][:auras] || %{}), &(&1.spell4_id == spell)) end
-    assert buff?.(), "the decor's spell #{spell} is not a buff on the player"
-    assert shown_effect?(oguid, effect), "no ServerSpellGo lists the decor's effect #{effect} on the player"
+  # A decor with this buff, in the crate: its id.
+  defp buff_decor(state, rid, spell) do
+    info = Enum.find(BezgelorData.Housing.decor_list(), &(&1.spell4IdInteriorBuff == spell)).id
+    had = MapSet.new(Db.load(rid).decor, & &1.id)
+    {_, _state} = Commands.run(["decor", "add", "#{info}", "1"], state)
+    [id] = for %{id: id} <- Db.load(rid).decor, id not in had, do: id
+    id
+  end
 
-    # A bigger decor of the same kind takes the small one's place; back in the crate, the small one's buff returns.
-    {_, _state} = Commands.run(["decor", "add", "#{big}", "1"], state)
-    [big_id] = for %{id: id} <- Db.load(rid).decor, id != decor_id, do: id
-    shown = fn spells -> wait_until(fn -> match?({:ok, %{^oguid => %{spells: ^spells}}}, call(key, :interior)) end, 3_000) end
-    update.(big_id, big, 4)
-    shown.([big_spell])
-    refute buff?.()
-    update.(big_id, big, 0)
-    shown.([spell])
-    # (The zone notes the buffs, then puts them on with a message to itself.)
-    assert soon?(buff?, 3_000), "the small decor's buff did not come back"
+  # The decor is placed outside (type 4, a free place), or put back in the crate (0).
+  defp move_decor(state, rid, id, type) do
+    %{decor_info_id: info} = Enum.find(Db.load(rid).decor, &(&1.id == id))
 
-    # Out again: the buffs come off.
-    Instance.update_entity_position(key, oguid, {1573.0, -707.0, 1322.0})
-    wait_until(fn -> match?({:ok, buffs} when not is_map_key(buffs, oguid), call(key, :interior)) end, 3_000)
-    assert_receive {:event, :housing_interior_buffs, %{residence_id: ^rid, spells: [], entered: false}}
-    refute buff?.()
+    Housing.zone_request(state.session_data, {
+      :decor_update,
+      1,
+      [
+        %{
+          residence: {1, rid},
+          id: id,
+          decor_type: type,
+          mannequin: 0,
+          flags: 0,
+          hook_index: 0,
+          plot_index: 0x7FFF_FFFF,
+          scale: 1.0,
+          position: {50.0, 5.0, -100.0},
+          rotation: {0.0, 0.0, 0.0, 1.0},
+          decor_info_id: info,
+          active_prop_unit_id: 0,
+          parent_id: 0,
+          colour_shift: 0,
+          use_service_token: false
+        }
+      ]
+    })
+
+    # (The request is a cast: the next call comes after it.)
+    {:ok, _} = summary(state.session_data.zone_key)
+  end
+
+  # The decor's spells that are on the player.
+  defp decor_buffs(pid, guid) do
+    auras = :sys.get_state(pid).player_info[guid][:auras] || %{}
+    Enum.sort(for {_, %{spell4_id: spell}} <- auras, spell in 38_096..38_111, uniq: true, do: spell)
+  end
+
+  # The zone casts a buff with a message to itself, so it is on a moment after the request (no tick runs meanwhile).
+  defp assert_buffs(pid, guid, spells) do
+    soon?(fn -> decor_buffs(pid, guid) == spells end)
+    assert decor_buffs(pid, guid) == spells
   end
 
   # Was the owner's client (this process) sent a ServerSpellGo with the effect on `guid`?

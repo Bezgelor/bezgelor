@@ -24,18 +24,20 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
   alias BezgelorWorld.Spell.SupportEffects
 
   @boss 26_833
+  # (the veteran run's, of level 50)
+  @veteran_boss 69_019
   @spawnling 53_325
   @at {0.0, -499.0, 45.0}
 
   # (the boss's own binding, as the registry has it: the test zone binds only what it is given)
-  defp zone(difficulty \\ 0) do
-    [{Cyclopean, args}] = Registry.lookup(:creature, @boss)
+  defp zone(difficulty \\ 0, boss \\ @boss) do
+    [{Cyclopean, args}] = Registry.lookup(:creature, boss)
 
     start_zone(
       instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []},
       scripts: [
         {:map, :all, BezgelorWorld.Shiphand.InfestationCyclopeanTest.Spawner, nil},
-        {:creature, [@boss], Cyclopean, args}
+        {:creature, [boss], Cyclopean, args}
       ]
     )
   end
@@ -101,6 +103,45 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
     assert eventually(fn -> match?({:ok, %{burrowed: false}}, Instance.scripts(zone, {:state, id})) end, 3_000)
   end
 
+  # The boss stays in the ground until they are dead: one that ran home after 40 m would keep it there. And the boss
+  # keeps its fight: nobody can hit it there, and its only player is farther away than its spells reach.
+  test "a Spawnling pulled 45 m keeps fighting, and the boss in the ground does not start again" do
+    zone = zone()
+    :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {@boss, @at}])
+    assert eventually(fn -> count_of(zone, @boss) == 1 end, 3_000)
+    {x, y, z} = @at
+    player = enter(zone, connection(), position: {x + 3.0, y, z}, character: [level: 20])
+    [boss] = creatures_of(zone, @boss, @at, 10.0)
+    state = fn -> Instance.get_creature(zone, boss.entity.guid).ai.state end
+    assert eventually(fn -> state.() == :combat end, 3_000)
+    %{id: id} = Enum.find(script_list(zone), &(&1.module == Cyclopean))
+    Instance.scripts(zone, {:trigger, id, :on_timer, [:burrow, nil]})
+    assert eventually(fn -> alive_of(zone, @spawnling) == 3 end, 3_000)
+    spawnlings = for c <- creatures_of(zone, @spawnling, @at, 60.0), do: c.entity.guid
+    for g <- spawnlings, do: {:ok, :damaged, _} = damage(zone, g, player, 1)
+    Instance.player_moved(zone, player, {x + 65.0, y, z}, {0.0, 0.0, 0.0})
+
+    # (:gone when the boss started again: it takes them away)
+    pulled = fn g ->
+      case Instance.get_creature(zone, g) do
+        nil ->
+          :gone
+
+        c ->
+          at = BezgelorWorld.Zone.CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+          {c.ai.state, round(BezgelorCore.Telegraph.distance(at, c.spawn_position))}
+      end
+    end
+
+    assert eventually(fn -> Enum.all?(spawnlings, &match?({:combat, m} when m >= 45, pulled.(&1))) end, 15_000),
+           "the boss #{state.()}, the Spawnlings, their state and how far they are from where they came: #{inspect(Enum.map(spawnlings, pulled))}"
+
+    Process.sleep(1_500)
+    assert Enum.all?(spawnlings, &match?({:combat, _}, pulled.(&1))), "one gave up: #{inspect(Enum.map(spawnlings, pulled))}"
+    assert state.() == :combat
+    assert {:ok, %{burrowed: true}} = Instance.scripts(zone, {:state, id})
+  end
+
   test "the Spawnlings come at level 21, in a veteran run at 50 (issue #2956)" do
     for {difficulty, level} <- [{0, 21}, {1, 50}] do
       zone = zone(difficulty)
@@ -163,28 +204,30 @@ defmodule BezgelorWorld.Shiphand.InfestationCyclopeanTest do
     assert eventually(fn -> count_of(zone, 56_572) == 3 end, 3_000)
   end
 
-  test "Splattering Slime on veteran: the slime is held at level 21, burns whoever stays in it and kills nobody" do
-    zone = zone(1)
+  test "Splattering Slime on veteran: the slime is of level 50 as he is, burns whoever stays in it and kills nobody" do
+    # (the slime hits with the strength of the boss who lays it: the normal run's, of level 21, has a quarter of it)
+    zone = zone(1, @veteran_boss)
     # (out of the boss's sight: only the slime hurts)
     far = {150.0, -499.0, 45.0}
     health = 27_820
     player = enter(zone, connection(), position: far, luck: false, character: %{level: 50})
     :ok = Instance.update_entity(zone, player, &%{&1 | health: health, max_health: health})
-    :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {@boss, @at}])
-    assert eventually(fn -> count_of(zone, @boss) == 1 end, 3_000)
+    :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {@veteran_boss, @at}])
+    assert eventually(fn -> count_of(zone, @veteran_boss) == 1 end, 3_000)
     %{id: id} = Enum.find(script_list(zone), &(&1.module == Cyclopean))
 
     Instance.scripts(zone, {:trigger, id, :on_timer, [{:landing, 1}, {far, nil}]})
     slime = eventually(fn -> List.first(creatures_of(zone, 56_572, far, 5.0)) end, 3_000)
     assert slime, "no slime: #{inspect(actions(zone) |> Enum.take(-6))}"
-    assert slime.entity.level == 21
+    assert slime.entity.level == 50
 
-    # One of its twelve hits is 303 before spread and armor (a critical hit 1.275), all twelve are under a fifth.
+    # One of its twelve hits is 1,099 (his strength) before spread and armor (a critical hit 1.275), all twelve are under half.
     now = fn -> elem(Instance.get_entity(zone, player), 1).health end
     assert eventually(fn -> now.() < health end, 5_000), "the slime did not hurt"
-    assert now.() > health - 303 * 3
+    lost = health - now.()
+    assert lost > 500 and lost < 1_099 * 3, "the slime took #{lost}"
     assert eventually(fn -> count_of(zone, 56_572) == 0 end, 10_000)
-    assert now.() > health * 0.8
+    assert now.() > health * 0.4
   end
 
   test "Splattering Slime's and Burrowing Assault's own ForcedMove rows move the boss nothing and are not listed" do

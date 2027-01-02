@@ -36,6 +36,9 @@ defmodule BezgelorWorld.Handler.NpcHandler do
       auctioneer) open the client's exchange windows by themselves; the server records
       the unit as the session's `:market_unit` once it is a broker of that kind within
       reach (`BezgelorWorld.Marketplace.Access`), which listing, buying and selling need;
+    * ConvertItem (0x28) and ConvertRep (0x29) open the client's Resource Conversion window by
+      themselves; the server records the unit as the session's `:convert_unit` once it offers a
+      conversion within reach (`BezgelorWorld.ResourceConversion`), as the Convert message names no unit;
     * None (0x65, unit 0) is the client closing an interaction window (the vendor's
       `Event_CancelVending`, the taxi map, the bank): the remembered units above go and
       nothing is sent. The client's interaction prompt ("F") is its own: it follows the
@@ -71,7 +74,15 @@ defmodule BezgelorWorld.Handler.NpcHandler do
           end
         else
           handle_interact(self(), packet, state.session_data)
-          {:ok, state |> remember_taxi_vendor(packet) |> remember_bank(packet) |> remember_guild_bank(packet) |> remember_market(packet) |> remember_stylist(packet)}
+
+          {:ok,
+           state
+           |> remember_taxi_vendor(packet)
+           |> remember_bank(packet)
+           |> remember_guild_bank(packet)
+           |> remember_market(packet)
+           |> remember_converter(packet)
+           |> remember_stylist(packet)}
         end
 
       {:error, reason} ->
@@ -167,6 +178,26 @@ defmodule BezgelorWorld.Handler.NpcHandler do
 
       _ ->
         %{state | session_data: Access.close(state.session_data)}
+    end
+  end
+
+  # The creature whose Convert window is open (cleared by any other interaction).
+  defp remember_converter(state, %ClientEntityInteract{type: type, unit_id: unit_id}) do
+    alias BezgelorWorld.ResourceConversion
+
+    with true <- ResourceConversion.interaction?(type) and unit_id != 0,
+         {:ok, session} <- ResourceConversion.open(state.session_data, unit_id) do
+      %{state | session_data: session}
+    else
+      {:error, reason} ->
+        Logger.warning(
+          "[Conversion] #{state.session_data[:character_name]} can't open unit #{unit_id}: #{reason}"
+        )
+
+        %{state | session_data: ResourceConversion.close(state.session_data)}
+
+      false ->
+        %{state | session_data: ResourceConversion.close(state.session_data)}
     end
   end
 

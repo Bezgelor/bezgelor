@@ -57,6 +57,48 @@ defmodule BezgelorWorld.Travel.RoadKillHoverbikeTest do
     assert objectives(id) == [1, 0]
   end
 
+  # GitHub #2963. The bike is the player's own from where the parked one stood, and its pilot gets off where it is.
+  describe "getting off" do
+    setup %{id: id, zone: zone} do
+      assert [bike] = creatures_of(zone, @dominion_bike, @marker, 5.0)
+      {x, y, z} = bike.entity.position
+      beside = {x + 2.0, y, z}
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: beside,
+          character: [level: 26],
+          health: 1_000
+        )
+
+      collect_packets(300)
+      Instance.board_vehicle(zone, guid, bike.entity.guid, 3, 0)
+      await_packet(:server_vehicle_passenger_add)
+      {:ok, guid: guid, at: {x, y, z}, driven: {x + 40.0, y, z + 10.0}}
+    end
+
+    test "without a drive: where the bike stood", %{zone: zone, guid: guid, at: at} do
+      Instance.dismount(zone, guid)
+      assert {:ok, %{position: ^at}} = Instance.get_entity(zone, guid)
+    end
+
+    test "after a drive: where the pilot drove to", %{zone: zone, guid: guid, driven: driven} do
+      Instance.player_moved(zone, guid, driven, {1.0, 0.0, 0.0})
+      Instance.dismount(zone, guid)
+      assert {:ok, %{position: ^driven}} = Instance.get_entity(zone, guid)
+    end
+
+    test "a logout after a drive saves where the pilot drove to", %{
+      zone: zone,
+      guid: guid,
+      driven: driven
+    } do
+      Instance.player_moved(zone, guid, driven, {1.0, 0.0, 0.0})
+      assert {:ok, %{position: ^driven}, _airborne} = Instance.leave_status(zone, guid)
+    end
+  end
+
   test "the step after it, 'Run over Squirg Zombies' (8537), counts a Squirg Zombie's kill (as before)" do
     {:ok, info} = BezgelorWorld.Quest.Info.get(@quest)
     run_over = Enum.find(info.objectives, &(&1.id == 8_537))

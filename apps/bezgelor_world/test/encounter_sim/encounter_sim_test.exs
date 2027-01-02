@@ -31,6 +31,10 @@ defmodule BezgelorWorld.EncounterSimTest do
       assert props[7] > 4_000, "the armor adds health"
       assert props[35] > 500, "the weapon adds assault rating"
     end
+
+    test "a level 50 dungeon Spellslinger holds the Augmented Pistols, not the table's test item of the same power" do
+      assert [92_257] = for(%{slot: 16, item_id: id} <- Kit.gear(7, 50, :dungeon), do: id)
+    end
   end
 
   describe "bot decisions" do

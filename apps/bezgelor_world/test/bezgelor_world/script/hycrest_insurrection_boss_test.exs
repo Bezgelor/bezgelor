@@ -198,7 +198,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionBossTest do
       spec = fast(spec_for(48_613), only: ["Precision Blast"])
       spec = %{spec | enrage: %{spec.enrage | after_ms: 300}}
       {zone, _p, _} = fight(48_613, spec) |> pull()
-      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:set_damage_scale, :self, x}} when x > 0.2, &1)) end, 3_000)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:set_damage_scale, :self, 3.0}}, &1)) end, 3_000)
     end
   end
 end

@@ -15,10 +15,10 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Engineers do
       cores' mean health over 30 % (so a mean of 30 % is 600 points in 1000 s, and the flat 60 % of challenge
       5350 is 360 points); twice as fast while a core is under 15 %. 360 points loses "Defeat the Engineers
       without letting the Engine Heat reach 60 %" (5350). 600 is a meltdown: the raid dies.
-    * **Revving** (Spell4 83805, "Rev Up", a heal): each Engineer heals the core on its platform by 1.5 %
+    * **Revving** (Spell4 83805, "Rev Up", a heal): each Engineer heals the core on its platform by 0.5 %
       every 3 s (designed), so the cores stay up unless the raid keeps them down.
     * **Supercharger** (Spell4 84153, designed use): when one Engineer dies the other casts it and hits twice as
-      hard.
+      hard. An Engineer whose partner died before a wipe does so at the pull.
 
   The 20 s fire orbs (Discharged Plasma), Ion Clash, the platform rotation buff and the cores' own spells
   (Spell4 83888-84105) are not built.
@@ -52,7 +52,8 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Engineers do
   @heat_challenge 360.0
   @heat_per_s 0.6
   @heat_step_ms 3_000
-  @rev_pct 1.5
+  # 30,000 of a core's 6,000,000: "A limit of ours asks for 60,000 damage a second at most" (docs/design/designed-values.md).
+  @rev_pct 0.5
   @jump_ms 40_000
   @jump_speed 40.0
   @supercharger 84_153
@@ -97,7 +98,13 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Engineers do
   def on_enter_combat(target, ctx) do
     Encounter.chain(super(target, ctx), ctx, fn ctx ->
       heat = if primary?(ctx), do: [{:timer, :heat, @heat_step_ms}], else: []
-      {heat ++ [{:timer, :rev, @heat_step_ms}, {:timer, :jump, @jump_ms}], state(ctx)}
+
+      {charge, s} =
+        if Context.standing(ctx, [@warrior, @engineer]) == [],
+          do: supercharge(ctx, state(ctx)),
+          else: {[], state(ctx)}
+
+      {heat ++ [{:timer, :rev, @heat_step_ms}, {:timer, :jump, @jump_ms}] ++ charge, s}
     end)
   end
 
@@ -179,16 +186,20 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Engineers do
   def on_signal("partner_down", _data, ctx) do
     s = state(ctx)
 
-    if s.partner_down or s.phase == nil do
-      :ok
-    else
-      Logger.info("[Script] Engineers: the partner fell, supercharged", zone_id: ctx.world_id)
-      Fight.mechanic(ctx, "Redmoon Engineers", "supercharger", "partner_down")
-      {[{:cast, :self, @supercharger, :self}, {:set_damage_scale, :self, 0.2}], %{s | partner_down: true}}
-    end
+    if s.partner_down or s.phase == nil, do: :ok, else: supercharge(ctx, s)
   end
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
+
+  defp supercharge(ctx, s) do
+    Logger.info("[Script] Engineers: the partner is down, supercharged", zone_id: ctx.world_id)
+    Fight.mechanic(ctx, "Redmoon Engineers", "supercharger", "partner_down")
+
+    base = get_in(args(ctx), [:tuning, Encounter.difficulty(ctx), :damage_scale]) || 1.0
+
+    {[{:cast, :self, @supercharger, :self}, {:set_damage_scale, :self, 2.0 * base}],
+     %{s | partner_down: true}}
+  end
 
   @impl true
   def on_death(killer, ctx) do

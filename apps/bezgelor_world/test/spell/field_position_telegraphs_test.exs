@@ -176,6 +176,13 @@ defmodule BezgelorWorld.Spell.FieldPositionTelegraphsTest do
     assert hurt_in(walked, near_end) == [1, 2]
   end
 
+  test "Bum Rush snares a foe near a joint of its segments once" do
+    for d <- [3.0, 4.4, 5.6, 9.4, 10.6, 14.4, 15.6] do
+      foe = foe(1, at(d))
+      assert [_once] = snared_in(phases(@rush, player(1), [foe]), foe), "#{d} m"
+    end
+  end
+
   test "in a zone, a tier 8 Bum Rush leaves one Snare on each foe it passes and none past its end" do
     {zone, world_id} = start_zone()
     start = {1000.0, 10.0, 1000.0}

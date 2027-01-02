@@ -43,6 +43,15 @@ defmodule BezgelorCrypto.SRP6Test do
     end
   end
 
+  test "public_key?/1 takes what lies above 0 and below N, whatever its padding" do
+    key? = fn a, size -> SRP6.public_key?(<<a::little-unit(8)-size(size)>>) end
+    n = SRP6.n()
+
+    assert key?.(1, 128) and key?.(n - 1, 128) and key?.(n - 1, 132)
+    refute key?.(0, 128) or key?.(n, 128) or key?.(n + 5, 128) or key?.(2 * n, 132)
+    refute SRP6.public_key?(<<>>)
+  end
+
   describe "server authentication flow" do
     setup do
       salt = BezgelorCrypto.Random.bytes(16)

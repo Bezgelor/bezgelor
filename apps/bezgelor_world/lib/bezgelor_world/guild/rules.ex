@@ -126,6 +126,14 @@ defmodule BezgelorWorld.Guild.Rules do
   @spec tab_perks() :: %{integer() => integer()}
   def tab_perks, do: %{1 => 36, 2 => 3, 3 => 7, 4 => 8, 5 => 9}
 
+  @doc """
+  Does having or activating this perk do anything here? Only the bank tabs do: the boosts (experience, influence, prestige,
+  reputation, renown, coin) and the summoned bank and repair vendor are not built, no vendor asks for the flask perks, and a
+  tier perk only opens the way to those. A guild is not charged for one (`Guild.Operations`).
+  """
+  @spec perk_works?(integer()) :: boolean()
+  def perk_works?(perk_id), do: perk_id in Map.values(tab_perks())
+
   @doc "How many bank tabs a guild has with these perks unlocked (the tab perks are a chain: 36, 3, 7, 8, 9)."
   @spec bank_tab_count(%{optional(integer()) => any()}) :: 0..5
   def bank_tab_count(unlocked) do

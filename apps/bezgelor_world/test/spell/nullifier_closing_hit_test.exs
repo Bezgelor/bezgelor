@@ -254,6 +254,8 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
          %{zone: zone} do
       medic = medic(zone, 4501, {82.0, -100.0, 50.0})
       foe = spawn_creature(@ridge_world, {90.0, -100.0, 50.0}, level: 50, health: @health)
+      # It would run after the Medic, over the ridge: it stays on its side.
+      :ok = Instance.update_creature(zone, foe, &Map.put(&1, :script_flags, %{stationary: true}))
       flush_sent()
 
       cast(zone, medic, {:spell4, @affliction_t4}, foe)
@@ -263,7 +265,9 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
       # Shortly before the hit is due, the ridge is between them.
       early = timed(1_600, 4501)
       assert hits(early, @closing_row) == []
-      refute in_sight?(zone, medic, foe), "the ridge does not cover the line"
+
+      refute in_sight?(zone, medic, foe),
+             "the ridge does not cover the line: #{inspect({player(zone, medic).position, creature(zone, foe).entity.position})}"
 
       packets = early ++ timed(1_500, 4501)
       refute @caster_needs_los in cast_results(packets), "the Medic was told of a line of sight"

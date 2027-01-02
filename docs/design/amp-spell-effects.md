@@ -59,7 +59,7 @@ casts Atomic Surge and is told 17000; without them 20000).
 * **Stealth Mastery (881).** Its augment spell carries a lasting type 73 effect for shared cooldown group 182.
   It takes three seconds off matching personal and shared cooldowns while the aura is active. It does not change
   global cooldowns or charge recharge. Other lasting self-applied type 73 rows use the same aura mechanism,
-  apart from finite shared-group resets to zero, which retain their separate deadline.
+  apart from finite shared-group resets to zero, which retain their separate deadline until a SpellForceRemove names their spell.
 
 ## Needs a decision
 

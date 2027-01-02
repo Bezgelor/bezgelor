@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
 
   alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{ItemProperties, Imbuements}
   alias BezgelorWorld.Quest.{Info, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
@@ -310,6 +311,210 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     {info, _} = PlayerQuests.virtual_looted(info, 999, 36, :kill)
     assert state_of(info, 9281) == QuestLog.state(:accepted)
     assert progress(item) == 0
+  end
+
+  # Without its item worn no step of an imbuement quest counts, and the quest stayed in the tracker all the same (reports 4479
+  # and 4535, the urn of "An Earnest Request" that does nothing). Retail took it off the tracker (game update notes of
+  # 2015-10-21: "Fixed an issue where imbuement quests would not be removed from the quest tracker when the item was
+  # unequipped").
+  test "an imbuement quest leaves the log with its item and comes back as it was", ctx do
+    item = wear_item(ctx.character, 40_376)
+    {info, _} = PlayerQuests.imbuements_changed(of_its_faction(ctx.info, 9312))
+    info = do_step({:marks, {55_024, 3}}, info)
+    before = PlayerQuests.quest_log(info).quests[9312]
+    assert %{objectives: [3, 0], used_units: [_, _, _], checklist: %{0 => 0b111}} = before
+    saved = stored(ctx.character, 9312)
+
+    take_off(item)
+    {info, out} = PlayerQuests.imbuements_changed(info)
+    assert state_of(info, 9312) == nil, "the quest stays in the log without its item"
+    assert states(out) == [{9312, 0}]
+    # (the save keeps it)
+    assert stored(ctx.character, 9312) == saved
+    # Nothing more to say while it is off, and nothing counts.
+    assert {^info, []} = PlayerQuests.imbuements_changed(info)
+    info = do_step({:marks, {55_024, 4}}, info)
+    assert state_of(info, 9312) == nil
+
+    put_on(item)
+    {info, out} = PlayerQuests.imbuements_changed(info)
+    assert PlayerQuests.quest_log(info).quests[9312] == before
+
+    # The client made a new record of it: it is told the progress again, here the bits of the three altars.
+    assert states(out) == [{9312, 1}]
+    assert steps(out) == [{9312, 0, 0b111}]
+
+    # An altar used before counts no more; the fourth and the chest finish the imbuement.
+    info = do_step({:marks, {55_024, 3}}, info)
+    assert [3, 0] = PlayerQuests.quest_log(info).quests[9312].objectives
+    info = do_step({:marks, {55_025, 1}}, do_step({:marks, {55_024, 4}}, info))
+    assert state_of(info, 9312) == QuestLog.state(:completed)
+    assert progress(item) == 1
+  end
+
+  test "a character arrives without the imbuement quests whose items are not worn", ctx do
+    # The urn's quest as the two reports have it, at 0/1, first with its item worn and then in the bags. And a quest of
+    # another kind.
+    item = wear_item(ctx.character, 40_358)
+
+    for {id, objectives} <- [{9306, [0, 0]}, {7192, [2]}],
+        do: save(ctx.character, id, 1, objectives)
+
+    assert Map.keys(PlayerQuests.load(ctx.character).quests) == [7192, 9306]
+
+    take_off(item)
+    log = PlayerQuests.load(ctx.character)
+    assert Map.keys(log.quests) == [7192], "the quest arrives without its item"
+    assert for(%{quest_id: id} <- QuestLog.init_packet(log).active, do: id) == [7192]
+
+    put_on(item)
+    {info, out} = PlayerQuests.imbuements_changed(%{of_its_faction(ctx.info, 9306) | quests: log})
+    assert %{state: 1, objectives: [0, 0]} = PlayerQuests.quest_log(info).quests[9306]
+    assert states(out) == [{9306, 1}]
+    assert steps(out) == []
+  end
+
+  test "the quests of the imbuements' category that no item asks for stay without one", ctx do
+    # "A Sister Signal" and "Monster Hunting": units give them.
+    quests = [9270, 9277, 9695, 9696]
+    refute Enum.any?(quests, &Imbuements.quest?/1)
+
+    for id <- quests, do: save(ctx.character, id, 1, [0])
+    log = PlayerQuests.load(ctx.character)
+    assert Map.keys(log.quests) == quests
+    assert {%{quests: ^log}, []} = PlayerQuests.imbuements_changed(%{ctx.info | quests: log})
+  end
+
+  test "an imbuement quest stays while another item that asks for it is worn", ctx do
+    first = wear(ctx.character)
+    {info, _} = PlayerQuests.imbuements_changed(ctx.info)
+    take_off(first)
+    second = wear(ctx.character)
+
+    assert {^info, []} = PlayerQuests.imbuements_changed(info)
+    {info, _} = PlayerQuests.creature_killed(info, @ultrabot)
+    assert quest_state(info) == QuestLog.state(:completed)
+    assert {progress(first), progress(second)} == {0, 1}
+  end
+
+  test "an imbuement quest that was ready when its item came off is finished with the item on",
+       ctx do
+    item = wear(ctx.character)
+    take_off(item)
+    save(ctx.character, @quest, QuestLog.state(:achieved), [1])
+    info = %{ctx.info | quests: PlayerQuests.load(ctx.character)}
+    assert quest_state(info) == nil
+
+    put_on(item)
+    {info, _} = PlayerQuests.imbuements_changed(info)
+    assert quest_state(info) == QuestLog.state(:completed)
+    assert progress(item) == 1
+  end
+
+  test "equipment that cannot be read takes no imbuement quest away", ctx do
+    # (an id the database has no room for: the read raises)
+    character = %{ctx.character | id: 2 ** 70}
+    on_exit(fn -> MemoryStore.reset(character.id) end)
+    save(character, @quest, 1, [0])
+
+    log = PlayerQuests.load(character)
+    assert QuestLog.quest_state(log, @quest) == 1
+    {info, []} = PlayerQuests.imbuements_changed(%{character: character, quests: log})
+    assert quest_state(info) == 1
+  end
+
+  test "an imbuement quest whose item is off is not given from the start again", ctx do
+    save(ctx.character, @quest, 1, [0])
+    log = PlayerQuests.load(ctx.character)
+    assert log.quests == %{}
+    assert {:error, :already_in_progress} = QuestLog.push(log, @quest, %{})
+  end
+
+  test "neither a shared quest nor Hide costs an imbuement quest whose item is off its progress", ctx do
+    # "Eager Egg Hunt", three eggs of two nests.
+    save(ctx.character, 9304, 1, [3, 2])
+    info = %{ctx.info | quests: PlayerQuests.load(ctx.character)}
+    assert state_of(info, 9304) == nil
+    saved = stored(ctx.character, 9304)
+
+    {info, _} = PlayerQuests.accept(info, 9304, PlayerQuests.no_item(), %{shared: true})
+    assert state_of(info, 9304) == nil
+    assert stored(ctx.character, 9304) == saved
+    log = PlayerQuests.quest_log(info)
+    assert {:error, :already_in_progress} = QuestLog.accept(log, 9304, %{shared: true})
+    assert {:error, :not_found} = QuestLog.set_ignored(log, 9304, true)
+
+    wear_item(ctx.character, 40_216)
+    {info, _} = PlayerQuests.imbuements_changed(info)
+    assert %{state: 1, objectives: [3, 2]} = PlayerQuests.quest_log(info).quests[9304]
+  end
+
+  test "a broken item that is worn keeps its imbuement quest in the log", ctx do
+    item = wear_item(ctx.character, 40_216)
+    save(ctx.character, 9304, 1, [3, 2])
+    item |> Ecto.Changeset.change(durability: 0) |> Repo.update!()
+    BezgelorDb.WornCache.invalidate(ctx.character.id)
+
+    log = PlayerQuests.load(ctx.character)
+    assert %{state: 1, objectives: [3, 2]} = log.quests[9304]
+    assert {%{quests: ^log}, []} = PlayerQuests.imbuements_changed(%{ctx.info | quests: log})
+  end
+
+  test "a reset forgets an imbuement quest whose item is off too", ctx do
+    save(ctx.character, @quest, 1, [0])
+    log = PlayerQuests.load(ctx.character)
+    assert log.quests == %{}
+
+    assert {:ok, log, events} = QuestLog.forget(log, @quest)
+    assert {:forget, @quest} in events
+    assert {:error, :not_found} = QuestLog.forget(log, @quest)
+  end
+
+  defp save(character, id, state, objectives),
+    do:
+      MemoryStore.save_quest(character.id, %{
+        id: id,
+        state: state,
+        flags: 2,
+        objectives: objectives,
+        reset: nil
+      })
+
+  defp stored(character, id), do: MemoryStore.dump(character.id).quests[id]
+
+  defp take_off(item), do: place(item, :bag, 0)
+  defp put_on(item), do: place(item, :equipped, 16)
+
+  defp place(item, container, slot) do
+    Repo.get!(InventoryItem, item.id)
+    |> Ecto.Changeset.change(container_type: container, slot: slot)
+    |> Repo.update!()
+
+    BezgelorDb.WornCache.invalidate(item.character_id)
+  end
+
+  # `[{quest, state}]` of the ServerQuestStateChange packets.
+  defp states(out),
+    do:
+      for(
+        {:player, :server_quest_state_change, data} <- out,
+        do: read(data, quest_id: 15, state: 32) |> List.to_tuple()
+      )
+
+  # `[{quest, step, progress}]` of the ServerQuestObjectiveUpdate packets.
+  defp steps(out) do
+    for {:player, :server_quest_objective_update, data} <- out,
+        do: read(data, quest_id: 15, index: 32, completed: 32) |> List.to_tuple()
+  end
+
+  defp read(data, fields) do
+    {values, _reader} =
+      Enum.map_reduce(fields, PacketReader.new(data), fn {_name, bits}, reader ->
+        {:ok, value, reader} = PacketReader.read_bits(reader, bits)
+        {value, reader}
+      end)
+
+    values
   end
 
   # A hundred kills, their bags picked up, or a hundred objects used one after another: more than any step takes.

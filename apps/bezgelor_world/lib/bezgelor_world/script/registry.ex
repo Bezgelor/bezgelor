@@ -184,7 +184,7 @@ defmodule BezgelorWorld.Script.Registry do
     # One binding per difficulty's creature; a `script.module` runs the
     # encounter instead of the generic runner (a boss with bespoke mechanics).
     encounter_bindings =
-      for {source, spec} <- EncounterSpec.load_instance_encounters(),
+      for {source, spec} <- one_per_creature(EncounterSpec.load_instance_encounters()),
           do: %{
             type: :creature,
             id: spec.creature_id,
@@ -268,6 +268,21 @@ defmodule BezgelorWorld.Script.Registry do
        escort_bindings ++ chase_bindings ++ tracking_bindings ++ panel_bindings, world_bosses}
   end
 
+  # One creature that plays an encounter on both difficulties is bound once, or both scripts would run: its normal
+  # spec carries the other one, and the zone takes the one of its run (`EncounterSpec.for_run/2`).
+  defp one_per_creature(encounters) do
+    encounters
+    |> Enum.group_by(fn {source, spec} -> {source, spec.creature_id} end)
+    |> then(fn groups ->
+      for {source, spec} <- encounters,
+          [{_, ^spec} | others] <- [groups[{source, spec.creature_id}]],
+          do: {source, with_others(spec, for({_, other} <- others, do: other))}
+    end)
+  end
+
+  defp with_others(spec, []), do: spec
+  defp with_others(spec, others), do: Map.put(spec, :by_difficulty, Map.new(others, &{&1.difficulty, &1}))
+
   defp boss_binding(slug, boss) do
     [
       %{
@@ -332,10 +347,11 @@ defmodule BezgelorWorld.Script.Registry do
   # Script modules and the scripting layer's own pure modules.
   defp script_code_modules do
     script_modules() ++
-      # (`HeldHazards` before `EncounterSpec`, which asks it)
+      # (`HeldHazards` and `PlaceHealth` before `EncounterSpec`, which asks them)
       [
         BezgelorWorld.Script.HeldHazards.Index,
         BezgelorWorld.Script.HeldHazards,
+        BezgelorWorld.Script.PlaceHealth,
         BezgelorWorld.Script.Encounter,
         BezgelorWorld.Script.EncounterSpec,
         BezgelorWorld.Script.Actions

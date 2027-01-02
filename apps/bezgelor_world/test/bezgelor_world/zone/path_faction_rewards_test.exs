@@ -86,4 +86,26 @@ defmodule BezgelorWorld.Zone.PathFactionRewardsTest do
     {_info, out} = PlayerPaths.add_xp(info(id, @exile), 10)
     refute Enum.any?(out, &match?({_, :server_item_add, _}, &1))
   end
+
+  # Before 1.2.0 the faction titles were not given, and the levels do not come again. A map entry asks for the titles
+  # of the levels reached; the tracker gives the ones it has no record of (progress/engine_test.exs).
+  test "a map entry asks for the faction's titles of the levels reached, on every path", %{id: id} do
+    # Soldier level 6 (750 XP), Explorer level 2 (30 XP), nothing on the other two.
+    MemoryStore.save_entry(id, %{path: 0, unlocked: true, total_xp: 750, level_rewarded: 6})
+    MemoryStore.save_entry(id, %{path: 3, unlocked: true, total_xp: 30, level_rewarded: 2})
+
+    PlayerPaths.entered(info(id, @exile), 13)
+    assert_received {:progress, {:titles_due, titles}}
+    assert Enum.sort(titles) == [@volunteer, 19, 39]
+
+    PlayerPaths.entered(info(id, @dominion), 13)
+    assert_received {:progress, {:titles_due, titles}}
+    assert Enum.sort(titles) == [@conscript, 201, 212]
+    refute @uniform_helmet in item_ids(id)
+  end
+
+  test "a character with no path level asks for none", %{id: id} do
+    PlayerPaths.entered(info(id, @exile), 13)
+    refute_received {:progress, {:titles_due, _}}
+  end
 end

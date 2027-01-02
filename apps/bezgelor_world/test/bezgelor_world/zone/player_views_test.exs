@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
 
   defp guid(id), do: EntityId.player(id)
 
-  defp enter(zone, id, position) do
+  defp enter(zone, id, position, path \\ 0) do
     entity = %Entity{
       guid: guid(id),
       type: :player,
@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
 
     character = %{id: id, name: "P#{id}", race: 1, class: 1, sex: 0, level: 1, faction_id: 167, title: 0, appearance: nil}
     conn = fake_connection(id)
-    :ok = Instance.enter(zone, entity, character, conn)
+    :ok = Instance.enter(zone, entity, Map.put(character, :active_path, path), conn)
     conn
   end
 
@@ -78,6 +78,16 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
   # (ServerEntityCreate and ServerEntityDestroy start with the guid).
   defp guids(messages, id, opcode),
     do: for({:sent, ^id, ^opcode, <<g::little-32, _::binary>>} <- messages, do: g)
+
+  # The units the player `id` was told the path of, each after its create.
+  defp paths(messages, id) do
+    for {{:sent, ^id, :server_set_unit_path_type, <<unit::little-32, path, _::binary>>}, at} <-
+          Enum.with_index(messages) do
+      before = Enum.take(messages, at)
+      assert unit in guids(before, id, :server_entity_create), "the path of #{unit} came before it"
+      {unit, path}
+    end
+  end
 
   defp count(messages, id, opcode), do: length(for {:sent, ^id, ^opcode, _} <- messages, do: 1)
 
@@ -158,6 +168,36 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
       assert guids(sent, 1, :server_entity_create) == [guid(2)]
       assert guids(sent, 2, :server_entity_create) == [guid(1)]
       assert guids(sent, 3, :server_entity_create) == []
+    end
+
+    test "a player is created with its path, for a newcomer and on coming into view", %{zone: zone} do
+      enter(zone, 1, {0.0, 0.0, 0.0}, 3)
+      enter(zone, 2, {100.0, 0.0, 0.0}, 2)
+      enter(zone, 3, {1_000.0, 0.0, 0.0}, 1)
+      sent = drain()
+
+      assert paths(sent, 1) == [{guid(2), 2}]
+      assert paths(sent, 2) == [{guid(1), 3}]
+      assert paths(sent, 3) == []
+
+      move(zone, 3, {190.0, 0.0, 0.0})
+      sent = drain()
+      assert Enum.sort(paths(sent, 3)) == Enum.sort([{guid(1), 3}, {guid(2), 2}])
+      assert paths(sent, 1) == [{guid(3), 1}]
+    end
+
+    test "a path changed in view is told to who sees the player, and to who comes later", %{zone: zone} do
+      {_account, %{id: changer}} = account_with_character()
+      enter(zone, 1, {0.0, 0.0, 0.0})
+      enter(zone, changer, {100.0, 0.0, 0.0}, 2)
+
+      # (a new path unlocked is not yet the one worn)
+      assert {:ok, %{active: 2}} = Instance.path_admin(zone, changer, {:force_unlock, 3})
+      assert {:ok, %{active: 3}} = Instance.path_admin(zone, changer, {:force_change, 3})
+      assert paths(drain(), 1) == [{guid(changer), 2}, {guid(changer), 3}]
+
+      enter(zone, 3, {50.0, 0.0, 0.0})
+      assert {guid(changer), 3} in paths(drain(), 3)
     end
 
     test "movement is relayed to the players who see the mover, not to the mover or to far players", %{zone: zone, world_id: world} do
@@ -300,13 +340,15 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
     end
 
     test "everyone in the zone is created for everyone, and sent every relay", %{zone: zone, world_id: world} do
-      enter(zone, 1, {0.0, 0.0, 0.0})
-      enter(zone, 2, {100.0, 0.0, 0.0})
+      enter(zone, 1, {0.0, 0.0, 0.0}, 1)
+      enter(zone, 2, {100.0, 0.0, 0.0}, 2)
       enter(zone, 3, {1_000.0, 0.0, 0.0})
       sent = drain()
 
       assert Enum.sort(guids(sent, 3, :server_entity_create)) == Enum.sort([guid(1), guid(2)])
       assert Enum.sort(guids(sent, 1, :server_entity_create)) == Enum.sort([guid(2), guid(3)])
+      assert Enum.sort(paths(sent, 3)) == Enum.sort([{guid(1), 1}, {guid(2), 2}])
+      assert Enum.sort(paths(sent, 1)) == Enum.sort([{guid(2), 2}, {guid(3), 0}])
 
       VisibilityBroadcaster.broadcast_player_movement(guid(1), command(guid(1)), world, 1)
       sent = drain()

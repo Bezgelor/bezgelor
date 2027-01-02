@@ -248,7 +248,8 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
     packets = scan(zone, guid, bot)
 
     assert casters(packets, 42_566) == [bot]
-    assert eventually(fn -> 42_563 in spells_on_unit(zone, bot) end, 2_000)
+    # (its Proxy row casts the hack, 42563, in one scan of ten: dataBits03 0.1)
+    assert casters(packets, 42_563) -- [bot] == []
     refute 42_563 in spells_on_player(zone, guid)
   end
 

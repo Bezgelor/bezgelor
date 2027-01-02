@@ -56,4 +56,12 @@ defmodule BezgelorWorld.CreatureUnitFlagsTest do
     {:ok, writer} = ServerUnitFlags.write(packet, PacketWriter.new())
     assert PacketWriter.to_binary(writer) == <<7::little-32, 0x40000000::little-32, 2::little-32>>
   end
+
+  test "a unit with an activate spell and no condition of its own is sent without the bit that asks for one" do
+    # (the Anti-Primal Custodial Suit Charger, 10014)
+    {:ok, row} = Store.get_creature_full(70_437)
+    assert {row.uiFlags &&& 0x80, row.spell4IdActivate00} == {0x80, 80_000}
+    assert {row.prerequisiteIdAnimState, row.questAnimStateId} == {0, 0}
+    assert UnitFlags.get(70_437) == {row.flags, row.uiFlags - 0x80}
+  end
 end

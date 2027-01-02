@@ -28,6 +28,8 @@ defmodule BezgelorWorld.PrototypeWingZoneTest do
   @wing 1695
   # Bio-Mech Complex AH47 Level One (1698): a sibling branch under 1693, not inside Level Two.
   @level_one 1698
+  # A part of Blackheart Hollow, a cave under The Western Battlefront, over 1,900 m from the wing.
+  @far_cave 1899
 
   # The wing's door, where the client reports 1695 (10.1 m from 1701's marker 25493, 12.7 m from
   # 1695's 25639).
@@ -111,22 +113,39 @@ defmodule BezgelorWorld.PrototypeWingZoneTest do
   end
 
   @tag :terrain
-  test "a report of a zone outside the interior the player is in is still ignored" do
+  test "a report of a zone that is nowhere near is still ignored in the interior the player is in" do
     if map?() do
       in_level_two = state(@door, @level_two, %{zone_interior: true, zone_reported: false})
-      assert zone(WorldZone.reported(in_level_two, @level_two, @level_one)) == @level_two
+      assert zone(WorldZone.reported(in_level_two, @level_two, @far_cave)) == @level_two
 
-      # In the map's zone (no interior), a subzone of another branch is not taken either.
+      # (Level One, the floor over it, has a marker whose circle holds the door: there the client's word counts.)
+      assert WorldZone.inside_circle?(@world, @level_one, @door)
+      assert zone(WorldZone.reported(in_level_two, @level_two, @level_one)) == @level_one
+    end
+  end
+
+  # The door lies 190 m below the terrain, 12.7 m from the wing's marker: whatever zone the server has there (the
+  # map's 405, or an interior farther up the wing's branch), the client that reports the wing is at it.
+  @tag :terrain
+  test "at its door the wing is taken from the map's zone and from the interior round Level Two" do
+    if map?() do
       in_map_zone = state(@door, @map_zone, %{zone_interior: false})
-      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @map_zone
+      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @wing
+
+      in_parent = state(@door, @level_two_parent, %{zone_interior: true, zone_reported: true})
+      assert @level_two_parent in WorldZone.ancestors(@wing)
+      assert zone(WorldZone.reported(in_parent, @level_two_parent, @wing)) == @wing
     end
   end
 
   @tag :terrain
-  test "a grandchild of the interior is not taken, even at its door" do
+  test "far from its markers the wing is not taken from either" do
     if map?() do
-      in_parent = state(@door, @level_two_parent, %{zone_interior: true, zone_reported: true})
-      assert @level_two_parent in WorldZone.ancestors(@wing)
+      in_map_zone = state(@far_in_level_two, @map_zone, %{zone_interior: false})
+      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @map_zone
+
+      parent = %{zone_interior: true, zone_reported: true}
+      in_parent = state(@far_in_level_two, @level_two_parent, parent)
       assert zone(WorldZone.reported(in_parent, @level_two_parent, @wing)) == @level_two_parent
     end
   end
@@ -164,10 +183,12 @@ defmodule BezgelorWorld.PrototypeWingZoneTest do
   end
 
   @tag :terrain
-  test "leaving the wing puts the map's zone back" do
+  test "a teleport out of the wing puts the map's zone back" do
     if map?() do
       {:ok, map_zone} = ZoneMap.zone_at(@world, @outside)
-      assert zone(WorldZone.moved(in_wing_at_door(), @outside)) == map_zone
+      # (On foot the client reports the zone it comes into; until then its last word holds.)
+      out = WorldZone.teleported(in_wing_at_door(), @outside)
+      assert zone(WorldZone.moved(out, @outside)) == map_zone
     end
   end
 end

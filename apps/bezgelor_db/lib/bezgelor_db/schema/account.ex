@@ -59,21 +59,22 @@ defmodule BezgelorDb.Schema.Account do
           updated_at: DateTime.t() | nil
         }
 
+  # `redact`: left out wherever an account is printed (a crash log, `inspect/1`).
   schema "accounts" do
     field :email, :string
     field :kind, :string, default: "human"
-    field :salt, :string
-    field :verifier, :string
-    field :game_token, :string
+    field :salt, :string, redact: true
+    field :verifier, :string, redact: true
+    field :game_token, :string, redact: true
     field :game_token_issued_at, :utc_datetime_usec
-    field :session_key, :string
+    field :session_key, :string, redact: true
     field :session_key_created_at, :utc_datetime
 
     # Portal fields
     field :email_verified_at, :utc_datetime
-    field :totp_secret_encrypted, :binary
+    field :totp_secret_encrypted, :binary, redact: true
     field :totp_enabled_at, :utc_datetime
-    field :backup_codes_hashed, {:array, :string}
+    field :backup_codes_hashed, {:array, :string}, redact: true
     # 2-Step Verification state (BezgelorDb.TwoFactor): replay protection and attempt limit
     field :totp_last_step, :integer
     field :totp_failed_attempts, :integer, default: 0
@@ -84,7 +85,8 @@ defmodule BezgelorDb.Schema.Account do
     # The player's choice to hide the Linked role the community bot gives (docs/design/discord-link.md)
     field :discord_badge_hidden, :boolean, default: false
     field :deleted_at, :utc_datetime
-    # The last password reset from the website (BezgelorDb.Accounts.reset_password/2)
+    # When the website sessions were last ended: a password reset or change, an email change
+    # (BezgelorDb.Accounts), two-factor authentication turned on (BezgelorDb.TwoFactor.enable/4)
     field :web_sessions_revoked_at, :utc_datetime_usec
 
     has_many :suspensions, BezgelorDb.Schema.AccountSuspension

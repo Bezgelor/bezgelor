@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Quest.FireBrigadeTest do
 
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
 
   @quest 4757
@@ -60,5 +61,44 @@ defmodule BezgelorWorld.Quest.FireBrigadeTest do
     Instance.cast_objective_ability(zone, guid, %{spell4_id: @extinguish, target_id: 0, client_cast_id: 7})
 
     assert eventually(fn -> match?([n] when n > 0, progress(id)) end, 8_000)
+  end
+
+  # "Cooling Down" (154, "Put out fires around Tempest Refuge") counts the same extinguisher's casts. While it runs, a press
+  # with no burning citizen in reach is cast too; the quest alone still asks for one.
+  test "far from any citizen the press is refused, and with the challenge running it is cast and counts for it alone" do
+    id = 74_700 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0], reset: nil})
+    zone = start_zone()
+
+    guid =
+      enter(zone, connection(), id: id, position: @at, character: [level: 15, world_zone_id: 32])
+
+    collect_packets(200)
+
+    press =
+      &Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @extinguish,
+        target_id: 0,
+        client_cast_id: &1,
+        confirm_cast: true
+      })
+
+    press.(7)
+    r = PacketReader.new(await_packet(:server_spell_cast_result, 2_000))
+    {:ok, 7, r} = PacketReader.read_uint32(r)
+    {:ok, @extinguish, r} = PacketReader.read_bits(r, 18)
+    # (0x11: its prerequisites are not met)
+    assert {:ok, 0x11, _} = PacketReader.read_bits(r, 9)
+
+    activity = fn what -> Instance.activity(zone, what) end
+    assert activity.({:challenge, guid, :unlock, 154, 1}) == :ok
+    assert activity.({:challenge, guid, :activate, 154, 1}) == :ok
+    count = fn -> activity.({:player_challenges, guid}).challenges.active[154][:count] end
+    assert count.() == 0
+    press.(8)
+    assert eventually(fn -> count.() == 1 end, 6_000)
+    assert progress(id) == [0]
   end
 end

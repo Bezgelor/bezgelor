@@ -82,6 +82,13 @@ defmodule BezgelorWorld.Trade do
   @spec active?(integer()) :: boolean()
   def active?(character_id), do: Server.whereis(character_id) != nil
 
+  @doc """
+  The character leaves the world and its connection lives on (`BezgelorProtocol.EntryHandover`): its trade ends as at a
+  logout. An exchange that is under way is finished first; this waits for it.
+  """
+  @spec leave(integer()) :: :ok
+  defdelegate leave(character_id), to: Server
+
   @doc "The running trades (for the portal)."
   defdelegate list, to: Server
 

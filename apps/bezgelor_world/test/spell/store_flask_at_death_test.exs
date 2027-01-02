@@ -4,6 +4,9 @@ defmodule BezgelorWorld.Spell.StoreFlaskAtDeathTest do
   player died. Its cast puts on a reward bonus, which outlasts a death, and two timed properties, which took the bonus
   with them as they ended. The cast stays whole now (`BezgelorWorld.Spell.Auras.ending_at_death/1`), through a wake at a
   Holo-Crypt as well; every other timed buff still ends at the death.
+
+  The Flask of the Harvest (87213, 81829, 81831 and 81832) is a store flask too, a Fluff row without a value: it stays by
+  its name (`BezgelorWorld.Harvest.Flask`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -92,6 +95,21 @@ defmodule BezgelorWorld.Spell.StoreFlaskAtDeathTest do
       die(zone, guid)
       assert ends(zone, guid, spell) == before
       assert Enum.any?(auras(zone, guid, spell), &match?(%{reward_bonus: {_, 0.5}}, &1))
+    end
+  end
+
+  for {spell, hours} <- [{87_213, 1}, {81_829, 3}, {81_831, 6}, {81_832, 10}] do
+    test "a death leaves the Flask of the Harvest of #{hours} h, with its time, and ends another timed buff" do
+      {spell, hours} = {unquote(spell), unquote(hours)}
+      zone = start_zone()
+      guid = enter(zone, connection())
+      for id <- [spell, @timed_buff], do: put_on(zone, guid, id)
+      before = ends(zone, guid, spell)
+      assert [ends_at] = Map.values(before)
+      assert_in_delta ends_at - System.monotonic_time(:millisecond), hours * 3_600_000, 10_000
+
+      die(zone, guid)
+      assert ends(zone, guid, spell) == before
     end
   end
 

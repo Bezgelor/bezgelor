@@ -16,7 +16,7 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
 
   @behaviour BezgelorProtocol.Handler
   # The world app is compiled after this one.
-  @compile {:no_warn_undefined, [BezgelorWorld.Zone.Instance]}
+  @compile {:no_warn_undefined, [BezgelorWorld.WorldManager, BezgelorWorld.Zone.Instance]}
 
   alias BezgelorProtocol.Packets.World.ClientMovement
   alias BezgelorProtocol.{PacketReader, PositionSave}
@@ -104,7 +104,8 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
 
     with true <- is_integer(cid) and Bezgelor.Events.debug?(cid),
          now = System.monotonic_time(:millisecond),
-         true <- now - (state.session_data[:last_debug_sample] || 0) >= @debug_sample_ms do
+         last = state.session_data[:last_debug_sample],
+         true <- is_nil(last) or now - last >= @debug_sample_ms do
       Bezgelor.Events.emit(:debug_position, %{
         character_id: cid,
         world_id: state.session_data[:world_id],
@@ -135,6 +136,11 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
         state
 
       PositionSave.unsafe?(session, now) or PositionSave.falling?(session, entity.position, now) ->
+        state
+
+      # The character is in the world on another connection: its place is that one's to write. (A session without an entry
+      # of its own has none to compare.)
+      is_reference(session[:map_entry_ref]) and BezgelorWorld.WorldManager.superseded?(session) ->
         state
 
       airborne?(session) ->

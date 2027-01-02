@@ -153,19 +153,27 @@ defmodule BezgelorWorld.Quest.AuditFixesTest do
     assert {9087, 2, 1} = objective_update()
   end
 
-  test "Primal Extraction (6995): each defence (CompleteEvent, no event, no marker) follows its signal", %{zone: zone} do
+  test "The Iceblood Barrow (10435): the fight (CompleteEvent, no event, no marker) follows the tomb", %{zone: zone} do
+    {:ok, info} = BezgelorWorld.Quest.Info.get(10_435)
+    [totems, relic | _] = Enum.map(info.objectives, &BezgelorWorld.Quest.Info.max_progress/1)
+    # (the step after the fight stays open)
+    seed(10_435, 1, [totems, relic, 0, 0, 0])
+    guid = enter(zone, @beacon_pos)
+    tomb = spawn_creature(zone, 72_817, @beacon_pos, %{entity_type: 10})
+    # (The cast takes the tomb's Creature2 activateSpellCastTime.)
+    Instance.activate_unit(zone, guid, tomb, :cast)
+    assert {10_435, 2, 1} = objective_update(Knowledge.activate_cast_time(72_817) + 1_000)
+    assert {10_435, 3, 1} = objective_update()
+    refute_receive {:sent, :server_quest_state_change, _}, 500
+  end
+
+  test "Primal Extraction (6995): a node used does not do the defence it starts", %{zone: zone} do
     seed(6995, 1, [0, 0, 0, 0, 0, 0])
     guid = enter(zone, @beacon_pos)
-
-    for {creature_id, signal, defence} <- [{36175, 0, 1}, {36181, 2, 3}, {36182, 4, 5}] do
-      beacon = spawn_creature(zone, creature_id, @beacon_pos, %{entity_type: 10})
-      # (The cast takes the beacon's Creature2 activateSpellCastTime.)
-      Instance.activate_unit(zone, guid, beacon, :cast)
-      assert {6995, ^signal, 1} = objective_update(Knowledge.activate_cast_time(creature_id) + 1_000)
-      assert {6995, ^defence, 1} = objective_update()
-    end
-
-    assert_receive {:sent, :server_quest_state_change, _}, 1_000
+    node = spawn_creature(zone, 36_175, @beacon_pos, %{entity_type: 10})
+    Instance.activate_unit(zone, guid, node, :cast)
+    assert {6995, 0, 1} = objective_update(Knowledge.activate_cast_time(36_175) + 1_000)
+    refute_receive {:sent, :server_quest_objective_update, _}, 1_000
   end
 
   describe "creatures a script spawns without a faction" do

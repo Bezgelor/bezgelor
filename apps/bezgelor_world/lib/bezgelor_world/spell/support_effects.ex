@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       Phantasmal Armor, Runes of Protection, Spectral Form. Showing it as a
       buff (ServerSpellBuffsAdd) belongs to the aura framework.
     * ForcedMove (3) on the caster: moves it dataBits02 metres (a float, 20 for
-      Gate) along its facing, as `{:forced_move, guid, position}`; the zone moves
+      Gate) along its facing, as `{:forced_move, guid, position}` (with the row's time for a
+      creature's own charge: `timed/3`); the zone moves
       it and tells everyone (ServerEntityCommand SetPosition). A row of kind 6, 7, 11, 14 or 15 is
       listed for a player instead, whose client flies it: when the player casts it on itself, or a
       non-player unit does that is not hostile to the player or whose spell does no damage, one row
@@ -81,11 +82,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     PersonalSpellModifiers,
     PropertyModifiers,
     SpellModification,
+    Summons,
     Unit
   }
 
   alias BezgelorWorld.Zone.HealThreat
 
+  @translocate BezgelorWorld.Zone.Translocate.base()
   @effect_forced_move 0x03
   @snow_blast 83_902
   @land_mine 39_279
@@ -491,11 +494,34 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       when id in @ravel_signal_left_out,
       do: acc
 
-  def apply(type, effect, effect_id, t, index, _spell4, _caster_unit, _opts, acc)
+  # The Explorer's Translocate Beacon has no other row (`Zone.Translocate`).
+  def apply(
+        @effect_fluff,
+        effect,
+        effect_id,
+        t,
+        index,
+        %{base_spell_id: @translocate},
+        %{type: :player} = caster,
+        _opts,
+        acc
+      ) do
+    {targets, actions, proxies} = acc
+    info = %{entry: effect, effect_unique_id: effect_id}
+
+    {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
+     actions ++ [{:translocate, caster.guid}], proxies}
+  end
+
+  # (the spell of a personal station has no other row: `Spell.Summons.station/2`)
+  def apply(type, effect, effect_id, t, index, spell4, caster_unit, _opts, acc)
       when type in [@effect_fluff, @effect_ravel_signal, @effect_change_display_name] do
     {targets, actions, proxies} = acc
     info = %{entry: effect, effect_unique_id: effect_id}
-    {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
+    station = if type == @effect_fluff, do: Summons.station(spell4, caster_unit), else: []
+
+    {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ station,
+     proxies}
   end
 
   # A row that lasts carries its time in the Go, as any aura does; an instant one has none and goes out
@@ -619,6 +645,17 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
+  # A kind 9 row of a pad's own spell (the hoverboard jump at Falkrin Dam 82857, `Zone.SpeedPads`): the client of the
+  # rider who casts it flies it to the cast's primary target. Any other kind 9 row is moved as before.
+  defp lifts_player?(
+         %{dataBits00: 9} = effect,
+         %{unit: %{type: :player, guid: guid}},
+         _spell4,
+         %{guid: guid},
+         _targets
+       ),
+       do: pad_throw?(effect)
+
   # A kind 12 row (a throw straight away from the caster, dataBits01 to 02 metres far, up an arc of dataBits06) of
   # Snow Blast, which the cyclones of Ice-Shaper's Lair cast (`Scripts.Housing.IceShapersSquall`): the client flies
   # it as it does a kind 11 jump. Any other kind 12 row is moved as before.
@@ -740,10 +777,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp client_flown?(%{entry: %{effectType: @effect_forced_move, spellId: id}}) when id in @thrown_away, do: true
 
-  defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind}}),
-    do: kind in @client_flown
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind} = row}),
+    do: kind in @client_flown or pad_throw?(row)
 
   defp client_flown?(_effect), do: false
+
+  defp pad_throw?(%{dataBits00: 9, spellId: id}), do: BezgelorWorld.Zone.SpeedPads.pad_spell?(id)
+  defp pad_throw?(_effect), do: false
 
   # The caster is a unit of the world (not a player, nor a player's pet), and either not hostile to the
   # player or casting a spell that does no damage.
@@ -768,7 +808,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   defp damage_row?(%{effectType: type}, _spell_id, _seen) when type in @damage_types, do: true
 
   defp damage_row?(%{effectType: @effect_proxy} = effect, spell_id, seen) do
-    child = Map.get(effect, :dataBits00, 0)
+    child = BezgelorWorld.Spell.ProxyRow.spell(effect)
 
     cond do
       Map.get(effect, :dataBits08, 0) == 1 -> true
@@ -819,6 +859,19 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       else: move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc)
   end
 
+  # A creature's own move takes its row's time (dataBits03, ms: Resounding Charge 53416 runs its 30 m in 2 s,
+  # Bruising Rush 39867 its 15 m in 360 ms): `{:forced_move, guid, position, ms}`, which the zone makes along the
+  # line (`Zone.CreatureCombat.carried/4`). Only an ordinary creature's (`timed_moves`, `Spell.Unit`), on itself. A hit
+  # its spell casts at the landing waits for its own row (`Spell.Caster` `proxy_wait/3`: the Berserker Stalker's Pounce
+  # 43864 is there in 250 ms, its hit 43865 comes at 350 ms).
+  defp timed({:forced_move, guid, position} = move, effect, caster_unit) do
+    ms = Map.get(effect, :dataBits03) || 0
+
+    if ms > 0 and guid == caster_unit.guid and Map.get(caster_unit, :timed_moves, false),
+      do: {:forced_move, guid, position, ms},
+      else: move
+  end
+
   defp scripted_move?(t, spell4, caster_unit) do
     t.unit.guid == caster_unit.guid and
       Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
@@ -864,10 +917,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           target_move(mode, t.unit, caster_unit, distance)
 
         # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
-        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577). A player's pet between
+        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577; nor a wreck there to be
+        # destroyed, entity type 2). A player's pet between
         # two players counts as its owner (`Zone.Pets.with_owner_side/2`).
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
+            not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) not in [2, 5] and
             (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
                BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
                Faction.units_hostile?(caster_unit, t.unit)) ->
@@ -894,7 +948,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         info = %{entry: effect, effect_unique_id: effect_id}
 
         {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
-         actions ++ [{:forced_move, t.unit.guid, destination}], proxies}
+         actions ++ [timed({:forced_move, t.unit.guid, destination}, effect, caster_unit)], proxies}
     end
   end
 

@@ -12,23 +12,26 @@ defmodule BezgelorWorld.Runecrafting do
   | Message | Server |
   |---|---|
   | ClientCraftingRuneInstall (item, the rune for every slot) | `install/2`: the new runes leave the bags and go in their slots |
-  | ClientCraftingRuneSlotClear (item, slot, recover, group currency) | `clear/2`: the rune is destroyed, or (recover) returns to the bags for a fee |
-  | ClientCraftingRuneSlotAdd (item, chosen element) | `add_slot/2`: a new slot of a random element for credits, up to the client's own limit (`Runes.add_limit/1`; fixed-socket gear included) |
-  | ClientCraftingRuneSlotReroll (item, slot, element) | `reroll/2`: an empty slot changes to another random element for credits |
+  | ClientCraftingRuneSlotClear (item, slot, recover, group currency) | `clear/2`: the rune is destroyed, or (recover) returns to the bags for credits or, with the group currency, service tokens |
+  | ClientCraftingRuneSlotAdd (item, chosen element) | `add_slot/2`: a new slot of a random element for credits or of the chosen one for service tokens, up to the client's own limit (`Runes.add_limit/1`; fixed-socket gear included) |
+  | ClientCraftingRuneSlotReroll (item, slot, element) | `reroll/2`: an empty slot changes to another random element for credits, or to the chosen one for service tokens |
 
   and gets ServerTradeskillSigilResult (a `TradeskillResult`) and the item
-  again (a ServerItemAdd replaces it in the client, `ItemModified`). A
-  **chosen** element costs Service Tokens in the client (an account currency
-  this server does not grant), so only the random choices are served; asking for
-  an element answers InsufficientFund. The client works out the credit costs
-  itself; the server's are **designed** (`docs/design/designed-values.md`,
-  "Runecrafting"): item power level x the quality's `runeCostMultiplier` x 20
-  (recover), x 100 x slots (add), x 60 (reroll) copper.
+  again (a ServerItemAdd replaces it in the client, `ItemModified`). The client
+  never says what it costs: it works
+  the price out for its window, and so does the server, by the same formula
+  (`BezgelorWorld.Runecrafting.Prices`). A price that can't be paid refuses the change
+  before anything of it is kept, and the chat says what it costs. Service tokens are the
+  account's, shared by its characters; a free store takes none (`BezgelorWorld.Storefront.Mode`),
+  as for costume dyes and the stylist.
+
+  An element has two numbers: 1 to 7 in a slot, 7 to 13 (`Item.CodeEnumRuneType`) where the client
+  asks for one. Fusion is never on offer.
 
   Rules of a slot (`BezgelorData.Runes`): a rune fits its element's slot, a
-  Fusion slot takes any rune, a Fusion rune any slot; the same rune twice on
-  one item is refused (DuplicateRune); the item must be gear that can carry
-  runes. No station is needed: the client's Runecrafting window disables only
+  Fusion slot takes any rune, a Fusion rune any slot; the same set rune twice, or
+  a second rune with a special, on one item is refused (DuplicateRune,
+  `Runes.allowed_with?/2`); the item must be gear that can carry runes. No station is needed: the client's Runecrafting window disables only
   rune creation away from an engraving station (`CraftingLib.IsAtEngravingStation`,
   Runecrafting.lua); editing equipment works anywhere.
 
@@ -38,12 +41,15 @@ defmodule BezgelorWorld.Runecrafting do
   """
 
   alias BezgelorData.{Runes, ScaledItems, Store}
-  alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
-  alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorProtocol.Packets.World.{NetworkItem, ServerCombatReward}
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{EconomyEvents, Inventory}
+  alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Runecrafting.Prices
+  alias BezgelorWorld.Storefront.Mode
   alias Bezgelor.Events
 
   require Logger
@@ -65,10 +71,8 @@ defmodule BezgelorWorld.Runecrafting do
   @equipped 0
   @inventory 1
   @currency_credits 1
-
-  @recover_factor 20
-  @add_factor 100
-  @reroll_factor 60
+  # In the account's currency ledger.
+  @token_reason "runecrafting"
 
   @type ctx :: %{character: map(), session: map()}
 
@@ -167,7 +171,7 @@ defmodule BezgelorWorld.Runecrafting do
                 not Runes.fits?(elements, slot) ->
                   {:halt, {:error, :invalid_slot}}
 
-                wanted in acc or wanted in Enum.map(rows, &elem(&1, 1)) ->
+                not Runes.allowed_with?(wanted, acc ++ Enum.map(rows, &elem(&1, 1))) ->
                   {:halt, {:error, :duplicate_rune}}
 
                 Map.get(owned, wanted, 0) <= Map.get(consume, wanted, 0) ->
@@ -183,25 +187,6 @@ defmodule BezgelorWorld.Runecrafting do
       {:ok, installed, consume} -> {:ok, %{installed: installed, consume: consume}}
       error -> error
     end
-  end
-
-  @doc "Credits for recovering a rune, adding a slot (`slots` the item has) or rerolling one (designed)."
-  @spec cost(:recover | :add | :reroll, map(), non_neg_integer()) :: non_neg_integer()
-  def cost(kind, %{row: row}, slots \\ 0) do
-    mult =
-      case Data.item_quality(row.quality_id) do
-        %{runeCostMultiplier: m} -> m
-        _ -> 1.0
-      end
-
-    base = (Map.get(row, :power_level) || 1) * mult
-
-    case kind do
-      :recover -> round(base * @recover_factor)
-      :add -> round(base * @add_factor * (slots + 1))
-      :reroll -> round(base * @reroll_factor)
-    end
-    |> max(1)
   end
 
   # -- messages -----------------------------------------------------------------------------
@@ -225,7 +210,7 @@ defmodule BezgelorWorld.Runecrafting do
             runes: %{"slots" => st.slots, "installed" => plan.installed}
           })
 
-        {:ok, model, 0, %{installed: installed_now}}
+        {:ok, model, :free, %{installed: installed_now}}
       end
     end)
   end
@@ -238,21 +223,22 @@ defmodule BezgelorWorld.Runecrafting do
         use_group_currency: group?
       }) do
     order(ctx, :clear, guid, fn model, item, st ->
-      slot =
-        Enum.find([index, index - 1], fn i ->
-          i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) != 0
-        end)
+      slot = if index < length(st.slots) and Enum.at(st.installed, index) != 0, do: index
 
       cond do
-        group? ->
-          {:error, :insufficient_fund}
-
         slot == nil ->
           {:error, :invalid_slot}
 
         true ->
           rune = Enum.at(st.installed, slot)
-          cost = if recover?, do: cost(:recover, st), else: 0
+
+          cost =
+            cond do
+              not recover? -> :free
+              group? -> {:tokens, :recover, rune}
+              true -> :recover
+            end
+
           installed = List.replace_at(st.installed, slot, 0)
 
           with {:ok, model} <-
@@ -269,19 +255,22 @@ defmodule BezgelorWorld.Runecrafting do
   end
 
   @doc "ClientCraftingRuneSlotAdd."
-  def add_slot(ctx, %{item_guid: guid, not_fusion: chosen?}) do
+  def add_slot(ctx, %{item_guid: guid, not_fusion: chosen?, rune_type: asked}) do
     order(ctx, :add_slot, guid, fn model, item, st ->
       # The client's own limit (Runes.add_limit/1): fixed-socket gear may add up to it too
       # (the Rune Rundown shoulders, production report 5, were refused while the client offered it).
+      # Without a choice the client leaves the slot's number where the element goes.
+      chosen = if chosen?, do: element(asked), else: :random
+
       cond do
-        chosen? ->
-          {:error, :insufficient_fund}
+        chosen == nil ->
+          {:error, :invalid_slot}
 
         not Runes.may_add_slot?(st.row, length(st.slots)) ->
           {:error, :rune_slot_limit}
 
         true ->
-          type = :rand.uniform(6)
+          type = if chosen == :random, do: :rand.uniform(6), else: chosen
 
           model =
             Inventory.set_attrs(
@@ -291,32 +280,33 @@ defmodule BezgelorWorld.Runecrafting do
               rebuild: true
             )
 
-          {:ok, model, cost(:add, st, length(st.slots)), %{slot: length(st.slots), type: type}}
+          {:ok, model, slot_price(:add, chosen), %{slot: length(st.slots), type: type}}
       end
     end)
   end
 
   @doc "ClientCraftingRuneSlotReroll."
-  def reroll(ctx, %{item_guid: guid, slot_index: index, rune_type: chosen}) do
+  def reroll(ctx, %{item_guid: guid, slot_index: index, rune_type: asked}) do
     order(ctx, :reroll, guid, fn model, item, st ->
-      slot =
-        Enum.find([index, index - 1], fn i ->
-          i >= 0 and i < length(st.slots) and Enum.at(st.installed, i) == 0
-        end)
+      slot = if index < length(st.slots) and Enum.at(st.installed, index) == 0, do: index
+
+      chosen = if asked == 0, do: :random, else: element(asked)
 
       cond do
-        chosen != 0 ->
-          {:error, :insufficient_fund}
-
         st.fixed? ->
           {:error, :invalid_item}
 
-        slot == nil ->
+        # (the element it has is not on offer in the client's window)
+        slot == nil or chosen in [nil, Enum.at(st.slots, slot)] ->
           {:error, :invalid_slot}
 
         true ->
           current = Enum.at(st.slots, slot)
-          type = Enum.random(Enum.to_list(1..6) -- [current])
+
+          type =
+            if chosen == :random,
+              do: Enum.random(Enum.to_list(1..6) -- [current]),
+              else: chosen
 
           model =
             Inventory.set_attrs(
@@ -331,18 +321,27 @@ defmodule BezgelorWorld.Runecrafting do
               rebuild: true
             )
 
-          {:ok, model, cost(:reroll, st), %{slot: slot, type: type}}
+          {:ok, model, slot_price(:reroll, chosen), %{slot: slot, type: type}}
       end
     end)
   end
 
+  # `Item.CodeEnumRuneType` without Fusion (13) as a slot's element (`0x14040f320`), nil for anything else.
+  defp element(asked) when asked in 7..12, do: asked - 6
+  defp element(_asked), do: nil
+
+  defp slot_price(action, :random), do: action
+  defp slot_price(action, _element), do: {:tokens, action, nil}
+
   # -- the order ----------------------------------------------------------------------------
 
   # One atomic engraving: the character locked, the item found among the
-  # equipped items and the bags; `fun` returns `{:ok,
-  # model, cost, info}` or `{:error, reason}`. The credits are paid and the
-  # model committed together.
-  defp order(%{character: %{id: cid} = character}, kind, guid, fun) do
+  # equipped items and the bags; `fun` returns `{:ok, model, what it costs (`price/2`),
+  # info}` or `{:error, reason}`. The price is paid and the model committed together:
+  # a price that can't be paid leaves everything as it was.
+  defp order(%{character: %{id: cid} = character} = ctx, kind, guid, fun) do
+    account_id = get_in(ctx, [:session, :account_id])
+
     result =
       BezgelorDb.WriteBehind.transaction(cid, fn ->
         Db.lock_character!(cid)
@@ -353,17 +352,19 @@ defmodule BezgelorWorld.Runecrafting do
                state(
                  Map.merge(ScaledItems.carry(item.stored), %{id: item.id, item_id: item.item_id}),
                  item.stored.runes
-               ),
+               )
+               |> at_core_level(item.stored),
              :ok <- if(st.max > 0, do: :ok, else: {:error, :invalid_item}),
-             {:ok, model, cost, info} <- fun.(model, item, st),
-             {:ok, currency_packets} <- pay(cid, cost),
+             {:ok, model, action, info} <- fun.(model, item, st),
+             {:ok, cost} <- price(action, st),
+             {:ok, paid} <- pay(cid, account_id, cost),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           %{
             model: model,
             item: item,
-            cost: cost,
+            paid: paid,
             info: info,
-            packets: currency_packets ++ packets
+            packets: packets
           }
         else
           {:error, reason} -> Repo.rollback(reason)
@@ -374,7 +375,9 @@ defmodule BezgelorWorld.Runecrafting do
       {:ok, done} ->
         after_commit(character, kind, done)
 
-        {:ok, done.packets ++ reopen_notice(kind) ++ [result_packet(:success)],
+        {:ok,
+         currency_packets(done.paid, account_id) ++
+           done.packets ++ reopen_notice(kind) ++ [result_packet(:success)],
          done.item.location == @equipped}
 
       {:error, reason} ->
@@ -386,12 +389,95 @@ defmodule BezgelorWorld.Runecrafting do
         Events.emit(:craft_refused, %{
           character_id: cid,
           schematic_id: 0,
-          reason: reason,
+          reason: reason_named(reason),
           kind: kind
         })
 
-        {:error, if(is_atom(reason), do: reason, else: :unknown_error)}
+        {:error, reason_told(reason)}
     end
+  end
+
+  # An item made with a power core costs by the core's level, as the client's window has it.
+  defp at_core_level(st, %{circuit: %{"core" => core} = circuit})
+       when is_integer(core) and core > 0,
+       do: %{
+         st
+         | row:
+             Map.put(
+               st.row,
+               :power_level,
+               NetworkItem.effective_item_level(%{item_id: st.row.id, circuit: circuit})
+             )
+       }
+
+  defp at_core_level(st, _stored), do: st
+
+  defp reason_told(reason) when is_atom(reason), do: reason
+  defp reason_told({:cannot_pay, _action, _cost} = reason), do: reason
+  defp reason_told(_reason), do: :unknown_error
+
+  # The event's reason is a plain name: the sum stays out of it.
+  defp reason_named({:cannot_pay, _action, _cost}), do: :insufficient_fund
+  defp reason_named(reason), do: reason
+
+  # What a change costs: `:free`, or `{action, :credits | :tokens, amount}`.
+  defp price(:free, _st), do: {:ok, :free}
+
+  defp price({:tokens, action, rune}, st) do
+    with false <- Mode.free?(),
+         {:ok, row} <- if(rune, do: Store.get(:items, rune), else: {:ok, st.row}),
+         {:ok, tokens} <- Prices.tokens(action, row) do
+      {:ok, {action, :tokens, tokens}}
+    else
+      true -> {:ok, :free}
+      _ -> {:error, :unknown_error}
+    end
+  end
+
+  defp price(action, st) do
+    case Prices.credits(action, st.row) do
+      {:ok, copper} -> {:ok, {action, :credits, copper}}
+      :error -> {:error, :unknown_error}
+    end
+  end
+
+  @doc """
+  What the client is told of a refusal: the result, which its window takes as it is, and for a price that can't be
+  paid what it costs, as the result has no number.
+  """
+  @spec refusal(atom() | {:cannot_pay, Prices.kind(), {:credits | :tokens, pos_integer()}}) :: [
+          struct()
+        ]
+  def refusal({:cannot_pay, action, cost}),
+    do: [ServerChat.system(cannot_pay(action, cost)), result_packet(:insufficient_fund)]
+
+  def refusal(reason), do: [result_packet(reason)]
+
+  defp cannot_pay(action, {currency, amount}) do
+    what =
+      case action do
+        :add -> "Adding a rune slot to this item"
+        :reroll -> "Changing the element of this rune slot"
+        :recover -> "Recovering this rune"
+      end
+
+    case currency do
+      :credits ->
+        "#{what} costs #{money(amount)}, and you don't have that much. Nothing was changed."
+
+      :tokens ->
+        "#{what} costs #{amount} service tokens, and your account doesn't have that many. Nothing was changed."
+    end
+  end
+
+  defp money(copper) do
+    [
+      {div(copper, 10_000), "gold"},
+      {copper |> div(100) |> rem(100), "silver"},
+      {rem(copper, 100), "copper"}
+    ]
+    |> Enum.reject(fn {amount, _} -> amount == 0 end)
+    |> Enum.map_join(" ", fn {amount, coin} -> "#{amount} #{coin}" end)
   end
 
   # The engraving window keeps the item object it was opened with and redraws only for an
@@ -400,7 +486,7 @@ defmodule BezgelorWorld.Runecrafting do
   # the slots anew), so the open window still holds the old one: the player reopens it.
   defp reopen_notice(kind) when kind in [:add_slot, :reroll],
     do: [
-      BezgelorProtocol.Packets.World.Chat.ServerChat.system(
+      ServerChat.system(
         "The item's rune slots changed: close and reopen the Runecrafting window to use them."
       )
     ]
@@ -422,25 +508,59 @@ defmodule BezgelorWorld.Runecrafting do
     end)
   end
 
-  defp pay(_cid, 0), do: {:ok, []}
+  # Part of the order's transaction; `{:ok, :free | {currency, amount, balance after it}}`.
+  defp pay(_cid, _account_id, :free), do: {:ok, :free}
 
-  defp pay(cid, cost) do
-    case BezgelorDb.Inventory.modify_currency(cid, :gold, -cost) do
-      {:ok, currency} ->
-        EconomyEvents.currency(cid, @currency_credits, -cost, currency.gold, :runecrafting)
-        {:ok, [ServerCombatReward.currency(@currency_credits, currency.gold)]}
-
-      {:error, :insufficient_funds} ->
-        {:error, :insufficient_fund}
-
-      {:error, _} ->
-        {:error, :insufficient_fund}
+  defp pay(cid, account_id, {action, currency, amount}) do
+    case take(currency, cid, account_id, amount) do
+      {:ok, balance} -> {:ok, {currency, amount, balance}}
+      {:error, :insufficient_funds} -> {:error, {:cannot_pay, action, {currency, amount}}}
+      {:error, _} -> {:error, :unknown_error}
     end
   end
 
+  defp take(:credits, cid, _account_id, amount) do
+    with {:ok, currency} <- BezgelorDb.Inventory.modify_currency(cid, :gold, -amount),
+         do: {:ok, currency.gold}
+  end
+
+  defp take(:tokens, _cid, nil, _amount), do: {:error, :no_account}
+
+  defp take(:tokens, cid, account_id, amount) do
+    BezgelorDb.AccountCurrencies.subtract(
+      account_id,
+      Currencies.service_token(),
+      amount,
+      @token_reason,
+      actor: "character #{cid}"
+    )
+  end
+
+  # Told once the price and the change are stored.
+  defp currency_packets(:free, _account_id), do: []
+
+  defp currency_packets({:credits, _amount, balance}, _account_id),
+    do: [ServerCombatReward.currency(@currency_credits, balance)]
+
+  defp currency_packets({:tokens, amount, balance}, account_id),
+    do: Currencies.debited(account_id, Currencies.service_token(), amount, balance, @token_reason)
+
   defp after_commit(%{id: cid} = character, kind, done) do
     EconomyEvents.items(cid, Inventory.item_deltas(done.model), :runecrafting)
-    event = %{character_id: cid, item_id: done.item.item_id, cost: done.cost}
+
+    event =
+      case done.paid do
+        {:credits, amount, balance} ->
+          EconomyEvents.currency(cid, @currency_credits, -amount, balance, :runecrafting)
+          %{cost: amount}
+
+        {:tokens, amount, _balance} ->
+          %{cost: 0, service_tokens: amount}
+
+        :free ->
+          %{cost: 0}
+      end
+      |> Map.merge(%{character_id: cid, item_id: done.item.item_id})
 
     case kind do
       :install ->
@@ -459,10 +579,10 @@ defmodule BezgelorWorld.Runecrafting do
         Events.emit(:craft_rune_slot_rerolled, Map.put(event, :slot_type, done.info.type))
     end
 
-    :telemetry.execute([:bezgelor, :runecraft, kind], %{count: 1, cost: done.cost}, %{})
+    :telemetry.execute([:bezgelor, :runecraft, kind], %{count: 1, cost: event.cost}, %{})
 
     Logger.info(
-      "[Runecraft] #{character[:name] || cid} #{kind} on item #{done.item.item_id}: #{inspect(done.info)}, cost #{done.cost}",
+      "[Runecraft] #{character[:name] || cid} #{kind} on item #{done.item.item_id}: #{inspect(done.info)}, paid #{inspect(done.paid)}",
       character_id: cid
     )
   end

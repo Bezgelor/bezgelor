@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Combat.NerveInductionTest do
   @tier_seven 88_226
   @tier_eight 88_227
   @bonus_row 230_911
+  @tier_seven_bonus_row 230_909
   @group 783
 
   # {name, the hit's Spell4, its damage row, the Spell4 of the press}. Fissure hits by its proxy.
@@ -142,6 +143,58 @@ defmodule BezgelorWorld.Combat.NerveInductionTest do
     end
   end
 
+  test "in a zone, a field that one cast lays again and again gives its 25% once" do
+    {zone, world} = start_zone()
+    position = {1000.0, 10.0, 1000.0}
+
+    medic =
+      enter_player(zone, 4_528,
+        class: 4,
+        level: 50,
+        position: position,
+        health: 1_000_000,
+        report: false
+      )
+
+    spot = ahead(position, 0.0, 3.0)
+    target = spawn_creature(world, spot, health: 50_000_000, level: 50)
+    :ok = Instance.update_creature(zone, target, &Map.put(&1, :auto_attack, false))
+    luck = %{29 => 0.0, 34 => 0.0, 102 => 0.0, 154 => 0.0, 35 => 4_000.0}
+    {world_id, instance} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      update_in(state.player_info[medic].properties, &Map.merge(&1, luck))
+    end)
+
+    {_, discharge, _, _} = hd(@eligible)
+    base = mean_drop(zone, medic, target, discharge)
+
+    # Held on, so that copies of its row (each lasting 9.5 s) are on the foe for as long as the test takes.
+    Instance.cast_spell(zone, medic, %{
+      spell4_id: @tier_seven,
+      target_id: target,
+      ground_position: spot,
+      user_initiated: false,
+      repeat_ms: 200
+    })
+
+    copies = fn ->
+      auras = zone |> creature(target) |> Map.get(:auras, %{}) |> Map.values()
+      Enum.count(auras, &(&1.spell4_id == @tier_seven and &1.effect_id == @tier_seven_bonus_row))
+    end
+
+    eventually(
+      fn -> copies.() >= 3 end,
+      20_000,
+      "the field's row is on the foe fewer than 3 times"
+    )
+
+    # Two copies would give 1.56 and three 1.95.
+    held = mean_drop(zone, medic, target, discharge, 1)
+    assert copies.() >= 3
+    assert_in_delta held / base, 1.25, 0.09 * 1.25
+  end
+
   # -- helpers ------------------------------------------------------------------
 
   defp bonus_aura(zone, target),
@@ -152,8 +205,8 @@ defmodule BezgelorWorld.Combat.NerveInductionTest do
       |> Map.values()
       |> Enum.find(&(&1.effect_id == @bonus_row))
 
-  # The mean of three hits, each a cast of its own.
-  defp mean_drop(zone, medic, target, spell4) do
+  # The mean of three hits, each a cast of its own, while the Medic holds `held` other casts.
+  defp mean_drop(zone, medic, target, spell4, held \\ 0) do
     drops =
       for _ <- 1..3 do
         before = creature(zone, target).entity.health
@@ -165,7 +218,7 @@ defmodule BezgelorWorld.Combat.NerveInductionTest do
         })
 
         eventually(fn -> creature(zone, target).entity.health < before end)
-        eventually(fn -> map_size(zone_state(zone).player_info[medic].caster.pending) == 0 end)
+        eventually(fn -> map_size(zone_state(zone).player_info[medic].caster.pending) == held end)
         before - creature(zone, target).entity.health
       end
 

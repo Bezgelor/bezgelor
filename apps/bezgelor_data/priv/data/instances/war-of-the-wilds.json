@@ -70,15 +70,15 @@
   {
    "kind": "start",
    "position": [
-    5075.2,
-    -712.77,
-    -5702.68
+    5024.46,
+    -719.15,
+    -5733.3
    ],
-   "yaw": 90.0,
-   "world_location_id": 20275,
+   "yaw": -64.6,
+   "world_location_id": 38048,
    "world_id": 1393,
    "provenance": "guess",
-   "basis": "WorldLocation2 20275 (derived: QuestDirectionEntry 1417 in \"Northern Wilds\", r7), east of the Coldburrow Cavern: where the group arrives (guess)"
+   "basis": "WorldLocation2 38048, the middle of the line 38046-38050 in the Coldburrow Cavern (derived rows: five places 3 to 5 m apart with one facing, as a party arrives; a contributed world database starts the group there): where the group arrives (guess). Not 20275, where the direction arrow of \"Kill Rootbrutes\" ends (QuestDirection 702)"
   },
   {
    "kind": "exit_portal",
@@ -86,9 +86,9 @@
    "world_id": 1393,
    "creature_id": 36869,
    "position": [
-    5081.2,
-    -712.77,
-    -5698.68
+    5018.46,
+    -719.15,
+    -5729.3
    ],
    "yaw": 0.0,
    "provenance": "guess",
@@ -1711,9 +1711,9 @@
    },
    "name": "Professor Darven",
    "position": [
-    5016.37,
-    -719.03,
-    -5731.85
+    5071.52,
+    -712.42,
+    -5760.74
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1731,9 +1731,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5029.41,
-    -718.91,
-    -5735.56
+    5080.72,
+    -712.01,
+    -5700.34
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1753,9 +1753,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5019.1,
-    -718.91,
-    -5734.29
+    5070.41,
+    -712.77,
+    -5699.07
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1775,9 +1775,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5023.16,
-    -718.91,
-    -5743.86
+    5074.47,
+    -712.33,
+    -5708.64
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1796,9 +1796,9 @@
    },
    "name": "Energy Node",
    "position": [
-    5023.89,
-    -718.91,
-    -5737.9
+    5075.2,
+    -712.77,
+    -5702.68
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1823,7 +1823,7 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Observe the Skeech outside the cave (511, TalkTo at WL20285); event 170, step 3 of the chain. Creature2 26867 (derived). The place is a derived anchor (guess)",
+   "basis": "Follow the professor outside the cave (513) and observe the Skeech (511, TalkTo at WL20285); event 170, step 3 of the chain. Creature2 26867 (derived). The place is a derived anchor (guess)",
    "role": "npc",
    "phase": 18703,
    "event": 170,
@@ -1843,9 +1843,9 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Kill Moodies guarding the nearby control point (512, KillTargetGroup TG2991, count 2); event 170, step 4 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
+   "basis": "Kill Moodies guarding the nearby control point (512, KillTargetGroup TG2991, count 2); event 170, step 5 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
    "role": "enemy",
-   "phase": 18704,
+   "phase": 18705,
    "event": 170,
    "variant": 1,
    "faction1": 891,
@@ -1865,9 +1865,9 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Kill Moodies guarding the nearby control point (512, KillTargetGroup TG2991, count 2); event 170, step 4 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
+   "basis": "Kill Moodies guarding the nearby control point (512, KillTargetGroup TG2991, count 2); event 170, step 5 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
    "role": "enemy",
-   "phase": 18704,
+   "phase": 18705,
    "event": 170,
    "variant": 1,
    "faction1": 891,
@@ -1941,9 +1941,9 @@
    },
    "name": "Director Gigasta",
    "position": [
-    5016.37,
-    -719.03,
-    -5731.85
+    5071.52,
+    -712.42,
+    -5760.74
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1961,9 +1961,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5029.41,
-    -718.91,
-    -5735.56
+    5080.72,
+    -712.01,
+    -5700.34
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -1983,9 +1983,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5019.1,
-    -718.91,
-    -5734.29
+    5070.41,
+    -712.77,
+    -5699.07
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -2005,9 +2005,9 @@
    },
    "name": "Rootbrute Deathcap",
    "position": [
-    5023.16,
-    -718.91,
-    -5743.86
+    5074.47,
+    -712.33,
+    -5708.64
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -2026,9 +2026,9 @@
    },
    "name": "Energy Node",
    "position": [
-    5023.89,
-    -718.91,
-    -5737.9
+    5075.2,
+    -712.77,
+    -5702.68
    ],
    "yaw": 0,
    "provenance": "guess",
@@ -2053,7 +2053,7 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Observe the Skeech outside the cave (545, TalkTo at WL20285); event 171, step 3 of the chain. Creature2 27056 (derived). The place is a derived anchor (guess)",
+   "basis": "Follow the professor outside the cave (547) and observe the Skeech (545, TalkTo at WL20285); event 171, step 3 of the chain. Creature2 27056 (derived). The place is a derived anchor (guess)",
    "role": "npc",
    "phase": 18713,
    "event": 171,
@@ -2073,9 +2073,9 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Kill Moodies guarding the nearby control point (546, KillTargetGroup TG2991, count 2); event 171, step 4 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
+   "basis": "Kill Moodies guarding the nearby control point (546, KillTargetGroup TG2991, count 2); event 171, step 5 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
    "role": "enemy",
-   "phase": 18714,
+   "phase": 18715,
    "event": 171,
    "variant": 1,
    "faction1": 891,
@@ -2095,9 +2095,9 @@
    ],
    "yaw": 0,
    "provenance": "guess",
-   "basis": "Kill Moodies guarding the nearby control point (546, KillTargetGroup TG2991, count 2); event 171, step 4 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
+   "basis": "Kill Moodies guarding the nearby control point (546, KillTargetGroup TG2991, count 2); event 171, step 5 of the chain. Creature2 26046 (derived). The place is a derived anchor (guess)",
    "role": "enemy",
-   "phase": 18714,
+   "phase": 18715,
    "event": 171,
    "variant": 1,
    "faction1": 891,
@@ -2234,8 +2234,8 @@
    "name": "Coldburrow Queen",
    "position": [
     5003.01,
-    -709.15,
-    -5780.02
+    -709.7,
+    -5777.02
    ],
    "yaw": 0.0,
    "provenance": "guess",
@@ -2252,8 +2252,8 @@
    },
    "name": "Warrior Hut",
    "position": [
-    4982.01,
-    -709.15,
+    4985.01,
+    -707.5,
     -5768.02
    ],
    "yaw": 0.0,
@@ -2272,7 +2272,7 @@
    "name": "Hunter Hut",
    "position": [
     4982.01,
-    -709.15,
+    -707.75,
     -5761.02
    ],
    "yaw": 0.0,
@@ -2291,7 +2291,7 @@
    "name": "Shaman Hut",
    "position": [
     4982.01,
-    -709.15,
+    -707.8,
     -5754.02
    ],
    "yaw": 0.0,
@@ -2609,9 +2609,9 @@
    },
    "name": "Exit Simulation",
    "position": [
-    5081.2,
-    -712.77,
-    -5698.68
+    5018.46,
+    -719.15,
+    -5729.3
    ],
    "yaw": 0.0,
    "provenance": "guess",
@@ -3731,10 +3731,15 @@
           "normal": 25,
           "veteran": 50
          },
+         "experience": {
+          "normal": null,
+          "veteran": false
+         },
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 43870 \"DPS Esper - Summon Clone\": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) \"Phantasmal Clone\", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence); A shadow decoy that fights for her for a short while",
+       "at_most": 2,
+       "basis": "derived (Spell4 43870 \"DPS Esper - Summon Clone\": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) \"Phantasmal Clone\", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge's Engineer bosses); A shadow decoy that fights for her for a short while",
        "provenance": "guess"
       },
       {
@@ -3860,10 +3865,15 @@
           "normal": 25,
           "veteran": 50
          },
+         "experience": {
+          "normal": null,
+          "veteran": false
+         },
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 43870 \"DPS Esper - Summon Clone\": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) \"Phantasmal Clone\", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence); A shadow decoy that fights for her for a short while",
+       "at_most": 2,
+       "basis": "derived (Spell4 43870 \"DPS Esper - Summon Clone\": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) \"Phantasmal Clone\", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge's Engineer bosses); A shadow decoy that fights for her for a short while",
        "provenance": "guess"
       },
       {
@@ -3978,10 +3988,15 @@
           "normal": 25,
           "veteran": 50
          },
+         "experience": {
+          "normal": null,
+          "veteran": false
+         },
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 31573 \"Engineer - Summon Mech Pet - Northern Wilds ADV\": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) \"Maim Bot R4\", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence); A Maim Bot R4 comes to help (at most two at a time)",
+       "at_most": 2,
+       "basis": "derived (Spell4 31573 \"Engineer - Summon Mech Pet - Northern Wilds ADV\": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) \"Maim Bot R4\", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge's Engineer bosses); A Maim Bot R4 comes to help (at most two at a time)",
        "provenance": "guess"
       },
       {
@@ -4075,10 +4090,15 @@
           "normal": 25,
           "veteran": 50
          },
+         "experience": {
+          "normal": null,
+          "veteran": false
+         },
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 31573 \"Engineer - Summon Mech Pet - Northern Wilds ADV\": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) \"Maim Bot R4\", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence); A Maim Bot R4 comes to help (at most two at a time)",
+       "at_most": 2,
+       "basis": "derived (Spell4 31573 \"Engineer - Summon Mech Pet - Northern Wilds ADV\": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) \"Maim Bot R4\", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge's Engineer bosses); A Maim Bot R4 comes to help (at most two at a time)",
        "provenance": "guess"
       },
       {
@@ -5058,6 +5078,7 @@
          "tag": "decoys",
          "attack": true,
          "level": 50,
+         "experience": false,
          "faction": 170
         }
        ],
@@ -5173,6 +5194,7 @@
          "tag": "decoys",
          "attack": true,
          "level": 50,
+         "experience": false,
          "faction": 171
         }
        ],
@@ -5676,7 +5698,7 @@
     "normal": 25961,
     "veteran": 52511
    },
-   "basis": "Creature2 25961 \"Rootbrute Deathcap - NWADV\" / 52511 veteran; the intro's guards of the energy source (event 170 / 171 objective 509/543) and the shrines' guards; ability list: archived Jabbithole rootbrute-deathcap-32-veteran (reference; the normal page was not archived)",
+   "basis": "Creature2 25961 \"Rootbrute Deathcap - NWADV\" / 52511 veteran; the intro's guards of the energy source (event 170 / 171 objective 509/543) and the shrines' guards; ability list: archived Jabbithole rootbrute-deathcap-32-veteran (reference; the normal page was not archived: its health there is the client's creature formula, derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence); Casts, telegraphs and cooldowns are the spells' own; which spells the creature uses is the archived Jabbithole ability list (archived Jabbithole page rootbrute-deathcap-32); first casts and repeats are ours",
     "encounter": {
@@ -5753,7 +5775,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 62488,
+       "health": 21570,
        "damage_scale": 1.0
       },
       "veteran": {
@@ -6394,9 +6416,9 @@
   },
   "places": {
    "start": [
-    5075.2,
-    -712.77,
-    -5702.68
+    5024.46,
+    -719.15,
+    -5733.3
    ],
    "skeech_base": {
     "totem": [
@@ -6406,38 +6428,38 @@
     ],
     "queen": [
      5003.01,
-     -709.15,
-     -5780.02
+     -709.7,
+     -5777.02
     ],
     "huts": {
      "battle": [
-      4982.01,
-      -709.15,
+      4985.01,
+      -707.5,
       -5768.02
      ],
      "hunt": [
       4982.01,
-      -709.15,
+      -707.75,
       -5761.02
      ],
      "magic": [
       4982.01,
-      -709.15,
+      -707.8,
       -5754.02
      ]
     },
     "spawn": [
-     4958.13,
-     -709.39,
-     -5752.22
+     4971.01,
+     -705.85,
+     -5735.02
     ],
     "commander": [
      5000.01,
-     -709.15,
+     -710.65,
      -5763.02
     ],
     "provenance": "guess",
-    "basis": "The Skeech base is QuestDirectionEntry 3694 in the Coldburrow Cavern (derived anchor, r8); the Queen beside the totem, the three huts (Warrior 26704, Hunter 26705, Shaman 26706; derived rows) and the commander who announces the strategy objectives (Breza or Rakaar, who stay after the intro) are placed round it (guess)"
+    "basis": "The Skeech base is QuestDirectionEntry 3694 in the Coldburrow Cavern (derived anchor, r8); the Queen beside the totem, the three huts (Warrior 26704, Hunter 26705, Shaman 26706; derived rows) and the commander who announces the strategy objectives (Breza or Rakaar, who stay after the intro) are placed round it, and the Skeech appear 44 m down the road from it (guess), all on the floor of the cavern (derived heights)"
    },
    "moodie_base": {
     "totem": [
@@ -6457,7 +6479,7 @@
     ],
     "champions": [
      3946.69,
-     -695.27,
+     -694.17,
      -5299.55
     ],
     "provenance": "derived",
@@ -6473,152 +6495,230 @@
      ],
      "initial": "neutral",
      "guarded": false,
-     "provenance": "derived",
-     "basis": "Control point 1 of 13 ([TTH]): WorldLocation2 20336, the intro's retake point (derived anchor). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "provenance": "guess",
+     "field_provenance": {
+      "index": "guess",
+      "position": "derived",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 1 of 13 ([TTH]): WorldLocation2 20336, the intro's retake point (derived anchor). Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 2,
      "position": [
-      4660.0,
-      -737.0,
-      -5560.0
+      4510.5,
+      -737.81,
+      -5727.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 2 of 13 ([TTH]): on the route north of the village. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 2 of 13 ([TTH]): one side of the village road. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 3,
      "position": [
-      4625.0,
-      -736.0,
-      -5470.0
+      4549.5,
+      -741.97,
+      -5484.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 3 of 13 ([TTH]): on the route north of the village. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 3 of 13 ([TTH]): the other side of the village road. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 4,
      "position": [
-      4600.0,
-      -731.0,
-      -5395.0
+      4472.5,
+      -742.75,
+      -5555.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 4 of 13 ([TTH]): at the canyon mouth, short of the spider's shrine. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 4 of 13 ([TTH]): between the village and the giant's shrine. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 5,
      "position": [
-      4540.0,
-      -726.0,
-      -5350.0
+      4455.5,
+      -716.5,
+      -5284.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 5 of 13 ([TTH]): beside Icefury Canyon. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 5 of 13 ([TTH]): near the spider's shrine. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 6,
      "position": [
-      4505.0,
-      -727.0,
-      -5405.0
+      4398.5,
+      -720.31,
+      -5294.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 6 of 13 ([TTH]): beside Icefury Canyon. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 6 of 13 ([TTH]): near the spider's shrine. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 7,
      "position": [
-      4430.0,
-      -735.0,
-      -5455.0
+      4312.5,
+      -750.84,
+      -5692.5
      ],
      "initial": "neutral",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 7 of 13 ([TTH]): the canyon pass after the spider ([TTH] 8-10). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 7 of 13 ([TTH]): by the giant's shrine. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 8,
      "position": [
-      4390.0,
-      -742.0,
-      -5520.0
+      4168.5,
+      -723.59,
+      -5695.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 8 of 13 ([TTH]): the canyon pass after the spider ([TTH] 8-10). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 8 of 13 ([TTH]): near the crystal guardian's shrine, on the floor of a ruin. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 9,
      "position": [
-      4352.0,
-      -745.0,
-      -5572.0
+      4242.5,
+      -746.06,
+      -5561.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 9 of 13 ([TTH]): the crossroads in the middle (flag 9, [OC]) beside the giant's shrine. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 9 of 13 ([TTH]): the crossroads in the middle. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 10,
      "position": [
-      4280.0,
-      -735.0,
-      -5690.0
+      4133.5,
+      -745.72,
+      -5566.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 10 of 13 ([TTH]): south of the giant ([TTH] 12-13). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 10 of 13 ([TTH]): past the crossroads. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 11,
      "position": [
-      4215.0,
-      -722.0,
-      -5760.0
+      4199.5,
+      -703.41,
+      -5304.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 11 of 13 ([TTH]): south of the giant ([TTH] 12-13). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 11 of 13 ([TTH]): on the way to the lair. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 12,
      "position": [
-      4040.0,
-      -700.0,
-      -5600.0
+      4152.5,
+      -736.97,
+      -5447.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 12 of 13 ([TTH]): toward the lair ([TTH] 14-16). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 12 of 13 ([TTH]): on the way to the lair. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     },
     {
      "index": 13,
      "position": [
-      3990.0,
-      -697.0,
-      -5440.0
+      3997.5,
+      -726.16,
+      -5481.5
      ],
      "initial": "moodie",
      "guarded": true,
      "provenance": "guess",
-     "basis": "Control point 13 of 13 ([TTH]): toward the lair ([TTH] 14-16). Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
+     "field_provenance": {
+      "index": "guess",
+      "position": "reference",
+      "initial": "guess",
+      "guarded": "guess"
+     },
+     "basis": "Control point 13 of 13 ([TTH]): the last before the lair. Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the adventure's own map there (derived). Its number in the order is ours. Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left alone to keep neutral nodes for \"Capture 3 Energy Nodes\"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours"
     }
    ],
    "shrines": {
@@ -6679,64 +6779,64 @@
      -5644.19
     ],
     [
-     4640.0,
-     -738.0,
-     -5500.0
+     4510.5,
+     -737.81,
+     -5727.5
     ],
     [
-     4600.0,
-     -735.0,
-     -5400.0
+     4549.5,
+     -741.97,
+     -5484.5
     ],
     [
-     4561.97,
-     -724.62,
-     -5318.52
+     4472.5,
+     -742.75,
+     -5555.5
     ],
     [
-     4450.0,
-     -735.0,
-     -5420.0
+     4455.5,
+     -716.5,
+     -5284.5
     ],
     [
-     4360.0,
-     -742.0,
-     -5560.0
+     4398.5,
+     -720.31,
+     -5294.5
     ],
     [
-     4349.39,
-     -746.32,
-     -5608.4
+     4312.5,
+     -750.84,
+     -5692.5
     ],
     [
-     4260.0,
-     -725.0,
-     -5720.0
+     4168.5,
+     -723.59,
+     -5695.5
     ],
     [
-     4170.0,
-     -710.0,
-     -5800.0
+     4242.5,
+     -746.06,
+     -5561.5
     ],
     [
-     4120.8,
-     -701.77,
-     -5852.94
+     4133.5,
+     -745.72,
+     -5566.5
     ],
     [
-     4090.0,
-     -702.0,
-     -5700.0
+     4199.5,
+     -703.41,
+     -5304.5
     ],
     [
-     4030.0,
-     -698.0,
-     -5560.0
+     4152.5,
+     -736.97,
+     -5447.5
     ],
     [
-     3985.0,
-     -696.0,
-     -5420.0
+     3997.5,
+     -726.16,
+     -5481.5
     ],
     [
      3928.69,
@@ -6746,14 +6846,14 @@
    ],
    "intro": {
     "cave_npc": [
-     5016.37,
-     -719.03,
-     -5731.85
+     5071.52,
+     -712.42,
+     -5760.74
     ],
     "node": [
-     5023.89,
-     -718.91,
-     -5737.9
+     5075.2,
+     -712.77,
+     -5702.68
     ],
     "observe": [
      4781.55,
@@ -6776,13 +6876,2462 @@
      -5668.45
     ]
    },
+   "roads": {
+    "points": [
+     [
+      3943.0,
+      -695.19,
+      -5303.0
+     ],
+     [
+      3943.0,
+      -700.38,
+      -5325.0
+     ],
+     [
+      3943.0,
+      -701.56,
+      -5335.0
+     ],
+     [
+      3943.0,
+      -705.31,
+      -5349.0
+     ],
+     [
+      3945.0,
+      -705.62,
+      -5359.0
+     ],
+     [
+      3945.0,
+      -707.56,
+      -5379.0
+     ],
+     [
+      3955.0,
+      -709.69,
+      -5393.0
+     ],
+     [
+      3975.0,
+      -718.31,
+      -5439.0
+     ],
+     [
+      3993.0,
+      -722.69,
+      -5463.0
+     ],
+     [
+      3995.0,
+      -725.75,
+      -5479.0
+     ],
+     [
+      3997.0,
+      -726.06,
+      -5481.0
+     ],
+     [
+      3959.0,
+      -701.0,
+      -5319.0
+     ],
+     [
+      3969.0,
+      -704.38,
+      -5329.0
+     ],
+     [
+      3975.0,
+      -706.75,
+      -5335.0
+     ],
+     [
+      4009.0,
+      -713.5,
+      -5369.0
+     ],
+     [
+      4031.0,
+      -722.94,
+      -5397.0
+     ],
+     [
+      4047.0,
+      -727.56,
+      -5417.0
+     ],
+     [
+      4069.0,
+      -735.25,
+      -5435.0
+     ],
+     [
+      4079.0,
+      -736.62,
+      -5437.0
+     ],
+     [
+      4089.0,
+      -736.88,
+      -5447.0
+     ],
+     [
+      4113.0,
+      -737.81,
+      -5455.0
+     ],
+     [
+      4125.0,
+      -738.81,
+      -5455.0
+     ],
+     [
+      4137.0,
+      -738.19,
+      -5455.0
+     ],
+     [
+      3947.0,
+      -694.12,
+      -5299.0
+     ],
+     [
+      4015.0,
+      -726.5,
+      -5481.0
+     ],
+     [
+      4029.0,
+      -729.88,
+      -5485.0
+     ],
+     [
+      4061.0,
+      -738.94,
+      -5511.0
+     ],
+     [
+      4093.0,
+      -744.25,
+      -5543.0
+     ],
+     [
+      4101.0,
+      -743.88,
+      -5551.0
+     ],
+     [
+      4107.0,
+      -744.25,
+      -5557.0
+     ],
+     [
+      4119.0,
+      -744.75,
+      -5559.0
+     ],
+     [
+      4131.0,
+      -745.88,
+      -5567.0
+     ],
+     [
+      4133.0,
+      -745.81,
+      -5567.0
+     ],
+     [
+      4007.0,
+      -726.31,
+      -5473.0
+     ],
+     [
+      4031.0,
+      -730.0,
+      -5473.0
+     ],
+     [
+      4049.0,
+      -734.19,
+      -5465.0
+     ],
+     [
+      4063.0,
+      -736.69,
+      -5461.0
+     ],
+     [
+      4095.0,
+      -740.12,
+      -5459.0
+     ],
+     [
+      4135.0,
+      -738.38,
+      -5457.0
+     ],
+     [
+      4121.0,
+      -701.81,
+      -5853.0
+     ],
+     [
+      4147.0,
+      -701.94,
+      -5827.0
+     ],
+     [
+      4159.0,
+      -701.61,
+      -5801.0
+     ],
+     [
+      4131.0,
+      -744.75,
+      -5513.0
+     ],
+     [
+      4129.0,
+      -742.69,
+      -5487.0
+     ],
+     [
+      4129.0,
+      -740.06,
+      -5471.0
+     ],
+     [
+      4141.0,
+      -737.81,
+      -5459.0
+     ],
+     [
+      4151.0,
+      -737.12,
+      -5449.0
+     ],
+     [
+      4137.0,
+      -745.75,
+      -5571.0
+     ],
+     [
+      4171.0,
+      -745.75,
+      -5563.0
+     ],
+     [
+      4191.0,
+      -746.31,
+      -5563.0
+     ],
+     [
+      4195.0,
+      -745.62,
+      -5563.0
+     ],
+     [
+      4219.0,
+      -748.0,
+      -5561.0
+     ],
+     [
+      4229.0,
+      -747.69,
+      -5561.0
+     ],
+     [
+      4241.0,
+      -746.0,
+      -5561.0
+     ],
+     [
+      4243.0,
+      -746.0,
+      -5561.0
+     ],
+     [
+      4143.0,
+      -745.12,
+      -5589.0
+     ],
+     [
+      4151.0,
+      -742.56,
+      -5601.0
+     ],
+     [
+      4155.0,
+      -739.94,
+      -5629.0
+     ],
+     [
+      4167.0,
+      -737.69,
+      -5641.0
+     ],
+     [
+      4175.0,
+      -734.94,
+      -5651.0
+     ],
+     [
+      4179.0,
+      -731.25,
+      -5655.0
+     ],
+     [
+      4181.0,
+      -729.5,
+      -5659.0
+     ],
+     [
+      4187.0,
+      -745.56,
+      -5621.0
+     ],
+     [
+      4191.0,
+      -743.55,
+      -5625.0
+     ],
+     [
+      4193.0,
+      -742.38,
+      -5627.0
+     ],
+     [
+      4153.0,
+      -736.81,
+      -5447.0
+     ],
+     [
+      4165.0,
+      -736.38,
+      -5461.0
+     ],
+     [
+      4193.0,
+      -743.12,
+      -5505.0
+     ],
+     [
+      4221.0,
+      -746.31,
+      -5533.0
+     ],
+     [
+      4239.0,
+      -745.56,
+      -5557.0
+     ],
+     [
+      4163.0,
+      -732.56,
+      -5425.0
+     ],
+     [
+      4163.0,
+      -728.69,
+      -5397.0
+     ],
+     [
+      4165.0,
+      -725.5,
+      -5381.0
+     ],
+     [
+      4165.0,
+      -720.81,
+      -5353.0
+     ],
+     [
+      4173.0,
+      -715.88,
+      -5337.0
+     ],
+     [
+      4191.0,
+      -707.5,
+      -5319.0
+     ],
+     [
+      4199.0,
+      -704.31,
+      -5309.0
+     ],
+     [
+      4199.0,
+      -703.69,
+      -5305.0
+     ],
+     [
+      4159.0,
+      -703.57,
+      -5793.0
+     ],
+     [
+      4161.0,
+      -706.81,
+      -5783.0
+     ],
+     [
+      4169.0,
+      -708.62,
+      -5771.0
+     ],
+     [
+      4177.0,
+      -708.94,
+      -5761.0
+     ],
+     [
+      4181.0,
+      -713.81,
+      -5745.0
+     ],
+     [
+      4173.0,
+      -720.62,
+      -5727.0
+     ],
+     [
+      4173.0,
+      -721.31,
+      -5721.0
+     ],
+     [
+      4173.0,
+      -722.45,
+      -5719.0
+     ],
+     [
+      4175.0,
+      -723.25,
+      -5715.0
+     ],
+     [
+      4171.0,
+      -723.31,
+      -5705.0
+     ],
+     [
+      4169.0,
+      -723.63,
+      -5695.0
+     ],
+     [
+      4165.0,
+      -703.94,
+      -5795.0
+     ],
+     [
+      4173.0,
+      -707.75,
+      -5787.0
+     ],
+     [
+      4187.0,
+      -709.38,
+      -5765.0
+     ],
+     [
+      4197.0,
+      -713.56,
+      -5753.0
+     ],
+     [
+      4207.0,
+      -719.64,
+      -5735.0
+     ],
+     [
+      4213.0,
+      -722.5,
+      -5729.0
+     ],
+     [
+      4223.0,
+      -725.38,
+      -5713.0
+     ],
+     [
+      4233.0,
+      -731.52,
+      -5705.0
+     ],
+     [
+      4171.0,
+      -723.59,
+      -5691.0
+     ],
+     [
+      4173.0,
+      -723.62,
+      -5697.0
+     ],
+     [
+      4173.0,
+      -723.59,
+      -5687.0
+     ],
+     [
+      4179.0,
+      -723.62,
+      -5699.0
+     ],
+     [
+      4181.0,
+      -724.27,
+      -5671.0
+     ],
+     [
+      4207.0,
+      -724.25,
+      -5705.0
+     ],
+     [
+      4219.0,
+      -726.06,
+      -5705.0
+     ],
+     [
+      4185.0,
+      -736.19,
+      -5645.0
+     ],
+     [
+      4185.0,
+      -736.81,
+      -5643.0
+     ],
+     [
+      4201.0,
+      -740.19,
+      -5629.0
+     ],
+     [
+      4203.0,
+      -740.98,
+      -5631.0
+     ],
+     [
+      4245.0,
+      -742.6,
+      -5651.0
+     ],
+     [
+      4257.0,
+      -741.83,
+      -5653.0
+     ],
+     [
+      4263.0,
+      -742.21,
+      -5657.0
+     ],
+     [
+      4195.0,
+      -743.06,
+      -5623.0
+     ],
+     [
+      4195.0,
+      -743.69,
+      -5617.0
+     ],
+     [
+      4197.0,
+      -746.56,
+      -5603.0
+     ],
+     [
+      4205.0,
+      -744.5,
+      -5601.0
+     ],
+     [
+      4215.0,
+      -746.69,
+      -5591.0
+     ],
+     [
+      4219.0,
+      -745.56,
+      -5587.0
+     ],
+     [
+      4221.0,
+      -744.38,
+      -5585.0
+     ],
+     [
+      4227.0,
+      -747.12,
+      -5577.0
+     ],
+     [
+      4239.0,
+      -746.44,
+      -5565.0
+     ],
+     [
+      4211.0,
+      -701.12,
+      -5299.0
+     ],
+     [
+      4229.0,
+      -700.69,
+      -5285.0
+     ],
+     [
+      4267.0,
+      -700.69,
+      -5285.0
+     ],
+     [
+      4319.0,
+      -700.25,
+      -5341.0
+     ],
+     [
+      4321.0,
+      -699.76,
+      -5343.0
+     ],
+     [
+      4355.0,
+      -705.69,
+      -5355.0
+     ],
+     [
+      4377.0,
+      -708.31,
+      -5357.0
+     ],
+     [
+      4385.0,
+      -709.0,
+      -5365.0
+     ],
+     [
+      4393.0,
+      -711.0,
+      -5365.0
+     ],
+     [
+      4403.0,
+      -714.88,
+      -5355.0
+     ],
+     [
+      4231.0,
+      -730.68,
+      -5705.0
+     ],
+     [
+      4227.0,
+      -730.4,
+      -5697.0
+     ],
+     [
+      4245.0,
+      -740.62,
+      -5681.0
+     ],
+     [
+      4247.0,
+      -742.94,
+      -5673.0
+     ],
+     [
+      4251.0,
+      -740.17,
+      -5701.0
+     ],
+     [
+      4261.0,
+      -741.94,
+      -5697.0
+     ],
+     [
+      4267.0,
+      -743.75,
+      -5697.0
+     ],
+     [
+      4275.0,
+      -743.38,
+      -5697.0
+     ],
+     [
+      4293.0,
+      -750.25,
+      -5693.0
+     ],
+     [
+      4309.0,
+      -751.06,
+      -5693.0
+     ],
+     [
+      4313.0,
+      -750.94,
+      -5693.0
+     ],
+     [
+      4251.0,
+      -747.06,
+      -5577.0
+     ],
+     [
+      4261.0,
+      -746.06,
+      -5589.0
+     ],
+     [
+      4271.0,
+      -743.44,
+      -5599.0
+     ],
+     [
+      4287.0,
+      -745.88,
+      -5615.0
+     ],
+     [
+      4257.0,
+      -747.88,
+      -5575.0
+     ],
+     [
+      4265.0,
+      -746.94,
+      -5583.0
+     ],
+     [
+      4273.0,
+      -743.88,
+      -5591.0
+     ],
+     [
+      4281.0,
+      -743.5,
+      -5599.0
+     ],
+     [
+      4317.0,
+      -747.38,
+      -5603.0
+     ],
+     [
+      4327.0,
+      -746.32,
+      -5607.0
+     ],
+     [
+      4343.0,
+      -746.32,
+      -5609.0
+     ],
+     [
+      4279.0,
+      -742.81,
+      -5671.0
+     ],
+     [
+      4287.0,
+      -745.0,
+      -5677.0
+     ],
+     [
+      4295.0,
+      -748.56,
+      -5683.0
+     ],
+     [
+      4305.0,
+      -750.31,
+      -5687.0
+     ],
+     [
+      4273.0,
+      -742.19,
+      -5639.0
+     ],
+     [
+      4273.0,
+      -744.31,
+      -5629.0
+     ],
+     [
+      4311.0,
+      -750.75,
+      -5651.0
+     ],
+     [
+      4311.0,
+      -750.88,
+      -5669.0
+     ],
+     [
+      4313.0,
+      -750.69,
+      -5671.0
+     ],
+     [
+      4315.0,
+      -746.94,
+      -5615.0
+     ],
+     [
+      4313.0,
+      -750.21,
+      -5673.0
+     ],
+     [
+      4319.0,
+      -751.12,
+      -5693.0
+     ],
+     [
+      4313.0,
+      -750.12,
+      -5655.0
+     ],
+     [
+      4321.0,
+      -748.88,
+      -5645.0
+     ],
+     [
+      4327.0,
+      -748.44,
+      -5639.0
+     ],
+     [
+      4335.0,
+      -746.38,
+      -5625.0
+     ],
+     [
+      4349.0,
+      -746.32,
+      -5609.0
+     ],
+     [
+      4331.0,
+      -751.94,
+      -5689.0
+     ],
+     [
+      4347.0,
+      -751.73,
+      -5689.0
+     ],
+     [
+      4357.0,
+      -750.55,
+      -5689.0
+     ],
+     [
+      4383.0,
+      -750.44,
+      -5689.0
+     ],
+     [
+      4423.0,
+      -744.88,
+      -5693.0
+     ],
+     [
+      4479.0,
+      -741.88,
+      -5707.0
+     ],
+     [
+      4491.0,
+      -741.19,
+      -5717.0
+     ],
+     [
+      4333.0,
+      -751.81,
+      -5687.0
+     ],
+     [
+      4345.0,
+      -751.77,
+      -5687.0
+     ],
+     [
+      4355.0,
+      -750.54,
+      -5685.0
+     ],
+     [
+      4385.0,
+      -750.12,
+      -5683.0
+     ],
+     [
+      4423.0,
+      -745.31,
+      -5675.0
+     ],
+     [
+      4443.0,
+      -743.12,
+      -5669.0
+     ],
+     [
+      4351.0,
+      -750.54,
+      -5685.0
+     ],
+     [
+      4361.0,
+      -750.54,
+      -5673.0
+     ],
+     [
+      4367.0,
+      -749.67,
+      -5663.0
+     ],
+     [
+      4377.0,
+      -746.38,
+      -5653.0
+     ],
+     [
+      4393.0,
+      -744.88,
+      -5635.0
+     ],
+     [
+      4401.0,
+      -745.25,
+      -5627.0
+     ],
+     [
+      4379.0,
+      -745.98,
+      -5609.0
+     ],
+     [
+      4399.0,
+      -745.25,
+      -5627.0
+     ],
+     [
+      4375.0,
+      -746.19,
+      -5589.0
+     ],
+     [
+      4403.0,
+      -744.0,
+      -5565.0
+     ],
+     [
+      4423.0,
+      -742.06,
+      -5563.0
+     ],
+     [
+      4451.0,
+      -743.81,
+      -5555.0
+     ],
+     [
+      4473.0,
+      -742.75,
+      -5555.0
+     ],
+     [
+      4427.0,
+      -744.06,
+      -5655.0
+     ],
+     [
+      4439.0,
+      -743.25,
+      -5667.0
+     ],
+     [
+      4399.0,
+      -720.38,
+      -5295.0
+     ],
+     [
+      4403.0,
+      -720.62,
+      -5327.0
+     ],
+     [
+      4407.0,
+      -718.56,
+      -5331.0
+     ],
+     [
+      4409.0,
+      -718.19,
+      -5333.0
+     ],
+     [
+      4411.0,
+      -716.94,
+      -5343.0
+     ],
+     [
+      4403.0,
+      -715.69,
+      -5351.0
+     ],
+     [
+      4439.0,
+      -722.44,
+      -5333.0
+     ],
+     [
+      4423.0,
+      -719.25,
+      -5289.0
+     ],
+     [
+      4437.0,
+      -716.25,
+      -5285.0
+     ],
+     [
+      4455.0,
+      -716.38,
+      -5285.0
+     ],
+     [
+      4431.0,
+      -744.31,
+      -5629.0
+     ],
+     [
+      4477.0,
+      -740.38,
+      -5631.0
+     ],
+     [
+      4415.0,
+      -745.12,
+      -5613.0
+     ],
+     [
+      4431.0,
+      -744.75,
+      -5597.0
+     ],
+     [
+      4449.0,
+      -741.94,
+      -5579.0
+     ],
+     [
+      4461.0,
+      -744.12,
+      -5567.0
+     ],
+     [
+      4411.0,
+      -717.25,
+      -5349.0
+     ],
+     [
+      4423.0,
+      -720.06,
+      -5339.0
+     ],
+     [
+      4443.0,
+      -722.81,
+      -5339.0
+     ],
+     [
+      4459.0,
+      -722.31,
+      -5339.0
+     ],
+     [
+      4441.0,
+      -722.56,
+      -5333.0
+     ],
+     [
+      4491.0,
+      -723.56,
+      -5321.0
+     ],
+     [
+      4493.0,
+      -723.69,
+      -5321.0
+     ],
+     [
+      4469.0,
+      -742.69,
+      -5695.0
+     ],
+     [
+      4485.0,
+      -740.81,
+      -5669.0
+     ],
+     [
+      4475.0,
+      -717.69,
+      -5285.0
+     ],
+     [
+      4471.0,
+      -720.06,
+      -5347.0
+     ],
+     [
+      4481.0,
+      -721.12,
+      -5367.0
+     ],
+     [
+      4487.0,
+      -723.62,
+      -5385.0
+     ],
+     [
+      4477.0,
+      -743.06,
+      -5569.0
+     ],
+     [
+      4477.0,
+      -740.69,
+      -5591.0
+     ],
+     [
+      4477.0,
+      -740.12,
+      -5629.0
+     ],
+     [
+      4485.0,
+      -743.12,
+      -5565.0
+     ],
+     [
+      4513.0,
+      -740.25,
+      -5569.0
+     ],
+     [
+      4521.0,
+      -738.75,
+      -5575.0
+     ],
+     [
+      4529.0,
+      -737.94,
+      -5583.0
+     ],
+     [
+      4513.0,
+      -742.81,
+      -5523.0
+     ],
+     [
+      4541.0,
+      -742.19,
+      -5495.0
+     ],
+     [
+      4545.0,
+      -742.56,
+      -5489.0
+     ],
+     [
+      4547.0,
+      -741.94,
+      -5487.0
+     ],
+     [
+      4495.0,
+      -743.56,
+      -5525.0
+     ],
+     [
+      4497.0,
+      -744.88,
+      -5511.0
+     ],
+     [
+      4497.0,
+      -745.12,
+      -5491.0
+     ],
+     [
+      4497.0,
+      -745.94,
+      -5475.0
+     ],
+     [
+      4497.0,
+      -741.31,
+      -5445.0
+     ],
+     [
+      4497.0,
+      -733.25,
+      -5415.0
+     ],
+     [
+      4497.0,
+      -727.94,
+      -5401.0
+     ],
+     [
+      4493.0,
+      -726.31,
+      -5395.0
+     ],
+     [
+      4491.0,
+      -721.31,
+      -5301.0
+     ],
+     [
+      4493.0,
+      -723.31,
+      -5309.0
+     ],
+     [
+      4493.0,
+      -724.0,
+      -5319.0
+     ],
+     [
+      4503.0,
+      -724.31,
+      -5299.0
+     ],
+     [
+      4533.0,
+      -724.69,
+      -5313.0
+     ],
+     [
+      4477.0,
+      -742.06,
+      -5649.0
+     ],
+     [
+      4479.0,
+      -741.62,
+      -5661.0
+     ],
+     [
+      4511.0,
+      -740.19,
+      -5631.0
+     ],
+     [
+      4525.0,
+      -738.44,
+      -5631.0
+     ],
+     [
+      4497.0,
+      -740.25,
+      -5695.0
+     ],
+     [
+      4507.0,
+      -740.62,
+      -5705.0
+     ],
+     [
+      4511.0,
+      -738.31,
+      -5721.0
+     ],
+     [
+      4515.0,
+      -738.75,
+      -5667.0
+     ],
+     [
+      4519.0,
+      -738.06,
+      -5667.0
+     ],
+     [
+      4487.0,
+      -720.0,
+      -5361.0
+     ],
+     [
+      4487.0,
+      -720.81,
+      -5353.0
+     ],
+     [
+      4489.0,
+      -721.75,
+      -5337.0
+     ],
+     [
+      4493.0,
+      -723.31,
+      -5323.0
+     ],
+     [
+      4491.0,
+      -719.94,
+      -5349.0
+     ],
+     [
+      4507.0,
+      -724.0,
+      -5339.0
+     ],
+     [
+      4519.0,
+      -724.69,
+      -5327.0
+     ],
+     [
+      4527.0,
+      -723.81,
+      -5321.0
+     ],
+     [
+      4539.0,
+      -724.62,
+      -5313.0
+     ],
+     [
+      4511.0,
+      -737.75,
+      -5727.0
+     ],
+     [
+      4511.0,
+      -734.88,
+      -5419.0
+     ],
+     [
+      4531.0,
+      -743.69,
+      -5469.0
+     ],
+     [
+      4541.0,
+      -742.94,
+      -5477.0
+     ],
+     [
+      4549.0,
+      -741.94,
+      -5485.0
+     ],
+     [
+      4509.0,
+      -724.62,
+      -5319.0
+     ],
+     [
+      4525.0,
+      -736.25,
+      -5717.0
+     ],
+     [
+      4533.0,
+      -732.0,
+      -5707.0
+     ],
+     [
+      4551.0,
+      -730.88,
+      -5683.0
+     ],
+     [
+      4573.0,
+      -728.5,
+      -5661.0
+     ],
+     [
+      4519.0,
+      -739.06,
+      -5699.0
+     ],
+     [
+      4523.0,
+      -738.62,
+      -5659.0
+     ],
+     [
+      4523.0,
+      -738.12,
+      -5651.0
+     ],
+     [
+      4525.0,
+      -738.69,
+      -5637.0
+     ],
+     [
+      4529.0,
+      -736.62,
+      -5665.0
+     ],
+     [
+      4539.0,
+      -735.75,
+      -5665.0
+     ],
+     [
+      4525.0,
+      -737.25,
+      -5591.0
+     ],
+     [
+      4571.0,
+      -728.44,
+      -5643.0
+     ],
+     [
+      4591.0,
+      -726.12,
+      -5645.0
+     ],
+     [
+      4533.0,
+      -740.69,
+      -5547.0
+     ],
+     [
+      4541.0,
+      -741.88,
+      -5499.0
+     ],
+     [
+      4547.0,
+      -742.5,
+      -5493.0
+     ],
+     [
+      4555.0,
+      -733.69,
+      -5609.0
+     ],
+     [
+      4589.0,
+      -726.0,
+      -5643.0
+     ],
+     [
+      4563.0,
+      -724.62,
+      -5319.0
+     ],
+     [
+      4565.0,
+      -740.88,
+      -5507.0
+     ],
+     [
+      4565.0,
+      -739.5,
+      -5549.0
+     ],
+     [
+      4565.0,
+      -734.44,
+      -5579.0
+     ],
+     [
+      4589.0,
+      -726.31,
+      -5639.0
+     ],
+     [
+      4591.0,
+      -725.5,
+      -5643.0
+     ],
+     [
+      4597.0,
+      -725.62,
+      -5649.0
+     ],
+     [
+      4577.0,
+      -727.75,
+      -5659.0
+     ],
+     [
+      4625.0,
+      -723.81,
+      -5659.0
+     ],
+     [
+      4639.0,
+      -725.81,
+      -5659.0
+     ],
+     [
+      4651.0,
+      -725.75,
+      -5657.0
+     ],
+     [
+      4673.0,
+      -728.75,
+      -5651.0
+     ],
+     [
+      4677.0,
+      -729.56,
+      -5649.0
+     ],
+     [
+      4609.0,
+      -723.19,
+      -5653.0
+     ],
+     [
+      4623.0,
+      -722.88,
+      -5653.0
+     ],
+     [
+      4643.0,
+      -724.56,
+      -5649.0
+     ],
+     [
+      4663.0,
+      -727.81,
+      -5649.0
+     ],
+     [
+      4687.0,
+      -730.75,
+      -5647.0
+     ],
+     [
+      4689.0,
+      -731.56,
+      -5645.0
+     ],
+     [
+      4713.0,
+      -735.31,
+      -5657.0
+     ],
+     [
+      4727.0,
+      -733.94,
+      -5657.0
+     ],
+     [
+      4755.0,
+      -726.69,
+      -5657.0
+     ],
+     [
+      4779.0,
+      -720.69,
+      -5661.0
+     ],
+     [
+      4797.0,
+      -714.56,
+      -5669.0
+     ],
+     [
+      4811.0,
+      -710.69,
+      -5669.0
+     ],
+     [
+      4815.0,
+      -710.25,
+      -5669.0
+     ],
+     [
+      4827.0,
+      -707.91,
+      -5673.0
+     ],
+     [
+      4833.0,
+      -708.05,
+      -5675.0
+     ],
+     [
+      4839.0,
+      -706.61,
+      -5679.0
+     ],
+     [
+      4847.0,
+      -708.55,
+      -5683.0
+     ],
+     [
+      4877.0,
+      -708.52,
+      -5687.0
+     ],
+     [
+      4899.0,
+      -709.55,
+      -5683.0
+     ],
+     [
+      4919.0,
+      -709.34,
+      -5671.0
+     ],
+     [
+      4931.0,
+      -709.49,
+      -5673.0
+     ],
+     [
+      4951.0,
+      -708.01,
+      -5679.0
+     ],
+     [
+      4955.0,
+      -707.27,
+      -5681.0
+     ],
+     [
+      4963.0,
+      -706.48,
+      -5691.0
+     ],
+     [
+      4971.0,
+      -704.9,
+      -5715.0
+     ],
+     [
+      4971.0,
+      -705.84,
+      -5735.0
+     ],
+     [
+      4969.0,
+      -706.73,
+      -5681.0
+     ],
+     [
+      4991.0,
+      -707.51,
+      -5689.0
+     ],
+     [
+      5009.0,
+      -707.41,
+      -5691.0
+     ],
+     [
+      5025.0,
+      -709.63,
+      -5695.0
+     ],
+     [
+      5029.0,
+      -710.73,
+      -5695.0
+     ],
+     [
+      4979.0,
+      -707.49,
+      -5755.0
+     ],
+     [
+      4995.0,
+      -709.29,
+      -5773.0
+     ],
+     [
+      4981.0,
+      -705.44,
+      -5711.0
+     ],
+     [
+      4989.0,
+      -706.62,
+      -5699.0
+     ],
+     [
+      5019.0,
+      -708.32,
+      -5699.0
+     ],
+     [
+      5031.0,
+      -716.92,
+      -5747.0
+     ],
+     [
+      5049.0,
+      -715.58,
+      -5729.0
+     ],
+     [
+      5061.0,
+      -713.65,
+      -5717.0
+     ],
+     [
+      5075.0,
+      -712.77,
+      -5703.0
+     ],
+     [
+      5045.0,
+      -713.24,
+      -5695.0
+     ],
+     [
+      5063.0,
+      -714.21,
+      -5695.0
+     ]
+    ],
+    "lines": [
+     [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     [
+      0,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+     ],
+     [
+      0,
+      23
+     ],
+     [
+      10,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+     ],
+     [
+      10,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      22
+     ],
+     [
+      39,
+      40,
+      41
+     ],
+     [
+      32,
+      42,
+      43,
+      44,
+      45,
+      46
+     ],
+     [
+      32,
+      47
+     ],
+     [
+      32,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54
+     ],
+     [
+      47,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+     ],
+     [
+      47,
+      62,
+      63,
+      64
+     ],
+     [
+      22,
+      46
+     ],
+     [
+      46,
+      65
+     ],
+     [
+      65,
+      66,
+      67,
+      68,
+      69,
+      54
+     ],
+     [
+      65,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+     ],
+     [
+      41,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88
+     ],
+     [
+      41,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96
+     ],
+     [
+      88,
+      97
+     ],
+     [
+      88,
+      98
+     ],
+     [
+      97,
+      99
+     ],
+     [
+      97,
+      99
+     ],
+     [
+      98,
+      100
+     ],
+     [
+      98,
+      100
+     ],
+     [
+      99,
+      101,
+      61
+     ],
+     [
+      100,
+      102,
+      103
+     ],
+     [
+      61,
+      104,
+      105,
+      64
+     ],
+     [
+      64,
+      106,
+      107,
+      108,
+      109,
+      110
+     ],
+     [
+      64,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      54
+     ],
+     [
+      77,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129
+     ],
+     [
+      103,
+      130,
+      96
+     ],
+     [
+      103,
+      131,
+      132,
+      133,
+      110
+     ],
+     [
+      96,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140
+     ],
+     [
+      54,
+      141,
+      142,
+      143,
+      144
+     ],
+     [
+      54,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151
+     ],
+     [
+      110,
+      152,
+      153,
+      154,
+      155,
+      140
+     ],
+     [
+      110,
+      156,
+      157,
+      144
+     ],
+     [
+      144,
+      158,
+      159,
+      160
+     ],
+     [
+      144,
+      161,
+      151
+     ],
+     [
+      140,
+      162,
+      160
+     ],
+     [
+      140,
+      163
+     ],
+     [
+      160,
+      164,
+      165,
+      166,
+      167,
+      168
+     ],
+     [
+      163,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175
+     ],
+     [
+      163,
+      176,
+      177
+     ],
+     [
+      151,
+      168
+     ],
+     [
+      177,
+      178,
+      179,
+      180,
+      181
+     ],
+     [
+      177,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187
+     ],
+     [
+      168,
+      188,
+      189
+     ],
+     [
+      168,
+      190,
+      191,
+      192,
+      193,
+      194
+     ],
+     [
+      189,
+      195,
+      196,
+      181
+     ],
+     [
+      189,
+      187
+     ],
+     [
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      129
+     ],
+     [
+      197,
+      203
+     ],
+     [
+      197,
+      204,
+      205,
+      206
+     ],
+     [
+      187,
+      207,
+      208
+     ],
+     [
+      187,
+      209,
+      210,
+      211,
+      212,
+      194
+     ],
+     [
+      129,
+      213,
+      214
+     ],
+     [
+      214,
+      215,
+      216
+     ],
+     [
+      214,
+      203
+     ],
+     [
+      203,
+      217
+     ],
+     [
+      217,
+      216
+     ],
+     [
+      217,
+      218,
+      219
+     ],
+     [
+      181,
+      220,
+      175
+     ],
+     [
+      181,
+      221
+     ],
+     [
+      206,
+      222
+     ],
+     [
+      216,
+      223,
+      224,
+      225
+     ],
+     [
+      194,
+      226,
+      227,
+      228,
+      208
+     ],
+     [
+      194,
+      229,
+      230,
+      231,
+      232
+     ],
+     [
+      194,
+      233,
+      234,
+      235,
+      236
+     ],
+     [
+      194,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244
+     ],
+     [
+      222,
+      245,
+      246,
+      247,
+      219
+     ],
+     [
+      222,
+      248,
+      249
+     ],
+     [
+      208,
+      250,
+      251,
+      221
+     ],
+     [
+      208,
+      252,
+      253
+     ],
+     [
+      221,
+      254,
+      255,
+      256
+     ],
+     [
+      221,
+      257,
+      258
+     ],
+     [
+      225,
+      244
+     ],
+     [
+      225,
+      259,
+      260
+     ],
+     [
+      260,
+      261,
+      262,
+      219
+     ],
+     [
+      260,
+      263,
+      264,
+      265,
+      266,
+      267
+     ],
+     [
+      175,
+      268
+     ],
+     [
+      244,
+      269,
+      270,
+      271,
+      272
+     ],
+     [
+      219,
+      273,
+      249
+     ],
+     [
+      268,
+      256
+     ],
+     [
+      268,
+      274,
+      275,
+      276,
+      277
+     ],
+     [
+      256,
+      278,
+      258
+     ],
+     [
+      258,
+      279,
+      280,
+      281,
+      253
+     ],
+     [
+      258,
+      282,
+      283,
+      277
+     ],
+     [
+      253,
+      284,
+      232
+     ],
+     [
+      253,
+      285,
+      286
+     ],
+     [
+      232,
+      287,
+      288,
+      289,
+      236
+     ],
+     [
+      232,
+      290,
+      291,
+      286
+     ],
+     [
+      249,
+      267
+     ],
+     [
+      267,
+      292
+     ],
+     [
+      236,
+      272
+     ],
+     [
+      272,
+      293,
+      294,
+      295,
+      296,
+      297,
+      298
+     ],
+     [
+      277,
+      299,
+      300,
+      301,
+      302,
+      303,
+      304
+     ],
+     [
+      286,
+      298
+     ],
+     [
+      298,
+      305,
+      306,
+      307,
+      308,
+      304
+     ],
+     [
+      304,
+      309,
+      310
+     ],
+     [
+      310,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      317
+     ],
+     [
+      317,
+      318,
+      319,
+      320,
+      321,
+      322,
+      323,
+      324,
+      325,
+      326,
+      327
+     ],
+     [
+      327,
+      328,
+      329,
+      330
+     ],
+     [
+      327,
+      331,
+      332,
+      333,
+      334,
+      335
+     ],
+     [
+      330,
+      336,
+      337
+     ],
+     [
+      330,
+      338,
+      339,
+      340,
+      335
+     ],
+     [
+      337,
+      341,
+      342,
+      343,
+      344
+     ],
+     [
+      335,
+      345,
+      346,
+      344
+     ]
+    ],
+    "provenance": "derived",
+    "basis": "The ways on foot between the places, over the floor of the adventure's own map (tools/research/wotw_routes.py, derived); which way an army takes where there are several is ours: the shortest that is not steep"
+   },
    "village_gate": [
     4814.59,
     -710.34,
     -5669.0
    ],
    "provenance": "guess",
-   "basis": "The way in is WorldLocation2 20275 (derived, QuestDirectionEntry 1417 in \"Northern Wilds\"); the intro's places are the objectives' anchors (WL20285, 20336, 20341, 20344, derived); the Skeech and Moodie bases, the Totem and the shrines are derived anchors; the 13 control points are laid along the route between them ([TTH]'s snake from the north down and up again) - ours: the map's terrain is not extracted (#313)"
+    "basis": "The way in is WorldLocation2 38048, the middle of a line of five in the Coldburrow Cavern (derived rows, their use is a guess); the intro's places are the objectives' anchors (WL20285, 20336, 20341, 20344, derived) and the ends of their direction arrows (20262, 20275, QuestDirection 701 / 702, derived); the Skeech and Moodie bases, the Totem and the shrines are derived anchors; the first control point is the intro's retake point, the other twelve are places of the retail totems (archived Jabbithole pages, reference; heights from the map, derived); their order, and the route through them, is ours (#313)"
   },
   "army": {
    "tick_ms": 2000,
@@ -7538,14 +10087,20 @@
      31733
     ]
    },
-   "promote_tier3_b": [
-    31785,
-    31786,
-    31787,
-    31788,
-    31789,
-    31790
-   ],
+   "shrine_picks": {
+    "battle": [
+     31785,
+     31786
+    ],
+    "magic": [
+     31787,
+     31788
+    ],
+    "hunt": [
+     31789,
+     31790
+    ]
+   },
    "request_assist": 31967,
    "assist_ally": 31962,
    "hero_point": 32061,
@@ -7568,7 +10123,7 @@
   "creatures_provenance": "derived",
   "creatures_basis": "Creature2 rows: Energy Node 25429 / 52464 (TargetGroup 2727), Skeech Totem 26291, Moodie Totem 26292, Giant Skeech Totem 25956, Giant Moodie Totem 25952, Coldburrow Queen 25957, Samu-Samu Chieftain 25958, the huts 26704-26706, the pads 26482 / 26485, the Guardian auras 54646 / 54647, Rootbrute Deathcap 25961, Yeti Snowstalker 25960, Wilds Shadowling 46709",
   "spells_provenance": "derived",
-  "spells_basis": "Spell4 rows: Building Skeech Totem 31568 / 54657 / 32230 / 55248, Capture Control Point 43691 / 33822, Promote to ... 31725-31733 and 31785-31790, Request Assistance 31967 (player) / 32069 (AI), Assist Ally 31962, Capture Hero Point 32061, Giant Moodie Totem Explosion 62931, the shrine action bar auras 31782-31784, the generic Activate 1817",
+  "spells_basis": "Spell4 rows: Building Skeech Totem 31568 / 54657 / 32230 / 55248, Capture Control Point 43691 / 33822, Promote to ... 31725-31733, Request Assistance 31967 (player) / 32069 (AI), Assist Ally 31962, Capture Hero Point 32061, Giant Moodie Totem Explosion 62931, the shrine action bar auras 31782-31784 (ActionBarSet 247, 246, 248) and their buttons 31785-31790 (each takes its bar's aura off, SpellForceRemove, and sends RavelSignal 9402 Battle, 9403 Magic or 9404 Hunt with 1 or 2: the choice of the line's upgrade, no cost), the generic Activate 1817",
   "events": {
    "170": {
     "name": "The Short Straw (exile)",
@@ -7587,13 +10142,13 @@
         510
        ],
        [
+        513
+       ],
+       [
         511
        ],
        [
         512
-       ],
-       [
-        513
        ],
        [
         514
@@ -7613,7 +10168,7 @@
        "1": 18701,
        "2": 18702,
        "3": 18703,
-       "4": 18704,
+       "5": 18705,
        "6": 18706,
        "7": 18707,
        "8": 18708
@@ -7622,7 +10177,7 @@
     ],
     "deadline_ms": {},
     "provenance": "guess",
-    "basis": "Chain: the intro's objectives in id order (the story's); units and credit: tools/research/wotw_events.py"
+    "basis": "Chain: the intro's objectives in the order of their texts (guess: out of the cave with the professor before the control point beyond); units and credit: tools/research/wotw_events.py"
    },
    "171": {
     "name": "The Short Straw (dominion)",
@@ -7641,13 +10196,13 @@
         544
        ],
        [
+        547
+       ],
+       [
         545
        ],
        [
         546
-       ],
-       [
-        547
        ],
        [
         549
@@ -7667,7 +10222,7 @@
        "1": 18711,
        "2": 18712,
        "3": 18713,
-       "4": 18714,
+       "5": 18715,
        "6": 18716,
        "7": 18717,
        "8": 18718
@@ -7676,7 +10231,7 @@
     ],
     "deadline_ms": {},
     "provenance": "guess",
-    "basis": "Chain: the intro's objectives in id order (the story's); units and credit: tools/research/wotw_events.py"
+    "basis": "Chain: the intro's objectives in the order of their texts (guess: out of the cave with the professor before the control point beyond); units and credit: tools/research/wotw_events.py"
    }
   },
   "provenance": "guess",

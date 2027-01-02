@@ -16,7 +16,9 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.{Entity, Telegraph}
+  alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.{Creatures, Pets}
 
   @pos {100.0, 0.0, 100.0}
@@ -179,6 +181,97 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
       assert moves(second) == []
     end
 
+  end
+
+  # -- the circle of the first press ----------------------------------------------------------
+
+  # The client draws a target-placed row on the unit the start names as primary target, and moves it
+  # along with that unit. A field unit (Creature2 4064, invisible) stands still.
+  describe "the circle where the leap back will land (#1686)" do
+    test "the data: the one row drawn after the Go is the target's, 8 m for the 5 s of the marker" do
+      for tier <- 1..9 do
+        {:ok, spell4} = Store.get_spell4_for_tier(@false_retreat, tier)
+        assert Store.spell4_positional_unit(spell4) == 4064
+
+        assert [%{targetTypeFlags: 2, param00: 8.0, telegraphTimeEndMs: 5_000}] =
+                 for(
+                   td <- Store.get_spell4_telegraphs(spell4.id),
+                   Bitwise.band(td.displayFlags, 0xC) != 0,
+                   do: td
+                 )
+      end
+    end
+
+    test "is drawn on a still, invisible unit at the Stalker's feet, not on the Stalker" do
+      request = %{spell4_base_id: @false_retreat, client_cast_id: 7, confirm_cast: true}
+      {_caster, actions} = Caster.cast(Caster.new(), request, player(@pos), 0)
+
+      assert [{:spawn_field_unit, field} | _] = actions
+      assert %{creature_id: 4064, position: @pos, owner: @player} = field
+
+      # the Stalker's own client, and everyone else's
+      confirm = packet(actions, :to_caster, :server_spell_confirm_cast)
+      start = packet(actions, :to_others, :server_spell_start)
+      assert Decode.confirm(confirm).primary_target_id == field.guid
+      assert Decode.start(start).primary_target_id == field.guid
+    end
+
+    test "stays for the 5 s of the marker, and goes with the end of the cast" do
+      request = %{spell4_base_id: @false_retreat, tier: 1}
+      {caster, actions} = Caster.cast(Caster.new(), request, player(@pos), 0)
+      timed = timers(caster, player(@pos), Enum.map(actions, &{0, &1}), [])
+
+      assert [guid] = for({_t, {:spawn_field_unit, %{guid: guid}}} <- timed, do: guid)
+      assert [gone_at] = for({t, {:despawn_field_unit, ^guid}} <- timed, do: t)
+      assert gone_at in 5_000..6_000
+    end
+  end
+
+  defp packet(actions, to, opcode) do
+    assert [payload] = for({^to, ^opcode, payload} <- actions, do: payload)
+    payload
+  end
+
+  # Every timer of a cast nobody interrupts, in order, for 10 s.
+  defp timers(_caster, _unit, [], done), do: Enum.reverse(done)
+
+  defp timers(caster, unit, [{t, action} | rest], done) do
+    {caster, more, at} =
+      case action do
+        {:schedule, ms, id} when t + ms <= 10_000 ->
+          {caster, more} = Caster.execute(caster, id, unit, t + ms, world([]))
+          {caster, more, t + ms}
+
+        {:schedule_threshold, ms, id} when t + ms <= 10_000 ->
+          {caster, more} = Caster.threshold_expired(caster, id, unit, t + ms)
+          {caster, more, t + ms}
+
+        {:schedule_finish, ms, id} when t + ms <= 10_000 ->
+          {caster, more} =
+            Caster.finish_due(caster, id, &auras_left(done, id, &1, t + ms), t + ms)
+
+          {caster, more, t + ms}
+
+        _ ->
+          {caster, [], t}
+      end
+
+    queue = Enum.sort_by(rest ++ Enum.map(more, &{at, &1}), &elem(&1, 0))
+    timers(caster, unit, queue, [{t, action} | done])
+  end
+
+  # Until when `guids` hold an aura of the cast `id`, as the zone says it (`Caster.finish_due/4`): the row of 5 s that
+  # changes the Stalker's bar is one, and the cast lasts as long.
+  defp auras_left(done, id, guids, now) do
+    ends =
+      for {at, {:apply_aura, guid, %{cast_id: ^id, duration: ms}}} <- done,
+          guid in guids,
+          do: at + ms
+
+    case Enum.max(ends, fn -> 0 end) do
+      last when last > now -> {:until, last}
+      _ -> :none
+    end
   end
 
   # -- the marker, in Zone.Pets ---------------------------------------------------------------

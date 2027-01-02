@@ -83,6 +83,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   require Logger
 
+  alias BezgelorCore.ItemClass
   alias BezgelorWorld.DayOne.{Bags, Clock, ExplorerPlan, Gear, Knowledge, LogCapture, PathInterleave, ProgressFile, QuestPick, Reach, Report, ScenarioKit, ScientistPlan, SettlerPlan, Taxis, Wire}
   alias BezgelorWorld.DayOne.WalkTrace
   alias BezgelorWorld.TestClient
@@ -2501,6 +2502,8 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp describe_plan({kind, list}) when is_list(list),
     do: "#{kind} #{inspect(Enum.take(list, 8))}"
 
+  defp describe_plan({:colour_game, game}), do: "colour game at panel #{game.panel}"
+
   defp describe_plan({:escort, route}),
     do: "#{route.kind} #{route.creature_id} over #{length(route.points)} points (#{route.provenance})"
 
@@ -2538,6 +2541,23 @@ defmodule BezgelorWorld.DayOne.Bot do
     case nearest_live(s, [creature], 60.0) do
       nil -> s
       unit -> s |> move_to(near(unit.entity.position, s.position, 3.0), unit.entity.position) |> use_unit(unit, :activate)
+    end
+  end
+
+  defp play(s, quest, index, max, game, until) do
+    if progress_of(s, quest.id, index) >= max or now_ms() > until do
+      s
+    else
+      nodes = for c <- creatures_near(s, s.position, 30.0), c.spawn_def[:only_for] == s.guid, do: c.entity
+
+      button =
+        Enum.find_index(game.lanes, fn lane ->
+          Enum.any?(nodes, &(&1.creature_id == lane.node and abs(elem(&1.position, 1) - lane.reticule) < 0.5))
+        end)
+
+      s = if button, do: send_msg(s, :client_game_command, Wire.bar_button(1, 0, button, s.guid)), else: s
+      {s, _} = pump(s, 250)
+      play(s, quest, index, max, game, until)
     end
   end
 
@@ -2629,6 +2649,20 @@ defmodule BezgelorWorld.DayOne.Bot do
     budget = budget + 30_000 * length(BezgelorWorld.Escorts.ambushers(route))
     max = BezgelorWorld.Quest.Info.max_progress(objective)
     escort_follow(s, quest, index, route, max, now_ms() + budget)
+  end
+
+  # A colour game (Knowledge.plan's {:colour_game, game}, BezgelorWorld.Scripts.DataMining): use the panel, then press
+  # the button of each node of the bot's own as it passes its reticule, until the step is done or a session's time is over.
+  defp do_objective(s, quest, objective, index, {:colour_game, game}) do
+    with [{world, at} | _] <- Knowledge.locations(objective),
+         s = travel(s, world, at),
+         %{} = panel <- nearest_live(s, [game.panel], 30.0) do
+      at = panel.entity.position
+      s = s |> move_to(near(at, s.position, 2.0), at) |> use_unit(panel, :activate)
+      play(s, quest, index, BezgelorWorld.Quest.Info.max_progress(objective), game, now_ms() + game.time_ms)
+    else
+      _ -> s
+    end
   end
 
   # A ride (Knowledge.plan's {:ride, vehicle}, BezgelorWorld.Escorts): board the quest vehicle
@@ -3827,7 +3861,7 @@ defmodule BezgelorWorld.DayOne.Bot do
             s =
               if pass_through?,
                 do: pass_through(s, objective, c),
-                else: s |> approach(c) |> use_unit(c, how)
+                else: s |> take_tool(c, how) |> approach(c) |> use_unit(c, how)
 
             # Not an object and nothing moved: a creature to defeat ("free",
             # "rescue" and escort objectives also count kills).
@@ -3997,6 +4031,19 @@ defmodule BezgelorWorld.DayOne.Bot do
       s
     end)
   end
+
+  # What the unit's use takes, from the nearest unit that hands it over (`Knowledge.tools_for/1`): the medspray before each
+  # wounded patient of 4760, for it lasts ten seconds.
+  defp take_tool(s, c, :activate) do
+    with [_ | _] = tools <- Knowledge.tools_for(c.entity.creature_id),
+         %{} = tool <- nearest_live(s, tools, 60.0) do
+      s |> approach(tool) |> use_unit(tool, :activate)
+    else
+      _ -> s
+    end
+  end
+
+  defp take_tool(s, _c, _how), do: s
 
   defp use_unit(s, c, how), do: Clock.within(:using, fn -> use_unit_untimed(s, c, how) end)
 
@@ -4351,7 +4398,7 @@ defmodule BezgelorWorld.DayOne.Bot do
         s
 
       true ->
-        case nearest_live(s, ids, 60.0) do
+        case nearest_dummy(s, ids) do
           nil ->
             {s, _} = pump(s, 500)
             support_loop(s, quest, objective, index, ids, needed, budget)
@@ -4366,6 +4413,20 @@ defmodule BezgelorWorld.DayOne.Bot do
 
             support_loop(s, quest, objective, index, ids, needed, budget)
         end
+    end
+  end
+
+  # A healed M.A.C. stays healed (#1331): the next is one that is still hurt.
+  defp nearest_dummy(s, ids) do
+    if Enum.any?(ids, &(&1 in @healing_dummies)) do
+      s
+      |> creatures_near(s.position, 60.0)
+      |> Enum.filter(
+        &(&1.entity.creature_id in ids and alive?(&1) and &1.entity.health < &1.entity.max_health)
+      )
+      |> Enum.min_by(&Knowledge.distance(&1.entity.position, s.position), fn -> nil end)
+    else
+      nearest_live(s, ids, 60.0)
     end
   end
 
@@ -5733,7 +5794,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp usable_item?(s, item_id) do
     case BezgelorData.Store.get(:items, item_id) do
       {:ok, item} ->
-        item.class_required in [0, s.config.class] and (item.required_level || 0) <= s.level
+        ItemClass.allows?(item.class_required, s.config.class) and (item.required_level || 0) <= s.level
 
       :error ->
         false
@@ -5785,7 +5846,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp upgrade_slot(s, item, equipped) do
     with {:ok, data} <- BezgelorData.Store.get(:items, item.item_id),
          true <-
-           data.class_required in [0, s.config.class] and (data.required_level || 0) <= s.level,
+           ItemClass.allows?(data.class_required, s.config.class) and (data.required_level || 0) <= s.level,
          slot_type when is_integer(slot_type) and slot_type > 0 <-
            BezgelorData.Store.get_item_slot(item.item_id),
          [index | _] <- BezgelorProtocol.EquippedSlot.indexes(slot_type),
@@ -6779,10 +6840,12 @@ defmodule BezgelorWorld.DayOne.Bot do
   end
 
   # The progress flags of a path mission (a checklist's bits, a counted mission's count): 0 when none yet.
-  defp path_flags(s, id) do
-    state = BezgelorWorld.Path.Store.impl().load(s.character_id, s.config.path)
+  defp path_progress(s, id),
+    do:
+      BezgelorWorld.Path.Store.impl().load(s.character_id, s.config.path).missions |> Map.get(id)
 
-    case Map.get(state.missions, id) do
+  defp path_flags(s, id) do
+    case path_progress(s, id) do
       %{objective_flags: flags} -> flags
       _ -> 0
     end
@@ -6983,7 +7046,12 @@ defmodule BezgelorWorld.DayOne.Bot do
   @datacube_budget_ms 15 * 60_000
 
   defp path_datacube(s, m) do
-    case ScientistPlan.datacube_plan(m, path_flags(s, m.id), Knowledge.spawns(s.world)) do
+    case ScientistPlan.datacube_plan(
+           m,
+           path_flags(s, m.id),
+           Knowledge.spawns(s.world),
+           s.config.faction
+         ) do
       {:error, :done} ->
         s
 
@@ -7083,14 +7151,14 @@ defmodule BezgelorWorld.DayOne.Bot do
   # The server places gatherable nodes for the hub's resource items (`Settler.node_items/1`); activating
   # one gives one item. A first-tier improvement costs items and, built at a depot of the hub (the
   # depot's window opens on activating it, the client then asks for the group's tier), adds its
-  # contribution to the mission until the hub's count. The plan (`SettlerPlan.hub_plan/3`) names the
-  # cheapest improvement the zone's nodes can pay for; a hub with none is a gap, reported as one.
+  # contribution to the mission until the hub's count, as far as the improvement's bar has room for it. The
+  # plan (`SettlerPlan.hub_plan/4`), made again after each build, names the cheapest improvement the zone's
+  # nodes can pay for whose bar is not full; a hub with none is a gap, reported as one.
   defp path_hub(s, m) do
     hub = BezgelorData.Paths.row(:settler_hub, m.objectId)
     remaining = hub.missionCount - path_flags(s, m.id)
-    spawns = Knowledge.spawns(s.world)
 
-    case SettlerPlan.hub_plan(hub, remaining, &Map.has_key?(spawns, &1)) do
+    case path_hub_plan(s, m, hub) do
       {:error, :done} ->
         s
 
@@ -7098,13 +7166,7 @@ defmodule BezgelorWorld.DayOne.Bot do
         path_gap(s, m, SettlerPlan.describe_gap(m.id, reason))
 
       {:ok, plan} ->
-        depot_pos =
-          spawns
-          |> Map.fetch!(plan.depot)
-          |> Enum.map(& &1.position)
-          |> Enum.min_by(&Knowledge.distance(&1, s.position))
-
-        budget = max(objective_budget(s), plan.builds * 60_000)
+        budget = max(objective_budget(s), ceil(remaining / plan.contribution) * 60_000)
         deadline = min(PathInterleave.cap(now_ms() + budget, s.slice_until_ms), s.deadline_ms)
 
         s =
@@ -7113,7 +7175,24 @@ defmodule BezgelorWorld.DayOne.Bot do
             "path mission #{m.id}: hub #{hub.id} needs #{remaining} more, #{plan.builds} build(s) of group #{plan.group.id} costing #{inspect(plan.costs)}"
           )
 
-        path_hub_loop(s, m, plan, depot_pos, deadline)
+        path_hub_loop(s, m, hub, plan, deadline)
+    end
+  end
+
+  defp path_hub_plan(s, m, hub) do
+    spawns = Knowledge.spawns(s.world)
+    progress = path_progress(s, m.id)
+    remaining = hub.missionCount - path_flags(s, m.id)
+    room = SettlerPlan.hub_room(hub, progress)
+
+    with {:ok, plan} <- SettlerPlan.hub_plan(hub, remaining, &Map.has_key?(spawns, &1), room) do
+      depot_pos =
+        spawns
+        |> Map.fetch!(plan.depot)
+        |> Enum.map(& &1.position)
+        |> Enum.min_by(&Knowledge.distance(&1, s.position))
+
+      {:ok, Map.put(plan, :depot_pos, depot_pos)}
     end
   end
 
@@ -7137,10 +7216,11 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # -- Settler project (Infrastructure 21) ---------------------------------------------------
   #
-  # The server places the project's resource creatures around its depot (builder). Activating one adds a
-  # stack (up to its maximum) and casts its carry spell; activating the depot turns the stacks in and adds
-  # them to the mission. A round is one pass over the resources and one turn-in
-  # (`SettlerPlan.project_plan/3`). A row with no resource creature is a gap in the data, reported as one.
+  # The project's resource creatures stand around its depot (builder). Activating one adds a stack (up to
+  # its maximum) and casts its carry spell; activating the depot turns the stacks in and adds them to the
+  # mission. The depot is used once before: that starts the project, and the client offers most units only
+  # then. A round is one pass over the resources and one turn-in (`SettlerPlan.project_plan/3`). A project
+  # with no known resource creature is a gap in the data, reported as one.
   defp path_project(s, m) do
     spawns = Knowledge.spawns(s.world)
 
@@ -7160,7 +7240,10 @@ defmodule BezgelorWorld.DayOne.Bot do
 
         deadline = min(PathInterleave.cap(now_ms() + max(objective_budget(s), plan.rounds * 60_000), s.slice_until_ms), s.deadline_ms)
         s = note(s, "path mission #{m.id}: #{plan.rounds} round(s) of #{plan.per_round} unit(s) to depot #{plan.depot}")
-        path_project_loop(s, m, plan, depot_pos, deadline, 0)
+        case project_turn_in(s, plan, depot_pos) do
+          {:ok, s} -> path_project_loop(s, m, plan, depot_pos, deadline, 0)
+          {:error, s} -> s
+        end
     end
   end
 
@@ -7193,10 +7276,14 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp project_collect(s, plan, depot_pos) do
     Enum.reduce_while(plan.resources, {:ok, s}, fn res, {:ok, s} ->
       Enum.reduce_while(1..res.max, {:ok, s}, fn _, {:ok, s} ->
-        case nearest_node(s, res.creature, depot_pos, MapSet.new()) do
+        case nearest_node(s, res.creatures, depot_pos, MapSet.new()) do
           nil ->
             {:halt,
-             {:error, blocker(s, :no_spawn, detail: "project resource creature #{res.creature} not near depot #{inspect(round_pos(depot_pos))}")}}
+             {:error,
+              blocker(s, :no_spawn,
+                detail:
+                  "project resource creature #{inspect(res.creatures)} not near depot #{inspect(round_pos(depot_pos))}"
+              )}}
 
           c ->
             {:cont, {:ok, s |> approach(c) |> use_unit(c, :activate)}}
@@ -7263,7 +7350,7 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  defp path_hub_loop(s, m, plan, depot_pos, deadline) do
+  defp path_hub_loop(s, m, hub, plan, deadline) do
     cond do
       path_completed?(s, m.id) ->
         s
@@ -7272,9 +7359,13 @@ defmodule BezgelorWorld.DayOne.Bot do
         note(s, "path mission #{m.id}: out of time with #{path_flags(s, m.id)} built")
 
       true ->
-        with {:ok, s} <- path_gather(s, plan, depot_pos, deadline),
-             {:ok, s} <- path_build(s, plan, depot_pos) do
-          path_hub_loop(s, m, plan, depot_pos, deadline)
+        with {:ok, s} <- path_gather(s, plan, plan.depot_pos, deadline),
+             {:ok, s} <- path_build(s, plan, plan.depot_pos) do
+          # The bar it filled may be full now.
+          case path_hub_plan(s, m, hub) do
+            {:ok, plan} -> path_hub_loop(s, m, hub, plan, deadline)
+            {:error, _} -> s
+          end
         else
           {:error, s} -> s
         end
@@ -7328,9 +7419,13 @@ defmodule BezgelorWorld.DayOne.Bot do
   end
 
   defp nearest_node(s, node, depot_pos, tried) do
+    nodes = List.wrap(node)
+
     s
     |> creatures_near(depot_pos, 400.0)
-    |> Enum.filter(&(&1.entity.creature_id == node and not MapSet.member?(tried, &1.entity.guid)))
+    |> Enum.filter(
+      &(&1.entity.creature_id in nodes and not MapSet.member?(tried, &1.entity.guid))
+    )
     |> Enum.min_by(&Knowledge.distance(&1.entity.position, s.position), fn -> nil end)
   end
 

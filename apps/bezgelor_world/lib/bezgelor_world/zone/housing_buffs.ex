@@ -1,20 +1,18 @@
 defmodule BezgelorWorld.Zone.HousingBuffs do
   @moduledoc """
-  The interior buffs and the rested bonus of a residence's zone instance
-  (`Housing.Buffs` has the rules).
+  The decor buffs and the rested bonus of a residence's zone instance
+  (`Housing.Buffs` has the rules). Every player in the residence, in the house or
+  outside on its plots:
 
-  A timer (`{:housing, :interior_tick}`, every 30 s; `config :bezgelor_world,
-  :housing_buff_tick_ms`) looks at every player in the residence. A player whose
-  position is inside the house (`Zone.HousingDoors.in_house?/2`: the client has the
-  interior under the house, at the same x and z):
-
-    * gets the spells of the residence's decor buffs (`spell4IdInteriorBuff`)
+    * has the spells of the residence's decor buffs (`spell4IdInteriorBuff`)
       cast on it as lasting passives, the way class passives are
-      (`{:spec_auras, ...}`); a decor change puts the new set on and takes the
-      old one off at the next tick; leaving the interior takes them off;
+      (`{:spec_auras, ...}`), when it arrives (`entered/2`); a decor change puts
+      the new ones on and takes the old ones off at once (`decor_changed/1`);
     * has its rested pool grow (`BezgelorProtocol.RestedXp.online_gain/3`) by
       the offline rate times `1 + bonus`, saved with the character; the
       client sees the pool at its next login (it has no live update message).
+      A timer does it (`{:housing, :interior_tick}`, every 30 s; `config
+      :bezgelor_world, :housing_buff_tick_ms`).
 
   The state is `state.housing.buffs`: guid => `%{spells, bonus, acc}` (`acc`
   the fraction of an XP point carried between ticks). Nothing runs in a zone
@@ -23,26 +21,35 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
 
   alias BezgelorProtocol.RestedXp
   alias BezgelorWorld.Housing.Buffs
-  alias BezgelorWorld.Zone.{HousingDoors, HousingHooks, PendingSaves}
+  alias BezgelorWorld.Zone.{HousingHooks, PendingSaves}
 
   require Logger
 
   @tick_ms 30_000
   @max_level 50
 
-  @doc "A player entered the residence: make sure the tick runs."
-  @spec entered(map()) :: map()
-  def entered(%{housing: %{residence: _}} = state) do
-    h = state.housing
+  @doc "Player `guid` entered the residence: the buffs of its decor go on, and the tick runs."
+  @spec entered(map(), non_neg_integer()) :: map()
+  def entered(%{housing: %{residence: r} = h} = state, guid) do
+    tick = Map.get(h, :tick) || Process.send_after(self(), {:housing, :interior_tick}, tick_ms())
+    {spells, bonus} = of(r)
 
-    if Map.get(h, :tick) do
-      state
-    else
-      %{state | housing: Map.merge(h, %{tick: Process.send_after(self(), {:housing, :interior_tick}, tick_ms()), buffs: Map.get(h, :buffs, %{})})}
-    end
+    %{state | housing: Map.put(h, :tick, tick)}
+    # (A client that comes back while its unit still stands here enters with none on.)
+    |> left(guid)
+    |> wear(guid, spells, bonus)
   end
 
-  def entered(state), do: state
+  def entered(state, _guid), do: state
+
+  @doc "The residence's decor changed: everybody here has the buffs of what is placed now."
+  @spec decor_changed(map()) :: map()
+  def decor_changed(%{housing: %{residence: r}} = state) do
+    {spells, bonus} = of(r)
+    Enum.reduce(Map.keys(state.player_info), state, &wear(&2, &1, spells, bonus))
+  end
+
+  def decor_changed(state), do: state
 
   @doc "A player left the zone: forget it (its auras go with its zone state)."
   @spec left(map(), non_neg_integer()) :: map()
@@ -52,16 +59,12 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
   @doc "The tick: buffs and rested experience, then the next tick while anyone is here."
   @spec tick(map()) :: map()
   def tick(%{housing: %{residence: r}} = state) do
-    spells = r |> Buffs.interior_spells() |> Buffs.best()
-    bonus = Buffs.rested_bonus(spells)
+    {spells, bonus} = of(r)
     seconds = Application.get_env(:bezgelor_world, :housing_rest_seconds_per_tick) || tick_ms() / 1000
 
     state =
-      Enum.reduce(state.player_info, state, fn {guid, _info}, st ->
-        case st.entities[guid] do
-          %{position: position} -> player(st, guid, HousingDoors.in_house?(r, position), spells, bonus, seconds)
-          _ -> st
-        end
+      Enum.reduce(Map.keys(state.player_info), state, fn guid, st ->
+        st |> wear(guid, spells, bonus) |> rest(guid, bonus, seconds)
       end)
 
     tick =
@@ -74,8 +77,14 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
 
   def tick(state), do: state
 
-  # A player inside: the buffs it should have and rest; outside: none.
-  defp player(state, guid, true, spells, bonus, seconds) do
+  # The buffs of residence `r`'s decor and the rested bonus they add up to.
+  defp of(r) do
+    spells = r |> Buffs.interior_spells() |> Buffs.best()
+    {spells, Buffs.rested_bonus(spells)}
+  end
+
+  # Player `guid` has these buffs of the decor and no others.
+  defp wear(state, guid, spells, bonus) do
     buffs = Map.get(state.housing, :buffs, %{})
     entry = Map.get(buffs, guid)
     had = if entry, do: entry.spells, else: []
@@ -85,22 +94,13 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
       announce(state, guid, spells, bonus, entry == nil)
     end
 
-    {acc, state} = rest(state, guid, (entry && entry.acc) || 0.0, bonus, seconds)
-    put_in(state.housing[:buffs], Map.put(buffs, guid, %{spells: spells, bonus: bonus, acc: acc}))
+    entry = Map.merge(entry || %{acc: 0.0}, %{spells: spells, bonus: bonus})
+    put_in(state.housing[:buffs], Map.put(buffs, guid, entry))
   end
 
-  defp player(state, guid, false, _spells, _bonus, _seconds) do
-    buffs = Map.get(state.housing, :buffs, %{})
-
-    case Map.get(buffs, guid) do
-      nil ->
-        state
-
-      %{spells: had} ->
-        if had != [], do: send(self(), {:spec_auras, guid, had, []})
-        announce(state, guid, [], 0.0, false)
-        put_in(state.housing[:buffs], Map.delete(buffs, guid))
-    end
+  defp rest(state, guid, bonus, seconds) do
+    {acc, state} = rest(state, guid, state.housing.buffs[guid].acc, bonus, seconds)
+    put_in(state.housing.buffs[guid].acc, acc)
   end
 
   # Add the rested experience of this tick to the character's pool.
@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
     case state.player_info[guid] do
       %{character: %{id: cid, name: name}} ->
         r = HousingHooks.residence(state)
-        what = if spells == [], do: "left the interior", else: "interior buffs #{inspect(spells)} (rested bonus +#{Float.round(bonus, 2)})"
+        what = if spells == [], do: "no decor buffs", else: "decor buffs #{inspect(spells)} (rested bonus +#{Float.round(bonus, 2)})"
         Logger.info("[Housing] #{name} in residence #{r.id}: #{what}", character_id: cid, residence_id: r.id)
 
         Bezgelor.Events.emit(:housing_interior_buffs, %{

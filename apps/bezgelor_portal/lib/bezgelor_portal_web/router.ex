@@ -13,6 +13,11 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # A page the browser keeps no copy of: it can hold backup codes (TotpSetupLive).
+  pipeline :not_stored do
+    plug :no_store
+  end
+
   # An image behind the sign-in: the session and the account, no HTML negotiation or layout.
   pipeline :holotable_image do
     plug :fetch_session
@@ -165,9 +170,14 @@ defmodule BezgelorPortalWeb.Router do
       # A player's own event stream data (F12): dashboard and export
       live "/activity", ActivityLive, :index
       live "/settings", SettingsLive, :index
-      live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
       live "/settings/bots", BotTokensLive, :index
+    end
+
+    scope "/", BezgelorPortalWeb do
+      pipe_through [:browser, :not_stored]
+
+      live "/settings/totp/setup", TotpSetupLive, :index
     end
   end
 
@@ -398,4 +408,6 @@ defmodule BezgelorPortalWeb.Router do
     # Orion distributed tracing UI
     live_orion("/dev/tracing")
   end
+
+  defp no_store(conn, _opts), do: put_resp_header(conn, "cache-control", "no-store")
 end

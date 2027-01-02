@@ -45,6 +45,13 @@ defmodule BezgelorWorld.Script.MetalMawPrimeTest do
 
   defp position(zone, player), do: elem(Instance.get_entity(zone, player), 1).position
 
+  # From the boss as he stands now: he goes for who hit him first.
+  defp from_him(zone, guid, player) do
+    {bx, _, bz} = Instance.get_creature(zone, guid).entity.position
+    {x, _, z} = position(zone, player)
+    :math.sqrt((x - bx) ** 2 + (z - bz) ** 2)
+  end
+
   defp list([_ | _] = l), do: l
   defp list(_), do: nil
 
@@ -125,6 +132,28 @@ defmodule BezgelorWorld.Script.MetalMawPrimeTest do
     refute Enum.any?(actions(zone), &match?({_, {:apply_aura, ^aside, 82_984, _}}, &1))
   end
 
+  test "Discombobulate: who is in the fight is pulled to him from 15 to 70 m away, a bystander from 40 m at most" do
+    {zone, boss, guid, [_near, fighter]} = fight([{0.0, -5.0}, {0.0, -60.0}])
+    {x, y, z} = boss.position
+
+    [close, away] =
+      for {dx, i} <- [{30.0, 1}, {60.0, 2}] do
+        enter(zone, connection(),
+          id: 7_970 + i,
+          position: {x + dx, y, z},
+          login: false,
+          health: 50_000_000,
+          character: [level: 50, class: 1]
+        )
+        |> tough(zone)
+      end
+
+    fire(zone, guid, :disco_pull)
+    pulled = for {_, {:push, who, _}} <- actions(zone), do: who
+    assert Enum.sort(pulled) == Enum.sort([fighter, close])
+    assert position(zone, away) == {x + 60.0, y, z}
+  end
+
   test "Discombobulate: everyone 15 to 70 m away is pulled to him, and the blast hits those within 15 m when the cast has run" do
     {zone, boss, guid, [far, near, outside]} = fight([{0.0, -40.0}, {0.0, -5.0}, {0.0, -90.0}])
     {bx, _, bz} = boss.position
@@ -133,7 +162,7 @@ defmodule BezgelorWorld.Script.MetalMawPrimeTest do
     fire(zone, guid, {:ability, index_of(boss, 82_997)})
     assert_action(zone, {:cast, :self, 82_997, _})
     # The pull comes at the start: 40 m becomes 8 m; the one 5 m away and the one 90 m away stay.
-    assert eventually(fn -> abs(elem(position(zone, far), 2) - bz) < 9.0 end, 2_000)
+    assert eventually(fn -> from_him(zone, guid, far) < 9.0 end, 2_000)
     {_, _, nz} = position(zone, near)
     assert abs(nz - bz) < 6.0
     {_, _, oz} = position(zone, outside)
@@ -143,6 +172,40 @@ defmodule BezgelorWorld.Script.MetalMawPrimeTest do
     # The blast when the 4 s cast has run.
     assert eventually(fn -> health(zone, far) < elem(before, 0) - 5_000 and health(zone, near) < elem(before, 1) - 5_000 end, 6_000)
     assert health(zone, outside) == elem(before, 2)
+  end
+
+  test "Discombobulate does not pull a player in Void Slip's Void (GitHub #1039)" do
+    {zone, _boss, guid, [slipped, other]} = fight([{0.0, -40.0}, {0.0, -30.0}])
+    {_, _, before} = position(zone, slipped)
+    in_the_void? = slip_into_void(zone, slipped)
+
+    fire(zone, guid, :disco_pull)
+    {_, _, after_pull} = position(zone, slipped)
+    assert in_the_void?.()
+    assert abs(after_pull - before) < 1.0
+    assert for({_, {:push, who, _}} <- actions(zone), do: who) == [other]
+    assert eventually(fn -> from_him(zone, guid, other) < 9.0 end, 2_000)
+  end
+
+  test "Genetic Transfiguration: a line that meets only a player in Void Slip's Void does not reconstruct him (GitHub #1039)" do
+    {zone, boss, guid, [slipped, _aside]} = fight([{0.0, -25.0}, {60.0, 0.0}])
+    # (the line towards the smaller z, on which only the first player stands)
+    line = %{position: boss.position, yaw: 0.0}
+
+    reconstructed? = fn ->
+      Enum.any?(actions(zone), &match?({_, {:apply_aura, :self, 82_985}}, &1))
+    end
+
+    in_the_void? = slip_into_void(zone, slipped)
+    fire(zone, guid, :transfig, line)
+    assert in_the_void?.()
+    refute reconstructed?.()
+
+    # Control: the same line, the player back.
+    assert eventually(fn -> not in_the_void?.() end, 6_000)
+    fire(zone, guid, :transfig, line)
+    assert_action(zone, {:apply_aura, ^slipped, 82_984, _})
+    assert reconstructed?.()
   end
 
   test "Reckless Plasma Barrage: untargetable in the air, missiles that land under players, then the Astro Drop and he lands" do
@@ -189,6 +252,27 @@ defmodule BezgelorWorld.Script.MetalMawPrimeTest do
     assert eventually(fn -> length(creatures_of(zone, 58_649, boss.position, 100.0)) == 2 end, 5_000)
     fire(zone, guid, :destructo_gone)
     assert eventually(fn -> creatures_of(zone, 58_649, boss.position, 100.0) == [] end, 2_000)
+  end
+
+  test "a wipe in the middle of his flight: he is home, at full health and open to be hit, and the drones are gone" do
+    {zone, boss, guid, [p1]} = fight([{0.0, -8.0}])
+
+    {:ok, _, _} =
+      damage(zone, guid, p1, div(Instance.get_creature(zone, guid).entity.max_health, 5))
+
+    fire(zone, guid, :destructo)
+
+    assert eventually(
+             fn -> length(creatures_of(zone, 58_649, boss.position, 100.0)) == 2 end,
+             3_000
+           )
+
+    fire(zone, guid, {:ability, index_of(boss, 66_606)})
+    assert encounter_state(zone, guid).flight == :bombarding
+    {:ok, _} = Instance.leave(zone, p1)
+    assert home_again(zone, guid, boss.position)
+    assert encounter_state(zone, guid).flight == nil
+    assert eventually(fn -> creatures_of(zone, 58_649, boss.position, 100.0) == [] end, 3_000)
   end
 
   test "the packets of his casts, spawns and hazards are accepted by the client's parser (the oracle, when it is available)" do

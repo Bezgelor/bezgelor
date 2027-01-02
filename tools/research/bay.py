@@ -17,10 +17,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from bay_common import *  # noqa: F401,F403,E402
-from bay_common import (DOC_PATH, DATA, canonicalise, N, V, A, off, ring, lerp, ids, cname, DD, QT, JHE, JHZ, AWA, row)  # noqa: E402
+from bay_common import (DOC_PATH, DATA, N, V, A, off, ring, lerp, ids, cname, DD, QT, JHE, JHZ, AWA, row)  # noqa: E402
 import bay_events as BE  # noqa: E402
 import bay_bosses as BB  # noqa: E402
 import bay_kits as BK  # noqa: E402
+import bay_places  # noqa: E402
 
 BATTERY_RESTORE = 'tools/research/bay.py'
 
@@ -36,20 +37,19 @@ def sample(a, b, step):
 
 def technopathy():
     return {
-        'full_ms': 20000, 'decay_ms': 60000, 'aura': 79388, 'drain_range': 15.0, 'drain_ms': 5000, 'expend_range': 45.0, 'after_drain': 76100, 'after_expend': 76105,
-        'provenance': 'derived',
-        'basis': ('Technopathy (Spell4 76094, range 45): Draining Energies (76096, a 5 s channel, range 15, "SapVital") fills the player from an Eldan Pylon or Battery and Communing (76099, a 5 s channel, range 45) spends it on Eldan tech '
-                  'and augmented creatures; each ends with a 2 s Stun, "Overcharged" (76100) after the drain and "Exhausted" (76105) after the spend; Drain Energies (76190) is the charge\'s decay: nothing for 20 s, then a tick every second for 60 s; '
-                  'Logic Aura (79388) is the charge\'s visual. [QT]: "your charge will diminish over time if you do not use it". Designed (guess): the client has no action bar for Technopathy here (ActionBarSet is not built), so a player '
-                  'drains or spends by activating the unit (the channels are a 5 s wait to drain, and the spend is at once); a spend lasts as long as the charge would have (up to 80 s), as the walkthrough has the second person '
-                  're-control a thumper "just before the first person\'s Charge dies"')}
+        'spell': 76094, 'drain': 76096, 'expend': 76099, 'hazard': 245, 'max': 100, 'pulse': 10, 'full_ms': 20000, 'decay_per_s': 2, 'drain_range': 15.0, 'expend_range': 45.0, 'after_drain': 76100, 'after_expend': 76105, 'aura': 79388, 'obey_pulses': 3, 'stack_ms': 5000, 'tell_ms': 5000,
+        'units': technopathy_units(), 'units_basis': "The units of the client's TargetGroups 12167 (drained) and 12168 (controlled); none of them has an activate spell but the teleporter's panel, whose own one is for the way to Sigma", 'units_provenance': 'derived',
+        'provenance': 'derived', 'basis': ('Technopathy (Spell4 76094, range 45) casts through its Proxy rows Draining Energies (76096: a 5 s channel of ten pulses, range 15) on a unit of TargetGroup 12167 and Communing (76099: the same, range 45) on one of 12168. '
+                  'Each pulse moves Hazard 245 "Logic Charge" (a meter of 100) by 10 up or down (HazardModify, effect 87); Drain Energies (76190) starts anew with each and takes 2 a second after 20 s. At 100 "Overcharged" (76100) and at 0 "Exhausted" (76105) stun for 2 s; Logic Aura (79388) is the visual. The canimids obey under more than two Charged Particles (76205, one a pulse; Creature2 68206 / 68207, prerequisite 36115): the third pulse.'),
+        'chosen_provenance': 'guess', 'chosen_basis': 'The button stands on the event tracker beside "Survive the Trials" (4358) for the whole run; that every other unit obeys at the third pulse too, the 5 s in which pulses count as one row and the 5 s between two lines to a player are ours. A thumper or a pillar is held for as long as what it was given would have lasted in the meter ([QT], as the walkthrough has the second person re-control a thumper)'}
 
 
-# the creatures "augmented with Eldan technology" (derived: the descriptions and names), which Technopathy can control
-AUGMENTED = [68325, 68326, 68337, 67700, 69994, 67747, 67750, 67751, 68471, 68473, 67754, 67755, 67756, 67932, 67945, 67752, 67691, 67692]
+# the creatures "augmented with Eldan technology" that Technopathy can control: the ones Communing's TargetGroup 12168 names (derived)
+AUGMENTED = [68325, 68326, 68337, 67747, 67750, 67751, 68471, 68473, 67945, 67752]
 
 
-def interactables():
+def technopathy_units():
+    """What Technopathy is for: the sources it drains and the units it controls. None has an activate spell but the teleporter's panel."""
     drain = 'Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); '
     src = {'67481': {'kind': 'source', 'name': 'Eldan Pylon', 'spell': 79088, 'basis': drain + 'the pylon is Creature2 67481 "Eldan Pylon - Charger"'},
            '67482': {'kind': 'source', 'name': 'Eldan Battery', 'spell': 79089, 'basis': drain + 'the battery is Creature2 67482 "Eldan Battery - Charger"'},
@@ -66,11 +66,8 @@ def interactables():
                   'basis': 'Exposed Weakness (Spell4 76225 / 77704: a circle r10, Vulnerability and UnitPropertyModifier 100 for 3.5 s every 3 s) and [QT] "a circle that provides an elongated Moment of Opportunity"; the 20 s are ours'},
         '68565': {'kind': 'thumper', 'name': 'Malfunctioning Thumper', 'expend': 79096, 'basis': 'Thumping (Spell4 77745 / 77746) and Cease Thumping (77766: a 2 s cast); [QT] the thumper hallway'},
         '68615': {'kind': 'pillar', 'name': 'Security Plate', 'expend': 79095, 'basis': 'Defense Plate (Spell4 77814 / 77809 / 77820 / 77839 / 78213: a 30 m square that damages, "bad" and "remove" rows); [QT] "have someone control the middle pillar"'},
-        '68606': {'kind': 'grapple', 'name': 'Grapple Beam Receptacle', 'spell': 77804, 'basis': 'Grapple (Spell4 77804: 0.75 s cast, range 40, a forced move) and [QT] "tether balls at the top of the room that you use to jump to the first panel"'},
-        '68625': {'kind': 'panel', 'key': 'A', 'name': 'Security Control Panel Alpha', 'spell': 77819}, '68626': {'kind': 'panel', 'key': 'B', 'name': 'Security Control Panel Beta', 'spell': 77819},
-        '68628': {'kind': 'panel', 'key': 'C', 'name': 'Security Control Panel Gamma', 'spell': 77819},
         '67933': {'kind': 'pack', 'name': 'Battery Pack', 'basis': 'Battery Pack (Creature2 67933) dropped by Security Sentinels: objective 4433 / 4440'},
-        '67937': {'kind': 'teleporter', 'name': 'Teleporter Control Panel', 'spell': 77386, 'expend': 79097},
+        '67937': {'kind': 'teleporter', 'name': 'Teleporter Control Panel', 'expend': 79097, 'basis': 'Objective 4440; Expend Target (Teleporter Control Panel) 79097 (derived)'},
         '68206': {'kind': 'canimid', 'name': 'Varmintron', 'expend': 79099}, '68207': {'kind': 'canimid', 'name': 'Gopherzoid', 'expend': 79099},
     }
     out = dict(src)
@@ -80,7 +77,20 @@ def interactables():
                          'basis': ('Technopathy "uses ... can enforce your own will on creatures that\'ve been augmented with Eldan technology" ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 "Vignette Technopathy"; Expend Target (Augmented Creature) 79098; '
                                    'Clear Head 79487 / 78324 end it); [QT] "while you can use the Charge to mind-control the adds in the room, we found that burning them down yielded better results": the creature takes the group\'s side for as long as the charge lasts '
                                    '(at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)')}
-    out.update({})
+    for v in out.values():
+        v.setdefault('provenance', 'guess')
+    return out
+
+
+def interactables():
+    """The units the client offers a use of (Creature2 `spell4IdActivate00`)."""
+    out = {
+        '68606': {'kind': 'grapple', 'name': 'Grapple Beam Receptacle', 'spell': 77804, 'basis': 'Grapple (Spell4 77804: 0.75 s cast, range 40, a forced move) and [QT] "tether balls at the top of the room that you use to jump to the first panel"'},
+        '68625': {'kind': 'panel', 'key': 'A', 'name': 'Security Control Panel Alpha', 'spell': 77819}, '68626': {'kind': 'panel', 'key': 'B', 'name': 'Security Control Panel Beta', 'spell': 77819},
+        '68628': {'kind': 'panel', 'key': 'C', 'name': 'Security Control Panel Gamma', 'spell': 77819},
+        '67937': {'kind': 'teleporter', 'name': 'Teleporter Control Panel', 'spell': 77386,
+                  'basis': 'Teleporter Activate (Spell4 77386). The client offers it while event 676 runs and 695 does not (prerequisite 36123), and with none of the objectives 4360, 4361 and 4638 active (36881)', 'provenance': 'derived'},
+    }
     for v in out.values():
         v.setdefault('provenance', 'guess')
     return out
@@ -145,7 +155,7 @@ def gauntlet():
     return {'every_ms': 9000, 'first_ms': 4000, 'cap': 7, 'sentinels': 2, 'stalkers': 1, 'sentinel': 67932, 'stalker': 67945, 'pack_creature': 67933, 'pack_value': 20, 'spots': BE.SENTINELS, 'listen_ms': 18000,
             'provenance': 'guess',
             'basis': '[QT] "Fourth room - the Trial of Endurance ... essentially a gauntlet; burn down the mobs ASAP because more come out constantly"; objective 4433 "Kill Security Sentinels to get them to drop batteries" and 4440 "Charge the Teleporter Control Panel" (count 100: derived). '
-                     'Guess: two Sentinels and a Stalker every 9 s while fewer than seven stand, and a Battery Pack fills a fifth of the panel'}
+                     'Guess: two Sentinels and a Stalker every 9 s while fewer than seven stand, and the charge of one Battery Pack fills a fifth of the panel'}
 
 
 def sigma():
@@ -242,7 +252,8 @@ def main():
     notes = [n for n in doc.get('notes', []) if not n.startswith('Level 2')] if doc.get('notes') else []
     notes.append('Level 2 (docs/research/2026-10-13-bay-of-betrayal.md): the map script, the events, Technopathy, the rival teams, the bosses and kits: tools/research/bay.py')
     doc['notes'] = notes
-    json.dump(canonicalise(doc), open(DOC_PATH, 'w'), indent=1, ensure_ascii=False)
+    # the places of units, the rivals' post, the vault's arrival and the Holo-Crypts, from retail sightings and the client's map
+    json.dump(bay_places.patch(doc), open(DOC_PATH, 'w'), indent=1, ensure_ascii=False)
     n = BE.write_definitions()
     print('patched bay-of-betrayal.json: %d spawns, %d encounters, %d rivals, %d kits; wrote %d event definitions' % (len(spawns), len(bosses), len(rivals), len(doc['trash']), n))
 

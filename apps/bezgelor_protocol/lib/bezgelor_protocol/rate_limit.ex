@@ -40,7 +40,8 @@ defmodule BezgelorProtocol.RateLimit do
     * `:log`: logged (the first time, then a summary per period), nothing else;
     * `:reject`: logged and dropped; `flood_drops` dropped within `flood_window_ms`
       disconnect the connection (`{:disconnect, :packet_flood}` to itself, so the
-      logout path runs) and everything after is dropped.
+      logout path runs) and everything after is dropped. The line in the log names the two
+      messages dropped most in that window, with their counts.
 
   Each message over the limit also fires `[:bezgelor, :trust, :rate_limited]`
   (`%{count: 1}`, `%{family, opcode, mode, dropped}`).
@@ -106,6 +107,7 @@ defmodule BezgelorProtocol.RateLimit do
     :client_sell_item_to_vendor,
     :client_sell_junk_to_vendor,
     :client_buyback_item_from_vendor,
+    :client_convert_resource,
     :client_housing_door_interaction,
     :client_item_use_loot_bag,
     :client_vehicle_board,
@@ -544,11 +546,14 @@ defmodule BezgelorProtocol.RateLimit do
     s =
       Map.get(stats, family) || %{total: 0, window_at: now, window: 0, pending: 0, logged_at: nil}
 
-    # Messages over the limit in the current flood window (a fixed window from the first).
+    # Messages over the limit in the current flood window (a fixed window from the first), and how many of each.
     s =
       if now - s.window_at >= config.flood_window_ms,
-        do: %{s | window_at: now, window: 1},
-        else: %{s | window: s.window + 1}
+        do: Map.merge(s, %{window_at: now, window: 0, by_message: %{}}),
+        else: s
+
+    by_message = Map.update(Map.get(s, :by_message, %{}), opcode, 1, &(&1 + 1))
+    s = Map.merge(s, %{window: s.window + 1, by_message: by_message})
 
     s = %{s | total: s.total + 1, pending: s.pending + 1}
     s = maybe_log(s, state, config, family, opcode, now, reject?)
@@ -568,7 +573,7 @@ defmodule BezgelorProtocol.RateLimit do
       s.window >= config.flood_drops ->
         Logger.warning(
           "[RateLimit] #{who(state)}: #{s.window} #{family} messages dropped within " <>
-            "#{config.flood_window_ms} ms; disconnecting (packet flood)"
+            "#{config.flood_window_ms} ms (#{dropped_most(s.by_message)}); disconnecting (packet flood)"
         )
 
         {:disconnect, put_in(state.session_data[:packet_flood], true)}
@@ -576,6 +581,14 @@ defmodule BezgelorProtocol.RateLimit do
       true ->
         {:drop, state}
     end
+  end
+
+  # The two messages dropped most, by name and count alone: ":client_a 180, :client_b 20".
+  defp dropped_most(by_message) do
+    by_message
+    |> Enum.sort_by(fn {opcode, count} -> {-count, opcode} end)
+    |> Enum.take(2)
+    |> Enum.map_join(", ", fn {opcode, count} -> "#{inspect(opcode)} #{count}" end)
   end
 
   # The first message over a family's limit is logged with its details; later ones

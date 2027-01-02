@@ -12,11 +12,15 @@ defmodule BezgelorWorld.Scripts.ExplorerTrailblazing do
   through it (a player who tested them on a NexusForever-based server).
 
   An Explorer (path 3) who comes within `trigger_range/0` of a flag casts 46279 on themselves and the
-  flag leaves their view; `Scripts.ExplorerTrailblazingFlags` keeps the flags out of other players'
+  flag leaves their view. The range is looked at every 250 ms; a run or ride through it between two looks
+  counts by the flag's record in `speed_pads.json` (`Zone.SpeedPads`, `given_by_script`). `Scripts.ExplorerTrailblazingFlags` keeps the flags out of other players'
   view.
 
+  One run through a flag gives one stack; a new run begins when the Explorer has been out of its range.
+
   Designed (docs/design/designed-values.md, "Explorer Trailblazing flags"): the trigger range; a
-  taken flag stays gone while the player is in the zone (not for good: nothing is stored). Not done:
+  taken flag stays out of view while the player is in the zone (not for good: nothing is stored), and a run
+  back through it gives a stack like any other. Not done:
   the red arrows that point to the next flag.
   """
   use BezgelorWorld.Script, creature: [47_945], range: 4.0
@@ -34,9 +38,9 @@ defmodule BezgelorWorld.Scripts.ExplorerTrailblazing do
 
   @impl true
   def on_enter_range(%{path: @explorer, guid: guid, alive?: true}, ctx) do
-    # a flag already taken is out of the Explorer's view and gives nothing again
+    # "Running through any flag": one already taken, out of the Explorer's view, gives its stack on a new run too
     if Context.hidden_from?(ctx, guid, ctx.owner),
-      do: :ok,
+      do: [{:apply_aura, guid, @buff}],
       else: [{:apply_aura, guid, @buff}, {:hide_from, guid, :self}]
   end
 

@@ -113,6 +113,13 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     eventually(fn -> has?.(near) end, 3_000, "no Beacon on the ally in the field")
     refute has?.(far)
 
+    # (before the two change places: a foe who follows the ally that walks out leaves the field too)
+    eventually(
+      fn -> wound in ids(creature_auras(zone, foe)) end,
+      3_000,
+      "no Wound on the foe in the field"
+    )
+
     # The two change places.
     move(zone, far, ahead(@pos, 0.0, 3.0))
     move(zone, near, ahead(@pos, 0.0, 60.0))
@@ -123,7 +130,6 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     assert has?.(far), "the ally who stayed in the field lost Beacon"
     assert has?.(medic), "the Medic in the field lost Beacon"
 
-    assert wound in ids(creature_auras(zone, foe))
     refute beacon in ids(creature_auras(zone, foe))
     for guid <- [near, far, medic], do: refute(wound in ids(auras(zone, guid)))
   end
@@ -234,7 +240,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     @medic 0x2000_0001
     @ally 0x2000_0002
     @foe 0x4000_0001
-    # The Medic faces -z: the field is 28 m square, its middle 8 m ahead (z 978 to 1006).
+    # The Medic faces -z: the field is 14 m square, its middle 8 m ahead (z 985 to 999).
     @in_field {1000.0, 10.0, 990.0}
     @outside {1000.0, 10.0, 940.0}
     @every_tick Enum.to_list(0..9_500//500)
@@ -242,6 +248,17 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     test "Beacon goes every 0.5 s for 10 s to an ally who stays, and to nobody outside" do
       assert beacons(play(fn _ms -> [ally(@in_field)] end), @ally) == @every_tick
       assert beacons(play(fn _ms -> [ally(@outside)] end), @ally) == []
+    end
+
+    # The field begins exactly the Medic's hit radius ahead of them: a rounding error must not put them out of it.
+    test "the Medic is in it wherever they stand and face" do
+      for at <- [@pos, {-7_681.13, -944.7, -664.39}, {4_026.37, -841.2, -2_354.71}],
+          degrees <- 0..350//10 do
+        log = play(fn _ms -> [] end, medic: fn _ms -> {at, degrees * :math.pi() / 180} end)
+
+        assert 0 in beacons(log, @medic),
+               "no Beacon on the Medic at #{inspect(at)} facing #{degrees} degrees"
+      end
     end
 
     test "an ally who walks in gets it from the next tick, and one who walks out no more" do
@@ -266,6 +283,22 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
         assert beacons(log, @ally) == @every_tick
         assert beacons(log, @foe) == []
       end
+    end
+
+    # Field Probes is a "self" spell: a foe selected 14 m away does not carry the field off to 15 to 29 m.
+    test "it lies ahead of the Medic, whatever unit is selected" do
+      far = {1000.0, 10.0, 986.0}
+      behind = {1000.0, 10.0, 976.0}
+
+      log =
+        play(fn _ms -> [foe(far), foe(behind, 0x4000_0002), ally({1000.0, 10.0, 997.0})] end,
+          target: @foe
+        )
+
+      assert beacons(log, @ally) == @every_tick, "no Beacon on the ally 3 m ahead of the Medic"
+      assert beacons(log, @medic) == @every_tick, "no Beacon on the Medic"
+      assert lands(log, @foe, 77_085) == @every_tick, "no Wound on the foe that was selected"
+      assert lands(log, 0x4000_0002, 77_085) == [], "Wound on a foe 24 m away"
     end
 
     test "crowd control on the Medic leaves it standing, and the client is told of it once" do

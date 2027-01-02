@@ -15,6 +15,10 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoors do
   `DoorEntity`). The use also counts for the door mission (`Path.Explorer.door_targets/1`). Another path's use does
   nothing: the client offers them no click.
 
+  An open floor lets anyone nearby fall in. In the client's map each floor covers a shaft with a closed bottom, so
+  each shaft carries the player on into the caverns, beside one of their exits (`eldan_teleporters.json`,
+  `cr<floor>-shaft:down`; GitHub #2915).
+
   Designed (docs/design/designed-values.md, "The Lost Caverns floors"): how long a floor stays open is our choice
   (`open_ms/0`, 60 seconds, renewed by every use, as the Explorer Door of First Strike Mine), then it shuts and an
   Explorer opens it again the same way. Logs `[ExplorerFloor]`.

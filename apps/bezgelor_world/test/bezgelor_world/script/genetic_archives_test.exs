@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
   import BezgelorWorld.CombatCase, only: [ahead: 3, cast: 4]
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Context, Encounter, Registry}
   alias BezgelorWorld.Scripts.GeneticArchives, as: Raid
@@ -160,6 +161,17 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       {lx, _} = hexes[List.last(line)]
       assert lx > ax + 60.0
     end
+
+    # Its row 47271 is 12 m wide. Down a column of platforms, whose neighbours' middles lie 16.5 m to either side, it
+    # touches the column alone; 24 m wide it took the platforms on both sides too.
+    test "Shattering Shockwave's line is 12 m wide: the platforms beside it stand" do
+      hexes = ExperimentX89.hexes(@x89_at)
+      {ax, ay, az} = @x89_at
+
+      assert ExperimentX89.shockwave_line(hexes, @x89_at, {ax, ay, az + 10.0}) == [{0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}]
+
+      assert Enum.any?(BezgelorData.Store.get_spell4_telegraphs(47_271), &match?(%{damageShapeEnum: 7, param00: 12.0, param02: 85.0}, &1))
+    end
   end
 
   # -- the raid instance -------------------------------------------------------------------------
@@ -247,16 +259,17 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
 
   defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
 
-  defp drain_packets do
+  # Every packet was one the client accepts: until none came for 0.1 s, or for 5 s where a fight never falls silent.
+  defp drain_packets(until \\ System.monotonic_time(:millisecond) + 5_000) do
     receive do
       {:sent, op, _data, verdict} ->
         assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
-        drain_packets()
+        drain_packets(until)
 
       {:connection_message, _} ->
-        drain_packets()
+        drain_packets(until)
     after
-      100 -> :ok
+      if(System.monotonic_time(:millisecond) < until, do: 100, else: 0) -> :ok
     end
   end
 
@@ -264,7 +277,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     test "spawns the bosses (tuned), minibosses and trash; Ohmna sealed; the Prototypes' bots on their pedestals; the Convergence's roster" do
       zone = raid_zone()
       x89 = unit(zone, @x89, @x89_at)
-      assert Instance.get_creature(zone, x89).entity.max_health == 5_792_504
+      assert Instance.get_creature(zone, x89).entity.max_health == 23_170_014
 
       assert unit(zone, 56_377, {-464.18, -93.36, -490.14}), "Fetid Miscreation"
       assert creatures_of(zone, 55_040, {170.0, -96.0, -306.0}, 10.0) != [], "the Four Horsemen"
@@ -482,6 +495,27 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert alive?(zone, tank)
       fire(zone, Kuralak, k, :on_timer, [:cultivate, nil])
       assert eventually(fn -> not alive?(zone, tank) end, 2_000), "16 eggs: the raid dies"
+      drain_packets()
+    end
+
+    # GitHub #1039: the egg is put on without a cast, so the plane is asked when she picks.
+    test "Kuralak's eggs: none for a player in Void Slip's Void" do
+      zone = raid_zone()
+      {ax, ay, az} = @kuralak_at
+      tank = join(zone, {ax + 4.0, ay, az})
+      a = join(zone, {ax - 6.0, ay, az}, 7_702)
+      k = unit(zone, @kuralak, @kuralak_at)
+      {:ok, :damaged, _} = damage(zone, k, tank, 10)
+      health_pct(zone, k, tank, 60)
+      assert eventually(fn -> sstate(zone, Kuralak, k).phase == 2 end, 2_000)
+      hold_timers(zone, script_id(zone, Kuralak, k))
+
+      in_the_void? = slip_into_void(zone, a)
+      before = sstate(zone, Kuralak, k).cultivates
+      fire(zone, Kuralak, k, :on_timer, [:cultivate, nil])
+      assert sstate(zone, Kuralak, k).cultivates == before + 1
+      assert creatures_of(zone, 53_535, {ax - 6.0, ay, az}, 3.0) == []
+      assert in_the_void?.()
       drain_packets()
     end
 
@@ -737,6 +771,159 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert_receive {:event, :instance_completed, %{world_id: @world, outcome: "success"}}, 5_000
       drain_packets()
     end
+
+    test "Dreadphage Ohmna: two drained cores make her stronger, and after a wipe she has the damage she began with" do
+      zone = raid_zone()
+      {ax, ay, az} = @ohmna_at
+      player = join(zone, {ax + 4.0, ay, az})
+      ohmna = unit(zone, @ohmna, @ohmna_at)
+      assert eventually(fn -> Map.get(Instance.get_creature(zone, ohmna), :script_flags, %{})[:invulnerable] end, 3_000)
+      # (the seal, as if the minibosses had fallen)
+      :ok = Instance.update_creature(zone, ohmna, &%{&1 | script_flags: Map.put(&1.script_flags, :invulnerable, false)})
+      # (her damage-dealt multipliers: none of her own is 1.0)
+      multipliers = fn ->
+        own = Map.get(Instance.get_creature(zone, ohmna).entity, :properties) || %{}
+        Map.new([141, 142, 143], &{&1, own[&1] || 1.0})
+      end
+
+      before = multipliers.()
+
+      {:ok, :damaged, _} = damage(zone, ohmna, player, 10)
+      assert eventually(fn -> sstate(zone, DreadphageOhmna, ohmna).phase == 1 end, 2_000)
+
+      for n <- 1..2 do
+        fire(zone, DreadphageOhmna, ohmna, :on_timer, [:leech, nil])
+        # (a core loses 1 % a tick)
+        for _ <- 1..100, do: fire(zone, DreadphageOhmna, ohmna, :on_timer, [:drain, nil])
+        assert sstate(zone, DreadphageOhmna, ohmna).drained == n
+      end
+
+      assert multipliers.()[142] > before[142] * 1.5
+      {:ok, _} = Instance.leave(zone, player)
+      assert eventually(fn -> sstate(zone, DreadphageOhmna, ohmna).phase == nil end, 10_000), "the wipe"
+      assert multipliers.() == before
+      drain_packets()
+    end
+  end
+
+  # Its Discharge takes its caster away 0.5 s after it goes off (DespawnUnit): he cast it himself, and was gone 3 s after the pull.
+  describe "the Phageborn Colossus" do
+    @colossus 55_065
+    @colossus_at {2793.0, -340.0, -420.0}
+    @cyst 56_124
+    @discharge 62_520
+
+    defp colossus_zone do
+      [%{args: args} | _] = for b <- Registry.all(), b.type == :creature and b.id == @colossus, do: b
+      # (no swings: it is the bomb that is measured)
+      zone = raid_zone(specs: %{@colossus => %{args | auto_attack: false}})
+      {x, y, z} = @colossus_at
+      # (both are there before the bomb: a field hurts those alone whose client was shown it)
+      [near, far] = [join(zone, {x + 6.0, y, z}), join(zone, {x + 24.0, y, z}, 7_702)]
+      colossus = unit(zone, @colossus, @colossus_at)
+      :ok = Instance.update_creature(zone, colossus, &Map.put(&1, :script_flags, Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)))
+      join_fight(zone, colossus, [near, far])
+      assert eventually(fn -> sstate(zone, Encounter, colossus).phase == 1 end, 2_000)
+      hold_timers(zone, script_id(zone, Encounter, colossus))
+      # (its bombs go by a timer of his)
+      release_timers(zone, script_id(zone, Encounter, colossus))
+      {zone, colossus, near, far, Enum.find(args.abilities, &(&1.spell4_id == @discharge))}
+    end
+
+    defp discharge(zone, colossus, ability) do
+      fire(zone, Encounter, colossus, :on_timer, [{:ability, ability.index}, nil])
+      assert eventually(fn -> cysts(zone) != [] end, 1_000), "no bomb: #{inspect(script_errors(zone), limit: 3)}"
+    end
+
+    defp cysts(zone), do: creatures_of(zone, @cyst, @colossus_at, 60.0)
+    defp health(zone, guid), do: zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health)
+
+    test "Discharge goes off once, from its bomb, hurts who stands in it at full damage, and leaves him in the fight" do
+      {zone, colossus, near, far, ability} = colossus_zone()
+
+      # (no chance in what is measured: the bomb is critical in 5 of 100 hits, at 1.64 times, and 5 of 100 are deflected)
+      :sys.replace_state(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), fn state ->
+        update_in(state.player_info[near].properties, &Map.merge(&1, %{33 => 0.0, 101 => 0.0, 105 => 1.0}))
+      end)
+
+      discharge(zone, colossus, ability)
+      [bomb] = cysts(zone)
+      assert bomb.entity.position == Instance.get_creature(zone, colossus).entity.position
+      # (its own strength, no less)
+      own = CreatureProperties.properties(@cyst, 50)
+      set = Map.get(bomb.entity, :properties) || %{}
+      strength = set[35] || own[35]
+      assert_in_delta strength, own[35], own[35] * 0.001
+      for p <- [141, 142, 143], do: assert(Map.get(set, p, 1.0) >= 1.0, "it hits below its strength (#{p})")
+
+      # Every change of the near player's health in 5 s: the bomb's one hit (its cast 2 s).
+      hits =
+        for _ <- 1..200, reduce: [@sturdy] do
+          [last | _] = seen ->
+            Process.sleep(25)
+            now = health(zone, near)
+            if now < last, do: [now | seen], else: seen
+        end
+
+      assert [after_it, @sturdy] = hits, "it did not hit once: #{inspect(hits)}"
+      # (16 times the attack power of who casts it, the client's share of its strength; this player wears nothing that takes any)
+      {:ok, %{datafloat0: share}} = BezgelorData.Store.get_game_formula(1266)
+      full = 16 * share * strength
+      assert_in_delta @sturdy - after_it, full, full * 0.1, "#{@sturdy - after_it} of #{round(full)}"
+      assert health(zone, far) == @sturdy, "hit 24 m away"
+      assert cysts(zone) == [], "the bomb is still there"
+
+      him = Instance.get_creature(zone, colossus)
+      assert him, "Discharge took him away"
+      assert him.ai.state == :combat and him.entity.health > 0
+      assert sstate(zone, Encounter, colossus).phase == 1
+      assert length(for({_, {:cast, who, @discharge, _}} <- actions(zone), do: who)) == 1
+      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, @discharge, _}}, &1))
+      assert script_errors(zone) == []
+    end
+
+    test "no bomb is left after a wipe" do
+      {zone, colossus, near, far, ability} = colossus_zone()
+      discharge(zone, colossus, ability)
+      for p <- [near, far], do: {:ok, _} = Instance.leave(zone, p)
+      assert eventually(fn -> sstate(zone, Encounter, colossus).phase == nil end, 10_000), "the wipe"
+      assert eventually(fn -> cysts(zone) == [] end, 1_000), "a bomb is left"
+      Process.sleep(4_000)
+      assert cysts(zone) == []
+      assert Instance.get_creature(zone, colossus), "he is gone"
+      assert script_errors(zone) == []
+    end
+
+    # Beside him: the Brute on the way to the Prototypes, whose spells never took him away.
+    test "he can be killed after a Discharge, pays loot, and counts for the raid's lock as the trash beside him" do
+      certain = %{junk: 1.0, junk_max: 1, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0}
+      Application.put_env(:bezgelor_world, :loot, %{tiers: Map.new([:elite, :prime, :group_trash, :group_elite, :group_boss, :raid_trash, :raid_boss], &{&1, certain})})
+      BezgelorWorld.Loot.Settings.reset()
+
+      on_exit(fn ->
+        Application.delete_env(:bezgelor_world, :loot)
+        BezgelorWorld.Loot.Settings.reset()
+      end)
+
+      {zone, colossus, near, _far, ability} = colossus_zone()
+      discharge(zone, colossus, ability)
+      Process.sleep(3_500)
+      brute_at = {2200.0, -320.0, -122.0}
+      brute = unit(zone, 54_792, brute_at)
+      other = join(zone, brute_at, 7_703)
+
+      for {guid, player} <- [{colossus, near}, {brute, other}] do
+        assert {:ok, :killed, _} = damage(zone, guid, player, Instance.get_creature(zone, guid).entity.health + 1)
+        assert eventually(fn -> Enum.any?(drops(zone), &(&1.owner == guid)) end, 3_000), "no loot from #{guid}: #{inspect(drops(zone), limit: 3)}"
+      end
+
+      # (the lock is saved by bosses and minibosses; by neither of the two)
+      saves = Instances.encounter_creatures(doc())
+      for id <- [@colossus, 54_792], do: refute(Map.has_key?(saves, id), "#{id} saves the lockout")
+      assert script_errors(zone) == []
+    end
+
+    defp drops({world, instance}), do: Instance.loot_list(GenServer.whereis(Instance.via_tuple(world, instance))).drops
   end
 
   describe "the map script" do

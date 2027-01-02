@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorData.{Names, Store}
-  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorData.{Names, Paths, Store}
+  alias BezgelorWorld.{DesignedSpawns, Teleporters}
   alias BezgelorWorld.PublicEvent.Definitions
 
   alias BezgelorWorld.Quest.{
@@ -143,11 +143,6 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       9860,
       9861,
       9862,
-      # Expedition: Prime Outpost M-13 and Prime Rage Logic (also in Quest.UnservedDailies)
-      9915,
-      9916,
-      9919,
-      9920,
       # World Story: OMNICore-1 and Vault of the Archon
       10_576,
       10_577,
@@ -255,8 +250,12 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_450,
       10_451,
       # [DAILY] Shudder-Step Giants, Savory Shore, Dead Snow, Pride of the North: the units of three challenges
+      10_046,
+      10_047,
       10_048,
       10_049,
+      10_050,
+      10_051,
       10_052,
       10_053,
       10_055,
@@ -293,10 +292,6 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     # [DAILY] The Survivalist's Handbook
     work_order_unknown: [10_081, 10_082],
     daily_not_served: [
-      10_046,
-      10_047,
-      10_050,
-      10_051,
       10_063,
       10_064,
       10_079,
@@ -307,6 +302,101 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_456
     ]
   }
+
+  # The other quests that wait for what does not stand: Breaching the Core and With Great Power (handed in in the
+  # Techno-Core, world 1982), Journey into OMNICore-1 (Exile, Dominion). By quest: the world that is asked, and one who
+  # takes it there; nil for the last two, which are handed in over the datachron (Quest2 flag 0x8).
+  @techno_core 1982
+  @waiting %{
+    8356 => {@techno_core, 41_756},
+    8357 => {@techno_core, 41_756},
+    9716 => {:all, nil},
+    9729 => {:all, nil}
+  }
+
+  describe "a quest that waits for people who stand nowhere" do
+    test "is refused with the rule's own words, by the accept and by /c why" do
+      for quest <- Map.keys(@waiting) do
+        assert {:error, :step_not_counted} = accept(quest), "quest #{quest}"
+
+        done = for p <- info(quest).prerequisite_quests, do: done(p)
+        snap = BezgelorWorld.WhyFixtures.snap(%{level: 50, log: QuestLog.new(done)})
+        assert {:ok, reasons} = Quest.blockers(quest, snap)
+        assert Enum.any?(reasons, &(&1.text =~ "one of its steps cannot be done")), "#{quest}"
+      end
+    end
+
+    test "is listed by no giver and brought by no call" do
+      for quest <- Map.keys(@waiting) do
+        refute UncountedSteps.offerable?(quest)
+        before = for p <- info(quest).prerequisite_quests, into: %{}, do: {p, {3, []}}
+
+        for giver <- Relations.givers(quest), log <- [before, Map.put(before, quest, {5, []})] do
+          refute {:new, quest} in ClientActivation.dialog(giver, log), "quest #{quest}"
+        end
+      end
+    end
+
+    test "stays with who holds it, and can be given up" do
+      for quest <- Map.keys(@waiting) do
+        log = held(quest, List.duplicate(0, length(info(quest).objectives)))
+        assert %{active: [%{quest_id: ^quest}]} = QuestLog.init_packet(log)
+        assert {:error, :already_in_progress} = QuestLog.accept(log, quest, ctx(quest))
+        assert QuestLog.quest_state(log, quest) == 1
+        assert {:ok, log, _} = QuestLog.abandon(log, quest)
+        assert QuestLog.init_packet(log).active == []
+      end
+    end
+
+    test "is offered by itself once they stand, and not before the last of them does" do
+      for {quest, {world, receiver}} <- @waiting do
+        waits = if receiver, do: [:receiver], else: []
+
+        {people, named} =
+          quest |> info() |> UncountedSteps.unplaced() |> Enum.split_with(&(&1 == :receiver))
+
+        assert people == waits, "quest #{quest}"
+        assert named != [] or waits != [], "quest #{quest}"
+        units = named |> Enum.flat_map(&step_units/1) |> Map.new(&{&1, 99})
+
+        stands = fn creatures ->
+          fn
+            ^world -> creatures
+            other -> flunk("quest #{quest} asked for world #{inspect(other)}")
+          end
+        end
+
+        taker = if receiver, do: %{receiver => 1}, else: %{}
+        everyone = Map.merge(units, taker)
+        assert UncountedSteps.unplaced(info(quest), stands.(everyone)) == [], "quest #{quest}"
+        assert UncountedSteps.unplaced(info(quest), stands.(units)) == waits
+
+        if named != [] do
+          assert UncountedSteps.unplaced(info(quest), stands.(taker)) == named
+        end
+      end
+    end
+
+    test "Rotten to the Core and its sister, which end outside the Techno-Core, are still handed out" do
+      for quest <- [8355, 8604],
+          do: assert(UncountedSteps.offered?(info(quest)), "quest #{quest}")
+    end
+
+    # The rule asks whether the units stand, not whether a player gets there.
+    test "nothing stands in the Techno-Core without a way in" do
+      stands? = DesignedSpawns.for_world(@techno_core) != []
+      way_in? = Enum.any?(Teleporters.list(), &(&1.to != nil and &1.to.world_id == @techno_core))
+      assert way_in? or not stands?, "units stand in world 1982, and no pad leads there"
+    end
+  end
+
+  defp done(quest), do: %{id: quest, state: 3, flags: 0, objectives: [], reset: nil}
+
+  defp step_units(%{type: type, data: data, target_group: group}) do
+    named = if type in [2, 3, 5, 12], do: [data], else: []
+    grouped = if type in [8, 14, 16, 18], do: Paths.target_group_creatures(data), else: []
+    Enum.reject(named ++ grouped ++ Paths.target_group_creatures(group), &(&1 in [0, nil]))
+  end
 
   describe "Arcterra" do
     test "each quest that takes a player there is handed out or refused as listed" do
@@ -394,6 +484,7 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
 
       for quest <- Store.list(:quests),
           quest.id not in arcterra,
+          quest.id not in Map.keys(@waiting),
           {:ok, info} <- [Info.get(quest.id)] do
         assert UncountedSteps.unplaced(info) == [], "quest #{quest.id}"
       end

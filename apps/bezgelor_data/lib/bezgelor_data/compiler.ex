@@ -9,7 +9,8 @@ defmodule BezgelorData.Compiler do
   next to a `manifest.json` that records the SHA-256 of the source each file was compiled from. A file
   is used only when the manifest lists it. The source is the file the runtime resolves
   (`BezgelorData.DataDir.resolve/1`), so the manifest is what decides whether compiled data is
-  current, never the mtimes (those do not survive a release).
+  current, never the mtimes (those do not survive a release). The smaller tables follow the same rule
+  one file at a time (`BezgelorData.JsonCache`).
 
   `ensure!/2`, run by `BezgelorData.Store` at start, applies these rules:
 

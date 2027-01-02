@@ -100,14 +100,58 @@ defmodule BezgelorWorld.DeathRulesTest do
           %{"objective_id" => 4867, "type" => 5, "text" => "Enable the Invoker's Holocrypt", "position" => [-298.78, 9.42, 232.86]},
           %{"objective_id" => 312, "type" => 0, "creature_ids" => [17_160], "text" => "Defeat Blade-Wind the Invoker", "position" => [-88.5, -11.51, 123.56]},
           %{"objective_id" => 5343, "type" => 5, "text" => "Kill Enemies", "position" => [-290.0, 9.0, 230.0]}
-        ]
+        ],
+        "encounters" => [%{"id" => "blade_wind", "objective_id" => 312}]
       }
 
       ctx = %{world_id: 382, position: {-300.0, 9.0, 230.0}, instance: doc}
       assert {:ok, %{position: {+0.0, +0.0, +0.0}}, _} = HoloCrypt.instance(ctx, fn _ -> false end)
       assert {:ok, %{position: {-298.78, 9.42, 232.86}}, _} = HoloCrypt.instance(ctx, &(&1 == 4867))
-      assert {:ok, %{position: {-88.5, -11.51, 123.56}}, _} = HoloCrypt.instance(%{ctx | position: {-90.0, -11.0, 120.0}}, &(&1 == 312))
-      refute HoloCrypt.checkpoint?(Enum.at(doc["objectives"], 2))
+      # (the client's marker lies 0.85 m under the floor of his room)
+      assert {:ok, %{position: {-88.5, -10.6, 123.56}}, _} =
+               HoloCrypt.instance(%{ctx | position: {-90.0, -11.0, 120.0}}, &(&1 == 312))
+
+      assert for({id, _} <- HoloCrypt.checkpoints(doc), do: id) == [4867, 312]
+    end
+
+    # GitHub #3124: the instance data holds no texts, only ids; its encounters name the bosses' objectives.
+    test "instance: a defeated boss of the real dungeons is a place to wake (Kel Voreth: Drokk's, not the start)" do
+      ctx = %{world_id: 1336, position: {-24.77, -736.46, 990.32}}
+      wake = fn succeeded -> HoloCrypt.instance(ctx, &(&1 in succeeded)) end
+
+      assert {:ok, %{world_id: 1336, position: {116.54, -873.84, 64.87}}, _} = wake.([])
+      assert {:ok, %{position: {195.41, -899.36, 225.65}}, _} = wake.([444])
+      assert {:ok, %{position: {596.36, -882.84, 976.53}}, _} = wake.([444, 446])
+      # an optional boss counts (Darkwitch Gurka); other optional work and the challenges do not
+      assert {:ok, %{position: {718.45, -858.71, 719.6}}, _} = wake.([453])
+      assert {:ok, %{position: {116.54, -873.84, 64.87}}, _} = wake.([445, 447, 450, 847, 975])
+
+      checkpoints = fn world_id ->
+        world_id
+        |> BezgelorData.Instances.for_world()
+        |> HoloCrypt.checkpoints()
+        |> Enum.map(&elem(&1, 0))
+        |> Enum.sort()
+      end
+
+      # Every boss, whatever verb its objective begins with, the optional ones too: the Ruins of Kel Voreth,
+      # Skullcano, Stormtalon's Lair (its two Holo-Crypt objectives too), the Sanctuary of the Swordmaiden. Skash's
+      # challenge (1504) is not a second place of his.
+      assert checkpoints.(1336) == [444, 446, 449, 453]
+      assert checkpoints.(1263) == [321, 322, 323, 324, 440]
+      assert checkpoints.(382) == [312, 313, 314, 556, 558, 828, 4867]
+      assert checkpoints.(1271) == [479, 480, 483, 486, 492, 493, 494, 500, 504, 629, 639, 1366]
+      # The rooms of the Ultimate Protogames are islands: the start only.
+      assert checkpoints.(2980) == []
+      # The marker of "Bigtime" Zorgg (Crimelords of Whitevale, 1377) is inside a landing pad.
+      assert 1376 in checkpoints.(1323) and 1377 not in checkpoints.(1323)
+    end
+
+    test "instance: Selene's place is the temple floor, eight metres over the client's marker" do
+      ctx = %{world_id: 1271, position: {4241.0, -785.0, -3310.0}}
+
+      assert {:ok, %{position: {4241.08, -785.8, -3316.56}}, _} =
+               HoloCrypt.instance(ctx, &(&1 == 492))
     end
 
     test "instance: where the data places Holo-Crypts the dead wake in front of the nearest (Protogames Academy)" do

@@ -9,7 +9,9 @@ defmodule BezgelorPortalWeb.ClosedAccountTest do
 
   import Phoenix.LiveViewTest
 
-  alias BezgelorDb.Accounts
+  alias BezgelorCrypto.Totp
+  alias BezgelorDb.{Accounts, TwoFactor}
+  alias BezgelorDb.Schema.Account
   alias BezgelorPortal.Auth
 
   @password "A1bbbbbbbbbbbb"
@@ -29,6 +31,13 @@ defmodule BezgelorPortalWeb.ClosedAccountTest do
   defp close(account) do
     {:ok, closed} = Accounts.soft_delete_account(account)
     closed
+  end
+
+  defp with_session(%Account{} = account) do
+    Plug.Test.init_test_session(build_conn(), %{
+      "current_account_id" => account.id,
+      "session_epoch" => Auth.session_epoch(account)
+    })
   end
 
   defp with_session(account_id) do
@@ -53,6 +62,15 @@ defmodule BezgelorPortalWeb.ClosedAccountTest do
     html = render_submit(view, "login", %{"login" => %{"email" => account.email, "password" => @password}})
 
     assert html =~ "This account is closed."
+  end
+
+  test "the sign-in page refuses an account copied from live, which has no password", %{account: account} do
+    account |> Ecto.Changeset.change(salt: "handoff:no-password", verifier: "handoff:no-password") |> BezgelorDb.Repo.update!()
+    {:ok, view, _html} = live(build_conn(), ~p"/login")
+
+    html = render_submit(view, "login", %{"login" => %{"email" => account.email, "password" => @password}})
+
+    assert html =~ "Invalid email or password"
   end
 
   test "a session made before the account was closed no longer opens signed-in pages", %{account: account} do
@@ -87,6 +105,91 @@ defmodule BezgelorPortalWeb.ClosedAccountTest do
 
       assert redirected_to(conn) == "/login"
       refute get_session(conn, :current_account_id)
+    end
+  end
+
+  describe "closing it on the settings page" do
+    defp settings_form(account, fields) do
+      {:ok, view, _html} = live(with_session(account), ~p"/settings")
+      render_click(view, "switch_tab", %{"tab" => "account"})
+      render_click(view, "show_delete_modal", %{})
+      form(view, "form[phx-submit=delete_account]", delete_account: fields)
+    end
+
+    defp closed?(account), do: Accounts.get_by_id(account.id).deleted_at != nil
+
+    test "takes the address and the password", %{account: account} do
+      form = settings_form(account, confirm_email: account.email, password: @password)
+
+      assert {:error, {:redirect, %{to: "/logout"}}} = render_submit(form)
+      assert closed?(account)
+    end
+
+    test "a wrong or empty password closes nothing", %{account: account} do
+      for wrong <- ["not-the-password", ""] do
+        form = settings_form(account, confirm_email: account.email, password: wrong)
+        assert render_submit(form) =~ "Current password is incorrect."
+      end
+
+      refute closed?(account)
+    end
+
+    test "with two-factor authentication on, takes a code too", %{account: account} do
+      secret = Totp.new_secret()
+      {:ok, account} = TwoFactor.enable(account, secret, [])
+      code = Totp.code(secret, System.os_time(:second))
+      wrong = if code == "000000", do: "000001", else: "000000"
+      fields = [confirm_email: account.email, password: @password]
+
+      form = settings_form(account, fields ++ [code: wrong])
+      assert render_submit(form) =~ "Invalid code."
+
+      # As a page without the field sends it.
+      {:ok, view, _html} = live(with_session(account), ~p"/settings")
+      render_submit(view, "delete_account", %{"delete_account" => Map.new(fields, fn {k, v} -> {to_string(k), v} end)})
+      refute closed?(account)
+
+      # A right code does not stand in for the password.
+      form = settings_form(account, confirm_email: account.email, password: "not-the-password", code: code)
+      assert render_submit(form) =~ "Current password is incorrect."
+      refute closed?(account)
+
+      assert {:error, {:redirect, %{to: "/logout"}}} = render_submit(settings_form(account, fields ++ [code: code]))
+      assert closed?(account)
+    end
+
+    test "a backup code will do", %{account: account} do
+      {[code | _], hashes} = Totp.generate_backup_codes()
+      {:ok, account} = TwoFactor.enable(account, Totp.new_secret(), hashes)
+
+      form = settings_form(account, confirm_email: account.email, password: @password, code: code)
+      assert {:error, {:redirect, %{to: "/logout"}}} = render_submit(form)
+      assert closed?(account)
+    end
+
+    test "without it, asks for no code", %{account: account} do
+      {:ok, view, _html} = live(with_session(account), ~p"/settings")
+      render_click(view, "switch_tab", %{"tab" => "account"})
+      html = render_click(view, "show_delete_modal", %{})
+
+      assert html =~ "delete_account[password]"
+      refute html =~ "delete_account[code]"
+    end
+
+    test "the address alone closes nothing", %{account: account} do
+      {:ok, view, _html} = live(with_session(account.id), ~p"/settings")
+      render_submit(view, "delete_account", %{"delete_account" => %{"confirm_email" => account.email}})
+
+      refute closed?(account)
+    end
+
+    test "after five wrong passwords the right one has to wait", %{account: account} do
+      form = settings_form(account, confirm_email: account.email, password: "not-the-password")
+      for _ <- 1..5, do: assert(render_submit(form) =~ "Current password is incorrect.")
+
+      form = settings_form(account, confirm_email: account.email, password: @password)
+      assert render_submit(form) =~ "Too many wrong passwords."
+      refute closed?(account)
     end
   end
 

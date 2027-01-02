@@ -792,7 +792,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
             required
           />
           <label class="label">
-            <span class="label-text-alt">3-29 characters, letters and numbers only</span>
+            <span class="label-text-alt">3-30 characters, spaces included</span>
           </label>
         </div>
         <div class="form-control">

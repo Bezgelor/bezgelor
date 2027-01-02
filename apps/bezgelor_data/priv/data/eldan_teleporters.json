@@ -197,7 +197,7 @@
    "to_marker": 24566
   },
   {
-   "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on its map marker.",
+   "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223; the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. The pad inside is WorldLocation2 24942, the pair of the door's marker 24941 (the next id, as wide, zone 1352); the exit marker is 8.8 units from it, beside the pad. A player arrives on its map marker.",
    "from": {
     "position": [
      -4980.282,
@@ -213,24 +213,24 @@
     "zone_id": 1772
    },
    "from_marker": 24941,
-   "id": "wl24941-wl20223:in",
+   "id": "wl24941-wl24942:in",
    "name": "Exo-Lab A37 - Main Augmentation Area: in",
    "provenance": "derived",
    "quests": [
     5905
    ],
-   "reverse": "wl24941-wl20223:out",
+   "reverse": "wl24941-wl24942:out",
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "position": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "rotation": [
      3.1416,
@@ -240,15 +240,15 @@
     "world_id": 22,
     "zone_id": 1352
    },
-   "to_marker": 20223
+   "to_marker": 24942
   },
   {
-   "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on the map marker of the pad.",
+   "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223; the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. The pad inside is WorldLocation2 24942, the pair of the door's marker 24941 (the next id, as wide, zone 1352); the exit marker is 8.8 units from it, beside the pad. A player arrives on the map marker of the pad.",
    "from": {
     "position": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "rotation": [
      3.1416,
@@ -258,14 +258,14 @@
     "world_id": 22,
     "zone_id": 1352
    },
-   "from_marker": 20223,
-   "id": "wl24941-wl20223:out",
+   "from_marker": 24942,
+   "id": "wl24941-wl24942:out",
    "name": "Exo-Lab A37 - Main Augmentation Area: out",
    "provenance": "derived",
    "quests": [
     5905
    ],
-   "reverse": "wl24941-wl20223:in",
+   "reverse": "wl24941-wl24942:in",
    "rule": "quest_direction",
    "to": {
     "arrival": [
@@ -1869,6 +1869,430 @@
    "to_marker": 25383
   },
   {
+   "basis": "QuestDirection 360, 361 lists a door (WorldLocation2 29846, zone 43 Windfall Digsite) after the entries of XT-9 Element Augment Complex; WorldZone 2046 exits at WorldLocation2 29847 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 2280372 outside, prop 1262722665399 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1791.798,
+     -1189.029,
+     -1346.992
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 2046
+   },
+   "from_marker": 29847,
+   "id": "wl29846-wl29847:out",
+   "name": "XT-9 Element Augment Complex: out",
+   "one_way": "the way in is the pad's own unit, Creature2 37753 \"Eldan Dig Door - Auroria Tract 3 - Scientist Hidden Micro\" (objective_teleports.json)",
+   "provenance": "derived",
+   "quests": [
+    7953
+   ],
+   "reverse": null,
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     -1833.484,
+     -937.136,
+     -1342.18
+    ],
+    "position": [
+     -1833.484,
+     -937.136,
+     -1342.18
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 43
+   },
+   "to_marker": 29846
+  },
+  {
+   "basis": "QuestDirection 553, 576 lists a door (WorldLocation2 38138, zone 4439 The Verdant Vale) after the entries of Arachnotorium; WorldZone 2492 exits at WorldLocation2 38139 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 2738743 outside, prop 2933379 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2503.446,
+     -906.417,
+     -1560.264
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 4439
+   },
+   "from_marker": 38138,
+   "id": "wl38138-wl38139:in",
+   "name": "Arachnotorium: in",
+   "provenance": "derived",
+   "quests": [
+    8816,
+    8825
+   ],
+   "reverse": "wl38138-wl38139:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2441.527,
+     -1037.144,
+     -1432.612
+    ],
+    "position": [
+     2441.527,
+     -1037.144,
+     -1432.612
+    ],
+    "rotation": [
+     -0.9605,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2492
+   },
+   "to_marker": 38139
+  },
+  {
+   "basis": "QuestDirection 553, 576 lists a door (WorldLocation2 38138, zone 4439 The Verdant Vale) after the entries of Arachnotorium; WorldZone 2492 exits at WorldLocation2 38139 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 2738743 outside, prop 2933379 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2441.527,
+     -1037.144,
+     -1432.612
+    ],
+    "rotation": [
+     -0.9605,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2492
+   },
+   "from_marker": 38139,
+   "id": "wl38138-wl38139:out",
+   "name": "Arachnotorium: out",
+   "provenance": "derived",
+   "quests": [
+    8816,
+    8825
+   ],
+   "reverse": "wl38138-wl38139:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2503.446,
+     -906.417,
+     -1560.264
+    ],
+    "position": [
+     2503.446,
+     -906.417,
+     -1560.264
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 4439
+   },
+   "to_marker": 38138
+  },
+  {
+   "basis": "QuestDirection 917, 918, 919, 920, 921, 926, 927, 929, 930, 931, 2188, 2189 lists a door (WorldLocation2 41291, zone 2872 Gilded Fields) after the entries of Exo-Lab Z42; WorldZone 2881 exits at WorldLocation2 41292 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 3366433 outside, prop 48661982838484 inside (rule map_pads). A player arrives on the map marker of the pad.",
+   "from": {
+    "position": [
+     1851.651,
+     -1238.921,
+     -4927.549
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2881
+   },
+   "from_marker": 41292,
+   "id": "wl41291-wl41292:out",
+   "name": "Exo-Lab Z42: out",
+   "one_way": "the way in is the pad's own unit, Creature2 54200 \"Eldan Teleporter - Gilded Fields - Grimvault - Tract 3 - JBN\" (objective_teleports.json)",
+   "provenance": "derived",
+   "quests": [
+    8995,
+    8996,
+    8997,
+    8998
+   ],
+   "reverse": null,
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1872.031,
+     -963.878,
+     -4878.847
+    ],
+    "position": [
+     1872.22,
+     -968.539,
+     -4878.816
+    ],
+    "rotation": [
+     1.3212,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2872
+   },
+   "to_marker": 41291
+  },
+  {
+   "basis": "QuestDirection 919, 920 lists a door (WorldLocation2 41294, zone 2887 Lazarin's Laboratory) after the entries of Ethereal Caverns; WorldZone 2947 exits at WorldLocation2 41301 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 48511658983124 outside, prop 7911333476963 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1789.07,
+     -1232.974,
+     -4724.291
+    ],
+    "rotation": [
+     -1.5037,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2887
+   },
+   "from_marker": 41294,
+   "id": "wl41294-wl41301:in",
+   "name": "Ethereal Caverns: in",
+   "provenance": "derived",
+   "quests": [
+    8995
+   ],
+   "reverse": "wl41294-wl41301:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1103.189,
+     -1306.508,
+     -4817.054
+    ],
+    "position": [
+     1103.189,
+     -1306.508,
+     -4817.054
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2948
+   },
+   "to_marker": 41301
+  },
+  {
+   "basis": "QuestDirection 919, 920 lists a door (WorldLocation2 41294, zone 2887 Lazarin's Laboratory) after the entries of Ethereal Caverns; WorldZone 2947 exits at WorldLocation2 41301 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 48511658983124 outside, prop 7911333476963 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1103.189,
+     -1306.508,
+     -4817.054
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2948
+   },
+   "from_marker": 41301,
+   "id": "wl41294-wl41301:out",
+   "name": "Ethereal Caverns: out",
+   "provenance": "derived",
+   "quests": [
+    8995
+   ],
+   "reverse": "wl41294-wl41301:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1789.07,
+     -1232.974,
+     -4724.291
+    ],
+    "position": [
+     1789.07,
+     -1232.974,
+     -4724.291
+    ],
+    "rotation": [
+     -1.5037,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2887
+   },
+   "to_marker": 41294
+  },
+  {
+   "basis": "QuestDirection 952, 953, 954, 955, 999, 1000, 1001, 2017, 2190, 2191 lists a door (WorldLocation2 42410, zone 2873 Auric Gardens) after the entries of Decrepit Exo-Lab Y23; WorldZone 2967 exits at WorldLocation2 42413 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 3370820 outside, prop 48661982838486 inside (rule map_pads). A player arrives on the map marker of the pad.",
+   "from": {
+    "position": [
+     1851.453,
+     -1240.185,
+     -5574.528
+    ],
+    "rotation": [
+     3.131,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2967
+   },
+   "from_marker": 42413,
+   "id": "wl42410-wl42413:out",
+   "name": "Decrepit Exo-Lab Y23: out",
+   "one_way": "the way in is the pad's own unit, Creature2 54201 \"Eldan Teleporter - Auric Gardens - Grimvault - Tract 3 - JBN\" (objective_teleports.json)",
+   "provenance": "derived",
+   "quests": [
+    9004,
+    9005,
+    9006
+   ],
+   "reverse": null,
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1714.623,
+     -966.503,
+     -5339.481
+    ],
+    "position": [
+     1714.546,
+     -971.164,
+     -5339.441
+    ],
+    "rotation": [
+     2.0391,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2873
+   },
+   "to_marker": 42410
+  },
+  {
+   "basis": "QuestDirection 953, 954 lists a door (WorldLocation2 42416, zone 2973 Mondo's Manufactory) after the entries of Empyreal Caverns; WorldZone 2979 exits at WorldLocation2 42421 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 48511658983126 outside, prop 7911333476965 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1789.329,
+     -1234.238,
+     -5371.827
+    ],
+    "rotation": [
+     -1.698,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2973
+   },
+   "from_marker": 42416,
+   "id": "wl42416-wl42421:in",
+   "name": "Empyreal Caverns: in",
+   "provenance": "derived",
+   "quests": [
+    9004
+   ],
+   "reverse": "wl42416-wl42421:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1103.18,
+     -1306.508,
+     -5495.55
+    ],
+    "position": [
+     1103.18,
+     -1306.508,
+     -5495.55
+    ],
+    "rotation": [
+     -1.5426,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2980
+   },
+   "to_marker": 42421
+  },
+  {
+   "basis": "QuestDirection 953, 954 lists a door (WorldLocation2 42416, zone 2973 Mondo's Manufactory) after the entries of Empyreal Caverns; WorldZone 2979 exits at WorldLocation2 42421 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 48511658983126 outside, prop 7911333476965 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1103.18,
+     -1306.508,
+     -5495.55
+    ],
+    "rotation": [
+     -1.5426,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2980
+   },
+   "from_marker": 42421,
+   "id": "wl42416-wl42421:out",
+   "name": "Empyreal Caverns: out",
+   "provenance": "derived",
+   "quests": [
+    9004
+   ],
+   "reverse": "wl42416-wl42421:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1789.329,
+     -1234.238,
+     -5371.827
+    ],
+    "position": [
+     1789.329,
+     -1234.238,
+     -5371.827
+    ],
+    "rotation": [
+     -1.698,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2973
+   },
+   "to_marker": 42416
+  },
+  {
    "basis": "QuestObjective 12982 \"\" (EnterZone 1780 Essential Reactor Entrance) has its map marker WorldLocation2 25453 (zone 1776 Essential Access Column) on the captured unit Creature2 33145 \"Q6971 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)\": the pad outside; WorldZone 1780 exits at WorldLocation2 26555 (the pad inside); both ends are the map markers. No table names the trip; the pad and the exit marker are the client's own. A player arrives on its map marker.",
    "from": {
     "position": [
@@ -3075,7 +3499,7 @@
    "to_marker": 42417
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      1684.63,
@@ -3117,7 +3541,7 @@
    }
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      1672.258,
@@ -3159,7 +3583,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      1928.906,
@@ -3201,7 +3625,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      1983.174,
@@ -3243,7 +3667,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      -3083.399,
@@ -3285,7 +3709,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 14 pads).",
    "from": {
     "position": [
      -3096.973,
@@ -5517,7 +5941,7 @@
    }
   },
   {
-   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24939 (east end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24939 (east end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the main floor the reports ask for, on its teleporter pad (WorldLocation2 24942, zone 1352, the pair of the marker 24941 of the door outside), where a player who comes in by the door lands too; until #1504 they led to the zone's exit marker 20223, beside that pad and under its edge. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
    "from": {
     "position": [
      -5028.1,
@@ -5535,7 +5959,7 @@
    "from_marker": 24939,
    "id": "a37-chamber-east:return",
    "name": "Exo-Lab A37 - Augmentation Chamber (east pad): return to the main floor",
-   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "one_way": "the main floor's arrival pad (wl24941-wl24942) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
    "provenance": "guess",
    "quests": [
     5907
@@ -5544,14 +5968,14 @@
    "rule": "designed",
    "to": {
     "arrival": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "position": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "rotation": [
      3.1416,
@@ -5561,10 +5985,10 @@
     "world_id": 22,
     "zone_id": 1352
    },
-   "to_marker": 20223
+   "to_marker": 24942
   },
   {
-   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24940 (west end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24940 (west end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the main floor the reports ask for, on its teleporter pad (WorldLocation2 24942, zone 1352, the pair of the marker 24941 of the door outside), where a player who comes in by the door lands too; until #1504 they led to the zone's exit marker 20223, beside that pad and under its edge. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
    "from": {
     "position": [
      -5177.6,
@@ -5582,7 +6006,7 @@
    "from_marker": 24940,
    "id": "a37-chamber-west:return",
    "name": "Exo-Lab A37 - Augmentation Chamber (west pad): return to the main floor",
-   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "one_way": "the main floor's arrival pad (wl24941-wl24942) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
    "provenance": "guess",
    "quests": [
     5907
@@ -5591,14 +6015,14 @@
    "rule": "designed",
    "to": {
     "arrival": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "position": [
-     -5102.361,
-     -1220.112,
-     362.009
+     -5102.885,
+     -1216.702,
+     370.127
     ],
     "rotation": [
      3.1416,
@@ -5608,7 +6032,7 @@
     "world_id": 22,
     "zone_id": 1352
    },
-   "to_marker": 20223
+   "to_marker": 24942
   },
   {
    "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it. The client's map draws one Eldan teleporter pod at the entrance, under WorldLocation2 38712 (the exit location of WorldZone 2593, on the pod's top), and a recording shows the player arrive standing on it (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s). The way out on the same pod is taken from the pads in this file that work both ways; no recording shows a player leave by it. The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51).",
@@ -5713,6 +6137,186 @@
    "quests": [],
    "rule": "designed",
    "to": null
+  },
+  {
+   "basis": "The shaft under the cracked floor 'Unstable Ground' (Creature2 23263, a surface door of the Explorer mission 897, The Lost Caverns) ends 17 units down in the map's geometry with no way out (GitHub #2915). PathExplorerDoorEntrance row 24 pairs the floor with the cavern's exit Creature2 23718, and the client's own way into the cavern beside that exit, Spell4 34508 'M897 - Explorer Micro Door - Pumera Cave', lands on WorldLocation2 16817, 6.1 units from it. The trigger is the shaft's own width and stays below the surface; its place and size are designed. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"Under the Lost Caverns floors\").",
+   "from": {
+    "position": [
+     -5416.5,
+     -996.0,
+     -288.2
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 495
+   },
+   "id": "cr23263-shaft:down",
+   "name": "The Lost Caverns: down through the floor 23263",
+   "one_way": "a fall: the way back up is the cavern's own exit, Creature2 23718, beside the landing",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 6.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5415.286,
+     -1087.933,
+     -1710.196
+    ],
+    "position": [
+     -5415.286,
+     -1087.933,
+     -1710.196
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1321
+   },
+   "to_marker": 16817
+  },
+  {
+   "basis": "The shaft under the cracked floor 'Unstable Ground' (Creature2 23715, a surface door of the Explorer mission 897, The Lost Caverns) ends 25 units down in the map's geometry with no way out (GitHub #2915). The marker of PathExplorerDoorEntrance row 39 (WorldLocation2 17472) lies on this floor, and the row names no exit; Creature2 23719, 'Micro Exit to Bloodfire', is the one of the cavern's four exits that no other floor has, its own spell (34511) comes out 241 units from this floor (619 from 23716), and the client's own way into the cavern beside it, Spell4 34507 'M897 - Explorer Micro Door - Bloodfire Village', lands on WorldLocation2 22634, 3.2 units from it. The trigger is the shaft's own width and stays below the surface; its place and size are designed. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"Under the Lost Caverns floors\").",
+   "from": {
+    "position": [
+     -5584.6,
+     -999.0,
+     -942.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 495
+   },
+   "id": "cr23715-shaft:down",
+   "name": "The Lost Caverns: down through the floor 23715",
+   "one_way": "a fall: the way back up is the cavern's own exit, Creature2 23719, beside the landing",
+   "provenance": "guess",
+   "quests": [],
+   "radius": 6.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5321.567,
+     -1125.32,
+     -1462.667
+    ],
+    "position": [
+     -5321.567,
+     -1125.32,
+     -1462.667
+    ],
+    "rotation": [
+     1.310981,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1321
+   },
+   "to_marker": 22634
+  },
+  {
+   "basis": "The shaft under the cracked floor 'Unstable Ground' (Creature2 23716, a surface door of the Explorer mission 897, The Lost Caverns) ends 33 units down in the map's geometry with no way out (GitHub #2915). The marker of PathExplorerDoorEntrance row 38 (WorldLocation2 17471) lies on this floor, and the row's exit is Creature2 23264, 'Micro Exit to Secret Plateau'; the captured units 80 to 170 units round this floor stand about 20 units lower (the row's own surface unit is 23715: rows 38 and 39 name the two floors the other way round than the captures have them, and the place decides). The client's own way into the cavern beside that exit, Spell4 34509 'M897 - Explorer Micro Door - Savannah A', lands on WorldLocation2 22633, 4.3 units from it. The trigger is the shaft's own width and stays below the surface; its place and size are designed. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"Under the Lost Caverns floors\").",
+   "from": {
+    "position": [
+     -4924.8,
+     -978.0,
+     -682.1
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1529
+   },
+   "id": "cr23716-shaft:down",
+   "name": "The Lost Caverns: down through the floor 23716",
+   "one_way": "a fall: the way back up is the cavern's own exit, Creature2 23264, beside the landing",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 6.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5676.965,
+     -1107.334,
+     -1333.548
+    ],
+    "position": [
+     -5676.965,
+     -1107.334,
+     -1333.548
+    ],
+    "rotation": [
+     -2.152895,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1321
+   },
+   "to_marker": 22633
+  },
+  {
+   "basis": "The shaft under the cracked floor 'Unstable Ground' (Creature2 23717, a surface door of the Explorer mission 897, The Lost Caverns) ends 23 units down in the map's geometry with no way out (GitHub #2915). PathExplorerDoorEntrance row 40 pairs the floor with the cavern's exit Creature2 23720, and the client's own way into the cavern beside that exit, Spell4 34510 'M897 - Explorer Micro Door - Moodie', lands on WorldLocation2 22632, 4.6 units from it. The trigger is the shaft's own width and stays below the surface; its place and size are designed. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"Under the Lost Caverns floors\").",
+   "from": {
+    "position": [
+     -5380.8,
+     -970.0,
+     -1452.6
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 494
+   },
+   "id": "cr23717-shaft:down",
+   "name": "The Lost Caverns: down through the floor 23717",
+   "one_way": "a fall: the way back up is the cavern's own exit, Creature2 23720, beside the landing",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 6.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5195.091,
+     -1125.244,
+     -1142.579
+    ],
+    "position": [
+     -5195.091,
+     -1125.244,
+     -1142.579
+    ],
+    "rotation": [
+     1.158826,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1321
+   },
+   "to_marker": 22632
   },
   {
    "basis": "The Explorer mission \"EXPLORATION: The Eldan Dig\" (PathMission 793, PathExplorerDoor 14) leads into Exo-Lab K58 (WorldZone 1140). Its row of PathExplorerDoorEntrance (13) names the Eldan Teleport Console (Creature2 39889) and the surface marker, WorldLocation2 15605, on the captured Eldan Teleport Pad (21063, \"m793 - Explorer Door - Surface Teleport Pad\"). 15604 stands on the same pad and 15606, the next number, on the pad inside the lab, at the exit marker of its first hall (24925, WorldZone 1649). The row names no inside unit, so no rule of the generators pairs them. Issue 2711. Hand-written (rule designed, kept by the generator). A player arrives on the pad inside.",
@@ -6782,6 +7386,1302 @@
     "zone_id": 2860
    },
    "to_marker": 41244
+  },
+  {
+   "basis": "QuestDirection 2062, 2063 lists a door (WorldLocation2 30434, zone 2127 Corrupted Installation) after the entries of Phage Cannon; WorldZone 4233 exits at WorldLocation2 30451 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floors_eldan_strain_teleport_000) at both markers: prop 2178773 outside, prop 700085165951 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2719.73,
+     -1012.61,
+     -947.394
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "from_marker": 30434,
+   "id": "wl30434-wl30451:in",
+   "name": "Phage Cannon: in",
+   "provenance": "derived",
+   "quests": [
+    7710,
+    7899
+   ],
+   "reverse": "wl30434-wl30451:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2593.558,
+     -828.938,
+     -1148.226
+    ],
+    "position": [
+     2593.558,
+     -828.938,
+     -1148.226
+    ],
+    "rotation": [
+     2.7053,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4233
+   },
+   "to_marker": 30451
+  },
+  {
+   "basis": "QuestDirection 2062, 2063 lists a door (WorldLocation2 30434, zone 2127 Corrupted Installation) after the entries of Phage Cannon; WorldZone 4233 exits at WorldLocation2 30451 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floors_eldan_strain_teleport_000) at both markers: prop 2178773 outside, prop 700085165951 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2593.558,
+     -828.938,
+     -1148.226
+    ],
+    "rotation": [
+     2.7053,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4233
+   },
+   "from_marker": 30451,
+   "id": "wl30434-wl30451:out",
+   "name": "Phage Cannon: out",
+   "provenance": "derived",
+   "quests": [
+    7710,
+    7899
+   ],
+   "reverse": "wl30434-wl30451:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2719.73,
+     -1012.61,
+     -947.394
+    ],
+    "position": [
+     2719.73,
+     -1012.61,
+     -947.394
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "to_marker": 30434
+  },
+  {
+   "basis": "QuestDirection 2064, 2065 lists a door (WorldLocation2 32194, zone 2127 Corrupted Installation) after the entries of Phage Cannon; WorldZone 4234 exits at WorldLocation2 32195 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floors_eldan_strain_teleport_000) at both markers: prop 2210077 outside, prop 700085201809 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1152.016,
+     -1002.672,
+     -1239.866
+    ],
+    "rotation": [
+     -1.4835,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "from_marker": 32194,
+   "id": "wl32194-wl32195:in",
+   "name": "Phage Cannon: in",
+   "provenance": "derived",
+   "quests": [
+    8036,
+    8043
+   ],
+   "reverse": "wl32194-wl32195:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1405.605,
+     -818.533,
+     -1289.531
+    ],
+    "position": [
+     1405.605,
+     -818.533,
+     -1289.531
+    ],
+    "rotation": [
+     2.0071,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4234
+   },
+   "to_marker": 32195
+  },
+  {
+   "basis": "QuestDirection 2064, 2065 lists a door (WorldLocation2 32194, zone 2127 Corrupted Installation) after the entries of Phage Cannon; WorldZone 4234 exits at WorldLocation2 32195 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floors_eldan_strain_teleport_000) at both markers: prop 2210077 outside, prop 700085201809 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1405.605,
+     -818.533,
+     -1289.531
+    ],
+    "rotation": [
+     2.0071,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4234
+   },
+   "from_marker": 32195,
+   "id": "wl32194-wl32195:out",
+   "name": "Phage Cannon: out",
+   "provenance": "derived",
+   "quests": [
+    8036,
+    8043
+   ],
+   "reverse": "wl32194-wl32195:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     1152.016,
+     -1002.672,
+     -1239.866
+    ],
+    "position": [
+     1152.016,
+     -1002.672,
+     -1239.866
+    ],
+    "rotation": [
+     -1.4835,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "to_marker": 32194
+  },
+  {
+   "basis": "QuestObjective 14096 of \"Straight to the Heart\" (7708, Dominion) has its marker WorldLocation2 30458 on the captured Eldan Teleporter at Spineridge Nest (Creature2 63708, \"Skurge Encampment - Teleport to Eldan Cannon\"): \"Gain access to the Eldan cannon by stepping onto the teleporter\". The quest's text links the Dominion's part of the Corrupted Installation (WorldLocation2 30188, 300 m round). That part's hall has two teleport pads with a sign (prp_sign_pod_teleport_002) on the client's map, one at each end: WorldLocation2 30434 is the way to the Command Center (rule map_pads), so WorldLocation2 30433 (sign prop 3329488, pad prop 2178781) at the other end is where a player from the nest comes in (guess): it is the marker made just before 30434, it faces into the hall, and no table uses it for anything else. No table or recording names the trip. Closed to the Exiles (prerequisite 19), who come in at their own part's pad. Issues 3170, 2124. Hand-written (rule designed, kept by the generator). A player arrives on the map marker.",
+   "closed_by": 19,
+   "from": {
+    "position": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "rotation": [
+     -2.669,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2128
+   },
+   "from_marker": 30458,
+   "id": "wl30458-wl30433:in",
+   "name": "Corrupted Installation (Dominion): in",
+   "provenance": "guess",
+   "quests": [
+    7708
+   ],
+   "reverse": "wl30458-wl30433:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2431.517,
+     -1012.628,
+     -1235.656
+    ],
+    "position": [
+     2431.517,
+     -1012.628,
+     -1235.656
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "to_marker": 30433
+  },
+  {
+   "basis": "The way back of wl30458-wl30433:in: a player leaves this part of the Corrupted Installation by the pad they came in at (WorldLocation2 30433), as at every other pair of teleport pads. No table or recording names it. Issues 3170, 2124. Hand-written (rule designed, kept by the generator). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2431.517,
+     -1012.628,
+     -1235.656
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "from_marker": 30433,
+   "id": "wl30458-wl30433:out",
+   "name": "Corrupted Installation (Dominion): out",
+   "provenance": "guess",
+   "quests": [
+    7708
+   ],
+   "reverse": "wl30458-wl30433:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "position": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "rotation": [
+     -2.669,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2128
+   },
+   "to_marker": 30458
+  },
+  {
+   "basis": "QuestObjective 14527 of \"Straight to the Heart\" (8034, Exile) has its marker WorldLocation2 30458 on the captured Eldan Teleporter at Spineridge Nest (Creature2 63708, \"Skurge Encampment - Teleport to Eldan Cannon\"): \"Gain access to the Eldan installation by stepping onto the teleporter\". The quest's text links the Exiles' part of the Corrupted Installation (WorldLocation2 30187, 300 m round). That part's hall has two teleport pads with a sign (prp_sign_pod_teleport_002) on the client's map, one at each end: WorldLocation2 32194 is the way to the Command Center (rule map_pads), so WorldLocation2 32193 (sign prop 3329483, pad prop 2210112) at the other end is where a player from the nest comes in (guess): it is the marker made just before 32194, it faces into the hall, and no table uses it for anything else. No table or recording names the trip. Closed to the Dominion (prerequisite 18), who come in at their own part's pad. Issues 3170, 2124. Hand-written (rule designed, kept by the generator). A player arrives on the map marker.",
+   "closed_by": 18,
+   "from": {
+    "position": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "rotation": [
+     -2.669,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2128
+   },
+   "from_marker": 30458,
+   "id": "wl30458-wl32193:in",
+   "name": "Corrupted Installation (Exiles): in",
+   "provenance": "guess",
+   "quests": [
+    8034
+   ],
+   "reverse": "wl30458-wl32193:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1558.223,
+     -1002.672,
+     -1275.421
+    ],
+    "position": [
+     1558.223,
+     -1002.672,
+     -1275.421
+    ],
+    "rotation": [
+     1.6581,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "to_marker": 32193
+  },
+  {
+   "basis": "The way back of wl30458-wl32193:in: a player leaves this part of the Corrupted Installation by the pad they came in at (WorldLocation2 32193), as at every other pair of teleport pads. No table or recording names it. Issues 3170, 2124. Hand-written (rule designed, kept by the generator). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     1558.223,
+     -1002.672,
+     -1275.421
+    ],
+    "rotation": [
+     1.6581,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2127
+   },
+   "from_marker": 32193,
+   "id": "wl30458-wl32193:out",
+   "name": "Corrupted Installation (Exiles): out",
+   "provenance": "guess",
+   "quests": [
+    8034
+   ],
+   "reverse": "wl30458-wl32193:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "position": [
+     1916.128,
+     -891.279,
+     -2055.565
+    ],
+    "rotation": [
+     -2.669,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2128
+   },
+   "to_marker": 30458
+  },
+  {
+   "basis": "QuestDirection 496, 795 and 799 send a player in the last part of Phagelab Level 1 (WorldZone 2836) to WorldLocation2 33439 on the way to Level 2 (WorldZone 2821), and WorldZone 2342 Phagelab Level 2 exits at WorldLocation2 33440. The client's map has a teleporter pod with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at both. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -938.185,
+     -1029.199,
+     -5520.14
+    ],
+    "rotation": [
+     -1.5961,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2341
+   },
+   "from_marker": 33439,
+   "id": "phagelab-2:in",
+   "name": "Phagelab Level 2: in from Level 1",
+   "provenance": "derived",
+   "quests": [
+    8157,
+    8158
+   ],
+   "reverse": "phagelab-2:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -302.998,
+     -1018.94,
+     -5557.279
+    ],
+    "position": [
+     -302.998,
+     -1018.94,
+     -5557.279
+    ],
+    "rotation": [
+     -3.1376,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2342
+   },
+   "to_marker": 33440
+  },
+  {
+   "basis": "QuestDirection 496, 795 and 799 send a player in the last part of Phagelab Level 1 (WorldZone 2836) to WorldLocation2 33439 on the way to Level 2 (WorldZone 2821), and WorldZone 2342 Phagelab Level 2 exits at WorldLocation2 33440. The client's map has a teleporter pod with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at both. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -302.998,
+     -1018.94,
+     -5557.279
+    ],
+    "rotation": [
+     -3.1376,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2342
+   },
+   "from_marker": 33440,
+   "id": "phagelab-2:out",
+   "name": "Phagelab Level 2: out to Level 1",
+   "provenance": "derived",
+   "quests": [
+    8157,
+    8158
+   ],
+   "reverse": "phagelab-2:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -938.185,
+     -1029.199,
+     -5520.14
+    ],
+    "position": [
+     -938.185,
+     -1029.199,
+     -5520.14
+    ],
+    "rotation": [
+     -1.5961,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2341
+   },
+   "to_marker": 33439
+  },
+  {
+   "basis": "QuestDirection 796 and 799 send a player in Phagelab Level 2 (WorldZone 2821) to WorldLocation2 33441 on the way to Level 3 (WorldZone 2823), and WorldZone 2348 Phagelab Level 3, a room of 2823, exits at WorldLocation2 33442. The client's map has a teleporter pod with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at both. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -384.615,
+     -1034.319,
+     -5334.33
+    ],
+    "rotation": [
+     1.5649,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2346
+   },
+   "from_marker": 33441,
+   "id": "phagelab-3:in",
+   "name": "Phagelab Level 3: in from Level 2",
+   "provenance": "derived",
+   "quests": [
+    8158,
+    8159
+   ],
+   "reverse": "phagelab-3:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1195.26,
+     -1035.91,
+     -5349.629
+    ],
+    "position": [
+     -1195.26,
+     -1035.91,
+     -5349.629
+    ],
+    "rotation": [
+     -1.5705,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2348
+   },
+   "to_marker": 33442
+  },
+  {
+   "basis": "QuestDirection 796 and 799 send a player in Phagelab Level 2 (WorldZone 2821) to WorldLocation2 33441 on the way to Level 3 (WorldZone 2823), and WorldZone 2348 Phagelab Level 3, a room of 2823, exits at WorldLocation2 33442. The client's map has a teleporter pod with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at both. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -1195.26,
+     -1035.91,
+     -5349.629
+    ],
+    "rotation": [
+     -1.5705,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2348
+   },
+   "from_marker": 33442,
+   "id": "phagelab-3:out",
+   "name": "Phagelab Level 3: out to Level 2",
+   "provenance": "derived",
+   "quests": [
+    8158,
+    8159
+   ],
+   "reverse": "phagelab-3:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -384.615,
+     -1034.319,
+     -5334.33
+    ],
+    "position": [
+     -384.615,
+     -1034.319,
+     -5334.33
+    ],
+    "rotation": [
+     1.5649,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2346
+   },
+   "to_marker": 33441
+  },
+  {
+   "basis": "QuestDirection 799 sends a player in Phagelab Level 3 (WorldZone 2823) to WorldLocation2 33443, at the foot of the shaft, on the way to Vorion's Sanctuary (WorldZone 4260), which exits at WorldLocation2 34669. The client's map has a teleporter pod at both (prp_floors_eldan_strain_teleport_000, prp_floor_pod_teleport_002). QuestDirection 797, the way out after Vorion, sends a player in the Sanctuary to 34669 and one in the shaft's room (WorldZone 2349) to 35482 at its top, so the pod leads back to the shaft, and the lift there (designed_lifts.json) goes up. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -1139.563,
+     -1071.865,
+     -5242.512
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2349
+   },
+   "from_marker": 33443,
+   "id": "vorions-sanctuary:in",
+   "name": "Vorion's Sanctuary: in from Phagelab Level 3",
+   "provenance": "derived",
+   "quests": [
+    8159
+   ],
+   "reverse": "vorions-sanctuary:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -928.165,
+     -1893.511,
+     -4096.062
+    ],
+    "position": [
+     -928.165,
+     -1893.511,
+     -4096.062
+    ],
+    "rotation": [
+     1.6279,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4260
+   },
+   "to_marker": 34669
+  },
+  {
+   "basis": "QuestDirection 799 sends a player in Phagelab Level 3 (WorldZone 2823) to WorldLocation2 33443, at the foot of the shaft, on the way to Vorion's Sanctuary (WorldZone 4260), which exits at WorldLocation2 34669. The client's map has a teleporter pod at both (prp_floors_eldan_strain_teleport_000, prp_floor_pod_teleport_002). QuestDirection 797, the way out after Vorion, sends a player in the Sanctuary to 34669 and one in the shaft's room (WorldZone 2349) to 35482 at its top, so the pod leads back to the shaft, and the lift there (designed_lifts.json) goes up. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -928.165,
+     -1893.511,
+     -4096.062
+    ],
+    "rotation": [
+     1.6279,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4260
+   },
+   "from_marker": 34669,
+   "id": "vorions-sanctuary:out",
+   "name": "Vorion's Sanctuary: out to Phagelab Level 3",
+   "provenance": "derived",
+   "quests": [
+    8159
+   ],
+   "reverse": "vorions-sanctuary:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1139.563,
+     -1071.865,
+     -5242.512
+    ],
+    "position": [
+     -1139.563,
+     -1071.865,
+     -5242.512
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2349
+   },
+   "to_marker": 33443
+  },
+  {
+   "basis": "The way out is the client's: QuestDirection 797 (\"Leave the Phagelabs\", 8159) sends a player in the last room of Phagelab Level 3 (WorldZone 2347) to WorldLocation2 34959, on a teleporter pod with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002), and from there on to the Divergence (WorldZone 2299). Where in the Divergence it lands is read from the same direction: WorldLocation2 35487, its entry there, beside the pods and not on one. No table names the landing. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -1027.554,
+     -1035.809,
+     -5417.439
+    ],
+    "rotation": [
+     -0.7538,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2347
+   },
+   "from_marker": 34959,
+   "id": "phagelab-3-exit:out",
+   "name": "Phagelab Level 3: out to the Divergence",
+   "one_way": "The pod is named as the way out only, and no pod in the Divergence is named as a way to it.",
+   "provenance": "derived",
+   "quests": [
+    8159
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1291.669,
+     -1020.61,
+     -5375.254
+    ],
+    "position": [
+     -1291.669,
+     -1020.61,
+     -5375.254
+    ],
+    "rotation": [
+     -2.1105,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 35487
+  },
+  {
+   "basis": "QuestDirection 461 to 466 lists WorldZone 2274 Outer Core Chamber - Floor 1 and then, for a player in The Divergence, WorldLocation2 33437; zone 2274's exit marker is WorldLocation2 33307 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator). WorldLocation2 33307 hangs 1.2 m over the pod's floor (-1016.21, the client's collision), so this end is on the floor.",
+   "from": {
+    "position": [
+     -1299.295,
+     -1019.133,
+     -5369.715
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "from_marker": 33437,
+   "id": "outer-core-1:in",
+   "name": "Outer Core Chamber Floor 1: in from the Divergence",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-1:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     21.357,
+     -1016.21,
+     -5432.771
+    ],
+    "position": [
+     21.357,
+     -1016.21,
+     -5432.771
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2274
+   },
+   "to_marker": 33307
+  },
+  {
+   "basis": "QuestDirection 461 to 466 lists WorldZone 2274 Outer Core Chamber - Floor 1 and then, for a player in The Divergence, WorldLocation2 33437; zone 2274's exit marker is WorldLocation2 33307 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator). WorldLocation2 33307 hangs 1.2 m over the pod's floor (-1016.21, the client's collision), so this end is on the floor.",
+   "from": {
+    "position": [
+     21.357,
+     -1016.21,
+     -5432.771
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2274
+   },
+   "from_marker": 33307,
+   "id": "outer-core-1:out",
+   "name": "Outer Core Chamber Floor 1: out to the Divergence",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-1:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1299.295,
+     -1019.133,
+     -5369.715
+    ],
+    "position": [
+     -1299.295,
+     -1019.133,
+     -5369.715
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 33437
+  },
+  {
+   "basis": "QuestDirection 463 to 466 lists WorldZone 2275 Outer Core Chamber - Floor 2 and then, for a player in Outer Core Chamber - Floor 1, WorldLocation2 33308; zone 2275's exit marker is WorldLocation2 33446 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     22.302,
+     -1005.44,
+     -5213.416
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2274
+   },
+   "from_marker": 33308,
+   "id": "outer-core-2:in",
+   "name": "Outer Core Chamber: Floor 1 to Floor 2",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-2:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     376.786,
+     -1034.49,
+     -5203.747
+    ],
+    "position": [
+     376.786,
+     -1034.49,
+     -5203.747
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "to_marker": 33446
+  },
+  {
+   "basis": "QuestDirection 463 to 466 lists WorldZone 2275 Outer Core Chamber - Floor 2 and then, for a player in Outer Core Chamber - Floor 1, WorldLocation2 33308; zone 2275's exit marker is WorldLocation2 33446 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     376.786,
+     -1034.49,
+     -5203.747
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "from_marker": 33446,
+   "id": "outer-core-2:out",
+   "name": "Outer Core Chamber: Floor 2 to Floor 1",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-2:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     22.302,
+     -1005.44,
+     -5213.416
+    ],
+    "position": [
+     22.302,
+     -1005.44,
+     -5213.416
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2274
+   },
+   "to_marker": 33308
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2276 Outer Core Chamber - Floor 3 and then, for a player in Outer Core Chamber - Floor 2, WorldLocation2 33447; zone 2276's exit marker is WorldLocation2 33358 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     376.815,
+     -1034.49,
+     -5491.513
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "from_marker": 33447,
+   "id": "outer-core-3:in",
+   "name": "Outer Core Chamber: Floor 2 to Floor 3",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-3:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     76.936,
+     -1016.837,
+     -5029.782
+    ],
+    "position": [
+     76.936,
+     -1016.837,
+     -5029.782
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2276
+   },
+   "to_marker": 33358
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2276 Outer Core Chamber - Floor 3 and then, for a player in Outer Core Chamber - Floor 2, WorldLocation2 33447; zone 2276's exit marker is WorldLocation2 33358 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     76.936,
+     -1016.837,
+     -5029.782
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2276
+   },
+   "from_marker": 33358,
+   "id": "outer-core-3:out",
+   "name": "Outer Core Chamber: Floor 3 to Floor 2",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-3:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     376.815,
+     -1034.49,
+     -5491.513
+    ],
+    "position": [
+     376.815,
+     -1034.49,
+     -5491.513
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "to_marker": 33447
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2277 Outer Core Chamber - Floor 4 and then, for a player in Outer Core Chamber - Floor 3, WorldLocation2 33366; zone 2277's exit marker is WorldLocation2 33431 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     10.424,
+     -1016.444,
+     -5029.814
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2276
+   },
+   "from_marker": 33366,
+   "id": "outer-core-4:in",
+   "name": "Outer Core Chamber: Floor 3 to Floor 4",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-4:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -169.171,
+     -768.011,
+     -5369.745
+    ],
+    "position": [
+     -169.171,
+     -768.011,
+     -5369.745
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2277
+   },
+   "to_marker": 33431
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2277 Outer Core Chamber - Floor 4 and then, for a player in Outer Core Chamber - Floor 3, WorldLocation2 33366; zone 2277's exit marker is WorldLocation2 33431 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -169.171,
+     -768.011,
+     -5369.745
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2277
+   },
+   "from_marker": 33431,
+   "id": "outer-core-4:out",
+   "name": "Outer Core Chamber: Floor 4 to Floor 3",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "outer-core-4:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     10.424,
+     -1016.444,
+     -5029.814
+    ],
+    "position": [
+     10.424,
+     -1016.444,
+     -5029.814
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2276
+   },
+   "to_marker": 33366
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2278 Inner Core Chamber and then, for a player in Outer Core Chamber - Floor 4, WorldLocation2 33432; zone 2278's exit marker is WorldLocation2 33435 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     -168.83,
+     -768.011,
+     -5032.051
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2277
+   },
+   "from_marker": 33432,
+   "id": "inner-core:in",
+   "name": "Inner Core Chamber: in from Floor 4",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "inner-core:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     171.299,
+     -1079.092,
+     -4511.999
+    ],
+    "position": [
+     171.299,
+     -1079.092,
+     -4511.999
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2278
+   },
+   "to_marker": 33435
+  },
+  {
+   "basis": "QuestDirection 465 and 466 lists WorldZone 2278 Inner Core Chamber and then, for a player in Outer Core Chamber - Floor 4, WorldLocation2 33432; zone 2278's exit marker is WorldLocation2 33435 (the pad inside, the reading of rule quest_direction). The client's map has a teleporter pod with its sign (prp_sign_pod_teleport) at both. tools/teleporters/generate.py leaves it out because the exit marker has the default radius, no objective names a teleporter and no captured pad unit stands there. This is the way back, read the same way. No table and no recording names the trip: which pad leads to which is read from the two markers. Both ends are the map markers; no captured teleporter unit stands on either pad. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     171.299,
+     -1079.092,
+     -4511.999
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2278
+   },
+   "from_marker": 33435,
+   "id": "inner-core:out",
+   "name": "Inner Core Chamber: out to Floor 4",
+   "provenance": "derived",
+   "quests": [
+    8354
+   ],
+   "reverse": "inner-core:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -168.83,
+     -768.011,
+     -5032.051
+    ],
+    "position": [
+     -168.83,
+     -768.011,
+     -5032.051
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2277
+   },
+   "to_marker": 33432
+  },
+  {
+   "basis": "The device is the client's (reference): its map has an Eldan teleporter with its sign (prp_quest_teleporter_eldan_000, prp_sign_pod_teleport_002) at the edge of the pit under Floor 2's stepping stones, 42 m below them, and two markers on it (WorldLocation2 40334 and 41280, WorldZone 2275). A search of the client's collision finds no walk or jump out of the pit. The destination is ours (guess): no table and no recording names one, nor uses either marker. It is the start of Floor 2, on the floor 15 m from the pad 33446 where players come in from Floor 1: clear of that pad's trigger, so nobody is carried on, with a walk to it and so back to Floor 1, and before everything on Floor 2, so no step and no fight is skipped. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     506.786,
+     -1075.842,
+     -5347.711
+    ],
+    "rotation": [
+     1.658,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "from_marker": 40334,
+   "id": "outer-core-2-pit:up",
+   "name": "Outer Core Chamber: out of the pit under Floor 2",
+   "one_way": "The way out of a pit players fall into; nothing leads down.",
+   "provenance": "guess",
+   "quests": [],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     391.79,
+     -1036.99,
+     -5200.75
+    ],
+    "position": [
+     391.79,
+     -1036.99,
+     -5200.75
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2275
+   },
+   "to_marker": null
+  },
+  {
+   "basis": "The Rotted Depths under the Dominion Command Center of the Corrupted Installation (WorldZone 4241, the inside zone of PathExplorerDoor 72) have one teleport pad with a way to stand on it: the client's map draws prp_floor_pod_teleport_001 at WorldLocation2 31084, the zone's exit marker, where the Putrid Teleport Panel (Creature2 39084) sends an Explorer in. Above, 13 m from the panel, the map draws a second pad with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at WorldLocation2 31085, which no other table uses. That the pad below leads to it is our reading; no table or recording names the trip. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"The Rotted Depths\").",
+   "from": {
+    "position": [
+     2575.56,
+     -1296.296,
+     -1114.173
+    ],
+    "rotation": [
+     3.1198,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4241
+   },
+   "from_marker": 31084,
+   "id": "rotted-depths-dominion:out",
+   "name": "Rotted Depths (Dominion): out",
+   "one_way": "The way in is the Explorer's: the panel above (objective_teleports.json, 39084), not the pad beside it.",
+   "provenance": "guess",
+   "quests": [],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2554.942,
+     -828.81,
+     -1148.555
+    ],
+    "position": [
+     2554.942,
+     -828.81,
+     -1148.555
+    ],
+    "rotation": [
+     -2.7053,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4233
+   },
+   "to_marker": 31085
+  },
+  {
+   "basis": "The Rotted Depths under the Exile Command Center of the Corrupted Installation (WorldZone 4242, the inside zone of PathExplorerDoor 79) have one teleport pad with a way to stand on it: the client's map draws prp_floor_pod_teleport_001 at WorldLocation2 32545, the zone's exit marker, where the Putrid Teleport Panel (Creature2 40717) sends an Explorer in. Above, 13 m from the panel, the map draws a second pad with its sign (prp_floors_eldan_strain_teleport_000, prp_sign_pod_teleport_002) at WorldLocation2 32544, which no other table uses. That the pad below leads to it is our reading; no table or recording names the trip. Hand-written (rule designed, kept by the generator) (docs/design/designed-values.md, \"The Rotted Depths\").",
+   "from": {
+    "position": [
+     1369.961,
+     -1286.296,
+     -1275.126
+    ],
+    "rotation": [
+     2.4265,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4242
+   },
+   "from_marker": 32545,
+   "id": "rotted-depths-exile:out",
+   "name": "Rotted Depths (Exile): out",
+   "one_way": "The way in is the Explorer's: the panel above (objective_teleports.json, 40717), not the pad beside it.",
+   "provenance": "guess",
+   "quests": [],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1375.596,
+     -817.445,
+     -1314.628
+    ],
+    "position": [
+     1375.596,
+     -817.445,
+     -1314.628
+    ],
+    "rotation": [
+     2.8798,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4234
+   },
+   "to_marker": 32544
   }
  ]
 }

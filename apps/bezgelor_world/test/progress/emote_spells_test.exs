@@ -44,15 +44,52 @@ defmodule BezgelorWorld.Progress.EmoteSpellsTest do
     end
   end
 
+  # {emote, the word a player types, the unit, its place in the capital, the achievement}
+  @famous [
+    # (the text names no emote: any)
+    {23, "wave", 40_628, 22, 4785},
+    {20, "kneel", 40_628, 22, 4785},
+    {23, "wave", 53_930, 51, 4778},
+    {30, "salute", 54_065, 51, 4779},
+    {28, "cheer", 47_562, 51, 4780},
+    {27, "bow", 47_561, 51, 4781},
+    {1, "sigh", 54_438, 22, 4784},
+    {30, "salute", 45_495, 22, 4787},
+    {32, "sleep", 40_636, 22, 4790},
+    {28, "cheer", 52_054, 22, 4791}
+  ]
+
+  describe "the famous of the capitals" do
+    test "each emote has the spell that advances the achievement named after it, and its unit stands there" do
+      for {emote, word, creature, world, achievement} <- @famous do
+        assert {:ok, %{universalCommand00: ^word}} = Store.get(:emotes, emote)
+        assert {^creature, spell} = List.keyfind(ScriptedAwards.for_emote(emote), creature, 0)
+
+        assert [%{effectType: 0x5C, dataBits00: ^achievement, dataBits01: 1}] =
+                 Store.get_spell4_effects(spell)
+
+        assert {:ok, %{achievementTypeId: 12, value: 1}} = Store.get_achievement(achievement)
+        assert {:ok, %{max_range: range}} = Store.get(:spells, spell)
+        assert range in [25.0, 30.0, 35.0, 60.0]
+
+        # (what the zone puts there: Mondo Zax is one of the units we place in Illium)
+        {:ok, units, _} = BezgelorWorld.Zone.Creatures.world_spawn_defs(world)
+        assert Enum.any?(units, &(&1.creature_id == creature)), "#{creature} is not in world #{world}"
+      end
+    end
+  end
+
   describe "in a zone" do
     defp at(dx), do: {elem(@pos, 0) + dx, elem(@pos, 1), elem(@pos, 2)}
 
-    defp spawn_cheese({w, _instance} = zone, position) do
+    defp spawn_cheese(zone, position), do: spawn_unit(zone, @cheese, position)
+
+    defp spawn_unit({w, _instance} = zone, creature_id, position) do
       {:ok, guid} = CreatureManager.spawn_creature(1, position, w)
 
       :ok =
         Instance.update_creature(zone, guid, fn c ->
-          entity = %{c.entity | creature_id: @cheese, health: 100}
+          entity = %{c.entity | creature_id: creature_id, health: 100}
 
           c
           |> Map.put(:entity, entity)
@@ -70,6 +107,24 @@ defmodule BezgelorWorld.Progress.EmoteSpellsTest do
 
       Instance.entity_emote(zone, guid, 0, @kneel)
       _ = await_spell_start(@cheesy_goodness)
+    end
+
+    test "a /wave at Dorian Walker casts the spell of Waving at Walker on the player" do
+      zone = start_zone()
+      dorian = spawn_unit(zone, 53_930, at(4.0))
+      guid = enter(zone, connection(), position: @pos)
+
+      Instance.entity_emote(zone, guid, dorian, 23)
+      _ = await_spell_start(61_177)
+    end
+
+    test "any emote before the hologram of Artemis Zin casts her spell on the player" do
+      zone = start_zone()
+      _hologram = spawn_unit(zone, 40_628, at(12.0))
+      guid = enter(zone, connection(), position: @pos)
+
+      Instance.entity_emote(zone, guid, 0, @cheer)
+      _ = await_spell_start(61_213)
     end
 
     test "another emote, or a kneel beyond the spell's 10 m, casts nothing" do

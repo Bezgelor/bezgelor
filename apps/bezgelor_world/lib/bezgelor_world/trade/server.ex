@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Trade.Server do
   }
 
   alias BezgelorWorld.EconomyEvents
+  alias BezgelorWorld.LogPlayer
   alias BezgelorWorld.Trade.{Core, Rules}
   alias BezgelorWorld.Zone.Instance
 
@@ -69,6 +70,19 @@ defmodule BezgelorWorld.Trade.Server do
       pid ->
         GenServer.cast(pid, {:request, character_id, request})
     end
+  end
+
+  # How long `leave/1` waits for an exchange, less than a login waits for it (`BezgelorProtocol.EntryHandover`).
+  @leave_ms 2_500
+
+  @doc "End the character's trade as a logout does, once what it is at is done (`BezgelorWorld.Trade.leave/1`)."
+  @spec leave(integer()) :: :ok
+  def leave(character_id) do
+    if pid = whereis(character_id), do: GenServer.call(pid, {:leave, character_id}, @leave_ms)
+    :ok
+  catch
+    # It ended by itself, or the exchange takes longer: that one is made whole or not at all.
+    :exit, _ -> :ok
   end
 
   @doc "The trade process of a character, or nil."
@@ -104,7 +118,7 @@ defmodule BezgelorWorld.Trade.Server do
 
     case Registry.register(@registry, {:character, initiator.character_id}, nil) do
       {:ok, _} ->
-        Logger.metadata(trade_id: args.trade_id, character_id: initiator.character_id)
+        Logger.metadata(trade_id: args.trade_id)
 
         state = %{
           args: args,
@@ -128,6 +142,13 @@ defmodule BezgelorWorld.Trade.Server do
 
   @impl true
   def handle_continue(:begin, state) do
+    about(state.args.initiator.character_id, fn -> begin(state) end)
+  end
+
+  # A trade has two players: the log lines of a request name the one who asked, not the one who began the trade.
+  defp about(character_id, fun), do: LogPlayer.during([character_id: character_id], fun)
+
+  defp begin(state) do
     a = state.args.initiator
     target_guid = state.args.target_guid
 
@@ -213,9 +234,10 @@ defmodule BezgelorWorld.Trade.Server do
         {:noreply, state}
 
       who ->
-        Logger.metadata(trade_id: state.trade_id)
-        Logger.debug("[Trade] #{who} #{inspect(request)}", character_id: character_id)
-        handle_request(touch(state), who, request)
+        about(character_id, fn ->
+          Logger.debug("[Trade] #{who} #{inspect(request)}")
+          handle_request(touch(state), who, request)
+        end)
     end
   end
 
@@ -526,8 +548,10 @@ defmodule BezgelorWorld.Trade.Server do
         {:noreply, state}
 
       who ->
-        Logger.info("[Trade] #{who} disconnected")
-        cancel(state, :logout, who)
+        about(Map.fetch!(state.core, who).character_id, fn ->
+          Logger.info("[Trade] #{who} disconnected")
+          cancel(state, :logout, who)
+        end)
     end
   end
 
@@ -551,6 +575,13 @@ defmodule BezgelorWorld.Trade.Server do
   def handle_info(_message, state), do: {:noreply, state}
 
   @impl true
+  def handle_call({:leave, character_id}, from, state) do
+    who = state.core && Core.who(state.core, character_id)
+    result = if who, do: cancel(state, :logout, who), else: {:noreply, state}
+    GenServer.reply(from, :ok)
+    result
+  end
+
   def handle_call(:snapshot, _from, %{core: nil} = state),
     do: {:reply, %{trade_id: state.trade_id, phase: :starting}, state}
 

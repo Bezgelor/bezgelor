@@ -73,7 +73,8 @@ CLASSES = [
     ('other_quest_group', '`data` reads as a TargetGroup labelled for another quest',
      'needs retail evidence: `data` is probably a trigger volume; the group\'s units may not stand there'),
     ('direction', 'No `data`, no marker, a QuestDirection',
-     'server: done at the direction\'s first entry (`Quest.Info` places it, `ObjectiveRules.location_objective?/1`)'),
+     'server: done at the direction\'s first entry (`Quest.Info` places it, `ObjectiveRules.location_objective?/1`); an adventure\'s quest '
+     'by the adventure\'s success (`Quest.ContentSteps.sim_core_steps/0`)'),
     ('volume_direction', '`data` is no unit (a trigger volume), no marker, a QuestDirection',
      'server: done at the direction\'s first entry (`ObjectiveRules.volume_data?/1`, new)'),
     ('scripted', '`data` is no unit; an instance definition credits the objective',

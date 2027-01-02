@@ -135,6 +135,22 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       assert Bitwise.band(ServerEntityCreate.from_creature(node).create_flags, 0x04) == 0
     end
 
+    test "a Destructible (2) is written with its creature alone, and with the health a player can take from it" do
+      spawn_def = %{entity_type: 2, faction1: 988, faction2: 988, quest_checklist_idx: 5}
+      state = put_in(creature_state(spawn_def).entity.level, 46)
+      packet = ServerEntityCreate.from_creature(state)
+
+      assert packet.entity_type == 2
+      assert packet.stats == [{0, 0, 100}, {10, 0, 46}]
+      assert packet.properties == [{7, 100.0, 100.0}]
+
+      # Guid, type and creature (18 bits), then 8 bits and the count of the stats: no quest checklist index between.
+      {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
+      r = PacketReader.new(PacketWriter.to_binary(writer))
+      {_r, read} = bits(r, [32, 6, 18, 8, 5])
+      assert [_guid, 2, 73_416, _, 2] = Enum.reverse(read)
+    end
+
     test "sends both spawn factions" do
       packet = ServerEntityCreate.from_creature(creature_state(%{faction1: 174, faction2: 166}))
       assert {packet.faction1, packet.faction2} == {174, 166}

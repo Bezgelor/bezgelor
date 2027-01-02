@@ -3,6 +3,8 @@
  "generated_by": "docs/dungeons research pass 2026-10-10 (not wired into code)",
  "slug": "crimelords-of-whitevale",
  "name": "Crimelords of Whitevale",
+ "group_finder": false,
+ "way_in": "the Simulation Entrance in Sim Core W-28, in Northern Wilderrun",
  "kind": "adventure",
  "level": {
   "creature_level": 40,
@@ -28551,7 +28553,7 @@
         2
        ],
        "hazard": {
-        "creature": 56572,
+        "creature": 38952,
         "linger_ms": 10800,
         "level": {
          "normal": 40,
@@ -28560,7 +28562,7 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ([WOA]) / guess (cadence); A mine is laid at a player and detonates 10 s later (a unit on the player casts it: a spell's telegraph stands at its caster); the group runs from it",
+       "basis": "derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ([WOA]) / guess (cadence); A mine is laid at a player and detonates 10 s later (the Magnetic Land Mine, Creature2 38952 \"Landmine - Whitevale Adventure\", casts it with its own strength); the group runs from it",
        "provenance": "guess"
       },
       {
@@ -28927,7 +28929,7 @@
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 505913
+       "health": 505440
       }
      },
      "interrupt_armor": 1,
@@ -31181,7 +31183,7 @@
    },
    "notes": "\"Hot Stuff\" Grazati lieutenant of the Krogg gang (The Meatlocker).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (health 245600, Drop 4 snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (health 245600, Drop 4 snapshot 20150417); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35-veteran (health 498680, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -31243,7 +31245,7 @@
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 466640
+       "health": 498680
       }
      },
      "on_aggro": [

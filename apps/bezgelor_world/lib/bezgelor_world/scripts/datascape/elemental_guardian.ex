@@ -14,6 +14,9 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
     * **Proximity** (reference, patch 05/19/2015: "the guardians take 90 % less
       damage when close together"): within 30 m of its partner (guess: "close")
       a guardian heals back 90 % of the damage it takes.
+    * **Health by the pair** (reference: the archived creature pages list one health
+      for each pairing): both of a pair have the same, set once they stand beside each
+      other. A guardian alone has the client formula's (the data's).
     * **Life pairs share a health pool** (reference, wiki Elemental Guardians):
       after a hit the partner's health percent is the same.
     * **Avatus incoming** (reference, RaidCore / LUI `Ep*.lua`: Earth + Air 280 s,
@@ -23,6 +26,10 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
       Obliteration (78363 / 78370 / 78371, guess that it is the enrage cast) ends the
       raid.
     * **Whiteout** (2509, Water + Air): the third Glacial Icestorm (46307) lost it.
+    * **Supercell** (73285, Air with Earth): its ForcedMove row (150 m back in 8 s) is for the unit it is cast at. The
+      client's cast is at a unit of its own; ours has Aileron cast it on himself, so the row took him 150 m off, and past
+      his leash when he stood off his place. It moves nothing here (`scripted_moves`). No row of it moves a player: those in
+      its telegraph get script signals alone.
 
   Script state for the simulator: `partner`, `element`, `icestorms`.
   """
@@ -30,7 +37,7 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @ids %{earth: 30_499, water: 30_500, life: 30_501, air: 30_502, fire: 30_503, logic: 30_504}
   @fixed [:earth, :water, :life]
@@ -45,14 +52,29 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
     {:life, :air} => 500
   }
   @incoming_default 480
+  @pair_health %{
+    {:earth, :air} => 14_000_000,
+    {:earth, :logic} => 16_200_001,
+    {:earth, :fire} => 17_500_000,
+    {:water, :fire} => 16_000_000,
+    {:water, :air} => 16_690_001,
+    {:water, :logic} => 20_000_000,
+    {:life, :air} => 12_000_000,
+    {:life, :fire} => 12_500_000,
+    {:life, :logic} => 18_800_000
+  }
   @wipe_after 34
   @close 30.0
   @reduction 0.9
   @partner_range 100.0
   @icestorm 46_307
+  @supercell 73_285
 
   @doc "Seconds from the pull to \"Avatus incoming\" for a pair (order-free)."
   def avatus_incoming(a, b), do: Map.get(@incoming, {a, b}) || Map.get(@incoming, {b, a}) || @incoming_default
+
+  @doc "The health of each of a pair (order-free), or nil."
+  def pair_health(a, b), do: Map.get(@pair_health, {a, b}) || Map.get(@pair_health, {b, a})
 
   @doc "The element of a Creature2 id."
   def element(creature_id), do: Enum.find_value(@ids, fn {k, id} -> if id == creature_id, do: k end)
@@ -63,9 +85,16 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[], Map.merge(state(ctx), %{element: element(args(ctx).creature_id), partner: nil, partner_id: nil, icestorms: 0, incoming: false})}
+      element = element(args(ctx).creature_id)
+
+      {[{:timer, :pair_health, 1_000} | keeps_his_place(element)],
+       Map.merge(state(ctx), %{element: element, partner: nil, partner_id: nil, icestorms: 0, incoming: false, sized: false})}
     end)
   end
+
+  # Aileron's Supercell does not move him (see the moduledoc).
+  defp keeps_his_place(:air), do: [{:set_flags, :self, %{scripted_moves: [@supercell]}}]
+  defp keeps_his_place(_element), do: []
 
   @impl true
   def on_enter_combat(target, ctx) do
@@ -87,9 +116,20 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
               do: [{:timer, :avatus_incoming, avatus_incoming(s.element, key) * 1000}],
               else: []
 
-          {[{:signal, :self, :phase, "with_#{key}"}, {:signal, {:creature, guid}, :pull, target}] ++ timers, %{s | partner: key, partner_id: guid}}
+          {[{:signal, :self, :phase, "with_#{key}"}, {:signal, {:creature, guid}, :pull, target}] ++ timers ++ size(ctx, s, key),
+           %{s | partner: key, partner_id: guid, sized: true}}
       end
     end)
+  end
+
+  # The pair's health, once.
+  defp size(_ctx, %{sized: true}, _partner), do: []
+
+  defp size(ctx, s, partner) do
+    case pair_health(s.element, partner) do
+      nil -> []
+      health -> [{:set_max_health, :self, PlaceHealth.of(ctx, health)}]
+    end
   end
 
   # The nearest living guardian of another element within range: `{element, guid}`.
@@ -148,9 +188,19 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
     end)
   end
 
-  # -- Avatus incoming ----------------------------------------------------------------------------------
+  # -- the pair's health, and Avatus incoming --------------------------------------------------------------
 
+  # Before the pull, so that the bar shows the pair's health from the start.
   @impl true
+  def on_timer(:pair_health, _data, ctx) do
+    s = state(ctx)
+
+    case find_partner(ctx, s.element) do
+      {key, _} when not s.sized -> {size(ctx, s, key), %{s | sized: true}}
+      _ -> :ok
+    end
+  end
+
   def on_timer(:avatus_incoming, _data, ctx) do
     s = state(ctx)
 

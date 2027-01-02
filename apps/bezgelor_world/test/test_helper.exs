@@ -44,6 +44,10 @@ for app <- umbrella_apps,
     is_list(modules),
     do: Code.ensure_all_loaded(modules)
 
+# The table of the spells that use a unit is read at a player's first hit. The server builds it at its start
+# (`BezgelorWorld.Warmup`). Built in a test's zone, it takes about a second from the test that hits first.
+BezgelorWorld.Spell.AuraEffects.activate_spells()
+
 # No ore wurm comes up from a gathered node unless a test asks for one (BezgelorWorld.Zone.OreWurms,
 # a 1 % roll): a gathering test would now and then find its ore replaced by a wurm.
 BezgelorWorld.Zone.OreWurms.put_roll(1.0)

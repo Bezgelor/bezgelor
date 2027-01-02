@@ -26,8 +26,8 @@ defmodule BezgelorWorld.Mail do
 
   import Bitwise, only: [|||: 2]
 
-  alias BezgelorData.{ScaledItems, Store}
-  alias BezgelorDb.{Characters, Repo}
+  alias BezgelorData.{RandomStats, ScaledItems, Store}
+  alias BezgelorDb.{Characters, ItemNumber, Repo}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.Mail, as: MailRow
@@ -215,7 +215,7 @@ defmodule BezgelorWorld.Mail do
       max_durability: Map.get(stored, :max_durability) || 100,
       bound: Map.get(stored, :bound) || false,
       charges: Map.get(stored, :charges),
-      random_seed: Map.get(stored, :random_seed),
+      random_seed: Inventory.kept_number(item),
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || [],
       circuit: Map.get(stored, :circuit),
@@ -348,7 +348,7 @@ defmodule BezgelorWorld.Mail do
       max_durability: a.max_durability,
       bound: a.bound,
       charges: a.charges,
-      random_seed: a.random_seed,
+      random_seed: ItemNumber.kept(a),
       enchant_id: a.enchant_id,
       gem_ids: a.gem_ids,
       circuit: a.circuit,
@@ -694,14 +694,29 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  @doc "Loot that found no place in the bags, by mail."
-  @spec send_loot(integer(), pos_integer(), pos_integer()) :: {:ok, MailRow.t()} | {:error, term()}
-  def send_loot(character_id, item_id, count) do
+  @doc """
+  Loot that found no place in the bags, by mail. `item` is what it had when it dropped: of that the `random_seed`, which
+  its random stats follow from, and the level of a copy with one of its own (`ScaledItems`) go with it.
+  """
+  @spec send_loot(integer(), pos_integer(), pos_integer(), map()) :: {:ok, MailRow.t()} | {:error, term()}
+  def send_loot(character_id, item_id, count, item \\ %{}) do
     send_system(character_id,
       sender: {:name, "Loot"},
       subject: "Loot: your bags were full",
       message: "This was waiting for you when your bags were full.",
-      items: [{item_id, count}],
+      items: [Map.merge(item, %{item_id: item_id, quantity: count})],
+      source: "loot"
+    )
+  end
+
+  @doc "What a player won with a roll after they had left (`BezgelorWorld.Zone.Loot`); `item` as for `send_loot/4`."
+  @spec send_won(integer(), pos_integer(), pos_integer(), map()) :: {:ok, MailRow.t()} | {:error, term()}
+  def send_won(character_id, item_id, count, item \\ %{}) do
+    send_system(character_id,
+      sender: {:name, "Loot"},
+      subject: "Loot: you won a roll",
+      message: "You won this with your roll after you had left.",
+      items: [Map.merge(item, %{item_id: item_id, quantity: count})],
       source: "loot"
     )
   end
@@ -745,17 +760,25 @@ defmodule BezgelorWorld.Mail do
   end
 
   # [{item_id, count}] (or maps) -> attachment attrs, split into stacks. A map may carry the item's own level
-  # (`BezgelorData.ScaledItems`): refused on an item whose level is fixed, as the inventory would not use it.
+  # (`BezgelorData.ScaledItems`): refused on an item whose level is fixed, as the inventory would not use it. It may
+  # carry the item's number too; a new item with random stats draws its own here, each stack another.
   defp build_attachments(items) do
     items
     |> Enum.map(&normalize_item/1)
     |> Enum.reduce_while({:ok, []}, fn
-      {item_id, count, level}, {:ok, acc}
+      {item_id, count, own}, {:ok, acc}
       when is_integer(item_id) and is_integer(count) and count > 0 ->
+        {number, level} = Map.split(own, [:random_seed])
+
         case {Store.get(:items, item_id), own_level(item_id, level)} do
           {{:ok, item}, {:ok, level}} ->
             max = max(Map.get(item, :max_stack_count) || 1, 1)
-            {:cont, {:ok, acc ++ Enum.map(stacks(item_id, count, max), &Map.merge(&1, level))}}
+
+            new =
+              for stack <- stacks(item_id, count, max),
+                  do: item_id |> RandomStats.new_item(number) |> Map.merge(stack) |> Map.merge(level)
+
+            {:cont, {:ok, acc ++ new}}
 
           {{:ok, _item}, {:error, reason}} ->
             {:halt, {:error, {reason, item_id}}}
@@ -779,7 +802,7 @@ defmodule BezgelorWorld.Mail do
   defp normalize_item({id, count}), do: {id, count, %{}}
 
   defp normalize_item(%{item_id: id, quantity: count} = item),
-    do: {id, count, ScaledItems.carry(item)}
+    do: {id, count, Map.merge(ScaledItems.carry(item), Map.take(item, [:random_seed]))}
 
   defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count, %{}}
   defp normalize_item(other), do: other
@@ -878,8 +901,7 @@ defmodule BezgelorWorld.Mail do
             :cod,
             if(mail.is_cash_on_delivery, do: mail.currency_amount, else: 0)
           ),
-        attachments:
-          Enum.map(attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
+        attachments: Enum.map(attachments, &Rules.logged/1),
         admin_account_id: Keyword.get(extra, :admin),
         details: stringify(details)
       })

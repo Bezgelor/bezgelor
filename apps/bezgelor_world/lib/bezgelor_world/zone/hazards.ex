@@ -165,7 +165,7 @@ defmodule BezgelorWorld.Zone.Hazards do
     38_434 => %{spell: 69_079, reach: 5.0, every_ms: 500, standing: true},
     # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
     # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth of a player's
-    # maximum health. While Rage Logic is held at the old damage scale, a puddle's shock is too (`Scripts.RageLogicVents`). The spells are named for them, no table links them; the reach and the pause are guesses.
+    # maximum health. Rage Logic's damage value goes for a puddle's shock too (`Scripts.RageLogicVents`). The spells are named for them, no table links them; the reach and the pause are guesses.
     32_376 => %{spell: 35_914, reach: 1.5, every_ms: 2_000},
     32_377 => %{spell: 35_913, reach: 2.0, every_ms: 2_000}
   }

@@ -128,6 +128,9 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail.Route do
     {ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t}
   end
 
+  @doc "The point `units` back from there (not beyond `a`): where the caravan has just come through."
+  def behind(adv, a, b, t, units), do: along(adv, a, b, max(t - units / max(distance(adv, a, b), 1.0), 0.0))
+
   @doc "Every node id."
   def ids(adv), do: Map.keys(adv["nodes"])
 

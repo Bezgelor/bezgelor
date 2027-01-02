@@ -25,13 +25,14 @@ defmodule BezgelorWorld.Interaction do
 
   @doc """
   The unit `unit_id` in the session's zone, as `%{creature_id, entity_type,
-  position}`, or `:error` when the zone has no such unit.
+  position}`, or `:error` when the zone has no such unit, or it is another player's own (`only_for`: a personal station).
   """
   @spec unit(map(), non_neg_integer()) :: {:ok, map()} | :error
   def unit(session, unit_id) do
     with world_id when not is_nil(world_id) <- session[:world_id],
          %{entity: %{position: position} = entity, spawn_def: spawn_def} <-
-           ZoneInstance.get_unit({world_id, session[:instance_id] || 1}, unit_id) do
+           ZoneInstance.get_unit({world_id, session[:instance_id] || 1}, unit_id),
+         true <- Map.get(spawn_def || %{}, :only_for) in [nil, session[:entity_guid]] do
       {:ok,
        %{
          creature_id: Map.get(entity, :creature_id),

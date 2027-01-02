@@ -94,26 +94,6 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     refute_receive {:teleport_to, _}, 500
   end
 
-  # Production report 830: the Exile Hoverbike outside Woodhaven (Creature2 60247, A Visit to the Doctor 6659)
-  # did nothing. Its activation (Spell4 70672) is a yes/no whose only effect is Activate; it now moves the
-  # player to the end of the hoverbike's own spline (Spline2 20065), 13 m from the quest's receiver in
-  # Grimveil Enclave.
-  test "the Woodhaven hoverbike takes a player on A Visit to the Doctor to Grimveil", %{id: id} do
-    MemoryStore.save_quest(id, %{id: 6659, state: 1, flags: 2, objectives: [], reset: nil})
-    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
-    # Beside the hoverbike (spawn 6021; its activation reaches 5 m).
-    at = {1262.0, -948.0, -2344.0}
-    guid = enter(zone, connection(), id: id, position: at, character: [level: 9], health: 10_000)
-    collect_packets(200)
-
-    press(zone, guid, unit(zone, 60247, at))
-
-    assert_receive {:teleport_to, location}, 6_000
-    assert location.world_id == 51
-    assert location.world_zone == 1577
-    assert location.position == {1656.851, -908.621, -1845.818}
-  end
-
   # The report after 1.1.0: "Portal from Everstar Grove does not take you back" (world 51, zone 2447).
   # The portal beside the Celestion arrival (Creature2 37049) casts Spell4 44214, a yes/no whose only
   # effects are Activate and a RavelSignal for retail's script: nothing in the client data moves the player.

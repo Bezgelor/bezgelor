@@ -211,7 +211,7 @@ player achievements are in implemented types.
 | 130 | 2 | contracts: contracts by level |
 | 131 | 2 | contracts: contracts by kind |
 | 133 | 7 | contracts: contracts |
-| 137 | 20 | implemented: currency (count) |
+| 137 | 20 | implemented: account currency (total) |
 | 140 | 1 | implemented (2026-12-26): plug_kit (checklist of HousingPlugItem ids) |
 | 141 | 10 | items: costume sets owned |
 | 143 | 22 | instances: boss kills in later content |
@@ -230,7 +230,8 @@ The implemented types and what they listen to:
 | 42 | `{:reputation_level, faction, level}` | the tracker, after any reputation change |
 | 56 | `{:title_count, n}` | the tracker, after any title change |
 | 62, 64 | `{:path_mission_completed, path}`, `{:path_level, path, level}` | `PlayerPaths` |
-| 75, 137 | `{:currency, type, amount}` | loot (`give_loot`) and quest rewards (`PlayerQuests`) |
+| 75 | `{:currency, type, amount}` | loot (`give_loot`) and quest rewards (`PlayerQuests`) |
+| 137 | `{:account_currency, type, collected}` | any gain of an account currency, and the login (`Progress.AccountCurrency`) |
 | 101 | `{:taxi_node, id}` | `TaxiHandler.purchase` (origin and destination) |
 | 107 | `{:group_joined}` | `Group.Manager` (a new member) |
 | 104 | `{:emote, creature_id, emote_id}` | `EmoteHandler` (an emote aimed at a creature) |

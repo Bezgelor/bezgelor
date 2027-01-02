@@ -15,6 +15,7 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
 
   alias BezgelorAuth.LoginThrottle
   alias BezgelorAuth.Sts.{Packet, Session, TwoStep}
+  alias BezgelorCrypto.SRP6
   alias BezgelorDb.Accounts
 
   # STS error code 3320, answered at /Auth/KeyData once the password is right. The client's
@@ -177,40 +178,15 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
     else
       case parse_key_data_request(packet.body) do
         {:ok, client_public_a, client_proof_m1} ->
-          case key_exchange(session, client_public_a, client_proof_m1) do
-            {:ok, new_session, server_proof_m2} ->
-              case account_refusal(new_session.account) do
-                :ok ->
-                  LoginThrottle.succeeded(session.typed_email)
-                  response = build_key_data_response(server_proof_m2)
-                  # Signal that encryption should be initialized after sending this response
-                  {:ok_init_encryption, response, new_session}
+          # No client sends an A that is no public key. It is refused before the lockout is asked:
+          # it is no password try, so it would hold a place there without ever being counted.
+          if SRP6.public_key?(client_public_a) do
+            reserved_check(session, client_public_a, client_proof_m1)
+          else
+            Logger.warning("[STS] KeyData refused: A is no SRP6 public key")
 
-                {reason, attrs, status, text, code} ->
-                  # The password was right, so this is no password guess (not counted for
-                  # the lockout); the exchange ends with no session key and no reply to
-                  # encrypt (Session.refuse_proof/2).
-                  failed(session, reason, attrs)
-                  {:error, status, text, code, Session.refuse_proof(session, LoginThrottle.connection_failures())}
-              end
-
-            # A refused proof ends the exchange (Session.refuse_proof/2): one password per
-            # LoginStart, the refusal counted for the account and the address
-            # (BezgelorAuth.LoginThrottle), and the connection closed after a few.
-            # An unknown email's refusal was put on the event stream at LoginStart.
-            {:error, :invalid_proof} ->
-              if session.account,
-                do: failed(session, :bad_password, %{account_id: session.account.id})
-
-              LoginThrottle.failed(session.client_ip, session.typed_email)
-              Logger.warning("[STS] Invalid client proof M1 - SRP6 authentication failed")
-              Logger.warning("[STS] Typed email versus the account's: " <> email_shape(session))
-              Logger.warning("[STS] This usually means the password is wrong or the account was created with incompatible SRP6 credentials")
-              {:error, 401, "Invalid credentials", Session.refuse_proof(session, LoginThrottle.connection_failures())}
-
-            {:error, reason} ->
-              Logger.warning("[STS] Key exchange error: #{inspect(reason)}")
-              {:error, 500, "Internal error", Session.refuse_proof(session, LoginThrottle.connection_failures())}
+            {:error, 500, "Internal error",
+             Session.refuse_proof(session, LoginThrottle.connection_failures())}
           end
 
         {:error, reason} ->
@@ -219,6 +195,83 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
       end
     end
   end
+
+  # The lockout (BezgelorAuth.LoginThrottle) holds here too, where the password is checked:
+  # LoginThrottle.reserve/2.
+  defp reserved_check(session, client_public_a, client_proof_m1) do
+    case LoginThrottle.reserve(session.client_ip, session.typed_email) do
+      {:error, :throttled} ->
+        Logger.info(
+          "[STS] login refused at KeyData: too many refused passwords (#{LoginThrottle.ip_key(session.client_ip)})"
+        )
+
+        failed(session, :throttled, throttle_attrs(session))
+
+        {:error, 401, "Invalid credentials",
+         Session.refuse_proof(session, LoginThrottle.connection_failures())}
+
+      {:ok, attempt} ->
+        check_proof(session, attempt, client_public_a, client_proof_m1)
+    end
+  end
+
+  # The SRP6 proof of a login the lockout let through; every way it ends is told to
+  # LoginThrottle.complete/2.
+  defp check_proof(session, attempt, client_public_a, client_proof_m1) do
+    case key_exchange(session, client_public_a, client_proof_m1) do
+      {:ok, new_session, server_proof_m2} ->
+        case account_refusal(new_session.account) do
+          :ok ->
+            LoginThrottle.complete(attempt, :accepted)
+            response = build_key_data_response(server_proof_m2)
+            # Signal that encryption should be initialized after sending this response
+            {:ok_init_encryption, response, new_session}
+
+          {reason, attrs, status, text, code} ->
+            # The password was right, so this is no password guess (not counted for
+            # the lockout); the exchange ends with no session key and no reply to
+            # encrypt (Session.refuse_proof/2).
+            LoginThrottle.complete(attempt, :uncounted)
+            failed(session, reason, attrs)
+
+            {:error, status, text, code,
+             Session.refuse_proof(session, LoginThrottle.connection_failures())}
+        end
+
+      # A refused proof ends the exchange (Session.refuse_proof/2): one password per
+      # LoginStart, the refusal counted for the account and the address
+      # (BezgelorAuth.LoginThrottle), and the connection closed after a few.
+      # An unknown email's refusal was put on the event stream at LoginStart.
+      {:error, :invalid_proof} ->
+        if session.account,
+          do: failed(session, :bad_password, %{account_id: session.account.id})
+
+        LoginThrottle.complete(attempt, :refused)
+        Logger.warning("[STS] Invalid client proof M1 - SRP6 authentication failed")
+        Logger.warning("[STS] Typed email versus the account's: " <> email_shape(session))
+
+        Logger.warning(
+          "[STS] This usually means the password is wrong or the account was created with incompatible SRP6 credentials"
+        )
+
+        {:error, 401, "Invalid credentials",
+         Session.refuse_proof(session, LoginThrottle.connection_failures())}
+
+      {:error, reason} ->
+        LoginThrottle.complete(attempt, :uncounted)
+        Logger.warning("[STS] Key exchange error: #{inspect(reason)}")
+
+        {:error, 500, "Internal error",
+         Session.refuse_proof(session, LoginThrottle.connection_failures())}
+    end
+  end
+
+  # What a login refused at KeyData by the lockout is put on the event stream with: the account when
+  # it is known, otherwise the hashed email, as LoginStart does.
+  defp throttle_attrs(%{account: %{id: id}}), do: %{account_id: id}
+
+  defp throttle_attrs(session),
+    do: %{email_hash: session.typed_email && Bezgelor.Events.Ip.hash_value(session.typed_email)}
 
   # The proof of a login without an account (Session.start_decoy_login/2) is worked out like any
   # other, so it takes as long, and is always refused.

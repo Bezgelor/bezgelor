@@ -25,7 +25,6 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
 
   @moduletag timeout: 300_000
 
-  @character_id 4383
   # The Combat Training Room's teleporters: Exile Healing and Tanking (Algoroc, Celestion),
   # Dominion Healing and Tanking (Deradune, Ellevar).
   @training [71_123, 71_124, 71_122, 71_103]
@@ -140,6 +139,15 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
                Instances.portal(pad.creature_id)
     end
 
+    # (The entrance of an instance the server does not have refuses with a line and leads nowhere. Riot in the
+    # Void's in Illium is the only one: unbuilt_entrance_test.exs.)
+    {unbuilt, all} =
+      Enum.split_with(all, fn {_world, pad} ->
+        match?({:ok, %{direction: :unbuilt}}, Instances.portal(pad.creature_id))
+      end)
+
+    assert [{22, 53_446}] = for({world, pad} <- unbuilt, do: {world, pad.creature_id})
+
     for {world, pad} <- all do
       where = "#{pad.creature_id} (unit #{pad.guid}) in world #{world}"
       assert {:ok, %{direction: :enter} = portal} = Instances.portal(pad.creature_id), where
@@ -170,8 +178,11 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
        %{pads: pads} do
     # The Support Training quests taken, so the pads they show (71103: Creature2
     # prerequisiteIdVisibility 38061, 10037 or 10069) are in view.
-    MemoryStore.reset(@character_id)
-    on_exit(fn -> MemoryStore.reset(@character_id) end)
+    {_account, %{id: character_id}} =
+      account_with_character(%{race: 1, faction_id: 167, level: 15})
+
+    MemoryStore.reset(character_id)
+    on_exit(fn -> MemoryStore.reset(character_id) end)
 
     # And 9960 done: the Augmentor's Teleporter of the Defile (70314) is lit only after it
     # (Creature2 prerequisiteIdPriority00 37335, 9960 completed; PortalPads.lit_rule/1).
@@ -184,7 +195,24 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     # And 7760 at its last step: the pad of the Strange Glade (40754) is lit only from then on
     # (Creature2 prerequisiteIdPriority00 28898; gatekeeper_pad_test.exs).
     # And 9501 and 9502 accepted: the teleporters of The Arkship Heist (62122 in the Enigma Chamber, 62121 in the
-    # Secret Ops Center) are lit only then (Creature2 prerequisiteIdPriority00 30429; arkship_heist_test.exs).
+    # Secret Ops Center) are lit only then (Creature2 prerequisiteIdPriority00 30429; arkship_heist_test.exs). They are the
+    # third step of a Genesis Key's imbuement, in the log only while that key is worn: 42222 for 9501, 42223 for 9502.
+    for {key, slot} <- [{42_222, 9}, {42_223, 10}] do
+      BezgelorDb.Repo.insert!(%BezgelorDb.Schema.InventoryItem{
+        character_id: character_id,
+        item_id: key,
+        container_type: :equipped,
+        slot: slot,
+        imbuement_progress: 2
+      })
+    end
+
+    BezgelorDb.WornCache.invalidate(character_id)
+
+    # And 8993 defended to the end: the pad down into Exo-Lab Z42 (54200) is lit only from then on (Creature2
+    # prerequisiteIdPriority00 24166, its fifth objective done; exo_lab_z42_pads_test.exs).
+    # And 9003 defended to the end: the pad down into Exo-Lab Y23 (54201) is lit only from then on (Creature2
+    # prerequisiteIdPriority00 24167, its fifth objective done; exo_lab_y23_pads_test.exs).
     seeds =
       for(
         quest_id <- CombatTrainingRoom.quests(),
@@ -196,15 +224,17 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         [%{id: 6882, state: 1, objectives: [1, 1, 1, 0]}] ++
         [%{id: 9068, state: 1, objectives: [1, 0, 0]}] ++
         [%{id: 7760, state: 1, objectives: [1, 1, 4, 0]}] ++
+        [%{id: 9003, state: 1, objectives: [1, 1, 5, 1, 1, 0]}] ++
+        [%{id: 8993, state: 1, objectives: [1, 1, 5, 1, 1, 0]}] ++
         for(quest_id <- [9501, 9502], do: %{id: quest_id, state: 1, objectives: [0, 0, 0]})
 
     for quest <- seeds,
-        do: MemoryStore.save_quest(@character_id, Map.merge(quest, %{flags: 2, reset: nil}))
+        do: MemoryStore.save_quest(character_id, Map.merge(quest, %{flags: 2, reset: nil}))
 
     log = BezgelorWorld.Quest.QuestLog.new(seeds)
 
     for {world, %{zone: zone, pads: list}} <- pads, list != [] do
-      guid = enter(zone, approach(hd(list), list))
+      guid = enter(zone, approach(hd(list), list), character_id)
 
       for pad <- list do
         where = "#{pad.creature_id} (unit #{pad.guid}) in world #{world}"
@@ -271,9 +301,9 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     do: :math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz))
 
   # The test process is the player's connection: it receives `{:use_portal, unit}`.
-  defp enter(zone, position) do
+  defp enter(zone, position, character_id) do
     player = %Entity{
-      guid: EntityId.player(@character_id),
+      guid: EntityId.player(character_id),
       type: :player,
       name: "Pathfinder",
       level: 15,
@@ -284,7 +314,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     }
 
     character = %{
-      id: @character_id,
+      id: character_id,
       class: 3,
       race: 1,
       level: 15,
@@ -294,6 +324,6 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     }
 
     :ok = Instance.enter(zone, player, character, self())
-    EntityId.player(@character_id)
+    EntityId.player(character_id)
   end
 end

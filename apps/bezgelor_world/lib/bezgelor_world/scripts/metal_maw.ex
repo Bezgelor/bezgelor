@@ -14,8 +14,10 @@ defmodule BezgelorWorld.Scripts.MetalMaw do
   cadence is a **guess** (no guide gives one).
 
     * **Thrust Blitz** (40797): a 12 m circle round him with a knockback, and its proxy
-      Shockwave (80142), a ring 10 to 40 m that the retail game lets a jump avoid. Both are
-      the spell pipeline's; the jump is not modelled (a player has no airborne state, #274).
+      Shockwave (80142), a ring 10 to 40 m. Both are the spell pipeline's. The patch calls the
+      extra damage avoidable by jumping; in the client's rows only the ring's push asks for it
+      (211742, target prerequisite 12848, `Zone.Jump`), and the server does not push players yet
+      (#274). Its damage (211744) has no condition and lands on a player in a jump too.
     * **Foot Stomp** (80143 right hand, then 80144 left hand) and **Drone Missile**
       (80146): five players each get a 5 m circle that follows them for 3 s; where it lands
       it hurts (the pipeline: Proxy 80156) and an add comes out. The script spawns the add
@@ -31,7 +33,7 @@ defmodule BezgelorWorld.Scripts.MetalMaw do
       (40911 / 40992: a 3 m circle under a random player each second) and crashes down
       (41024: a 16 m circle at a player and a ring 15 to 70 m).
 
-  Not built (GitHub enhancements): the jump that avoids the Shockwave (#274), a warning before the instant
+  Not built (GitHub enhancements): the pushes on players (#274), a warning before the instant
   missiles (#273: the pipeline ignores NpcExecutionDelay), the Data Cache summon (#181), a simulator run (#278).
   """
   use BezgelorWorld.Script.Encounter
@@ -60,7 +62,7 @@ defmodule BezgelorWorld.Scripts.MetalMaw do
   @defender_drone 56_918
   @drone_ms 10_000
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(24_740)
   # The 2.3 s cast, then the channel's 15 s.
   @bomb_start_ms 2_400

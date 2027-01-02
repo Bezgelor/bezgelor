@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
   @moduledoc """
   A rider is let out of a world vehicle's seat before the vehicle leaves the zone's view, dies,
-  despawns or respawns (production report 2423, "Road Kill", issue 1829).
+  despawns or respawns (production report 2423, "Road Kill", issue 1829), and when the rider is moved elsewhere in the
+  zone: the end of the ride would put them back at the vehicle.
 
   The client keeps the rider's seat (the vehicle's id) until a ServerVehiclePassengerRemove
   (WildStar64.exe 1.7.8.16042: handler 0x1403ed5f9 -> 0x14047bac0 clears it). Destroying the vehicle
@@ -29,6 +30,8 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
       do: [{:hide_from, player, {:creature_id, creature_id}}]
 
     def on_signal(:despawn, creature_id, _ctx), do: [{:despawn, {:creature_id, creature_id}}]
+    # ... or carry the player off.
+    def on_signal(:push, {player, to}, _ctx), do: [{:push, player, to}]
     def on_signal(_name, _data, _ctx), do: :ok
   end
 
@@ -141,6 +144,26 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
     ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
     assert :server_vehicle_passenger_remove in ops
     assert vehicle(zone, g) == nil
+  end
+
+  test "a teleport within the zone unseats the rider", %{zone: zone, rider: g} do
+    {x, y, z} = @bike_at
+    away = {x + 150.0, y, z}
+    Instance.player_relocated(zone, g, away, {0.0, 0.0, 0.0})
+    await_packet(:server_vehicle_passenger_remove)
+    # The movement is the player's again.
+    await_packet(:server_movement_control)
+    assert vehicle(zone, g) == nil
+    assert %{position: ^away} = state(zone).entities[g]
+  end
+
+  test "a script that carries the rider off unseats them first", %{zone: zone, rider: g} do
+    {x, y, z} = @bike_at
+    away = {x + 40.0, y, z}
+    Instance.scripts(zone, {:signal_maps, :push, {g, away}})
+    await_packet(:server_vehicle_passenger_remove)
+    assert vehicle(zone, g) == nil
+    assert %{position: ^away} = state(zone).entities[g]
   end
 
   defp player(zone, n) do

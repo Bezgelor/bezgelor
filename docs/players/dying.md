@@ -43,9 +43,12 @@ beside the nearest one in your zone that your faction can use. You can see them:
 over it. If your zone has none for your faction, you wake at a Transmat Terminal, as in Illium, or at another place,
 often in another zone.
 
-In a **dungeon or other instance**, the Holo-Crypt is the start of the instance at first. As your
-group gets further (some places light a Holo-Crypt along the way, and every boss you beat counts as
-one), you wake closer to where you fell.
+In a **dungeon**, the Holo-Crypt is the start of the instance at first. As your group gets further
+(some places light a Holo-Crypt along the way, and every boss you beat counts as one), you wake
+closer to where you fell. The two Protogames dungeons differ: in the Protogames Academy you wake at the
+nearest of its Holo-Crypts, in the Ultimate Protogames always at the start. In Crimelords of Whitevale
+and The Malgrave Trail a few of the bosses count while their part of the adventure lasts. In the
+other adventures, in raids and in most expeditions you wake at the start.
 
 ## In dungeons
 

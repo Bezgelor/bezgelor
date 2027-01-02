@@ -35,9 +35,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroEarlyKillsTest do
     {zone, player}
   end
 
-  test "the definition lists the three prototype objectives, Project \"Matron\" and the Life-Overseer" do
+  test "the definition lists the three prototype objectives, Project \"Matron\", the Life-Overseer and the eggs" do
     early_kills = BezgelorWorld.PublicEvent.Definitions.get(@event).early_kills
-    assert Enum.sort(early_kills) == Enum.sort([4417, 4444 | @prototypes])
+    assert Enum.sort(early_kills) == Enum.sort([4417, 4444, 4632 | @prototypes])
   end
 
   test "prototypes killed before their step opens count when it opens" do

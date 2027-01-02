@@ -13,6 +13,14 @@ defmodule BezgelorWorld.Scripts.ElderVaultDoor do
   opened the door; the panel's activate spell (Spell4 46659) is an Activate, SetBusy rows and a RavelSignal at 34 s
   for retail's script. That the panel opens it follows the Explorer Door and the Botcave door; how long it stays
   open is their chosen time (`open_ms/0`, 60 seconds, renewed by every use). Logs `[ElderVaultDoor]`.
+
+  ## The way out
+
+  With the door shut again the vista's room has no other way out on foot (GitHub #4165). The Eldan Teleportation Panel
+  in it (Creature2 26670) is that way: a second one stands on a ledge over the vault's hall, and the client has a
+  WorldLocation2 in front of each, 20060 in the room and 20059 on the ledge. Using one brings the player to the
+  other's. From the ledge a player steps down into the hall. Nothing in the client says where a panel leads (its spell,
+  35764, is an Activate alone), so that the two are a pair is our reading.
   """
   use BezgelorWorld.Script, map: [1387]
 
@@ -23,6 +31,13 @@ defmodule BezgelorWorld.Scripts.ElderVaultDoor do
   @panel 48_259
   @door 48_216
   @open_ms 60_000
+
+  @teleport_panel 26_670
+  # In front of the panel in the vista's room, and of the one on the ledge.
+  @room 20_060
+  @ledge 20_059
+  # The room's panel stands at y -1305.6, the ledge's at -1311.5.
+  @between -1308.5
 
   @doc "How long the door stays open after the panel is used (ms)."
   def open_ms, do: @open_ms
@@ -40,6 +55,16 @@ defmodule BezgelorWorld.Scripts.ElderVaultDoor do
     )
 
     {[{:door, {:creature_id, @door}, :open}, {:timer, :close, @open_ms, uses}], %{s | uses: uses}}
+  end
+
+  def on_activate(player, %{creature_id: @teleport_panel, position: {_x, y, _z}}, _kind, _ctx) do
+    to = if y > @between, do: @ledge, else: @room
+
+    Logger.info(
+      "[ElderVaultDoor] #{Map.get(player, :name)} takes the teleportation panel to #{to}"
+    )
+
+    [{:teleport, player.guid, {:world_location, to}}]
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok

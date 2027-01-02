@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @null 30_495
   @binary 30_496
@@ -85,7 +85,8 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
   @surge_every 40_000
   @ic_every 30_000
   @ic_walk 25_000
-  @ic_health 400_000
+  # The Black IC's archived page (reference), as the pillar's below.
+  @ic_health 2_200_014
   @ic_rise 3
   @surge_rise 10
   # The cast is 3.0 s; the window is a safety net for a cast that never started (see :surge_over).
@@ -94,7 +95,7 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
   @sync_distance 65.0
   @sync_pct 0.03
   @gap 5.0
-  @pillar_health 1_500_000
+  @pillar_health 725_000
   @stack_every 5_000
   @stack_scale 0.04
   @max_stacks 20
@@ -270,8 +271,10 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
   def on_timer(:wave1, _data, ctx), do: wave(ctx, 1)
   def on_timer(:wave2, _data, ctx), do: wave(ctx, 2)
 
-  def on_timer(:core_flags, _data, _ctx),
-    do: [{:set_max_health, {:spawned, :core_add}, @ic_health}, {:set_max_health, {:spawned, :core_wave}, @ic_health}]
+  def on_timer(:core_flags, _data, ctx) do
+    health = PlaceHealth.of(ctx, @ic_health)
+    [{:set_max_health, {:spawned, :core_add}, health}, {:set_max_health, {:spawned, :core_wave}, health}]
+  end
 
   def on_timer(:return, _data, ctx) do
     s = state(ctx)
@@ -321,10 +324,10 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
     end
   end
 
-  def on_timer({:ic_setup, tag}, _data, _ctx) do
+  def on_timer({:ic_setup, tag}, _data, ctx) do
     [
       {:set_flags, {:spawned, tag}, %{passive: true}},
-      {:set_max_health, {:spawned, tag}, @ic_health},
+      {:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, @ic_health)},
       {:move_to, {:spawned, tag}, @firewall_at, 6.0}
     ]
   end
@@ -410,11 +413,11 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
     end
   end
 
-  def on_timer(:pillar_flags, _data, _ctx) do
+  def on_timer(:pillar_flags, _data, ctx) do
     [
       {:set_flags, {:spawned, :pillar}, %{passive: true, stationary: true}},
       {:auto_attack, {:spawned, :pillar}, false},
-      {:set_max_health, {:spawned, :pillar}, @pillar_health}
+      {:set_max_health, {:spawned, :pillar}, PlaceHealth.of(ctx, @pillar_health)}
     ]
   end
 

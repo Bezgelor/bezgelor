@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Spell.PsychicFrenzyTest do
       enter_player(zone, 1, position: @pos, health: 100_000, class: 3, level: 50, report: false)
 
     mob = spawn_creature(world_id, ahead(@pos, 0.0, 4.0), health: 1_000_000, level: 50)
-    {:ok, zone: zone, player: player, mob: mob}
+    {:ok, zone: zone, player: player, mob: mob, world_id: world_id}
   end
 
   defp psi(ctx),
@@ -62,6 +62,36 @@ defmodule BezgelorWorld.Spell.PsychicFrenzyTest do
   end
 
   for {tier, spell4} <- @tiers do
+    test "#{tier}: one blade through three foes earns one point", ctx do
+      others =
+        for distance <- [3.0, 5.0] do
+          spawn_creature(ctx.world_id, ahead(@pos, 0.0, distance), health: 1_000_000, level: 50)
+        end
+
+      cast(ctx.zone, ctx.player, {:spell4, unquote(spell4)}, ctx.mob, 1)
+
+      eventually(fn ->
+        Enum.all?([ctx.mob | others], &(creature(ctx.zone, &1).entity.health < 1_000_000))
+      end)
+
+      eventually(fn -> psi(ctx) > 0 end)
+      assert psi(ctx) == 1.0
+
+      # Replay another target of that same press after all timer windows, then a new press.
+      auras = zone_state(ctx.zone).player_info[ctx.player].auras
+
+      assert %{proc: %{refunded_cast: root}} =
+               Enum.find(Map.values(auras), &(&1.spell4_id == 36_163))
+
+      source = %{spell4_id: unquote(spell4), cast_root: root}
+
+      fire =
+        &BezgelorWorld.Spell.Procs.fire(auras, :dealt_damage, ctx.player, ctx.mob, 0, source: &1)
+
+      assert {^auras, [], []} = fire.(source)
+      assert {_, [], [{_, %{spell4_id: 69_138}}]} = fire.(%{source | cast_root: root + 1})
+    end
+
     test "#{tier}: each blade of a fresh chain gives one Psi Point, the first too", ctx do
       gained = for n <- 1..3, do: blade(ctx, unquote(spell4), n)
       assert gained == [1.0, 1.0, 1.0]

@@ -1114,6 +1114,13 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=157. Timer at the start: 5:00; 5:00 at 34% (kills started it and counted) from the banner's first frame at 157.75 (none at 157.5, 4 fps) to 158.25, 4:58 at 158.5. A Dominion playthrough: 535 is the Dominion copy, 1081 the Exile one."
   },
   {
+   "id": 536,
+   "name": "Dancing with Data",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: CathbadGame, 'Wildstar Gameplay Part 11', 2015-08-09, https://www.youtube.com/watch?v=ZhqN0-Uq1g4&t=796. Timer at the start: 2:00; 1:58 on the first HUD frame, a second after the bar came. The same time in: a run of 2014-07-06, https://www.youtube.com/watch?v=GEmSTyCnO6A&t=24 (1:59 on the first frame)."
+  },
+  {
    "id": 549,
    "name": "Who Ya Gunna Call?",
    "duration_ms": 300000,
@@ -1751,6 +1758,13 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=10200. Timer at the start: 3:00; 3:00 on two frames at 1/10 (the first pickup started it and counted; the objective names Cankershrooms, vitem 968), 2:58 at 10201; no HUD at 10199.5."
   },
   {
+   "id": 1039,
+   "name": "Don't Drink the Juice",
+   "duration_ms": 60000,
+   "provenance": "derived",
+   "basis": "The same challenge in the other lab (1051: same text, target, tiers and drink), whose time a retail recording shows: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', https://www.youtube.com/watch?v=xZeLIMBL320&t=7524."
+  },
+  {
    "id": 1044,
    "name": "Skittering Slaughter",
    "duration_ms": 360000,
@@ -1777,6 +1791,13 @@
    "duration_ms": 240000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1531. Timer at the start: 4:00; 4:00 on two frames, 1/3 (tiers 3/5/7)."
+  },
+  {
+   "id": 1051,
+   "name": "Don't Drink the Juice",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', https://www.youtube.com/watch?v=xZeLIMBL320&t=7524. Timer at the start: 1:00; the screen is black for the first two seconds, 0:58 on the first frame that shows it and one second less each second after."
   },
   {
    "id": 1073,
@@ -1898,6 +1919,13 @@
    "basis": "Retail recording: https://www.youtube.com/watch?v=TelxURzP04k&t=18. Timer at the start: 2:45 on the first frame that shows it (0/3), 2:44 a second later."
   },
   {
+   "id": 1126,
+   "name": "Brittlebrisk Bruiser",
+   "duration_ms": 360000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: the 6:00 of its two neighbours with the same kind of field, Poaching Pumera (1127) and Moving Mountains (1130)."
+  },
+  {
    "id": 1127,
    "name": "Poaching Pumera",
    "duration_ms": 360000,
@@ -1912,6 +1940,13 @@
    "basis": "Retail recording: https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1035. Timer at the start, with the first kill already counted: 5:30 (5:29 a second later)."
   },
   {
+   "id": 1129,
+   "name": "Skeletal Scourge",
+   "duration_ms": 360000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: the 6:00 of its two neighbours with the same kind of field, Poaching Pumera (1127) and Moving Mountains (1130)."
+  },
+  {
    "id": 1130,
    "name": "Moving Mountains",
    "duration_ms": 360000,
@@ -1924,6 +1959,13 @@
    "duration_ms": 900000,
    "provenance": "derived",
    "basis": "The clock of the event the plug (the Boxing Gym) had before the challenge, which this challenge replaces: PublicEvent 645 has 15:00 in the client, and two recordings on the test server run from 15:00, https://www.youtube.com/watch?v=BfLi7E_T30g and https://www.youtube.com/watch?v=fUmGvAravgM. No recording of the challenge itself is known."
+  },
+  {
+   "id": 1134,
+   "name": "Diabolic Drift Dash",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=0HV9MAWUeco&t=12. Timer at the start: 3:00, with the medal times 0:42 and 1:12 beside it: with the client's tiers 138000/108000/0 ms they are the timer minus 138 s and minus 108 s. The race's own spell (Spell4 83359) lasts 180 s as well."
   },
   {
    "id": 1135,

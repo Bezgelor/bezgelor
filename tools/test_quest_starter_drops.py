@@ -51,7 +51,9 @@ class Output(unittest.TestCase):
     def test_every_starter_quest_is_placed_or_unplaced(self):
         quests = gen.table('quests.json', 'quest2')
         activations = gen.table('Item2QuestActivation.json', 'item2questactivation')
-        starters = {qid for qid, _item in gen.starter_quests(quests, activations)}
+        creatures = [c for part in range(1, 5) for c in gen.table('creatures_part%d.json' % part, 'creature2')]
+        givers, _receivers = gen.relations(creatures)
+        starters = {qid for qid, _item in gen.starter_quests(quests, activations) + gen.linked_quests(quests, activations, givers)}
         placed = set(self.entries)
         unplaced = set(self.unplaced)
         self.assertEqual(placed | unplaced, starters)
@@ -88,6 +90,21 @@ class Output(unittest.TestCase):
         self.assertEqual(entry['provenance'], 'reference')
         self.assertEqual(entry['creature_ids'], [37343])
         self.assertIn('gloomstone-the-stranded-17', entry['basis'])
+
+    def test_a_quest_only_its_item_names_drops_from_the_page_s_creature(self):
+        # Quest2 has no preq_item for these; the item's quest2IdActivation is the only link (#233).
+        for quest_id, item_id, creature_id in [(4968, 12648, 19167), (4988, 12758, 19377),
+                                               (8958, 29667, 20416), (8959, 30396, 23391)]:
+            entry = self.entries[quest_id]
+            self.assertEqual((entry['item_id'], entry['creature_ids'], entry['provenance']),
+                             (item_id, [creature_id], 'reference'))
+        # The page tells the creature; the drop at the first kill is ours, with what the page recorded beside it.
+        for quest_id, recorded, of in [(4968, 195, 258), (4988, 366, 886), (8958, 6, 402), (8959, 6, 449)]:
+            basis = self.entries[quest_id]['basis']
+            self.assertIn('(%d of the %d drops recorded there)' % (recorded, of), basis)
+            self.assertIn('is our choice', basis)
+        # Without a page nothing is read from the quest's text.
+        self.assertIn('only item 15393 names the quest', self.unplaced[1177]['reason'])
 
     def test_derived_from_the_quest_text(self):
         # 6386 (item 15996): no archived page lists the item; the quest text names creature 28433.
@@ -177,6 +194,17 @@ class ItemPage(unittest.TestCase):
 
 
 class Sources(unittest.TestCase):
+    def test_a_quest_only_its_item_names(self):
+        # 1 has a preq_item, 2 a giver, 3 is a task the map offers; 5 is no quest's.
+        quests = [{'ID': 1, 'preq_item': 10}, {'ID': 2}, {'ID': 3, 'type': 11}, {'ID': 4, 'type': 9}]
+        activations = [{'ID': 10 * q, 'quest2IdActivation': q} for q in range(6)]
+        self.assertEqual(gen.linked_quests(quests, activations, {2: {77}}), [(4, 40)])
+
+    def test_a_page_s_recorded_drops(self):
+        rec = {'drops': {'source': 'https://example.org/npcs/a-beast-1/', 'snapshot': 's', 'value': {'items': [[20, 3], [21, 5]], 'of': 9}}}
+        self.assertEqual(dict(gen.drop_pages({'creatures': {'7': rec}})),
+                         {20: [(7, 'a-beast-1', 's', 3, 9)], 21: [(7, 'a-beast-1', 's', 5, 9)]})
+
     def test_gated_givers(self):
         # 1: quest 10 untaken (QuestState equal 0) and item 20 not held; 2: the same through a nested row;
         # 3: the item only; 4: alternatives (flags bit 0).

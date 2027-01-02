@@ -5,10 +5,11 @@ defmodule BezgelorWorld.Bank.Access do
   kept in the session as `:bank_unit` by `BezgelorWorld.Handler.NpcHandler`;
   every item message that reaches the bank is checked against it here, and the
   answer is a GenericError atom for ServerItemError (the client puts the
-  dragged item back).
+  dragged item back). A craft is none of them: it takes its materials and power
+  cores out of the bank anywhere (`BezgelorWorld.Crafting`).
   """
 
-  alias BezgelorWorld.{Bank, Interaction}
+  alias BezgelorWorld.{Bank, Interaction, Inventory}
 
   require Logger
 
@@ -58,13 +59,22 @@ defmodule BezgelorWorld.Bank.Access do
   end
 
   @doc """
-  Check an item message that touches `locations` (`%{location:, bag_index:}`,
-  where the item goes last): `:ok`, or the GenericError atom to answer with.
-  Messages that stay out of the bank are always `:ok` (no database read).
+  The one rule for every item message: whatever takes an item out of the bank,
+  puts one in or uses one up there needs the bank open.
+
+  `places` are all the places the message touches, each as the client names it
+  (`%{location:, bag_index:}`) or as the item of the inventory model
+  (`%{location:, index:}`); nil (no such item) touches nothing.
+
+  `:ok`, or the GenericError atom to answer with: `:player_busy` with the bank
+  closed, the code the client's own check of a move ends in (0x3ad100), and
+  `:item_not_valid_for_slot` for a bank bag slot that is not unlocked. Messages
+  that stay out of the bank are always `:ok` (no database read).
   """
-  @spec check(map(), [map()]) :: :ok | {:error, atom()}
-  def check(session, locations) do
-    touched = Enum.filter(locations, &touches_bank?/1)
+  @spec check(map(), [map() | nil]) :: :ok | {:error, atom()}
+  def check(session, places) do
+    touched =
+      places |> Enum.reject(&is_nil/1) |> Enum.map(&location/1) |> Enum.filter(&touches_bank?/1)
 
     cond do
       touched == [] ->
@@ -75,7 +85,7 @@ defmodule BezgelorWorld.Bank.Access do
           "[Bank] #{session[:character_name]} touched the bank without a banker in reach"
         )
 
-        {:error, :item_not_valid_for_slot}
+        {:error, :player_busy}
 
       true ->
         slots = bag_slots(session)
@@ -86,9 +96,21 @@ defmodule BezgelorWorld.Bank.Access do
     end
   end
 
+  @doc """
+  `check/2` for a message that names one item of the character's by guid.
+  """
+  @spec check_item(map(), integer(), non_neg_integer()) :: :ok | {:error, atom()}
+  def check_item(session, character_id, guid),
+    do: check(session, [character_id |> Inventory.load() |> Inventory.get_item_by_guid(guid)])
+
   @doc "The bank bag slots a connection's character has."
   @spec bag_slots(map()) :: pos_integer()
   def bag_slots(session), do: Bank.Slots.of(session[:character_id]).total
+
+  defp location(%{location: location, index: index}),
+    do: %{location: location, bag_index: index}
+
+  defp location(%{location: _, bag_index: _} = location), do: location
 
   defp touches_bank?(location), do: Bank.touches_bank?(location, location)
 

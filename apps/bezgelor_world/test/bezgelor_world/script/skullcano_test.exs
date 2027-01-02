@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
+  alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.SkullcanoTest.Spawner
   alias BezgelorWorld.Scripts.Skullcano, as: Dungeon
   alias BezgelorWorld.Scripts.Skullcano.{Gruhar, Mordechai, Octog, Thunderfoot, Tugga}
@@ -150,21 +150,19 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert squirgs(spec_for(@octog)) == 3 and squirgs(spec_for(@octog_vet)) == 4
     end
 
-    test "tuning: health from the creature formula (the wiki's launch numbers), the retail damage scale (#169), lower while the place is held" do
-      scale = HeldHazards.place(1263, "normal")
-
+    test "tuning: health from the creature formula (the wiki's launch numbers), the retail damage scale (#169)" do
       # The wiki gives 355,700 / 327,000 / 354,700 for Thunderfoot, Octog and Mordechai on normal.
       for {normal, vet, n_health, v_health} <- [{@tugga, @tugga_vet, 376_569, 1_109_099}, {@thunderfoot, @thunderfoot_vet, 355_709, 1_776_409},
                                                 {@octog, @octog_vet, 327_049, 1_234_259}, {@mordechai, @mordechai_vet, 354_679, 1_218_409},
                                                 {@gruhar, @gruhar_vet, 244_019, 593_754}] do
-        assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(normal).tuning
+        assert %{"normal" => %{health: nil, damage_scale: 1.0}} = spec_for(normal).tuning
         assert spec_for(vet).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 35) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(vet, 50) == v_health
       end
 
       # the hazards that stand for a boss's attack are tuned like the boss; the kits' own hazards are not
-      for a <- spec_for(@octog).abilities, a.hazard, do: assert(a.hazard.damage_scale == scale)
+      for a <- spec_for(@octog).abilities, a.hazard, do: assert(a.hazard.damage_scale == 1.0)
     end
 
     test "every optional objective of the event can reach its count with the creatures the instance spawns" do
@@ -323,7 +321,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
 
   defp fight(creature_id, spec, boss_at, player_at, opts \\ []) do
     scripts = [{:map, :all, Spawner, nil}, {:creature, [creature_id], module_of(creature_id), spec}] ++ Keyword.get(opts, :extra, [])
-    zone = start_zone(scripts: scripts)
+    instance = if d = opts[:difficulty], do: [instance: %{kind: :dungeon, owner: nil, difficulty: d, defeated: []}], else: []
+    zone = start_zone([scripts: scripts] ++ instance)
     player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy))
     level = Keyword.get(opts, :level, 35)
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, boss_at, level}})
@@ -426,6 +425,23 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert state_of(zone, guid).rooted == nil
     end
 
+    test "Into the Stew does not root a player who slipped into the Void during the cast (GitHub #1039)" do
+      spec = spec(@tugga, abilities: ["Into the Stew"], first: 150, every: 60_000)
+      {zone, player, guid} = fight(@tugga, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      other = join(zone, id: 7_702, position: {5.0, 0.0, 0.0})
+      {:ok, :damaged, _} = damage(zone, guid, other, 1)
+      assert eventually(fn -> state_of(zone, guid).stew != nil end, 4_000)
+      victim = state_of(zone, guid).stew
+      assert victim in [player, other]
+
+      in_the_void? = slip_into_void(zone, victim)
+      trigger(zone, script_name(zone, guid), :on_cast_completed, [63_303, []])
+      assert in_the_void?.()
+      assert %{stew: nil, rooted: nil} = state_of(zone, guid)
+      refute Enum.any?(actions(zone), &match?({_, {:apply_aura, _, 63_304}}, &1))
+      assert script_errors(zone) == []
+    end
+
     test "an interrupt that gets through stops Into the Stew: nobody is rooted" do
       spec = spec(@tugga, abilities: ["Into the Stew"], first: 150, every: 60_000)
       {zone, player, guid} = fight(@tugga, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
@@ -466,14 +482,37 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> creatures_of(zone, 32_616, {0.0, 0.0, 0.0}, 20.0) == [] end, 2_000), "the piece is gone"
     end
 
+    # GitHub #1598: Devour Flesh's DespawnUnit row is for the unit the spell was cast at, the meat. Cast on himself it
+    # took him out of the zone in mid-fight: no death, no loot, and his script's timers ran on without him.
+    test "Tugga is still there after his meal, and eats the next piece" do
+      spec = spec(@tugga, abilities: ["Devour Flesh"], first: 150, every: 700)
+      {zone, player, guid} = fight(@tugga, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      health_pct(zone, guid, player, 74)
+
+      eaten = fn -> Enum.count(actions(zone), &match?({_, {:signal, :map, "meat_eaten", _}}, &1)) end
+
+      for n <- 1..2 do
+        Instance.scripts(zone, {:signal_maps, :spawn_add, {32_616, {2.0, 0.0, 0.0}}})
+        assert eventually(fn -> eaten.() == n end, 8_000), "piece #{n}: #{inspect(script_errors(zone), limit: 3)}"
+      end
+
+      assert %{ai: %{state: :combat}} = Instance.get_creature(zone, guid)
+      assert {:ok, :killed, _} = damage(zone, guid, player, 100_000_000)
+      assert script_errors(zone) == []
+    end
+
     test "a player who uses a piece of meat eats it (Feeling... full? 80371)" do
       zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [32_616], BezgelorWorld.Scripts.Skullcano.Meat, nil}])
       player = join(zone, position: {1.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn_add, {32_616, {2.0, 0.0, 0.0}}})
       assert eventually(fn -> creatures_of(zone, 32_616, {0.0, 0.0, 0.0}, 20.0) != [] end, 2_000)
-      trigger(zone, "Meat", :on_activate, [%{guid: player, alive?: true}, %{}, :activate])
-      assert_action(zone, {:apply_aura, ^player, 80_371})
+      [%{entity: %{guid: meat}}] = creatures_of(zone, 32_616, {0.0, 0.0, 0.0}, 20.0)
+      Instance.activate_unit(zone, player, meat, :cast, 1)
+      full = fn -> for a <- Instance.spell_state(zone, player)[:auras] || [], a.spell4_id == 80_371, do: a.stacks end
+      assert eventually(fn -> full.() != [] end, 6_000), "he is not full"
       assert eventually(fn -> creatures_of(zone, 32_616, {0.0, 0.0, 0.0}, 20.0) == [] end, 2_000)
+      # (one piece, one portion: it stacks to three)
+      assert Enum.uniq(full.()) == [1]
     end
 
     test "the Magma Totem fights back with its Magma Plume, a cross through the spell pipeline" do
@@ -517,6 +556,28 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert_receive {:encounter_event, :mechanic, %{name: "Thunderfoot", mechanic: "mushroom", outcome: "destroyed"}}, 2_000
     end
 
+    # Creature2 33071 is the mushroom of both difficulties; its Antigen (Spell4 36386) has one damage row for each.
+    test "a mushroom is of the run it stands in, normal or veteran, and still is after a reset" do
+      for difficulty <- [0, 1] do
+        {zone, _player, guid} =
+          fight(33_071, spec(33_071, abilities: []), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, difficulty: difficulty)
+
+        flag = fn -> Instance.get_creature(zone, guid).script_flags.difficulty end
+        assert eventually(fn -> flag.() == difficulty end, 2_000), "a run of difficulty #{difficulty}: #{inspect(flag.())}"
+      end
+
+      {zone, _player, guid} =
+        fight(@thunderfoot, spec(@thunderfoot, abilities: []), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, difficulty: 1) |> pull()
+
+      trigger(zone, script_name(zone, guid), :on_evade, [])
+      assert eventually(fn -> state_of(zone, guid).phase == nil end, 2_000), "he resets"
+      assert Instance.get_creature(zone, guid).script_flags.difficulty == 1
+
+      # written for veteran: veteran without a run, too
+      {zone, _player, guid} = fight(@thunderfoot_vet, spec(@thunderfoot_vet, abilities: []), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0})
+      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags.difficulty == 1 end, 2_000)
+    end
+
     test "Enraging Fury (his cry) and the phase below half: Fury twice as often; the veteran has none of the new mushrooms" do
       capture_events()
       spec = spec(@thunderfoot, abilities: ["Enraging Fury"], first: 150, every: 60_000)
@@ -528,19 +589,38 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert_receive {:encounter_event, :phase, %{name: "Thunderfoot", phase: 2, from_phase: 1}}, 3_000
     end
 
-    test "Seismic Tremor hits everyone: a player on the ground tells the map script, one in the air does not (read from the height)" do
+    test "Seismic Tremor: a jump avoids the damage and tells the map nothing; a fall and a floor the server does not know do not" do
       capture_events()
+      spec = spec(@thunderfoot, abilities: ["Thunder Pound"], first: 1_000, every: 60_000)
+      {zone, puller, guid} = fight(@thunderfoot, spec, {0.0, 0.0, 0.0}, {12.0, 0.0, 0.0})
 
-      for {rise, outcome} <- [{0.0, "hit_1_of_1"}, {1.5, "hit_0_of_1"}] do
-        spec = spec(@thunderfoot, abilities: ["Thunder Pound"], first: 150, every: 60_000)
-        {zone, player, _guid} = fight(@thunderfoot, spec, {0.0, 0.0, 0.0}, {12.0, 0.0, 0.0}) |> pull()
-        assert eventually(fn -> 36_341 in casts(zone) end, 4_000)
-        Instance.player_moved(zone, player, {12.0, rise, 0.0}, {0.0, 0.0, 0.0})
+      # Out of the Pound's reach, in the Tremor's 100 m circle.
+      crate = join(zone, id: 7_702, position: {0.0, 3.0, 45.0}, luck: false)
+      falling = join(zone, id: 7_703, position: {0.0, 6.0, -45.0}, luck: false)
+      jumper = join(zone, id: 7_704, position: {-45.0, 0.0, 0.0}, luck: false)
+      # (the client's movement state: 0x100 on the ground, 0x4 and 0x8 a fall, 0x40 a jump)
+      Instance.player_state(zone, crate, 0x100)
+      Instance.player_state(zone, falling, 0x0C)
+      for player <- [puller, crate, falling, jumper], do: {:ok, :damaged, _} = damage(zone, guid, player, 1)
 
-        assert_receive {:encounter_event, :mechanic, %{name: "Thunderfoot", mechanic: "seismic_tremor", outcome: ^outcome}}, 6_000
-        tell? = Enum.any?(actions(zone), &match?({_, {:signal, :map, "tremor_hit", _}}, &1))
-        assert tell? == (rise == 0.0)
-      end
+      assert tremor_while_jumping(zone, jumper) == "hit_3_of_4"
+      assert eventually(fn -> player_health(zone, crate) < @sturdy and player_health(zone, falling) < @sturdy end, 3_000), "on the ground, or falling"
+      assert player_health(zone, jumper) == @sturdy, "in a jump"
+
+      assert [told] = for({_, {:signal, :map, "tremor_hit", %{"players" => players}}} <- actions(zone), do: players)
+      assert Enum.sort(told) == Enum.sort([puller, crate, falling])
+    end
+  end
+
+  # One jump after another until the Tremor comes; its outcome.
+  defp tremor_while_jumping(zone, player, left \\ 60) do
+    Instance.player_state(zone, player, 0x100)
+    Instance.player_state(zone, player, 0x42)
+
+    receive do
+      {:encounter_event, :mechanic, %{name: "Thunderfoot", mechanic: "seismic_tremor", outcome: outcome}} -> outcome
+    after
+      200 -> if left > 0, do: tremor_while_jumping(zone, player, left - 1), else: flunk("no Seismic Tremor")
     end
   end
 
@@ -709,6 +789,17 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> player_health(zone, player) <= 0 end, 5_000), "the pit"
     end
 
+    # Molten Torrent's row 159649, twice the target's maximum health, is for his turrets (Prerequisite 13853, #2595).
+    test "a laser beam hurts the player it sweeps, but not by a share of their health" do
+      {x, y, z} = @terraformer
+
+      {zone, player, _guid} =
+        fight(@mordechai, spec(@mordechai, abilities: []), {x + 40.0, y, z}, {x + 30.0, y, z}, difficulty: 0) |> pull()
+
+      assert eventually(fn -> player_health(zone, player) < @sturdy end, 25_000), "no beam landed"
+      assert player_health(zone, player) > 0.9 * @sturdy, "a beam took #{@sturdy - player_health(zone, player)} of #{@sturdy}"
+    end
+
     test "the boss phase: he can be hurt, Big Bang goes through the pipeline; the second laser phase at 75% and the Barrage after it" do
       capture_events()
       spec = spec(@mordechai, abilities: ["Big Bang", "Vicious Barrage"], first: 150, every: 60_000, stagger: 5_000)
@@ -749,6 +840,25 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       trigger(zone, script_name(zone, guid), :on_timer, [:overcharge, nil])
       assert_action(zone, {:apply_aura, ^player, 63_397})
       assert_action(zone, {:signal, :map, "blinded", _})
+    end
+
+    test "the overcharge does not blind a player in Void Slip's Void (GitHub #1039)" do
+      {x, y, z} = @terraformer
+      spec = spec(@mordechai, abilities: [])
+      {zone, player, guid} = fight(@mordechai, spec, {x, y, z + 30.0}, {x, y, z - 30.0}) |> pull()
+      slipped = join(zone, id: 7_702, position: {x + 2.0, y, z - 30.0})
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+
+      # both look at the Terraformer (yaw pi)
+      Instance.player_moved(zone, player, {x, y, z - 30.0}, {:math.pi(), 0.0, 0.0})
+      Instance.player_moved(zone, slipped, {x + 2.0, y, z - 30.0}, {:math.pi(), 0.0, 0.0})
+
+      in_the_void? = slip_into_void(zone, slipped)
+      trigger(zone, script_name(zone, guid), :on_timer, [:overcharge, nil])
+      assert in_the_void?.()
+      assert for({_, {:apply_aura, who, 63_397}} <- actions(zone), do: who) == [player]
+      assert_action(zone, {:signal, :map, "blinded", %{"players" => [^player]}})
+      assert script_errors(zone) == []
     end
   end
 

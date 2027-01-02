@@ -157,9 +157,6 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "`ClientRecruitmentGuildSubscribe`."
   def recruitment_subscribe(cid, subscribe?), do: cast({:recruitment_subscribe, cid, subscribe?})
 
-  @doc "The holomark display options (`ClientGuildHolomarkUpdate`)."
-  def holomark_options(cid, options), do: cast({:holomark_options, cid, options})
-
   @doc "Wait until every earlier cast has been handled (tests)."
   def sync, do: GenServer.call(__MODULE__, :sync)
 
@@ -197,7 +194,7 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Reads (ETS)
 
-  @doc "A guild's mirror: `%{id, type, name, leader_id, members, chat, officer}` or nil."
+  @doc "A guild's mirror: `%{id, type, name, leader_id, standard, members, chat, officer}` or nil."
   @spec guild(integer()) :: map() | nil
   def guild(gid) do
     case :ets.lookup(@table, {:guild, gid}) do
@@ -244,6 +241,20 @@ defmodule BezgelorWorld.Guild.Manager do
       {name, type}
     else
       _ -> {"", 0}
+    end
+  end
+
+  @doc """
+  The standard parts of the holomark a character wears (`BezgelorProtocol.Holomark`): its nameplate
+  guild's; nil when that isn't a guild (a circle, a war party) or there is none.
+  """
+  @spec holomark(integer()) :: map() | nil
+  def holomark(cid) do
+    with gid when is_integer(gid) <- nameplate(cid),
+         %{type: 1, standard: standard} <- guild(gid) do
+      standard
+    else
+      _ -> nil
     end
   end
 
@@ -436,11 +447,6 @@ defmodule BezgelorWorld.Guild.Manager do
     subscribers = if subscribe?, do: MapSet.put(state.subscribers, cid), else: MapSet.delete(state.subscribers, cid)
     state = %{state | subscribers: subscribers}
     if subscribe?, do: deliver(state, [{:send, cid, recruiting_list(state.core)}])
-    {:noreply, state}
-  end
-
-  def handle_cast({:holomark_options, cid, options}, state) do
-    Logger.debug("[Guild] #{cid} holomark options #{inspect(options)}")
     {:noreply, state}
   end
 
@@ -867,7 +873,11 @@ defmodule BezgelorWorld.Guild.Manager do
     end
   end
 
-  defp deliver_one(state, {:nameplate, cid}), do: nameplate(state.core, cid)
+  # The holomark is the nameplate guild's: it comes, goes or changes with it.
+  defp deliver_one(state, {:nameplate, cid}) do
+    nameplate(state.core, cid)
+    show_visuals(cid)
+  end
 
   defp deliver_one(state, {:nameplates, gid}) do
     case state.core.guilds[gid] do
@@ -876,8 +886,13 @@ defmodule BezgelorWorld.Guild.Manager do
     end
   end
 
-  defp deliver_one(_state, {:holomark, gid}),
-    do: Logger.debug("[Guild] holomark of #{gid} changed (visuals follow the next login)")
+  defp deliver_one(state, {:holomark, gid}) do
+    with %{members: members} <- state.core.guilds[gid] do
+      for cid <- Map.keys(members), state.core.affiliation[cid] == gid, do: show_visuals(cid)
+    end
+
+    :ok
+  end
 
   defp deliver_one(_state, {:perk_buff, gid, perk, onoff}),
     do: Logger.debug("[Guild] perk #{perk} of #{gid} is #{onoff} (its buff spell is not applied)")
@@ -898,6 +913,7 @@ defmodule BezgelorWorld.Guild.Manager do
   end
 
   defp deliver_one(_state, {:disbanded, _guild}), do: :ok
+  defp deliver_one(_state, {:system_message, cid, text}), do: BezgelorWorld.Social.system_message(cid, text)
   defp deliver_one(_state, {:telemetry, name, measurements, metadata}), do: :telemetry.execute(name, measurements, metadata)
 
   defp deliver_one(_state, {:log, level, text}) do
@@ -963,6 +979,17 @@ defmodule BezgelorWorld.Guild.Manager do
     end
   catch
     :exit, _ -> :ok
+  end
+
+  # A player in the world is shown to its zone again, with the holomark it wears now.
+  defp show_visuals(cid) do
+    case Presence.get(cid) do
+      %{guid: guid, world_id: world, instance_id: instance} when is_integer(guid) ->
+        BezgelorWorld.Zone.Instance.refresh_visuals({world, instance}, guid)
+
+      _ ->
+        :ok
+    end
   end
 
   ## Recruitment
@@ -1073,6 +1100,7 @@ defmodule BezgelorWorld.Guild.Manager do
       name: guild.name,
       leader_id: guild.leader_id,
       flags: guild.flags,
+      standard: guild.standard,
       members: members,
       chat: for(cid <- members, Core.can?(guild, cid, :member_chat), do: cid),
       officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid)

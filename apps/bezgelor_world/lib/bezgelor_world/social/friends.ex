@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Social.Friends do
 
   alias BezgelorDb.Friendships
   alias BezgelorProtocol.Packets.World.Friendship, as: Packet
+  alias BezgelorWorld.LogPlayer
   alias BezgelorWorld.Social
   alias BezgelorWorld.Social.{Config, Presence, Tables}
   alias BezgelorWorld.Social.Friends.{Accounts, Core}
@@ -123,17 +124,17 @@ defmodule BezgelorWorld.Social.Friends do
 
   @impl true
   def handle_cast({:presence, event, record, old}, state) do
-    guarded(:presence, fn -> presence(event, record, old) end)
+    about(record.character_id, fn -> guarded(:presence, fn -> presence(event, record, old) end) end)
     {:noreply, state}
   end
 
   def handle_cast({:account, cid, request}, state) do
-    guarded(:account, fn -> with_player(cid, &Accounts.handle(&1, request)) end)
+    about(cid, fn -> guarded(:account, fn -> with_player(cid, &Accounts.handle(&1, request)) end) end)
     {:noreply, state}
   end
 
   def handle_cast(request, state) when is_tuple(request) do
-    guarded(elem(request, 0), fn -> handle_request(request) end)
+    about(elem(request, 1), fn -> guarded(elem(request, 0), fn -> handle_request(request) end) end)
     {:noreply, state}
   end
 
@@ -162,6 +163,10 @@ defmodule BezgelorWorld.Social.Friends do
   catch
     :exit, reason -> Logger.warning("[Friends] exit #{inspect(reason)}")
   end
+
+  # This process works for every player: a request's log lines name its player, the next ones don't
+  # (`Social.log_metadata/2` adds the name inside).
+  defp about(cid, fun), do: LogPlayer.during([character_id: cid, character: nil], fun)
 
   defp guarded(what, fun) do
     fun.()

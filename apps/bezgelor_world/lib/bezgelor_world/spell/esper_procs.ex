@@ -11,7 +11,8 @@ defmodule BezgelorWorld.Spell.EsperProcs do
     * Mental Overflow (the AMP's 41594; report 386): trigger 10, read as "the holder's cast
       executed". The row names the finishers (spell group 236): "casting a Finisher will consume
       Mental Overflow" (text 364214). Fired after the finisher has paid its Psi Points, so the
-      points it gives back are not spent by that cast.
+      points it gives back are not spent by that cast, and only by the cast that paid
+      (`Spell.Procs`, `@paid_cast_rows`).
     * B-I-N-G-O (41579; report 593) and Quick Response (61006; report 590): trigger 49, read as
       "the holder landed a critical hit". Their rows name the builders (group 235) and the damage
       finishers (252), as their tooltips do (texts 364171, 530840). Damage ticks can qualify when

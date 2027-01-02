@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
     * **Cultivate Corruption** (60446 -> 60559; RaidCore: first 73 s into phase
       2, then 66 s): 1, 2, 4, 8 players (not her two highest threats) are
       incubated (58564: Disable, Disguise) and a Pulsating Cocoon (53535,
-      100,000 health, designed) appears on each; the cocoon casts Putrid
+      1 health: the client's and the archived page's) appears on each; the cocoon casts Putrid
       Discharge (57837, 6 s, timed here) 10 s later (guess): an interrupt, or
       killing the cocoon, frees the player (57850); a completed cast kills
       them and hurts the raid (15 % of health, designed). The fifth Cultivate would make
@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @pillar 53_031
   @cocoon 53_535
@@ -66,7 +66,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
   @cocoon_cast_after 10_000
   @putrid_pct 0.15
   @putrid_ms 6_000
-  @cocoon_health 100_000
+  # The archived page's (reference), and the client's own.
+  @cocoon_health 1
 
   @doc "Where the pillars stand around the anchor: `{inner, outer}` positions."
   def pillars({ax, ay, az}) do
@@ -234,8 +235,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
         # tank left her nobody to fight and she reset in the simulator).
         tanks = Context.player_threat(ctx) |> Enum.take(2) |> Enum.map(&elem(&1, 0))
 
+        # (The egg is put on without a cast, which would reach a player in the Void: none there.)
         picks =
-          Context.players(ctx)
+          Context.reached(ctx, Context.players(ctx))
           |> Enum.filter(&(&1.alive? and &1.guid != (owner && owner.target) and &1.guid not in tanks and not MapSet.member?(egged, &1.guid)))
           |> Enum.shuffle()
           |> Enum.take(count)
@@ -262,7 +264,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
         {[
            {:set_flags, cocoon, %{passive: true, stationary: true}},
            {:auto_attack, cocoon, false},
-           {:set_max_health, cocoon, @cocoon_health},
+           {:set_max_health, cocoon, PlaceHealth.of(ctx, @cocoon_health)},
            {:timer, {:putrid, cocoon}, @cocoon_cast_after}
          ], %{s | eggs: Map.put(s.eggs, cocoon, player)}}
 

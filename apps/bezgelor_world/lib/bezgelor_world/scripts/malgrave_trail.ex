@@ -35,6 +35,10 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail do
 
   @world 1181
   @main 53
+  # The Lost Caravan Member (event 219) stands this far back on the road the caravan has just come, where the group can walk (designed;
+  # his Signal Ping, Spell4 35904, reaches 64 m).
+  @lost_member 219
+  @fell_behind 40.0
   @tick_ms 10_000
 
   @doc "The adventure's data (`adventure` of the instance document)."
@@ -498,7 +502,8 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail do
     else
       total = Route.travel_ms(adv, state.from, state.dest, Caravan.speed(state.caravan, adv["caravan"]))
       t = 1.0 - max(state.arrive_at - now(ctx), 0) / max(total, 1)
-      at = Route.along(adv, state.from, state.dest, min(max(t, 0.0), 1.0))
+      t = min(max(t, 0.0), 1.0)
+      at = if event == @lost_member, do: Route.behind(adv, state.from, state.dest, t, @fell_behind), else: Route.along(adv, state.from, state.dest, t)
       Logger.info("[Dungeon] Malgrave Trail: road event #{event} (#{spec["name"]}) on the way to #{state.dest}", zone_id: @world)
       mechanic("road event #{event}", "started")
       remaining = max(state.arrive_at - now(ctx), 1_000)

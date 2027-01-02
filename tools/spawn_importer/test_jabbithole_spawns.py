@@ -5,6 +5,7 @@
 
 import os
 import sys
+import collections
 import unittest
 import unittest.mock
 
@@ -460,11 +461,70 @@ class Transients(unittest.TestCase):
         self.assertEqual(zone["creature_spawns"], [])
         self.assertIn("Tether", entry["reason"])
 
+    def test_a_plant_that_comes_out_of_a_harvest_is_left_out(self):
+        zone = self.zone(1, 2, 3, 4, 5)
+        tables = self.tables(c1="Budding Stoutroot - Harvesting - Farming - Random Add",
+                             c2="Budding Logicleaf - Harvesting - Farming - Global Add",
+                             c3="Budding Octopod - Harvesting - Farming - Add",
+                             c4="Stoutroot - Harvesting - Farming - Normal Node",
+                             c5="Additional Farmhand - Harvesting - Farming")
+        skipped = js.leave_out_transients(zone, tables)
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [4, 5])
+        self.assertEqual([e["creature_id"] for e in skipped], [1, 2, 3])
+        self.assertIn("Megatech Station", skipped[0]["reason"])
+        [entry] = js.leave_out_transients(self.zone(1, world_id=1658), tables)
+        self.assertIn("not checked in a recording", entry["reason"])
+
     def test_a_unit_a_quest_step_counts_stays(self):
         zone = self.zone(1)
         step = {"ID": 5, "type": 2, "data": 1}
         self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
         self.assertEqual(len(zone["creature_spawns"]), 1)
+
+
+class Unseen(unittest.TestCase):
+    """Units no recording of the live game shows at their place (step 13)."""
+
+    ROWS = {9: [(5, 100, 0, "A 0/300")]}
+
+    def zone(self, world=9):
+        spawns = [(5, 100.0), (5, 101.0), (6, 100.0), (5, 0.0)]
+        return {"world_id": world, "object_spawns": [], "creature_spawns": [
+            {"id": i + 1, "creature_id": c, "position": [x, 3.0, 0.0]} for i, (c, x) in enumerate(spawns)]}
+
+    def left(self, zone):
+        return [(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]]
+
+    def test_only_that_unit_at_that_place_goes(self):
+        zone = self.zone()
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), collections.Counter({5: 1}))
+        self.assertEqual(self.left(zone), [(5, 101.0), (6, 100.0), (5, 0.0)])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        js.leave_out_unseen(zone, self.ROWS)
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), {})
+        self.assertEqual(len(zone["creature_spawns"]), 3)
+
+    def test_another_world_is_left_alone(self):
+        zone = self.zone(world=8)
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), {})
+        self.assertEqual(len(zone["creature_spawns"]), 4)
+
+    def test_every_row_keeps_to_the_rule_it_was_made_by(self):
+        """Under a fifth of the frames of every recording; two recordings, or 100 frames of one; an attacker of a holdout needs neither."""
+        for world, rows in js.UNSEEN.items():
+            self.assertEqual(len(rows), len({row[:3] for row in rows}))
+            for unit, x, z, frames in rows:
+                seen = [tuple(map(int, f.split()[1].split("/"))) for f in frames.split(", ")]
+                self.assertTrue(all(dots < 0.2 * n for dots, n in seen), (world, unit, x, z))
+                self.assertTrue(unit in js.HOLDOUT_2223 or len(seen) > 1 or seen[0][1] >= 100, (world, unit, x, z))
+
+    def test_the_committed_file_has_none_of_them(self):
+        zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
+        for world, rows in js.UNSEEN.items():
+            have = {(s["creature_id"], s["position"][0], s["position"][2]) for s in zones[world]}
+            self.assertEqual([row for row in rows if row[:3] in have], [])
 
 
 if __name__ == "__main__":

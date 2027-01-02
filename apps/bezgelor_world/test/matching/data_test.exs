@@ -24,6 +24,12 @@ defmodule BezgelorWorld.Matching.DataTest do
       for id <- 72..78, do: assert(Data.available?(Data.map(id)), "map #{id}")
       # the holiday expeditions (97, 98) have none; map 2 is the rated Slaughterdome (rated arenas need arena teams)
       refute Data.available?(Data.map(97))
+      # Crimelords of Whitevale is left out of the finder and of the random draw
+      for id <- [25, 51], do: refute(Data.available?(Data.map(id)), "map #{id}")
+
+      for veteran? <- [false, true],
+          do: refute(1323 in Enum.map(Data.random_pool(2, [50], veteran?), & &1.world_id))
+
       refute Data.available?(Data.map(2))
     end
 
@@ -117,6 +123,38 @@ defmodule BezgelorWorld.Matching.DataTest do
       assert lines.(%{dominion | faction: 167}, :maps) == []
       # From level 25 there is another adventure to draw: no refusal, no line.
       assert lines.(%{dominion | level: 25}, :random) == []
+    end
+
+    test "who asks for an adventure that is not in the finder is told its way in" do
+      player = %{cid: 1, name: "P1", level: 50, class: 1, faction: 167, online: true}
+
+      line =
+        "Crimelords of Whitevale is not in the group finder for now. The way in is the Simulation Entrance in Sim Core W-28, in Northern Wilderrun."
+
+      ask = fn maps ->
+        req = %{
+          kind: :maps,
+          party?: false,
+          player: player,
+          members: [player],
+          match_type: 2,
+          map_ids: maps,
+          game_type_id: 0,
+          flags: 0,
+          roles: Roles.dps(),
+          prime_level: 0
+        }
+
+        {state, effects} = Core.queue(Core.new(), req, 0)
+
+        {for({:send, 1, %ServerChat{text: text}} <- effects, do: text),
+         Enum.flat_map(Core.entries_of(state, 1), & &1.map_ids)}
+      end
+
+      assert ask.([25]) == {[line], []}
+      # (ticked with another one: that one is queued for)
+      assert ask.([25, 57]) == {[line], [57]}
+      assert ask.([57]) == {[], [57]}
     end
 
     test "random rewards by match type and difficulty" do

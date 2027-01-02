@@ -25,8 +25,8 @@ defmodule BezgelorWorld.Spell.SettlerCampfire do
 
   `actions/4` turns the row into one `{:summon_creature, caster_guid, summon}`
   (`Spell.Summons.t()`): the tier's fire, one, for the row's duration, at the cast's field unit
-  when it has one and at the caster otherwise. `Zone.Summons` puts it on the Settler's faction and
-  takes it away when the hour is up or the Settler leaves the zone.
+  when it has one and at the caster otherwise. `Zone.Summons` leaves it its own faction ("Friendly To
+  All", 219) and takes it away when the hour is up or the Settler leaves the zone.
 
   **Designed** (docs/design/designed-values.md, "Spells: auras and effects"): the fire goes at the
   placed point rather than where the row is aimed (the caster).

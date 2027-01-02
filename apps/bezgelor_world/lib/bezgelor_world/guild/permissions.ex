@@ -174,18 +174,22 @@ defmodule BezgelorWorld.Guild.Permissions do
     bits &&& mask
   end
 
-  @doc "Money limits on the wire: all ones means unlimited; here `-1`."
+  # What the client calls no limit: its rank list compares both money limits with this number
+  # (0x1406975a4), and its own "No Limit" setters send it (0x14069a85a, 0x14069a95a). All ones is
+  # a signed -1 to Lua (0x140501fd5), and a rank with -1 credits left can't repair or withdraw.
+  @wire_unlimited 0x7FFFFFFFFFFFFFFF
+
+  @doc "No money limit, as stored: `-1`. On the wire it is the largest signed 64-bit number."
   def unlimited, do: @unlimited
 
   @doc "A stored limit (`-1` unlimited) as the 64 bits the client reads."
   @spec limit_to_wire(integer()) :: non_neg_integer()
-  def limit_to_wire(limit) when limit < 0, do: 0xFFFFFFFFFFFFFFFF
+  def limit_to_wire(limit) when limit < 0, do: @wire_unlimited
   def limit_to_wire(limit), do: limit
 
-  @doc "The limit the client sent (all ones = unlimited) as stored."
+  @doc "The limit the client sent as stored (its no limit, or anything above it, is `-1`)."
   @spec limit_from_wire(non_neg_integer()) :: integer()
-  def limit_from_wire(0xFFFFFFFFFFFFFFFF), do: @unlimited
-  def limit_from_wire(limit) when limit > 0x7FFFFFFFFFFFFFFF, do: @unlimited
+  def limit_from_wire(limit) when limit >= @wire_unlimited, do: @unlimited
   def limit_from_wire(limit), do: limit
 
   @doc "Is this a rank that may change `rank`'s permissions (strictly higher: lower index)?"

@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
       while a wave of his corridor's creatures comes (designed composition:
       Strain Parasites 44566 x4, Corrupted Frazes 45620 x2 and a Gloomclaw Skurge
       44569; from the third wave a Corrupted Ravager 44568 with Wall of Corruption,
-      from the fourth two Volatile Maulers 44563; 700,000 health each, designed).
+      from the fourth two Volatile Maulers 44563; 840,000 to 1,220,000 health, reference).
       The wave dead (or 60 s, designed), he comes up at the next of the six
       corridor sections with a knockback (45362) and the phase goes on. The
       sections are the client's: WorldLocation2 24136-24141, one in each
@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 157
   @shield_objective 1557
@@ -52,7 +52,8 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
   @skurge 44_569
   @ravager 44_568
   @mauler 44_563
-  @add_health 700_000
+  # Each its archived page's health (reference).
+  @add_health %{@parasite => 840_000, @fraz => 924_000, @skurge => 1_220_000, @ravager => 1_220_000, @mauler => 860_000}
 
   @clock_ms 108_000
   @clock_step 3_000
@@ -151,7 +152,11 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
   # -- timers -----------------------------------------------------------------------------------
 
   @impl true
-  def on_timer({:wave_flags, n}, _data, _ctx), do: [{:set_max_health, {:spawned, {:wave, n}}, @add_health}]
+  def on_timer({:wave_flags, _n}, _data, ctx) do
+    for {id, health} <- @add_health, whole = PlaceHealth.of(ctx, health), c <- Context.creatures(ctx, id), c.alive?, c.max_health != whole do
+      {:set_max_health, {:creature, c.guid}, whole}
+    end
+  end
 
   def on_timer(:wave_check, _data, ctx) do
     s = state(ctx)

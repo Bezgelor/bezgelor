@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Zone.LevianBayStoryChainTest do
   @security_hub_sigma 1310
   @elder_vault 2599
   @caretaker_call 2596
+  # ClientCinematicState: Ended.
+  @cinematic_ended 3
 
   # Done before Enter the Station: Lighting the Way, Find Artemis Zin, Eldan Insecurity, Rerouting Power.
   @before [6780, 5856, 5857, 5867]
@@ -62,7 +64,14 @@ defmodule BezgelorWorld.Zone.LevianBayStoryChainTest do
         do:
           MemoryStore.save_quest(id, %{id: quest, state: 3, flags: 0, objectives: [], reset: nil})
 
-    zone = start_zone(world_id: 1387, instance_id: 832_000 + System.unique_integer([:positive]))
+    # (the scripts a live zone runs: the Elder Cube's scene is one's)
+    zone =
+      start_zone(
+        world_id: 1387,
+        instance_id: 832_000 + System.unique_integer([:positive]),
+        scripts: nil
+      )
+
     {:ok, id: id, zone: zone}
   end
 
@@ -89,6 +98,7 @@ defmodule BezgelorWorld.Zone.LevianBayStoryChainTest do
 
       if receiver do
         {:ok, _} = Instance.quest_command(zone, guid, {:complete, quest})
+        if quest == 8826, do: watch_elder_cube(zone, guid)
         hand_in(zone, guid, id, quest, receiver)
       end
     end
@@ -146,6 +156,12 @@ defmodule BezgelorWorld.Zone.LevianBayStoryChainTest do
     Instance.communicator_action(zone, guid, 5860, true)
     Instance.zone_entered(zone, guid, @elder_vault)
     collect_packets(200)
+  end
+
+  # The client plays the cube's scene and reports its end; the later Artemis Zin comes into view then.
+  defp watch_elder_cube(zone, guid) do
+    await_packet(:server_cinematic_notify, 5_000)
+    Instance.cinematic_state(zone, guid, @cinematic_ended)
   end
 
   # Move next to a unit of `creature` that the player sees (several copies may stand in the zone).

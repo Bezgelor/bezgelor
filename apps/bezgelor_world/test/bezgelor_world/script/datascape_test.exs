@@ -1,3 +1,12 @@
+defmodule BezgelorWorld.Script.DatascapeTest.Pair do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:spawn, {creature_id, position}, _ctx), do: [{:spawn, creature_id, position, tag: creature_id, level: 50, faction: 691}]
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Script.DatascapeTest do
   @moduledoc """
   The Datascape (world 1333): the data (every boss, miniboss, unit and trash kit
@@ -15,6 +24,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Scripts.Datascape, as: Raid
+  alias BezgelorWorld.Spell.{Caster, TelegraphRows, Unit}
+  alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat}
 
   alias BezgelorWorld.Scripts.Datascape.{
     Avatus,
@@ -98,7 +109,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
         44_171, 44_281, 45_362,
         69_485, 47_012, 47_023, 46_870, 47_161,
         78_363, 78_370, 78_371, 46_307,
-        45_321, 46_047, 46_066, 45_779
+        46_047, 46_066, 45_779
       ]
 
       for id <- Enum.uniq(spells ++ module_spells), do: assert({:ok, _} = BezgelorData.Store.get(:spells, id), "Spell4 #{id}")
@@ -135,6 +146,14 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       for id <- [@null, @maelstrom, @gloomclaw, @avatus], do: assert(%{tier: :raid_boss} = BezgelorWorld.Loot.Profile.for_creature(id, 50), "creature #{id}")
     end
 
+    # 45222 and 45119 are only the hits of the cannons' Shock Bola and Energized Shrapnel: by themselves they have no warning.
+    test "no script of the raid casts the cannons' two hits by themselves; the cannon keeps its other two attacks" do
+      scripted = Enum.filter(doc()["encounters"], & &1["script"]) ++ doc()["units"] ++ doc()["trash"]
+      spells = fn e -> for a <- e["script"]["encounter"]["abilities"], do: a["spell4_id"] end
+      for hit <- [45_222, 45_119], do: refute(Enum.any?(scripted, &(hit in spells.(&1))), "#{hit}")
+      assert spells.(Enum.find(doc()["units"], &(&1["id"] == "lateral_shot_cannon"))) == [45_113, 45_265]
+    end
+
     test "event 157: the raid's order (Daemons, the three pairs, the datacores, Avatus), bonus objectives and credit" do
       d = Definitions.get(157)
       assert d.scope == :instance
@@ -144,7 +163,19 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert %{kill: [@null]} = d.credit[385]
     end
 
-    test "the tuning holds for both keys of the raid's one difficulty; health is the retail value times the raid factor" do
+    # The hit of the Incineration Beam (71467) comes from a cast of 6.5 s (71436) that is not built: alone it has no warning.
+    # Conflagration's fire (47664) comes from 47663 in circles drawn before (72275): alone it has no warning either.
+    test "no script of the raid casts the hit of the Incineration Beam or Conflagration's fire by itself; the Warmongers keep their other two" do
+      scripted = Enum.filter(doc()["encounters"], & &1["script"]) ++ doc()["units"] ++ doc()["trash"]
+      spells = fn e -> for a <- e["script"]["encounter"]["abilities"], do: a["spell4_id"] end
+      for hit <- [71_467, 47_664], do: refute(Enum.any?(scripted, &(hit in spells.(&1))), "#{hit}")
+
+      for id <- ~w(warmonger_agratha warmonger_chuna warmonger_talarii) do
+        assert spells.(Enum.find(doc()["encounters"], &(&1["id"] == id))) == [71_369, 47_667], id
+      end
+    end
+
+    test "the tuning holds for both keys of the raid's one difficulty; health is the original game's" do
       for e <- Enum.filter(doc()["encounters"], & &1["script"]) do
         t = e["script"]["encounter"]["tuning"]
         assert t["normal"] == t["veteran"], e["id"]
@@ -153,10 +184,9 @@ defmodule BezgelorWorld.Script.DatascapeTest do
 
       avatus = Enum.find(doc()["encounters"], &(&1["id"] == "avatus"))
       # Jabbithole (archived): 72,000,016 at level 50 (the corrected formula gives 72,000,014)
-      assert avatus["script"]["encounter"]["tuning"]["normal"]["health"] == round(72_000_016 * 0.45)
+      assert avatus["script"]["encounter"]["tuning"]["normal"]["health"] == 72_000_016
 
-      # Gloomclaw and the Maelstrom Authority were tuned by the encounter simulator (#331): a kill in five to nine minutes
-      for {id, health} <- [{"gloomclaw", 7_000_000}, {"maelstrom_authority", 4_500_000}] do
+      for {id, health} <- [{"gloomclaw", 21_000_014}, {"maelstrom_authority", 28_350_000}] do
         boss = Enum.find(doc()["encounters"], &(&1["id"] == id))
         assert boss["script"]["encounter"]["tuning"]["normal"]["health"] == health, id
       end
@@ -213,8 +243,63 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert LimboInfomatrix.dehydration_points(10, 5) == 0
       assert LimboInfomatrix.dehydration_points(900, 0) == 640
       assert length(VolatilityLattice.cubes({0.0, 0.0, 0.0})) == 12
-      assert Avatus.grid_spell(1) == 45_321 and Avatus.grid_spell(3) == 46_066
+      assert Avatus.grid_spell(1) == nil and Avatus.grid_spell(3) == 46_066
       assert Enum.map(Avatus.rooms(1), &elem(&1, 0)) == [:yellow, :green]
+    end
+  end
+
+  describe "Avatus's attacks" do
+    test "each leaves a place on the floor around him where it hits nobody" do
+      encounter = Enum.find(doc()["encounters"], &(&1["creature_id"]["normal"] == @avatus))["script"]["encounter"]
+      spells = for(a <- encounter["abilities"], do: a["spell4_id"]) ++ for main <- 1..3, id = Avatus.grid_spell(main), do: id
+      assert 44_785 in spells and 46_047 in spells
+
+      for id <- Enum.uniq(spells) do
+        assert Enum.any?(floor_around(), &(not takes?(id, &1))), "#{id} hits every place within 60 m"
+      end
+    end
+
+    # The beam's fire (45892) turns with him for 12 s after a mark of 4 s (45897). Neither is cast until the turning is built.
+    test "no Obliteration Beam; the rest of his attacks stay" do
+      encounter = Enum.find(doc()["encounters"], &(&1["creature_id"]["normal"] == @avatus))["script"]["encounter"]
+      spells = for a <- encounter["abilities"], do: a["spell4_id"]
+      refute Enum.any?([45_892, 45_897], &(&1 in spells))
+      assert Enum.all?([44_785, 45_051, 44_545], &(&1 in spells))
+    end
+
+    # The spell that was cast for the Gun Grid: what the test above is there to find.
+    test "the Explorer Phase Laser Grid (45321) leaves none" do
+      assert Enum.all?(floor_around(), &takes?(45_321, &1))
+    end
+
+    # The four stand around Avatus while the raid fights him, and cast by the rotation, not by a script.
+    test "none of the rooms' bosses beside him casts one that leaves no place, but the yellow one's blind" do
+      everywhere =
+        for boss <- [46_267, 32_272, 46_268, 46_266],
+            id <- rotation(boss),
+            Enum.all?(floor_around(), &takes?(id, &1)),
+            do: {boss, id}
+
+      # 45832, the client's "Positional Blind", reaches the whole room: a light hit nobody can leave. The blind itself is
+      # for who looks at the boss: turning away avoids it.
+      assert everywhere == [{46_267, 45_832}]
+      assert Enum.sort(rotation(46_267)) == [45_832, 46_238]
+    end
+
+    defp rotation(boss) do
+      for a <- CreatureAbilityRotation.for_creature(boss, CreatureCombat.auto_attacks(boss)),
+          do: a.spell4_id
+    end
+
+    defp floor_around, do: for(r <- 4..60//4, a <- 0..350//10, t = a * :math.pi() / 180, do: {r * :math.cos(t), 0.0, r * :math.sin(t)})
+
+    # Whether Avatus's spell, cast at a tank 4 m before him, hits a player who stands at `at`.
+    defp takes?(spell4_id, at) do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, spell4_id)
+      tank = {4.0, 0.0, 0.0}
+      yaw = BezgelorCore.Telegraph.angle_to({0.0, 0.0, 0.0}, tank)
+      unit = %{type: :creature, guid: 1, position: {0.0, 0.0, 0.0}, rotation: {yaw, 0.0, 0.0}, hit_radius: Unit.hit_radius(@avatus)}
+      spell4 |> Caster.telegraphs(unit, tank) |> TelegraphRows.hit_areas() |> Enum.any?(&BezgelorCore.Telegraph.inside?(&1, at, 1.0))
     end
   end
 
@@ -318,16 +403,17 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   # (with or without options)
   defp casts(zone), do: for({_, action} <- actions(zone), elem(action, 0) == :cast, do: elem(action, 2))
 
-  defp drain_packets do
+  # Every packet was one the client accepts: until none came for 0.1 s, or for 5 s where a fight never falls silent.
+  defp drain_packets(until \\ System.monotonic_time(:millisecond) + 5_000) do
     receive do
       {:sent, op, _data, verdict} ->
         assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
-        drain_packets()
+        drain_packets(until)
 
       {:connection_message, _} ->
-        drain_packets()
+        drain_packets(until)
     after
-      100 -> :ok
+      if(System.monotonic_time(:millisecond) < until, do: 100, else: 0) -> :ok
     end
   end
 
@@ -335,11 +421,11 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "spawns the bosses (tuned), the guardians of the week's roster, the probes and trash; Avatus sealed" do
       zone = raid_zone()
       null = unit(zone, @null, @null_at)
-      assert Instance.get_creature(zone, null).entity.max_health == round(est_health(@null) * 0.45)
+      assert Instance.get_creature(zone, null).entity.max_health == est_health(@null)
       assert unit(zone, @binary, @binary_at), "the Binary Daemon"
       assert unit(zone, @maelstrom, @maelstrom_at)
       assert unit(zone, @gloomclaw, @gloomclaw_at)
-      assert Instance.get_creature(zone, unit(zone, @gloomclaw, @gloomclaw_at)).entity.max_health == 7_000_000
+      assert Instance.get_creature(zone, unit(zone, @gloomclaw, @gloomclaw_at)).entity.max_health == 21_000_014
       assert length(creatures_of(zone, @keeper, @limbo_at, 60.0)) == 3, "three Keepers of Sands"
       assert unit(zone, @wdb, @lattice_at)
 
@@ -574,7 +660,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert 43_889 in casts(zone)
 
       pillars = creatures_of(zone, 43_504, {133.2, -225.9, -175.0}, 80.0) |> Enum.map(& &1.entity.guid)
-      assert eventually(fn -> Instance.get_creature(zone, hd(pillars)).entity.max_health == 1_500_000 end, 3_000)
+      assert eventually(fn -> Instance.get_creature(zone, hd(pillars)).entity.max_health == 725_000 end, 3_000)
 
       for {p, k} <- Enum.with_index(pillars) do
         {:ok, :killed, _} = damage(zone, p, tank, 2_000_000)
@@ -733,7 +819,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       drain_packets()
     end
 
-    test "the seventh Shatter, with no platform left, drops the raid; the kill holds the challenges that were not lost" do
+    test "the eighth Shatter takes the last platform and drops the raid; the kill holds the challenges that were not lost" do
       zone = raid_zone()
       {ax, ay, az} = @maelstrom_at
       tank = join(zone, {ax + 3.0, ay, az})
@@ -741,8 +827,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       {:ok, :damaged, _} = damage(zone, boss, tank, 10)
       assert eventually(fn -> sstate(zone, MaelstromAuthority, boss).phase == 1 end, 2_000)
 
-      for _ <- 1..5, do: fire(zone, MaelstromAuthority, boss, :on_timer, [:shattered, nil])
-      assert sstate(zone, MaelstromAuthority, boss).platform == 5
+      for _ <- 1..7, do: fire(zone, MaelstromAuthority, boss, :on_timer, [:shattered, nil])
+      assert sstate(zone, MaelstromAuthority, boss).platform == 7
       assert alive?(zone, tank)
       fire(zone, MaelstromAuthority, boss, :on_timer, [:shattered, nil])
       assert eventually(fn -> not alive?(zone, tank) end, 2_000), "no platform left"
@@ -816,7 +902,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert eventually(fn -> creatures_of(zone, 48_283, @limbo_at, 80.0) != [] end, 3_000), "the Intestinal Wall"
       assert eventually(fn -> {:ok, %{position: {_, py, _}}} = Instance.get_entity(zone, tank); py < cy - 30.0 end, 3_000), "in the stomach"
       [wall | _] = creatures_of(zone, 48_283, @limbo_at, 80.0)
-      assert eventually(fn -> Instance.get_creature(zone, wall.entity.guid).entity.max_health == 800_000 end, 3_000)
+      assert eventually(fn -> Instance.get_creature(zone, wall.entity.guid).entity.max_health == 630_000 end, 3_000)
       {:ok, :killed, _} = damage(zone, wall.entity.guid, tank, 2_000_000)
       assert eventually(fn -> sstate(zone, LimboInfomatrix, k1).swallowed == [] end, 3_000), "freed"
       assert eventually(fn -> {:ok, %{position: {_, py, _}}} = Instance.get_entity(zone, other); py > cy - 5.0 end, 3_000)
@@ -838,13 +924,61 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  # GitHub #1039: what these two do to a player has no caster, so the plane is asked when they pick.
+  describe "a player in Void Slip's Void" do
+    test "the Giant Sandworm swallows the others" do
+      zone = raid_zone()
+      {cx, cy, cz} = @limbo_at
+      tank = join(zone, {cx + 2.0, cy, cz})
+      other = join(zone, {cx + 4.0, cy, cz}, 7_702)
+
+      k1 =
+        creatures_of(zone, @keeper, @limbo_at, 60.0) |> Enum.map(& &1.entity.guid) |> Enum.min()
+
+      {:ok, :damaged, _} = damage(zone, k1, tank, 10)
+      assert eventually(fn -> sstate(zone, LimboInfomatrix, k1).phase == 1 end, 2_000)
+
+      in_the_void? = slip_into_void(zone, other)
+      fire(zone, LimboInfomatrix, k1, :on_timer, [:erupt, nil])
+      assert sstate(zone, LimboInfomatrix, k1).swallowed == [tank]
+      assert in_the_void?.()
+      drain_packets()
+    end
+
+    test "Typhoon knocks off the others" do
+      zone = raid_zone()
+      {ax, ay, az} = @maelstrom_at
+      tank = join(zone, {ax + 3.0, ay, az})
+      other = join(zone, {ax + 5.0, ay, az}, 7_702)
+      boss = unit(zone, @maelstrom, @maelstrom_at)
+      {:ok, :damaged, _} = damage(zone, boss, tank, 10)
+      assert eventually(fn -> sstate(zone, MaelstromAuthority, boss).phase == 1 end, 2_000)
+
+      Enum.find(1..40, fn _ ->
+        fire(zone, MaelstromAuthority, boss, :on_timer, [:weather, nil])
+        sstate(zone, MaelstromAuthority, boss).weather == :air
+      end)
+
+      in_the_void? = slip_into_void(zone, other)
+      for _ <- 1..5, do: fire(zone, MaelstromAuthority, boss, :on_timer, [:meter, nil])
+      health = fn guid -> Instance.get_entity(zone, guid) |> elem(1) |> Map.get(:health) end
+      {before, safe} = {health.(tank), health.(other)}
+      fire(zone, MaelstromAuthority, boss, :on_timer, [:meter, nil])
+      assert sstate(zone, MaelstromAuthority, boss).marks == [30]
+      assert eventually(fn -> health.(tank) < before end, 1_000)
+      assert health.(other) >= safe
+      assert in_the_void?.()
+      drain_packets()
+    end
+  end
+
   describe "Gloomclaw" do
     test "each shield threshold burrows him for an add wave; the wave dead, he comes up at the next section with the essences repaired; Rupture completed hurts the raid and loses Defy Corruption" do
       zone = raid_zone()
       {ax, ay, az} = @gloomclaw_at
       tank = join(zone, {ax + 4.0, ay, az})
       boss = unit(zone, @gloomclaw, @gloomclaw_at)
-      assert Instance.get_creature(zone, boss).entity.max_health == 7_000_000
+      assert Instance.get_creature(zone, boss).entity.max_health == 21_000_014
       {:ok, :damaged, _} = damage(zone, boss, tank, 10)
       assert eventually(fn -> sstate(zone, Gloomclaw, boss).phase == "p1" end, 2_000)
 
@@ -930,7 +1064,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   end
 
   describe "Volatility Lattice" do
-    test "Exit Power climbs; Null and Void needs four breakers; a Data Devourer that eats a cube loses Malware Byter; Format C:\\ then Obliterate hurts whoever is not at a wall; 100 is the escape" do
+    test "Exit Power climbs; Null and Void needs four breakers; a Data Devourer that eats a cube loses Malware Byter; Format C:\\ then Obliterate, which spares who is at a wall or behind him; 100 is the escape" do
       zone = raid_zone()
       {cx, cy, cz} = @lattice_at
       tank = join(zone, {cx + 10.0, cy, cz})
@@ -960,20 +1094,22 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert eventually(fn -> status_of(zone, 2522) == :failed end, 3_000), "Malware Byter is lost"
       assert sstate(zone, VolatilityLattice, avatus).blocks_lost == 1
 
-      # Format C:\, Obliterate: the hider stands at a wall, the tank does not
+      # Format C:\, Obliterate: the hider stands at a wall, the tank behind Avatus, outside the field
       fire(zone, VolatilityLattice, avatus, :on_timer, [:format, nil])
       assert 47_023 in casts(zone)
       assert eventually(fn -> length(creatures_of(zone, 48_483, @lattice_at, 40.0)) == 3 end, 3_000), "three Logic Walls"
       walls = creatures_of(zone, 48_483, @lattice_at, 40.0)
       %{entity: %{position: wp}} = hd(walls)
-      :ok = Instance.update_entity(zone, tank, &%{&1 | position: @lattice_at})
+      {yaw, _, _} = Instance.get_creature(zone, avatus).entity.rotation
+      :ok = Instance.update_entity(zone, tank, &%{&1 | position: {cx + 40.0 * :math.sin(yaw), cy, cz + 40.0 * :math.cos(yaw)}})
       :ok = Instance.update_entity(zone, hider, &%{&1 | position: wp})
       before_tank = Instance.get_entity(zone, tank) |> elem(1) |> Map.get(:health)
       before_hider = Instance.get_entity(zone, hider) |> elem(1) |> Map.get(:health)
       fire(zone, VolatilityLattice, avatus, :on_timer, [:obliterate, nil])
       assert 46_870 in casts(zone)
       fire(zone, VolatilityLattice, avatus, :on_timer, [:obliterated, nil])
-      assert eventually(fn -> (Instance.get_entity(zone, tank) |> elem(1) |> Map.get(:health)) < before_tank end, 3_000), "the exposed player is hurt"
+      assert eventually(fn -> creatures_of(zone, 48_483, @lattice_at, 40.0) == [] end, 3_000), "the walls go"
+      assert (Instance.get_entity(zone, tank) |> elem(1) |> Map.get(:health)) == before_tank, "the player behind him is not hurt"
       assert (Instance.get_entity(zone, hider) |> elem(1) |> Map.get(:health)) == before_hider, "the player at a wall is not"
 
       # the escape: Exit Power 100 removes Avatus (WDB), which saves the encounter and succeeds 394
@@ -985,9 +1121,96 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  describe "Volatility Lattice's intermission" do
+    @tag timeout: 120_000
+    test "Format C:\\ takes who stays in its square and nobody outside it; Obliterate kills who stands in its field, and spares who hides at a wall he looks at and who is behind him" do
+      zone = raid_zone()
+      {cx, cy, cz} = @lattice_at
+      stays = join(zone, {cx + 10.0, cy, cz})
+      avatus = unit(zone, @wdb, @lattice_at)
+      assert eventually(fn -> sstate(zone, VolatilityLattice, avatus).phase == 1 end, 8_000), "the room engages when a player is near"
+      leaves = join(zone, {cx + 38.0, cy, cz}, 7_730)
+      lost = fn guid -> @sturdy - elem(Instance.get_entity(zone, guid), 1).health end
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:format, nil])
+      assert 47_023 in casts(zone)
+      assert eventually(fn -> lost.(stays) > 100_000 end, 18_000), "who stays is struck"
+      assert lost.(leaves) < 100_000, "who has left the square is not"
+
+      assert eventually(fn -> 46_870 in casts(zone) end, 5_000), "Obliterate"
+      # one player goes to the wall he looks at, one stands in the open before him, one behind him
+      {yaw, _, _} = Instance.get_creature(zone, avatus).entity.rotation
+      {ax, az} = {-:math.sin(yaw), -:math.cos(yaw)}
+      walls = for w <- creatures_of(zone, 48_483, @lattice_at, 40.0), do: w.entity.position
+      wall = {wx, _, wz} = Enum.max_by(walls, fn {x, _, z} -> (x - cx) * ax + (z - cz) * az end)
+      assert (wx - cx) * ax + (wz - cz) * az > 5.0
+      Instance.player_moved(zone, leaves, wall, {0.0, 0.0, 0.0})
+      open = join(zone, {cx + ax * 30.0, cy, cz + az * 30.0}, 7_731)
+      behind = join(zone, {cx - ax * 40.0, cy, cz - az * 40.0}, 7_732)
+      hidden_before = lost.(leaves)
+
+      assert eventually(fn -> creatures_of(zone, 48_483, @lattice_at, 40.0) == [] end, 8_000), "the walls go"
+      Process.sleep(2_000)
+      assert not alive?(zone, open), "who stands in the open before him is dead"
+      assert lost.(behind) < 0.01 * @sturdy, "who is behind him is not hurt"
+      assert lost.(leaves) - hidden_before < 0.01 * @sturdy, "who is at a wall is not"
+      refute sstate(zone, VolatilityLattice, avatus).hiding
+      drain_packets()
+    end
+  end
+
   defp guardian(zone, key, vortex) do
     unit(zone, ElementalGuardian.id_of(key), vortex(vortex), 40.0)
   end
+
+  # The effect rows ServerSpellGo listed for `guid` among `packets`.
+  defp rows_of(packets, guid) do
+    for {:server_spell_go, data} <- packets, t <- BezgelorWorld.Test.SpellPacketDecode.go(data).targets, t.unit_id == guid, e <- t.effects, do: e.spell4_effect_id
+  end
+
+  # `boss` casts ability `n` of `module`: the heading of the red as the client was told it, the seconds at which who stands
+  # `metres` off at each of `degrees` round it was hit, his heading meanwhile, and the rows sent for him.
+  defp still_cast(zone, module, boss, n, spell, metres, degrees, ms) do
+    {bx, by, bz} = Instance.get_creature(zone, boss).entity.position
+    players = for {d, i} <- Enum.with_index(degrees), do: {d, join(zone, {bx + 3.0, by, bz + i}, 7_800 + i)}
+    watcher = players |> hd() |> elem(1)
+    # (a client is told of a creature's casts once it has the creature)
+    {world, instance} = zone
+    connections = (Instance.via_tuple(world, instance) |> GenServer.whereis() |> :sys.get_state()).player_info
+    for {_, guid} <- players, do: BezgelorWorld.CreatureViewers.add(boss, connections[guid].connection)
+    packets_so_far(zone, watcher)
+    fire(zone, module, boss, :on_timer, [{:ability, n}, nil])
+    red = fn packets -> for {:server_spell_start, data} <- packets, s = BezgelorWorld.Test.SpellPacketDecode.start(data), s.caster_id == boss and s.spell4_id == spell, do: s.yaw end
+    first = eventually(fn -> with [_ | _] = p <- packets_so_far(zone, watcher), [_ | _] <- red.(p), do: p, else: (_ -> nil) end, 3_000)
+    assert first, "#{spell} was not cast: #{inspect(casts(zone))}, #{inspect(script_errors(zone), limit: 3)}"
+    [yaw | _] = red.(first)
+    t0 = System.monotonic_time(:millisecond)
+
+    for {d, guid} <- players do
+      a = yaw + d * :math.pi() / 180
+      Instance.player_moved(zone, guid, {bx - :math.sin(a) * metres, by, bz - :math.cos(a) * metres}, {0.0, 0.0, 0.0})
+    end
+
+    health = fn guid -> zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health) end
+
+    {hits, headings, _} =
+      Enum.reduce_while(Stream.cycle([nil]), {%{}, [], Map.new(players, fn {_, g} -> {g, health.(g)} end)}, fn _, {hits, headings, last} ->
+        t = System.monotonic_time(:millisecond) - t0
+
+        if t > ms do
+          {:halt, {hits, headings, last}}
+        else
+          Process.sleep(50)
+          now = Map.new(players, fn {_, g} -> {g, health.(g)} end)
+          hits = for {d, g} <- players, now[g] < last[g], reduce: hits, do: (acc -> Map.update(acc, d, [t], &(&1 ++ [t])))
+          {:cont, {hits, Enum.uniq([elem(Instance.get_creature(zone, boss).entity.rotation, 0) | headings]), now}}
+        end
+      end)
+
+    %{red: yaw, hits: hits, headings: headings, rows: rows_of(first ++ packets_so_far(zone, watcher), boss)}
+  end
+
+  defp args_of(creature_id), do: Enum.find(Registry.all(), &(&1.type == :creature and &1.id == creature_id)).args
 
   defp kill_pair(zone, player, vortex) do
     {fixed, floating} = map_state(zone).roster[vortex]
@@ -1008,7 +1231,10 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert fixed == :earth
       megalith = guardian(zone, :earth, :alpha)
       partner = guardian(zone, floating, :alpha)
-      assert Instance.get_creature(zone, megalith).entity.max_health == round(est_health(30_499) * 0.45)
+
+      # The pair's own health, both alike, before anybody pulls them.
+      health = ElementalGuardian.pair_health(:earth, floating)
+      assert eventually(fn -> Enum.all?([megalith, partner], &(Instance.get_creature(zone, &1).entity.max_health == health)) end, 3_000)
 
       {:ok, :damaged, _} = damage(zone, megalith, player, 10)
       assert eventually(fn -> sstate(zone, ElementalGuardian, megalith).partner == floating end, 2_000), "paired with #{floating}"
@@ -1059,6 +1285,153 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert pct_of(zone, partner) < 90.0
     end
 
+    # Visceralus with Pyrobane, whichever pairs the week has. The wave's own Proxy moves its caster 250 m and takes it away
+    # after 27 s: he used to cast it himself.
+    test "Pyrobane's Inferno Wave leaves him in the room: who stands in its gap is not hit, who stands in the wall is, and the pair dies" do
+      ids = for key <- [:life, :fire], do: ElementalGuardian.id_of(key)
+      scripts = for b <- Registry.all(), b.type == :creature and b.id in ids, do: {:creature, [b.id], b.module, %{b.args | auto_attack: false}}
+      zone = start_zone(instance: %{kind: :raid, owner: nil, difficulty: 1, defeated: []}, scripts: [{:map, :all, __MODULE__.Pair, nil} | scripts])
+
+      [visceralus, pyrobane] =
+        for {id, at} <- Enum.zip(ids, [{40.0, 0.0, 0.0}, {0.0, 0.0, 0.0}]) do
+          Instance.scripts(zone, {:signal_maps, :spawn, {id, at}})
+          unit(zone, id, at)
+        end
+
+      assert visceralus && pyrobane, "the pair did not come: #{inspect(script_errors(zone), limit: 3)}"
+      # (it is his move that is measured: neither walks to the player, nor casts or swings but for the wave)
+      for guid <- [visceralus, pyrobane], do: :ok = Instance.update_creature(zone, guid, &Map.put(&1, :script_flags, Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)))
+      # (both are there before the wave: a field hurts those alone whose client was shown it)
+      [gap, wall] = [join(zone, {0.0, 0.0, 6.0}), join(zone, {0.0, 0.0, 6.0}, 7_702)]
+      join_fight(zone, pyrobane, [gap, wall])
+      assert eventually(fn -> sstate(zone, ElementalGuardian, pyrobane).phase == "with_life" end, 2_000), "not paired with Visceralus"
+      for guid <- [visceralus, pyrobane], do: hold_timers(zone, script_id(zone, ElementalGuardian, guid))
+      # (the wave goes on a timer of his)
+      release_timers(zone, script_id(zone, ElementalGuardian, pyrobane))
+
+      wave = Enum.find(args_of(30_503).abilities, &(&1.spell4_id == 73_185))
+      assert wave.first_ms == 90_000 and wave.every_ms == 90_000
+      fire(zone, ElementalGuardian, pyrobane, :on_timer, [{:ability, wave.index}, nil])
+      unit = eventually(fn -> List.first(creatures_of(zone, 63_632, {0.0, 0.0, 0.0}, 60.0)) end, 3_000)
+      assert unit, "no wave: #{inspect(script_errors(zone), limit: 3)}"
+
+      {yaw, _, _} = unit.entity.rotation
+      ahead = fn metres, side -> {-:math.sin(yaw) * metres + :math.cos(yaw) * side, 0.0, -:math.cos(yaw) * metres - :math.sin(yaw) * side} end
+      Instance.player_moved(zone, wall, ahead.(10.0, 20.0), {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, gap, ahead.(10.0, 0.0), {0.0, 0.0, 0.0})
+      health = fn guid -> zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health) end
+      assert eventually(fn -> health.(wall) < @sturdy end, 15_000), "the wall hit nobody"
+
+      assert eventually(fn -> creatures_of(zone, 63_632, {0.0, 0.0, 0.0}, 400.0) == [] end, 30_000), "the wave does not end"
+      Process.sleep(1_000)
+      assert health.(gap) == @sturdy, "hit in the gap"
+      {x, _, z} = Instance.get_creature(zone, pyrobane).entity.position
+      assert abs(x) < 1.0 and abs(z) < 1.0, "carried off to #{inspect({x, z})}"
+
+      for guid <- [pyrobane, visceralus] do
+        assert {:ok, :killed, _} = damage(zone, guid, gap, Instance.get_creature(zone, guid).entity.health + 1)
+      end
+
+      assert script_errors(zone) == []
+    end
+
+    # Five cones 72 degrees apart, the first 36 off his front. The client's row turns him by 126 degrees in 7 s, which puts them
+    # half way between where they began; the strikes don't turn, so the row is not sent.
+    @tag timeout: 120_000
+    test "Visceralus's Blinding Light strikes where its red began, to the last, and the client is not told to turn it" do
+      ids = for key <- [:life, :fire], do: ElementalGuardian.id_of(key)
+      scripts = for b <- Registry.all(), b.type == :creature and b.id in ids, do: {:creature, [b.id], b.module, %{b.args | auto_attack: false}}
+      zone = start_zone(instance: %{kind: :raid, owner: nil, difficulty: 1, defeated: []}, scripts: [{:map, :all, __MODULE__.Pair, nil} | scripts])
+
+      [visceralus, pyrobane] =
+        for {id, at} <- Enum.zip(ids, [{0.0, 0.0, 0.0}, {60.0, 0.0, 0.0}]) do
+          Instance.scripts(zone, {:signal_maps, :spawn, {id, at}})
+          unit(zone, id, at)
+        end
+
+      assert visceralus && pyrobane, "the pair did not come: #{inspect(script_errors(zone), limit: 3)}"
+      for guid <- [visceralus, pyrobane], do: :ok = Instance.update_creature(zone, guid, &Map.put(&1, :script_flags, Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)))
+      tank = join(zone, {0.0, 0.0, 6.0})
+      join_fight(zone, visceralus, [tank])
+      assert eventually(fn -> sstate(zone, ElementalGuardian, visceralus).phase == "with_fire" end, 2_000), "not paired with Pyrobane"
+      for guid <- [visceralus, pyrobane], do: hold_timers(zone, script_id(zone, ElementalGuardian, guid))
+
+      light = Enum.find(args_of(30_501).abilities, &(&1.spell4_id == 47_593))
+      cast = still_cast(zone, ElementalGuardian, visceralus, light.index, 47_593, 15.0, [36.0, 0.0, 18.0, 54.0], 11_000)
+      assert Map.keys(cast.hits) == [36.0], "hit: #{inspect(cast)}"
+      assert List.last(cast.hits[36.0]) > 5_000, "the last strike came early: #{inspect(cast)}"
+      assert [heading] = cast.headings, "he turned: #{inspect(cast)}"
+      assert_in_delta heading, cast.red, 0.001
+      assert cast.rows != [] and 128_257 not in cast.rows, "the turn was sent: #{inspect(cast.rows)}"
+      assert script_errors(zone) == []
+    end
+
+    # Megalith with Aileron, whichever pairs the week has. Supercell's ForcedMove is for the unit it is cast at (150 m back in
+    # 8 s), and he casts it on himself: it took him off, and from 60 m off his place past his leash of 200 m.
+    for off <- [0.0, 60.0] do
+      @tag timeout: 180_000
+      test "Aileron is still in the fight after three Supercells begun #{trunc(off)} m from his place, and Megalith is untouched" do
+        off = unquote(off)
+        ids = for key <- [:earth, :air], do: ElementalGuardian.id_of(key)
+        scripts = for b <- Registry.all(), b.type == :creature and b.id in ids, do: {:creature, [b.id], b.module, %{b.args | auto_attack: false}}
+        zone = start_zone(instance: %{kind: :raid, owner: nil, difficulty: 1, defeated: []}, scripts: [{:map, :all, __MODULE__.Pair, nil} | scripts])
+
+        [megalith, aileron] =
+          for {id, at} <- Enum.zip(ids, [{40.0, 0.0, 0.0}, {0.0, 0.0, 0.0}]) do
+            Instance.scripts(zone, {:signal_maps, :spawn, {id, at}})
+            unit(zone, id, at)
+          end
+
+        assert megalith && aileron, "the pair did not come: #{inspect(script_errors(zone), limit: 3)}"
+        # (it is the spell's move that is measured: neither walks to the player, nor casts or swings but for the Supercell)
+        for guid <- [megalith, aileron], do: :ok = Instance.update_creature(zone, guid, &Map.put(&1, :script_flags, Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)))
+        place = {0.0, 0.0, -off}
+        player = join(zone, {0.0, 0.0, 6.0 - off})
+        {:ok, :damaged, _} = damage(zone, aileron, player, 10)
+        assert eventually(fn -> sstate(zone, ElementalGuardian, aileron).phase == "with_earth" end, 2_000), "not paired with Megalith"
+        assert eventually(fn -> sstate(zone, ElementalGuardian, megalith).phase == "with_air" end, 2_000), "Megalith did not join"
+        for guid <- [megalith, aileron], do: hold_timers(zone, script_id(zone, ElementalGuardian, guid))
+        :ok = Instance.update_creature(zone, aileron, &put_in(&1.entity.position, place))
+
+        supercell = Enum.find(args_of(30_502).abilities, &(&1.spell4_id == 73_285))
+        cast? = fn -> Enum.count(casts(zone), &(&1 == 73_285)) end
+
+        for n <- 1..3 do
+          fire(zone, ElementalGuardian, aileron, :on_timer, [{:ability, supercell.index}, nil])
+          assert eventually(fn -> cast?.() == n end, 3_000), "Supercell #{n} was not cast"
+          # (its move takes 8 s, its channel 20 s; Megalith, who stands still here, gives up a player beyond his reach who hasn't hit
+          # him for a while, so he is hit for one point again and again)
+          for _ <- 1..7 do
+            {:ok, :damaged, _} = damage(zone, megalith, player, 1)
+            Process.sleep(3_000)
+          end
+
+          him = Instance.get_creature(zone, aileron)
+          assert_near(him.entity.position, place)
+          assert him.ai.state == :combat, "out of the fight after Supercell #{n}: #{him.ai.state}"
+          assert sstate(zone, ElementalGuardian, aileron).phase == "with_earth"
+        end
+
+        # the players in it are not moved, and by the client's rows none is meant to be: the move is for its target (2) alone
+        {:ok, %{position: position}} = Instance.get_entity(zone, player)
+        assert_near(position, {0.0, 0.0, 6.0 - off})
+        moves = for %{effectType: 3} = row <- BezgelorData.Store.get_spell4_effects(73_285), do: row.targetFlags
+        assert moves != [] and Enum.all?(moves, &(&1 == 2)), "whom Supercell moves: #{inspect(moves)}"
+
+        other = Instance.get_creature(zone, megalith)
+        assert_near(other.entity.position, {40.0, 0.0, 0.0})
+        assert other.ai.state == :combat, "Megalith is out of the fight: #{other.ai.state}"
+        assert other.entity.max_health - other.entity.health in 0..21, "Megalith lost #{other.entity.max_health - other.entity.health}"
+        refute Map.has_key?(other.script_flags, :scripted_moves)
+
+        for guid <- [aileron, megalith] do
+          assert {:ok, :killed, _} = damage(zone, guid, player, Instance.get_creature(zone, guid).entity.health + 1)
+        end
+
+        assert script_errors(zone) == []
+      end
+    end
+
     test "a pair is down when both guardians are dead: its objective, datacore and challenge; the third opens Avatus" do
       Bezgelor.Events.TestHelpers.subscribe([:encounter_mechanic])
       zone = raid_zone()
@@ -1085,7 +1458,65 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  describe "the Frostbringer Warlock" do
+    # A level 50 player's hit by 62557 is about 150,000 before armor; nothing else of hers comes near it.
+    test "Exploding Ice is drawn for 5 s before it hits, and spares who stands within 7 m of its middle" do
+      zone = raid_zone()
+      {x, y, z} = {3463.38, -723.37, -3532.19}
+      near = join(zone, {x, y, z})
+      warlock = unit(zone, 31_674, {x, y, z}, 170.0)
+      {wx, wy, wz} = Instance.get_creature(zone, warlock).entity.position
+      Instance.player_moved(zone, near, {wx + 6.0, wy, wz}, {0.0, 0.0, 0.0})
+      far = join(zone, {wx + 36.0, wy, wz}, 7_702)
+      hold_timers(zone, script_id(zone, Encounter, warlock))
+      join_fight(zone, warlock, [near, far])
+      assert eventually(fn -> sstate(zone, Encounter, warlock).phase == 1 end, 2_000)
+
+      lost = fn -> for guid <- [near, far], do: @sturdy - elem(Instance.get_entity(zone, guid), 1).health end
+      fire(zone, Encounter, warlock, :on_timer, [{:ability, 1}, nil])
+      assert 62_555 in casts(zone)
+      Process.sleep(4_000)
+      assert Enum.all?(lost.(), &(&1 < 100_000)), "nobody is hit while it is drawn: #{inspect(lost.())}"
+      assert eventually(fn -> Enum.any?(lost.(), &(&1 > 100_000)) end, 3_000), "it hits"
+      Process.sleep(500)
+      assert [_] = Enum.filter(lost.(), &(&1 > 100_000)), "the one in its middle is spared: #{inspect(lost.())}"
+      drain_packets()
+    end
+  end
+
   describe "Avatus" do
+    # A level 50 player in light armor has about 50,000 health and shield; what they lose is counted before armor.
+    @tag timeout: 240_000
+    test "a player who keeps moving at his flank lives past the first minute" do
+      zone = raid_zone()
+      {ax, ay, az} = @avatus_at
+      tank = join(zone, {ax + 4.0, ay, az})
+      for v <- [:alpha, :beta, :delta], do: kill_pair(zone, tank, v)
+      av = unit(zone, @avatus, @avatus_at)
+      assert eventually(fn -> not Map.get(Instance.get_creature(zone, av), :script_flags, %{})[:invulnerable] end, 3_000), "Avatus opens"
+      mover = join(zone, {ax, ay, az + 50.0}, 7_702)
+      Instance.player_moved(zone, tank, {ax + 4.0, ay, az}, {0.0, 0.0, 0.0})
+      join_fight(zone, av, [tank, mover])
+
+      # Back and forth 8 m to either side at a run, 7 m a second.
+      steps = Enum.map(Enum.concat(0..18, 17..1//-1), &(&1 * 0.875 - 8.0))
+      health = fn -> elem(Instance.get_entity(zone, mover), 1).health end
+
+      losses =
+        for {x, n} <- steps |> Stream.cycle() |> Stream.zip(1..520), reduce: [] do
+          losses ->
+            Instance.player_moved(zone, mover, {ax + x, ay, az + 50.0}, {0.0, 0.0, 0.0})
+            Process.sleep(125)
+            lost = @sturdy - health.() - Enum.sum(Enum.map(losses, &elem(&1, 1)))
+            if lost > 0, do: [{n * 125, lost} | losses], else: losses
+        end
+
+      lost = Enum.sum(Enum.map(losses, &elem(&1, 1)))
+      assert sstate(zone, Avatus, av).phase == 1
+      assert lost < 50_000, "lost #{lost}: #{inspect(Enum.reverse(losses))}"
+      drain_packets()
+    end
+
     test "grids and Holo Hands or Cannons by main phase; the portals at 75 % (two color rooms) and 50 %; the Final Showdown at 25 %; the kill completes the raid and opens the exit" do
       Bezgelor.Events.TestHelpers.subscribe([:instance_completed])
       zone = raid_zone()
@@ -1094,12 +1525,14 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       for v <- [:alpha, :beta, :delta], do: kill_pair(zone, tank, v)
       av = unit(zone, @avatus, @avatus_at)
       assert eventually(fn -> not Map.get(Instance.get_creature(zone, av), :script_flags, %{})[:invulnerable] end, 3_000), "Avatus opens"
-      assert Instance.get_creature(zone, av).entity.max_health == round(72_000_016 * 0.45)
+      assert Instance.get_creature(zone, av).entity.max_health == 72_000_016
 
       {:ok, :damaged, _} = damage(zone, av, tank, 10)
       assert eventually(fn -> sstate(zone, Avatus, av).phase == 1 end, 2_000)
+      # (the Gun Grid is not built: phase 1 has no grid)
       fire(zone, Avatus, av, :on_timer, [:grid, nil])
-      assert 45_321 in casts(zone), "Gun Grid"
+      assert sstate(zone, Avatus, av).grids == 0
+      refute 45_321 in casts(zone), "the grid that covers the whole floor"
       fire(zone, Avatus, av, :on_timer, [:holo, nil])
       assert eventually(fn -> length(creatures_of(zone, 48_977, @avatus_at, 60.0)) == 2 end, 3_000), "two Holo Hands"
 
@@ -1123,6 +1556,18 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert 46_047 in casts(zone), "Laser Grid"
       fire(zone, Avatus, av, :on_timer, [:holo, nil])
       assert eventually(fn -> length(creatures_of(zone, 47_771, @avatus_at, 60.0)) == 3 end, 3_000), "three Lateral Shot Cannons"
+      # They stand and fight with what they have; when their time is up they go, and Avatus fights on.
+      cannons = for c <- creatures_of(zone, 47_771, @avatus_at, 60.0), do: c.entity.guid
+      cannon = hd(cannons)
+      join_fight(zone, cannon, [tank])
+      for n <- 0..1, do: fire(zone, Encounter, cannon, :on_timer, [{:ability, n}, nil])
+      assert eventually(fn -> 45_113 in casts(zone) and 45_265 in casts(zone) end, 8_000), "the cannon's two attacks"
+      assert %{ai: %{state: :combat}, entity: %{health: left}} = Instance.get_creature(zone, cannon)
+      assert left > 0
+      fire(zone, Avatus, av, :on_timer, [{:holo_gone, {:holo, sstate(zone, Avatus, av).adds}}, nil])
+      assert eventually(fn -> not Enum.any?(creatures_of(zone, 47_771, @avatus_at, 60.0), &(&1.entity.guid in cannons)) end, 3_000), "their time is up"
+      assert sstate(zone, Avatus, av).phase == 2
+      assert {:ok, :damaged, _} = damage(zone, av, tank, 10)
 
       # 50 %: red and blue; Tactical Strike lost by the clock
       health_pct(zone, av, tank, 49)

@@ -154,17 +154,16 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
     assert_in_delta lasts.(36_182), 7_000, 300
 
     # Burnt are the one in the wedge, for half their health (before the armour), once the vent is open, and the one on the
-    # floor's vent, for a fifth; nobody beside. While the place is held both burn for its share of that. A player deflects a hit
+    # floor's vent, for a fifth; nobody beside. A player deflects a hit
     # now and then: the next one burns, 0.5 s later in the wedge and 1 s later on the floor.
     [{burnt, _, _, lost} | _] = for {_, :hit, ^ahead, _} = hit <- seen, do: hit
     assert burnt > open and burnt - open < 2_100
-    held = HeldHazards.place_hazard(1627, "normal")
     # (of `enter_sturdy`'s 1,000,000,000)
-    half = 500_000_000 * held
+    half = 500_000_000
     assert lost > half * 0.8 and lost < half * 1.1, inspect(lost)
     [{scorched, _, _, column} | _] = for {_, :hit, ^above, _} = hit <- seen, do: hit
     assert scorched > floor_open and scorched - floor_open < 3_100
-    fifth = 200_000_000 * held
+    fifth = 200_000_000
     assert column > fifth * 0.8 and column < fifth * 1.1, inspect(column)
     assert for({_, :hit, ^beside, _} = hit <- seen, do: hit) == []
     # (and nobody is knocked over before it burns)
@@ -249,8 +248,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   end
 
   test "Axiom deals the retail formula's damage: his attacks, measured on a player without armour" do
-    # (his document's scale, whatever the place is held at: `Script.HeldHazards`)
-    spec = axiom(%{places: %{}, bosses: %{}, hazards: %{}})
+    spec = axiom(HeldHazards.all())
     assert spec.tuning["normal"].damage_scale == 1.0
 
     hits =
@@ -264,28 +262,25 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
   end
 
   @tag timeout: 120_000
-  test "while Axiom's damage is held, what he throws hits for that share of it" do
-    held = axiom(HeldHazards.all())
-    full = axiom(%{places: %{}, bosses: %{}, hazards: %{}})
+  test "a lower value of the place lowers what Axiom throws by the same share" do
+    lowered = axiom(%{places: %{1627 => %{normal: 0.4, veteran: 1.0}}, bosses: %{}})
+    full = axiom(HeldHazards.all())
 
     for name <- ["Exterminate", "Missile Swarm"] do
-      scale = Enum.find(held.abilities, &(&1.name == name)).hazard.damage_scale
-      assert scale == HeldHazards.all().hazards[Enum.find(held.abilities, &(&1.name == name)).spell4_id]
-      {now, retail} = {Enum.max(measure(held, name)), Enum.max(measure(full, name))}
+      {now, whole} = {Enum.max(measure(lowered, name)), Enum.max(measure(full, name))}
       # (a hit varies from 95 to 103 %)
-      assert_in_delta now, retail * scale, retail * scale * 0.12, "#{name}: #{now} held, #{retail} full, scale #{scale}"
+      assert_in_delta now, whole * 0.4, whole * 0.4 * 0.12, "#{name}: #{now} lowered, #{whole} full"
     end
   end
 
   @tag timeout: 120_000
-  test "an electrified puddle shocks for a fifth of the health every 2 s, for its share of that while the place is held" do
+  test "an electrified puddle shocks for a fifth of the health every 2 s, on normal and on veteran" do
     boss = {:map, :all, __MODULE__.Boss, nil}
 
-    for {name, instance, scripts, scale} <- [
-          {"the client's own", nil, [boss], 1.0},
-          {"normal", nil, [boss, {:map, :all, RageLogicVents, nil}], HeldHazards.place_hazard(1627, "normal")},
-          {"veteran", %{kind: :expedition, owner: nil, difficulty: 1, defeated: []}, [boss, {:map, :all, RageLogicVents, nil}],
-           HeldHazards.place_hazard(1627, "veteran")}
+    for {name, instance, scripts} <- [
+          {"the client's own", nil, [boss]},
+          {"normal", nil, [boss, {:map, :all, RageLogicVents, nil}]},
+          {"veteran", %{kind: :expedition, owner: nil, difficulty: 1, defeated: []}, [boss, {:map, :all, RageLogicVents, nil}]}
         ] do
       zone = start_zone([scripts: scripts] ++ if(instance, do: [instance: instance], else: []))
       Instance.scripts(zone, {:signal_maps, :puddle, nil})
@@ -304,12 +299,12 @@ defmodule BezgelorWorld.Shiphand.RageLogicVentsTest do
 
       # (a hit varies from 95 to 103 %)
       assert length(shocks) in 2..3, "#{name}: #{inspect(shocks)}"
-      for lost <- shocks, do: assert_in_delta(lost, 200_000 * scale, 200_000 * scale * 0.12, "#{name}: #{inspect(shocks)}")
+      for lost <- shocks, do: assert_in_delta(lost, 200_000, 24_000, "#{name}: #{inspect(shocks)}")
       assert script_errors(zone) == []
     end
   end
 
-  # Axiom's encounter with what is held of it.
+  # Axiom's encounter with these values of the places.
   defp axiom(held) do
     Enum.find_value(EncounterSpec.load_instance_encounters(held), fn {_source, s} -> s.creature_id == 32_326 && s end)
   end

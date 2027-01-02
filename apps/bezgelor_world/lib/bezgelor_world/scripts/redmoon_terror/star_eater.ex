@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.StarEater do
 
     * **Chaos Orbs** (reference: RaidCore `Octog.lua`; at 85 % of his health, then 80 s, then every 85 s): "Stay
       close! The feast be about to begin!" The k-th time k Chaos Orbs (73611) appear around him (as many as the
-      time, at most six: the addon's "%d orbs spawning"); they stay 30 s (designed) and go with a Chaos Nova
-      (Spell4 85585, damage to those within 15 m of an orb, designed from the spell's circle).
+      time, at most six: the addon's "%d orbs spawning"); they stay 30 s (designed) and go, and nobody is hurt. The
+      client's Chaos Nova (Spell4 85585) is the detonation of an orb that was not dealt with; it reaches the whole
+      deck, and our orbs cannot be hurt, so nobody casts it until they can.
     * **Supernova** (reference: midphases at 65, 35 and 5 %; "Ye'll be helpless soon... and I'll be fed!"; wipe 25 s
       after the cast starts; the Astral Shield, Spell4 85679, "Immune to damage", with stacks, Spell4 85643): he
       casts Supernova (Spell4 85642, 25 s) and can't be hurt. Our reading is a guess: four Astral Shards (73661)
@@ -34,7 +35,6 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.StarEater do
   @shard 73_661
   @supernova 85_642
   @chaos_orb_spell 85_578
-  @chaos_nova 85_585
   @armor 2
 
   @orb_first_after_ms 80_000
@@ -42,7 +42,6 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.StarEater do
   @orb_stay_ms 30_000
   @orb_max 6
   @orb_radius 22.0
-  @nova_radius 15.0
   @shards 4
   @shard_radius 14.0
   @shard_touch 2.5
@@ -163,17 +162,9 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.StarEater do
     end
   end
 
-  # The orbs go with a Chaos Nova.
-  def on_timer(:orbs_end, _data, ctx) do
-    s = state(ctx)
-    orbs = Context.spawned(ctx, :orbs)
-    hit = for o <- orbs, orb = Context.creature(ctx, o), orb != nil, p <- Context.players_in_range(ctx, orb.position, @nova_radius), uniq: true, do: p
-
-    Fight.mechanic(ctx, "Star-Eater the Voracious", "chaos_nova", "#{length(hit)}_hit")
-
-    {[{:cast, :self, @chaos_nova, :self}, {:despawn, {:spawned, :orbs}}] ++ for(p <- hit, do: {:hurt, p.guid, max(div(p.max_health || 1, 4), 1), nil}),
-     %{s | orbs_until: nil}}
-  end
+  # The orbs go. (They hurt nobody: the client draws nothing round them that would tell a player to step away.)
+  def on_timer(:orbs_end, _data, ctx),
+    do: {[{:despawn, {:spawned, :orbs}}], %{state(ctx) | orbs_until: nil}}
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 

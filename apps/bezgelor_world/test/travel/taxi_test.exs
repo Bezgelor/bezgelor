@@ -551,6 +551,7 @@ defmodule BezgelorWorld.Travel.TaxiTest do
       end)
 
     pid = replacement.pid
+    BezgelorWorld.TestHelpers.stand_by(ctx.character.id)
     assert_receive {:entered, ^pid, position}, 5_000
     refute position == flying.session_data.taxi_flight.destination.position
     assert {:ok, %{position: ^position}} = Instance.get_entity({@gallow, 1}, ctx.guid)

@@ -36,6 +36,17 @@ defmodule BezgelorWorld.Spell.ChainBounceTest do
   @first 0x4000_0001
   @second 0x4000_0002
 
+  test "Explosive Ammo hits the primary once and the four closest other foes within six metres" do
+    foes = for i <- 0..5, do: creature(@first + i, 12.0 + i)
+    outside = creature(@first + 6, 21.0)
+
+    for {units, count} <- [{foes, 5}, {Enum.take(foes, 3), 3}] do
+      actions = run(70_812, @first, player(), [outside | Enum.reverse(units)])
+      hits = for {:damage, guid, _, _} <- actions, do: guid
+      assert Enum.sort(hits) == Enum.map(Enum.take(units, count), & &1.guid)
+    end
+  end
+
   describe "one hit of the chain" do
     for {name, chain, back, stacks} <- [
           {"Electrocute's Chain Lightning", @chain, @chain_back, @stacks},

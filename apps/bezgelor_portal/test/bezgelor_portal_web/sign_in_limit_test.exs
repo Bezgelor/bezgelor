@@ -17,7 +17,7 @@ defmodule BezgelorPortalWeb.SignInLimitTest do
   alias BezgelorCrypto.{Password, Totp}
   alias BezgelorDb.{Accounts, Repo, TwoFactor}
   alias BezgelorDb.Schema.Account
-  alias BezgelorPortal.Notifier
+  alias BezgelorPortal.{Auth, Notifier}
 
   @password "rightpassword1"
   @wrong "wrongpassword1"
@@ -150,7 +150,12 @@ defmodule BezgelorPortalWeb.SignInLimitTest do
   # ---- the signed-in pages that ask for the password ------------------------------
 
   defp signed_in(ip, account),
-    do: visitor(ip) |> init_test_session(%{current_account_id: account.id})
+    do:
+      visitor(ip)
+      |> init_test_session(%{
+        current_account_id: account.id,
+        session_epoch: Auth.session_epoch(Repo.get!(Account, account.id))
+      })
 
   defp change_password(view, current) do
     render_submit(view, "change_password", %{

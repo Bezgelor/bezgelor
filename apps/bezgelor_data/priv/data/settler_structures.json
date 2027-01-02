@@ -26,6 +26,32 @@
      0
     ]
    ]
+  },
+  {
+   "spell4_id": 48041,
+   "name": "Bomber Probe Dispenser (Grimvault, both factions)",
+   "provenance": "derived",
+   "basis": "Spell4 48041 'Walking Bomb- Settler Improve - Grimvault T2 - RVN' is the only button of ActionBarShortcutSet 454, which Spell4 48635 'Walking bomb ACtionBAr- Settler Improv - Grimvault T2 - RVN' puts up for 3 minutes; Creature2 50453 'Walking Bomber - Improvement - Activate - RVN' is the only creature with that activation spell (faction 219)",
+   "units": [
+    [
+     50453,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "spell4_id": 53503,
+   "name": "Pell Life Drain (Grimvault, both factions)",
+   "provenance": "derived",
+   "basis": "Spell4 53503 'Pell Life Drain - Grimvault T3 - Settler Buff - RVN' is the only button of ActionBarShortcutSet 467, which Spell4 53510 'Life Drain ACtionBAr- Settler Improv - Grimvault T3 - RVN' puts up for 3 minutes; Creature2 51983 'Spell giver - Pell Spell Improv - Grimvault T3 settler - RVN' is the only creature with that activation spell (faction 219)",
+   "units": [
+    [
+     51983,
+     0,
+     0
+    ]
+   ]
   }
  ],
  "groups": [
@@ -174,6 +200,23 @@
    "name": "Travel Speed Booster (Fort Vigilance, Wilderrun)",
    "provenance": "designed",
    "basis": "No sighting; on the ring it stood past the platform's edge and hung below it. A place a community tester chose in game."
+  },
+  {
+   "group_id": 1453,
+   "world_id": 990,
+   "depot": [
+    -69.6,
+    -926.6,
+    -3452.1
+   ],
+   "position": [
+    -104.77,
+    -921.78,
+    -3533.38
+   ],
+   "name": "Aurin War Council (Everstar Grove)",
+   "provenance": "derived",
+   "basis": "The group's display point (WorldLocation2 38902) is 12.6 m above the only floor there; the same place, on the client's floor."
   }
  ],
  "corrections": [

@@ -313,6 +313,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     infestation_status(zone, 1438, :succeeded)
     infestation_status(zone, 230, :active)
     advance(zone, 230)
+
     # (the attack on the medbay is the veteran mission's: activated here to meet its fiends on normal)
     :ok = Instance.activity(zone, {:activate, @infestation_event, 4698})
     clients = Enum.map(clients, &GroupRun.move(&1, wl(16_400)))
@@ -344,7 +345,9 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     p_guid = parasite.entity.guid
     kit = [57_878, 57_744, 57_008, 38_501]
 
-    done? = fn per_client -> Enum.all?(per_client, &(kit -- BossWire.cast_ids(&1, p_guid) == [])) end
+    done? = fn per_client ->
+      Enum.all?(per_client, &(kit -- BossWire.cast_ids(&1, p_guid) == []))
+    end
 
     clients = BossWire.gather(clients, parasite.entity.position, 4.0)
     [leader | members] = clients

@@ -38,8 +38,9 @@ defmodule BezgelorWorld.PublicEvent.OpenWorldEventsTest do
     mine = Enum.map(generated(), & &1["id"])
     assert mine == Enum.uniq(mine)
 
-    others = for f <- @other_files, e <- read(f), into: MapSet.new(), do: e["id"]
-    assert MapSet.intersection(MapSet.new(mine), others) == MapSet.new()
+    others = for f <- @other_files, e <- read(f), do: e["id"]
+    assert others -- Enum.uniq(others) == []
+    assert MapSet.disjoint?(MapSet.new(mine), MapSet.new(others))
 
     # every one is served by Definitions.all/0
     all = Definitions.all()
@@ -137,8 +138,8 @@ defmodule BezgelorWorld.PublicEvent.OpenWorldEventsTest do
     assert spawns.(264, "1022") == [21_003]
   end
 
-  test "an objective a captured creature's name or a word of the text settles keeps it (Tempest Refuge Invasion)" do
-    e = Enum.find(generated(), &(&1["id"] == 43))
+  test "an objective a captured creature's name settles keeps it (Elder Stalagmight)" do
+    e = Enum.find(generated(), &(&1["id"] == 255))
     refute e["basis"] =~ "Jabbithole"
   end
 
@@ -166,6 +167,20 @@ defmodule BezgelorWorld.PublicEvent.OpenWorldEventsTest do
       assert_in_delta x, at.position0 - centre.position0, 0.1
       assert_in_delta z, at.position2 - centre.position2, 0.1
     end
+  end
+
+  # "Kill the invading Groundswell Fodder in Tempest Refuge": Creature2 19286 is described as the event's Groundswell
+  # Fodder. The word "groundswell" alone names the camp on the hill and the drills, props nobody can attack.
+  test "Tempest Refuge Invasion spawns the Groundswell Fodder its text names, two for each drill" do
+    e = Enum.find(generated(), &(&1["id"] == 43))
+    refute e["units"]
+
+    assert [_, _, _] = specs = e["objective_spawns"]["52"]
+
+    assert Enum.all?(
+             specs,
+             &match?(%{"creature_id" => 19_286, "count" => 2, "radius" => 3.0}, &1)
+           )
   end
 
   describe "the pure engine plays each event from its start to a success" do

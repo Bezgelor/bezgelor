@@ -175,9 +175,59 @@ chmod +x "$H/bin/umu-run"
 play_out=$(run_fn "$H" arch intel -- "UMU_RUN='$H/bin/umu-run'; cmd_play --dry-run --server play.example --client-dir '$CLIENT' -- /extra" 2>&1)
 assert_has "play command line" "/auth play.example /authNc play.example /lang en /patcher play.example /SettingsKey WildStar /realmDataCenterId 9 /extra" "$play_out"
 assert_has "play links the install folder" "ln -s $CLIENT" "$play_out"
+# The guide's way to start with Direct3D 9.
+play_out=$(run_fn "$H" arch intel -- "UMU_RUN='$H/bin/umu-run'; cmd_play --dry-run --server play.example --client-dir '$CLIENT' -dx9" 2>&1)
+assert_has "play: an option it does not know goes to the client" "/realmDataCenterId 9 -dx9" "$play_out"
 rm -f "$LIB32/ld-linux.so.2"
 play_out=$(run_fn "$H" arch intel -- "UMU_RUN='$H/bin/umu-run'; cmd_play --dry-run --server play.example --client-dir '$CLIENT'" 2>&1 || true)
 assert_has "play refuses without the 32-bit loader" "no 32-bit loader" "$play_out"
+
+# ---- play takes Proton's replacement of the client's interface font out ------------------------------
+H=$(new_home)
+FP=$H/prefix
+mkdir -p "$FP/drive_c" "$H/bin"
+printf '#!/bin/sh\ncp "$WINEPREFIX/user.reg" "$HOME/at-start.reg"\n' >"$H/bin/umu-run"
+chmod +x "$H/bin/umu-run"
+# as GE-Proton11 writes it; the same names in another section are not ours
+cat >"$FP/user.reg" <<'EOF'
+WINE REGISTRY Version 2
+;; All keys relative to \\User\\S-1-5-21-0-0-0-1000
+
+[Software\\Other] 1792432430
+"Segoe UI"="keep"
+
+[Software\\Wine\\Fonts\\Replacements] 1792432430
+#time=1dd5ff2cc71e000
+"Palatino Linotype"="Times New Roman"
+"Segoe UI"="Times New Roman"
+"Segoe UI Semibold"="Times New Roman"
+"Verdana"="Times New Roman"
+
+[Software\\Wine\\WineDbg] 1792432430
+"Segoe UI"="keep"
+"ShowCrashDialog"=dword:00000000
+EOF
+grep -v '^"Segoe UI.*"="Times New Roman"' "$FP/user.reg" >"$H/expected.reg"
+font_play="UMU_RUN='$H/bin/umu-run'; cmd_play --server play.example --client-dir '$CLIENT' --prefix '$FP'"
+font_doctor="SERVER=127.0.0.1; CLIENT_DIR='$CLIENT'; PREFIX='$FP'; CONFIG_PRESENT=1; UMU_RUN='$H/bin/umu-run'; doctor_run"
+: >"$LIB32/ld-linux.so.2"
+doc_out=$(run_fn "$H" arch intel -- "$font_doctor" 2>&1 || true)
+assert_has "doctor: the interface font is replaced" "WARN  Interface font" "$doc_out"
+cp "$FP/user.reg" "$H/before.reg"
+run_fn "$H" arch intel -- "$font_play --dry-run" >/dev/null 2>&1 || true
+assert_eq "a dry run leaves the registry alone" "$(cat "$H/before.reg")" "$(cat "$FP/user.reg")"
+run_fn "$H" arch intel -- "$font_play" >/dev/null 2>&1 || true
+assert_eq "the two replacements are gone when the game starts, and nothing else" \
+  "$(cat "$H/expected.reg")" "$(cat "$H/at-start.reg" 2>/dev/null)"
+stamp=$(stat -c '%i %Y' "$FP/user.reg")
+run_fn "$H" arch intel -- "$font_play" >/dev/null 2>&1 || true
+assert_eq "a second start does not write the file" "$stamp" "$(stat -c '%i %Y' "$FP/user.reg")"
+doc_out=$(run_fn "$H" arch intel -- "$font_doctor" 2>&1 || true)
+assert_has "doctor: the interface font is the client's own" "PASS  Interface font" "$doc_out"
+rm -f "$FP/user.reg" "$H/at-start.reg"
+play_out=$(run_fn "$H" arch intel -- "$font_play && echo started" 2>&1 || true)
+assert_lacks "a prefix without a registry file is no error" "sed:" "$play_out"
+rm -f "$LIB32/ld-linux.so.2"
 
 # ---- doctor in a prepared home -------------------------------------------------------------------
 H=$(new_home)

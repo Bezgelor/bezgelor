@@ -43,27 +43,14 @@ DOC = 'docs/raids/datascape.md'
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'provenance'))
 from canon import canonicalise  # noqa: E402  (provenance + basis, docs/design/provenance.md)
 
-# Tuning (designed, as Genetic Archives; docs/design/designed-values.md "Datascape"): the
-# creature's health is the retail value where an archived Jabbithole page gave one (applied
-# to `est_max_health` by tools/ground_truth/apply_facts.py), else the client-table formula,
-# times RAID_HEALTH_FACTOR: the 20-bot raid of the encounter simulator (level 50 in dungeon
-# gear) deals about 0.4 of a launch raid's damage, and the Genetic Archives were tuned at
-# 0.45 against it. The encounter simulator (#331) has tuned Gloomclaw and the Maelstrom Authority (SIM_TUNED below,
-# docs/community/test-reports/datascape-sim-2026-10-14.md); the other bosses keep the formula and stay "to tune".
-RAID_HEALTH_FACTOR = 0.45
-# Health set by the encounter simulator: a kill by the 20-bot raid (2 tanks, 5 healers, 13 damage dealers, level 50,
-# dungeon gear) in five to nine minutes without a wipe. Gloomclaw's fight is paced by his burrows (the waves take up to
-# a minute each), the Authority's by the Shatters (a seventh would kill the raid at 7:33).
-SIM_TUNED = {'gloomclaw': 7_000_000, 'maelstrom_authority': 4_500_000}
-SIM_NOTE = 'set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to nine minutes)'
-
-
-def mark_tuned(sc):
-    sc['basis'] = sc['basis'].replace('health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)', 'health: ' + SIM_NOTE)
-    if 'health:' not in sc['basis']:
-        sc['basis'] += '; health: ' + SIM_NOTE
-    return sc
-DAMAGE_SCALE = 0.1
+# Health: the original game's. A creature has the health of its archived page (applied to `est_max_health` by
+# tools/ground_truth/apply_facts.py), else the client-table formula. The page of an Elemental Guardian gives one for each
+# pairing, which Datascape.ElementalGuardian sets (@pair_health); the data has the formula's for one alone. Until 1.2.13 it was
+# 0.45 of that, Gloomclaw 7,000,000 and the Maelstrom Authority 4,500,000 (set with the encounter simulator).
+# place_health.json has the one value that lowers the place again (docs/design/designed-values.md "Datascape").
+HEALTH_NOTE = "health: the original game's (the archived page, else the client formula)"
+# 1.0, the retail formula unscaled (the former 0.1 was a bot-simulator stopgap, GitHub #169)
+DAMAGE_SCALE = 1.0
 
 MODULE_ROOT = 'Datascape.'
 
@@ -77,7 +64,7 @@ def tuning(health=None, scale=DAMAGE_SCALE):
     return {'normal': dict(t), 'veteran': dict(t)}
 
 
-def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None, actions=None, while_casting=False):
+def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None, actions=None, while_casting=False, anchor=False):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if phases:
         a['phases'] = phases
@@ -89,6 +76,8 @@ def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, h
         a['actions'] = actions
     if while_casting:
         a['while_casting'] = True
+    if anchor:
+        a['anchor'] = True
     a['label'] = label
     a['basis'] = basis
     return a
@@ -153,7 +142,7 @@ def daemon_script(role, health, primary):
         ],
     }
     return script('derived (spells, telegraphs) / reference (phases at 70 and 30 %, Disconnect, Purge, Power Surge, Firewall: RaidCore, Origination Jabbit) / guess (pillar positions, add waves, cadence)',
-                  DOC + ' "1. System Daemons" (' + role + '); health: ' + 'retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "1. System Daemons" (' + role + '); ' + HEALTH_NOTE,
                   'SystemDaemons', enc)
 
 
@@ -165,7 +154,7 @@ def maelstrom_script(health):
     weather = ['air', 'ice', 'lightning']
     enc = {
         'tuning': tuning(health),
-        'leash_range': 700.0,
+        'leash_range': 900.0,
         'auto_attack': True,
         'interrupt_armor': -1,
         **engaged('maelstrom_authority'),
@@ -208,7 +197,8 @@ def keeper_script(health, primary):
         'abilities': [
             ab('Sand Trap', 66419, 9000, 15000, 'random_player', SPELL + ' / reference (Keeper) / ' + CADENCE, 'Spell4 66419 circle r5'),
             ab('Awaken Matrix', 66431, 14000, 28000, 'random_player', SPELL + ' / reference (Keeper) / ' + CADENCE, 'Spell4 66431 rect 3 x 18'),
-            ab('Desert Swarm', 74376, 11000, 20000, 'random_player', SPELL + ' / reference (Keeper) / ' + CADENCE, 'Spell4 74376 circle r3.3 (spin 74377/74378)'),
+            # No Desert Swarm: the area of 74376 belongs to a unit of its own (67771), which marks it for 2 s (74379). Cast by a
+            # Keeper alone it has no warning, and stays on whom it touches for 180 s wherever they go. Not built yet.
         ],
     }
     return script('derived (spells, creatures 48041/48058/48096) / reference (Exhaust and Desiccate, antlion waves, worms: RaidCore, Origination Jabbit) / guess (cadence, positions)',
@@ -243,7 +233,8 @@ def gloomclaw_script(health):
             ab('Plague Smash', 44043, 12000, 20000, 'random_player', SPELL + ' / reference (knockdown columns) / ' + CADENCE, 'Spell4 44043 square 10 x 100, cast 1.5 s', phases=p + ['p6']),
             ab('Corrupting Rays', 44042, 22000, 46000, 'self', SPELL + ' / ' + CADENCE, 'Spell4 44042 (cast 11.5 s)', phases=p),
             ab('Corruption Pool', 44322, 8000, 24000, 'target', SPELL + ' / reference (pools on the tank) / ' + CADENCE, 'Spell4 44322 -> 44326/44368 circle r5', phases=p + ['p6']),
-            ab('Blinding Fear', 44375, 16000, 30000, 'random_player', SPELL + ' / reference / ' + CADENCE, 'Spell4 44375 circle r5', phases=p + ['p6']),
+            ab('Blinding Fear', 44375, 16000, 30000, 'self', SPELL + ' / reference / ' + CADENCE, 'Spell4 44375 circle r5, 31 m ahead of whom it is cast at; its other sizes lie 5, 18 and 44 m ahead (44608, 44607, 45041): a line before Gloomclaw, so it is cast from where he stands (designed; cast at a player the circle went with them). The spell names no end and its circle goes with its caster: an unseen unit casts it, so it lies still when he turns, and goes 5 s after it lands, the time its fear (44376) lasts (designed)', phases=p + ['p6'],
+               hazard={'creature': 56572, 'linger_ms': 6500, 'level': 50, 'faction': 691, 'at': 'self'}),
             ab('Manifest Corruption', 44440, 8000, 40000, 'self', SPELL + ' / reference (final phase: tethers players to eggs) / ' + CADENCE, 'Spell4 44440 square 100 x 200', phases=['p6']),
         ],
     }
@@ -320,7 +311,16 @@ KITS = {
     ('logic', 'life'): [('Defragment', 52006, 21, 50, 'random_player', 'Defrag 21 s, then 50 s'), ('Combinatorial Genomics', 47900, 60, 60, 'self', 'G'), ('Alphanumeric Hash', 47587, 25, 40, 'random_player', 'G'),
                         ('Derezzify', 47739, 45, 60, 'random_player', 'G')],
 }
+# What a guardian throws from a unit of its own: the wave's spell moves its caster 250 m and takes it away (73191).
+THROWN = {73185: {'creature': 63632, 'linger_ms': 27000, 'level': 50, 'faction': 691, 'at': 'self',
+                  'moves': {'spell4_id': 73191, 'metres': 250, 'ms': 30000, 'behind_m': 40}}}
+THROWN_BASIS = {73185: '. The client\'s own unit "Flame Wave" (Creature2 63632) casts it and goes 250 m ahead in 30 s, leaves after 27 s (73191: ForcedMove and DespawnUnit on its caster), a gap of 10 m in the middle (derived); it begins 40 m behind him and goes the way he faces (designed)'}
 PAIR_SOURCE = OJ + 'Elemental-pairs/ ; ' + RAIDCORE + '/Ep*.lua ; ' + LUI
+
+
+# Spells whose row turns the guardian while they strike. The server's strikes don't turn, so the row goes to no client and
+# the red stands still with them (`scripted_moves`, Spell.SupportEffects): Blinding Light.
+STANDS_STILL = {'life': [47593]}
 
 
 def guardian_script(key, health):
@@ -334,7 +334,8 @@ def guardian_script(key, health):
         for (an, sp, first, every, tgt, note) in KITS[(key, p)]:
             g = note.endswith('G') or note == 'G'
             label = SPELL + (' / guess (cadence)' if g else ' / reference (' + note + ': ' + PAIR_SOURCE + ')')
-            abilities.append(ab(an, sp, int(first * 1000), int(every * 1000), tgt, label, 'Spell4 %d, ' % sp + name + ' with ' + GUARDIANS[p][1], phases=['with_' + p]))
+            abilities.append(ab(an, sp, int(first * 1000), int(every * 1000), tgt, label, 'Spell4 %d, ' % sp + name + ' with ' + GUARDIANS[p][1] + THROWN_BASIS.get(sp, ''),
+                                phases=['with_' + p], hazard=THROWN.get(sp)))
     enc = {
         'tuning': tuning(health, DAMAGE_SCALE),
         'leash_range': 200.0,
@@ -342,6 +343,7 @@ def guardian_script(key, health):
         'interrupt_armor': -1,
         'events': False,
         **engaged('guardian_' + key),
+        **({'on_spawn': [{'flags': {'scripted_moves': STANDS_STILL[key]}}]} if key in STANDS_STILL else {}),
         'phases': phases,
         'abilities': abilities,
     }
@@ -371,7 +373,8 @@ def avatus_script(health):
             ph('showdown', 25, 'reference', '25 %: Final Showdown, Avatus against the Caretaker', on_enter=[{'signal': 'self', 'name': 'showdown'}]),
         ],
         'abilities': [
-            ab('Obliteration Beam', 45892, 26000, 37000, 'self', SPELL + ' / ' + rc('Avatus.lua') + ' (first 26 s, then ~37 s)', 'Spell4 45892/45897, spin 46172 CCW / 46173 CW: two rotating cannon beams', phases=p),
+            # No Obliteration Beam: 45892 is only its fire. The client casts 45897 (4 s, two strips drawn), then burns them for 12 s
+            # (45892) while he turns a third of a circle one way or the other (46172, 46173). The turning is not built.
             ab('Annihilation', 44785, 14000, 30000, 'target', SPELL + ' / reference (huge hit on top threat) / ' + CADENCE, 'Spell4 44785 (cast 2.8 s, circle r12)', phases=p),
             ab('Binding Strike', 45051, 18000, 34000, 'random_player', SPELL + ' / reference (big stun; one CC-break frees all) / ' + CADENCE, 'Spell4 45051 cone 13-55, 100 deg', phases=p),
             ab('Disruption Beam', 44545, 10000, 22000, 'random_player', SPELL + ' / reference (narrow targeted beams) / ' + CADENCE, 'Spell4 44545 square 6', phases=p),
@@ -410,7 +413,7 @@ def mini(key, health, abilities, interrupt_armor=None, phases=None, leash=90.0):
     }
     if interrupt_armor is not None:
         enc['interrupt_armor'] = interrupt_armor
-    return {'label': MB, 'basis': DOC + ' "Minibosses and wings" (' + key + '); health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)', 'encounter': enc}
+    return {'label': MB, 'basis': DOC + ' "Minibosses and wings" (' + key + '); ' + HEALTH_NOTE, 'encounter': enc}
 
 
 def minibosses(h):
@@ -455,7 +458,7 @@ def minibosses(h):
                    ph(3, 50, 'reference (Cyclone at about 80 and 50 %)', 'Cyclone', on_enter=[{'cast': 71765, 'target': 'self'}])]),
         'frostbringer_warlock': mini('frostbringer_warlock', h['frostbringer_warlock'], [
             sp('Piercing Ice', 62522, 6000, 14000, 'random_player', 'reference / ' + CADENCE, 'Spell4 62522 (cast 1.5 s)'),
-            sp('Exploding Ice', 62557, 12000, 22000, 'random_player', 'reference / ' + CADENCE, 'Spell4 62557 donut'),
+            sp('Exploding Ice', 62555, 12000, 22000, 'random_player', 'reference / ' + CADENCE, 'Spell4 62555 (cast 5 s) -> 62557 donut'),
             sp('Frost Waves', 62567, 20000, 36000, 'self', 'reference / ' + CADENCE, 'Spell4 62567 (10 s channel)'),
         ], interrupt_armor=2),
         'warmonger_agratha': mini('warmonger_agratha', h['warmonger_agratha'], _warmonger(sp)),
@@ -485,9 +488,11 @@ def minibosses(h):
 
 def _warmonger(sp):
     return [
-        sp('Conflagration', 47664, 8000, 24000, 'self', 'reference / ' + CADENCE, 'Spell4 47664 (5 s channel)'),
+        # No Conflagration: 47664 is only its fire. The client casts 47663 (2.9 s), whose row 186149 draws the circles for 2 s (72275)
+        # and whose row 111964 lights them (47664); our server casts neither from it, for want of targets (it has no telegraph).
         sp('Fire Burst', 71369, 14000, 30000, 'random_player', 'reference (bombs) / ' + CADENCE, 'Spell4 71369 (cast 6 s)'),
-        sp('Incineration Beam', 71467, 20000, 34000, 'random_player', CADENCE, 'Spell4 71467'),
+        # No Incineration Beam: 71467 is only its hit. The client begins with 71436 (6.5 s), which roots up to six targets
+        # (71464) and draws the beams on them (71438); cast alone the hit has no warning. Not built yet.
         ab('Conjure Fire Elementals', 47667, 26000, 50000, 'self', SPELL + ' / reference (fire elementals) / ' + CADENCE, 'Spell4 47667 (11 s channel)'),
     ]
 
@@ -528,12 +533,17 @@ TRASH_KITS = {
 }
 
 
+# Spells whose Tether holds the player to a unit of its own, which the group breaks (`"anchor"`, encounter_spec.ex).
+ANCHORED = {48539}
+
+
 def trash_script(cid, name):
     abilities = []
     for i, (an, spell) in enumerate(TRASH_KITS.get(cid, [])):
         abilities.append(ab(an, spell, 4000 + 3000 * i, 12000 + 5000 * i, 'target' if i == 0 else 'random_player',
                             'derived (spell, cast, telegraph) / guess (cadence)',
-                            'Spell4 %d, its developer text names %s ("[DS] Trash - ...")' % (spell, name), jitter=1500))
+                            'Spell4 %d, its developer text names %s ("[DS] Trash - ...")' % (spell, name), jitter=1500,
+                            anchor=spell in ANCHORED))
     return {'label': 'derived (spells) / guess (cadence)',
             'basis': 'Kit: the Spell4 rows whose developer text names the creature (derived); cadences are guesses',
             'encounter': {'tuning': tuning(None), 'leash_range': 50.0, 'auto_attack': True, 'events': False,
@@ -610,8 +620,7 @@ def main():
             est[c['creature_id']] = c.get('est_max_health')
 
     def h(cid):
-        v = est.get(cid)
-        return int(round(v * RAID_HEALTH_FACTOR)) if v else None
+        return est.get(cid)
 
     hm = {m['key']: h(m['creatures'][0]['creature_id']) for m in doc['minibosses']}
 
@@ -701,8 +710,8 @@ def main():
     hd = h(30495)
     scripts = {
         'system_daemons': daemon_script('Null (South)', hd, True),
-        'maelstrom_authority': mark_tuned(maelstrom_script(SIM_TUNED['maelstrom_authority'])),
-        'gloomclaw': mark_tuned(gloomclaw_script(SIM_TUNED['gloomclaw'])),
+        'maelstrom_authority': maelstrom_script(h(30497)),
+        'gloomclaw': gloomclaw_script(h(30498)),
         'volatility_lattice': lattice_script(h(48213)),
         'avatus': avatus_script(h(30505)),
     }
@@ -759,9 +768,9 @@ def main():
         {'id': 'lateral_shot_cannon', 'name': 'Lateral Shot Cannon', 'creature_id': {'normal': 47771}, 'encounter': 'avatus',
          'script': room_unit('Lateral Shot Cannon', None, [
              ab('Energized Bombardment', 45113, 6000, 16000, 'random_player', SPELL + ' / reference / ' + CADENCE, 'Spell4 45113 circles'),
-             ab('Cannon Blast', 45265, 9000, 20000, 'random_player', SPELL + ' / reference / ' + CADENCE, 'Spell4 45265'),
-             ab('Shock Bola', 45222, 12000, 22000, 'random_player', SPELL + ' / reference / ' + CADENCE, 'Spell4 45222'),
-             ab('Energized Shrapnel', 45119, 18000, 30000, 'self', SPELL + ' / reference (eight angles) / ' + CADENCE, 'Spell4 45119')])},
+             # No Shock Bola (45222) and no Energized Shrapnel (45119) by themselves: both are only the hit, without a warning. In
+             # the client they come from casts: 45236 (9 s) with five of the bola's fields, and the Bombardment's grenades.
+             ab('Cannon Blast', 45265, 9000, 20000, 'random_player', SPELL + ' / reference / ' + CADENCE, 'Spell4 45265')])},
     ]
     units.append({'id': 'frost_boulder_avalanche_2', 'name': 'Frost-Boulder Avalanche', 'creature_id': {'normal': 56200}, 'encounter': 'frost_boulder_avalanche',
                   'script': mk['frost_boulder_avalanche']})

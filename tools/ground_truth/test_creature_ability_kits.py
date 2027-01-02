@@ -3,6 +3,7 @@
 
     python3 -I tools/ground_truth/test_creature_ability_kits.py
 """
+import math
 import os
 import sys
 import unittest
@@ -284,20 +285,64 @@ class Beside(unittest.TestCase):
 class Place(unittest.TestCase):
     """Where a telegraph hits (creature_damage.inside, as BezgelorCore.Telegraph has it for the server's casts)."""
 
-    def test_a_cone_grows_by_half_the_casters_hit_radius(self):
-        arcs = [dict(ID=i, damageShapeEnum=4, param00=near, param01=near + 4, param02=90) for i, near in enumerate((2, 9))]
+    def test_a_cone_grows_by_half_the_casters_hit_radius_as_far_as_it_is_drawn(self):
+        arcs = [dict(ID=i, damageShapeEnum=4, param00=near, param01=near + 4, param02=90) for i, near in enumerate((2, 7.5))]
         middle = [(0, z / 4) for z in range(60)]
 
         def both(caster):
             return any(all(damage.inside(a, x, z, caster) for a in arcs) for x, z in middle)
-        # 6 to 9 m apart, a player 0.5 wide to each side: they meet from a hit radius of 2 on.
-        self.assertFalse(both(0.9))
-        self.assertTrue(both(1.0))
+        # 6 to 7.5 m apart, a player 0.5 wide to each side: they meet from a hit radius of 0.5 on.
+        self.assertFalse(both(0.0))
+        self.assertTrue(both(0.25))
+        # The client draws them 1 m farther out and nearer: 6 to 9 m apart they never meet, however large the caster.
+        arcs[1].update(param00=9, param01=13)
+        self.assertFalse(both(1.0))
+        self.assertFalse(both(6.0))
 
     def test_a_player_beside_the_edge_of_a_cone_is_hit(self):
         cone = dict(ID=1, damageShapeEnum=4, param00=0, param01=10, param02=90)
-        self.assertTrue(damage.inside(cone, 5.6, 5, 0))   # 0.42 m from the edge
-        self.assertFalse(damage.inside(cone, 5.8, 5, 0))  # 0.57 m
+        self.assertTrue(damage.inside(cone, 5.4, 5, 0))   # 0.28 m from the row's edge
+        self.assertFalse(damage.inside(cone, 5.5, 5, 0))  # 0.35 m: past the 47.5 degrees the client draws to a side
+
+    def test_a_cone_takes_nobody_beside_what_the_client_draws(self):
+        def at(area, away, degrees):
+            return damage.inside(area, away * math.sin(math.radians(degrees)), away * math.cos(math.radians(degrees)), 0)
+        cone = dict(ID=1, damageShapeEnum=4, param00=0, param01=10, param02=60)
+        self.assertEqual([at(cone, 2, d) for d in (35.2, 35.3)], [True, False])  # drawn 35.25 degrees to a side
+        far = dict(ID=2, damageShapeEnum=4, param00=28, param01=40, param02=40)  # it starts far out: Electrostatic Pulse
+        self.assertEqual([at(far, 34, d) for d in (20.8, 20.9, 24.7)], [True, False, False])
+        narrow = dict(ID=3, damageShapeEnum=4, param00=18, param01=25, param02=1)  # Burst Fire: half a hit radius beside it
+        self.assertEqual([at(narrow, 21.5, d) for d in (1.8, 1.9)], [True, False])
+        ends = [[damage.inside(dict(far, telegraphDamageFlags=f), 0, z, 6.0) for z in (26.9, 27.1, 27.9, 28.1, 39.9, 40.1, 40.9, 41.1)]
+                for f in (0, 0x200)]  # the drawn radii of a caster with a hit radius of 12 m, and the bare ones
+        self.assertEqual(ends, [[False] + [True] * 6 + [False], [False] * 3 + [True] * 2 + [False] * 3])
+        for row in (dict(far, telegraphDamageFlags=0x200), dict(far, damageShapeEnum=8)):
+            self.assertEqual([at(row, 34, d) for d in (19.9, 20.1)], [True, False])
+
+    def test_a_square_and_a_rectangle_are_as_wide_as_the_client_draws_them(self):
+        square, lane = dict(damageShapeEnum=2, param00=10, param02=6), dict(damageShapeEnum=7, param00=5, param02=20)
+        self.assertEqual([damage.inside(square, x, z, 0) for x, z in ((5.4, 0), (5.6, 0), (0, -3.4), (0, 3.6))],
+                         [True, False, True, False])
+        self.assertEqual([damage.inside(lane, x, z, 0) for x, z in ((2.9, 10), (3.1, 10), (0, 20.4), (0, -0.6))],
+                         [True, False, True, False])
+        self.assertAlmostEqual(damage.reach(square, 0), 5.831 + 0.5, 3)
+        self.assertAlmostEqual(damage.reach(lane, 0), 20.156 + 0.5, 3)  # a creature's lane: half the hit radius
+
+    def test_a_lane_that_goes_off_piece_after_piece(self):
+        """Furious Charge (53506): 5 m pieces, 1 m apart. Half the hit radius at their ends and sides."""
+        def piece(n, z, phase, **more):
+            return dict(ID=n, damageShapeEnum=7, param00=3, param02=5, zPositionOffset=z, phaseFlags=phase,
+                        telegraphDamageFlags=0x4040, **more)
+        a, b = piece(1, 0, 4), piece(2, 6, 8)
+        self.assertTrue(damage.follows(a, b))
+        self.assertFalse(damage.follows(b, a))
+        for other in (piece(2, 6, 4), piece(2, 8, 8), piece(2, 6, 8, xPositionOffset=1), piece(2, 6, 8, rotationDegrees=9),
+                      {**b, 'telegraphDamageFlags': 0x4020}, {**b, 'damageShapeEnum': 2}):
+            self.assertFalse(damage.follows(a, other), other)
+        rows = [{**t, 'segment': True} for t in (a, b)]
+        self.assertEqual([sum(damage.inside(t, 0, z, 0) for t in rows) for z in (-0.6, -0.4, 5.4, 5.6, 11.4, 11.6)],
+                         [0, 1, 1, 1, 1, 0])
+        self.assertEqual([damage.inside(rows[0], x, 3, 0) for x in (1.9, 2.1)], [True, False])
 
     def test_the_hit_radius_comes_from_the_model_or_the_display(self):
         spells = spell([], [])

@@ -34,6 +34,7 @@ defmodule BezgelorWorld.Scripts.KingHoneygrave do
   alias BezgelorWorld.Scripts.BossKit
 
   @stir_the_swarm 41_521
+  @sting 41_520
   @wandering_swarms 65_454
   @summon_swarm 41_468
 
@@ -54,7 +55,7 @@ defmodule BezgelorWorld.Scripts.KingHoneygrave do
 
   @boss_faction 901
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(29_688)
 
   @boss_name "King Honeygrave"
@@ -96,7 +97,9 @@ defmodule BezgelorWorld.Scripts.KingHoneygrave do
 
   # Sting of the Swarm: the whole group.
   def on_timer({:sting, _n}, _data, ctx) do
-    if state(ctx).phase != nil, do: BossKit.hurt_list(ctx, Enum.filter(Context.players(ctx), & &1.alive?), @sting_power, BossKit.magic()), else: :ok
+    if state(ctx).phase != nil,
+      do: BossKit.hurt_all(ctx, @sting, @sting_power, BossKit.magic()),
+      else: :ok
   end
 
   # A Wandering Swarm comes out near a player.

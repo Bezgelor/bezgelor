@@ -33,7 +33,8 @@ defmodule BezgelorWorld.Script.KraggarTest do
     {:ok, zone: zone, boss: boss}
   end
 
-  test "the data: public event 169, its anchor, four phases, nine abilities, despawn on reset", %{boss: boss} do
+  test "the data: public event 169, its anchor, four phases, nine abilities, and he stays after a lost fight",
+       %{boss: boss} do
     assert boss.public_event_id == 169
     assert boss.creature_id == @kraggar
     assert boss.kill_objective_id == 506
@@ -43,8 +44,7 @@ defmodule BezgelorWorld.Script.KraggarTest do
     assert_in_delta x, 3536.93, 0.01
     assert Enum.map(boss.encounter.phases, & &1.health_below) == [100.0, 75.0, 50.0, 25.0]
     assert length(boss.encounter.abilities) == 9
-    assert boss.encounter.despawn_on_reset
-    assert [{:signal, :map, "boss_reset", %{}}] = boss.encounter.on_reset
+    refute boss.encounter.despawn_on_reset
 
     # The registry binds both scripts from the JSON.
     assert {WorldBoss, %{slug: "kraggar"}} = Enum.find(Registry.lookup(:map, 51), fn {m, a} -> m == WorldBoss and a.slug == "kraggar" end)
@@ -141,19 +141,30 @@ defmodule BezgelorWorld.Script.KraggarTest do
     assert Instance.get_creature(zone, guid).spawn_def.respawn_time_ms == 0
   end
 
-  test "a wipe: the boss despawns, reforms after the countdown and returns at full health", %{zone: zone, boss: boss} do
+  test "a wipe: he stays, heals to full, his armor is infinite again, and the event goes on", %{
+    zone: zone,
+    boss: boss
+  } do
     {player, guid} = summon(zone, boss)
     {:ok, :damaged, _} = damage(zone, guid, player, 1)
-    health_to(zone, guid, player, 60)
+    # (the fight ends while his Boulder Collapse, his last phase's, has the armor down)
+    health_to(zone, guid, player, 20)
+    hold_timers(zone, script_id(zone, guid), 0)
+
+    assert eventually(
+             fn ->
+               fire(zone, guid, {:ability, ability_index(boss, 83_021)})
+               Instance.get_creature(zone, guid).interrupt_armor == Kraggar.armor(:collapse)
+             end,
+             15_000
+           )
 
     # Everyone gone: no threat left, the encounter resets.
     {:ok, _} = Instance.leave(zone, player)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
-    assert_action(zone, {:signal, :map, "boss_reset", _})
-
-    [again] = eventually(fn -> match_list(creatures_of(zone, @kraggar, boss.position)) end, 3_000)
-    assert again.entity.guid != guid
-    assert again.entity.health == again.entity.max_health
+    assert home_again(zone, guid, boss.position)
+    assert Instance.get_creature(zone, guid).interrupt_armor == -1
+    assert encounter_state(zone, guid).phase == nil
+    assert script_state(zone, "WorldBoss(kraggar)").phase == :active
     assert %{169 => %{status: :active}} = public_events(zone)
   end
 
@@ -258,15 +269,33 @@ defmodule BezgelorWorld.Script.KraggarTest do
 
   defp health(zone, player), do: elem(Instance.get_entity(zone, player), 1).health
 
-  test "an earthquake shakes everyone within 30 m on its channel's pulses, which end with its bar; a Collapse that completes hits the whole zone" do
+  test "an earthquake shakes everyone within 30 m on its channel's pulses, which end with its bar; a Collapse that completes hits who is in the fight within its 200 m, and nobody who only passes by" do
     {zone, boss} = start_quiet()
     [near | _] = warriors(zone, boss, 1)
     {x, y, z} = boss.position
-    far = enter(zone, connection(), id: 7_990, position: {x + 80.0, y, z}, login: false, character: [level: 50, class: 1]) |> tough(zone)
+
+    far =
+      enter(zone, connection(),
+        id: 7_990,
+        position: {x + 182.0, y, z},
+        login: false,
+        character: [level: 50, class: 1]
+      )
+      |> tough(zone)
+
+    passer_by =
+      enter(zone, connection(),
+        id: 7_991,
+        position: {x + 80.0, y, z},
+        login: false,
+        character: [level: 50, class: 1]
+      )
+      |> tough(zone)
+
     :ok = trigger(zone, "WorldBoss(kraggar)", :on_signal, [:summon, nil])
     [kraggar] = eventually(fn -> match_list(creatures_of(zone, @kraggar, boss.position)) end, 2_000)
     guid = kraggar.entity.guid
-    {:ok, :damaged, _} = damage(zone, guid, near, 1)
+    for player <- [near, far], do: {:ok, :damaged, _} = damage(zone, guid, player, 1)
 
     near_before = health(zone, near)
     fire(zone, guid, {:ability, ability_index(boss, 66_694)})
@@ -276,7 +305,7 @@ defmodule BezgelorWorld.Script.KraggarTest do
     assert Enum.sort(pulses) == [{3_000, 3_000}, {4_000, 4_000}, {5_000, 5_000}, {6_000, 6_000}, {7_000, 7_000}]
 
     assert eventually(fn -> health(zone, near) < near_before - 1_000 end, 4_500)
-    assert health(zone, far) == 50_000_000, "80 m away is out of the quake's 30 m"
+    assert health(zone, far) == 50_000_000, "182 m away is out of the quake's 30 m"
 
     # The Collapse (last phase): the Tremor reaches the far player too.
     health_to(zone, guid, near, 20)
@@ -294,6 +323,9 @@ defmodule BezgelorWorld.Script.KraggarTest do
 
     fire(zone, guid, :armor_off)
     assert eventually(fn -> health(zone, far) < 50_000_000 - 1_000 end, 2_000)
+
+    assert health(zone, passer_by) == 50_000_000,
+           "80 m away and not in the fight"
   end
 
   test "Rock Toss leaves a Seized Earth field: a cloud casts its spell, players standing in it are hurt every tick, it goes with the boss" do

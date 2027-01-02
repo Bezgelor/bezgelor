@@ -139,6 +139,8 @@ defmodule BezgelorCore.TelegraphPropertiesTest do
       # (X right, Z towards the viewer).
       t2 = Telegraph.new(td, caster, y - turn, caster_is_player: player?)
 
+      # A unit on the caster's own spot counts too: it is in no direction from the caster, and a cone's
+      # answer for it used to depend on the facing (seed 750252, GitHub #4191).
       with {:ok, a} <- robust(t1, p, hr),
            {:ok, b} <- robust(t2, rotate(p, caster, turn), hr) do
         assert a == b, "#{inspect(td)} yaw #{y} turn #{turn}: #{a} vs #{b}"

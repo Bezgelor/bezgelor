@@ -293,7 +293,7 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
       state = TaxiFlight.land(state)
       assert state.session_data.entity.position == flight.destination.position
       Instance.leave(zone, guid)
-      collect_packets(300)
+      assert scene?(collect_packets(300))
       assert objectives(id) == [1, 1, 0]
       refute_received {:connection_message, {:vehicle_route, _}}
 
@@ -313,26 +313,29 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
   # The call of a player whose climb is done already, the ride it brings, and no scene a second time.
   defp ride_again(zone, id, objectives, state) do
     guid = at_the_shrine(zone, id, objectives, state)
-    scenes = scenes(zone, guid)
+    since = System.system_time(:millisecond)
     guardian = call(zone, guid, @called_again)
     flight = climb(zone, guid, guardian)
     assert %{splines: [%{spline_id: 9447}], vehicle: %{creature_id: @called}} = flight
-    # The climb itself does not do the last step.
-    collect_packets(300)
+    # The climb itself does not do the last step, and it plays the player no scene.
+    refute scene?(collect_packets(300))
+
+    assert for(
+             %{at: at, action: {:cinematic, ^guid, _} = scene} <- Instance.scripts(zone, :log),
+             at >= since,
+             do: scene
+           ) == []
+
     assert objectives(id) == objectives
-    assert scenes(zone, guid) == scenes
     assert eventually(fn -> guids(zone, guid) == [] end, 1_000)
     {_packets, state} = TaxiFlight.start(connection_state(zone, guid), flight)
     fly(state)
     collect_packets(500)
   end
 
-  defp scenes(zone, guid),
-    do:
-      Enum.count(
-        actions(zone),
-        &match?({_, {:cinematic, ^guid, BezgelorWorld.Cinematic.ForestFightsBack}}, &1)
-      )
+  # The scene as the player's client gets it: its actors. (The zone's list of actions keeps the last hundred of the whole
+  # zone: how many of a player's scenes are in it goes down as others act.)
+  defp scene?(packets), do: Enum.any?(packets, &match?({:server_cinematic_actor_add, _}, &1))
 
   defp at_the_shrine(zone, id, objectives, state \\ 1) do
     MemoryStore.save_quest(id, %{

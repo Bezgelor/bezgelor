@@ -204,12 +204,13 @@ defmodule BezgelorWorld.Spell.MentalBoonTest do
            ) == []
   end
 
-  # Other Proxy rows have the same shape (no tickTime, only dataBits01); what they do is not settled here.
-  # Annihilation's Tier 8 field (60071, row 228840) is the one other that is (`AnnihilationT8ZoneTest`).
-  test "only Mental Boon's area spells and Annihilation's field cast an instant Proxy's dataBits01" do
+  # Other Proxy rows have the same shape (no tickTime, only dataBits01). A player's cast reads them by a rule of their own
+  # (`Spell.ProxyRow`, `ProxyRowTest`); a creature's leaves them alone.
+  # Annihilation's Tier 8 field (60071, row 228840) is the one other that anybody casts (`AnnihilationT8ZoneTest`).
+  test "only Mental Boon's area spells and Annihilation's field cast an instant Proxy's dataBits01 whoever casts them" do
     esper = player(@esper, @pos, 20_000, 5)
 
-    casts =
+    casts_of = fn caster ->
       for spell4 <- Store.list(:spells),
           row <- Store.get_spell4_effects(spell4.id),
           Map.get(row, :effectType) == 0x1A,
@@ -219,13 +220,17 @@ defmodule BezgelorWorld.Spell.MentalBoonTest do
         target = %{flags: row.targetFlags, unit: esper, effects: []}
 
         {_, _, proxies} =
-          Caster.run_effect(row, spell4, esper, {[target], [], []}, world([esper]))
+          Caster.run_effect(row, spell4, caster, {[target], [], []}, world([esper]))
 
         {spell4.description =~ "Mental Boon - AoE Heal/Buff" or row[:id] == 228_840,
          Enum.any?(proxies, &(&1[:spell4_id] == child))}
       end
+    end
 
+    casts = casts_of.(Map.put(esper, :type, :creature))
     assert Enum.frequencies(casts) == %{{true, true} => 46, {false, false} => length(casts) - 46}
+    assert %{{true, true} => 46} = by_player = Enum.frequencies(casts_of.(esper))
+    refute is_map_key(by_player, {true, false})
     assert length(casts) > 100
   end
 end

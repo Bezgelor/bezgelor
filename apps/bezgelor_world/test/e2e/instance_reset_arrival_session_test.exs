@@ -24,7 +24,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
   import BezgelorWorld.TestHelpers, only: [wait_until: 1, wait_until: 2]
 
   alias BezgelorCore.EntityId
-  alias BezgelorDb.{Accounts, Characters}
+  alias BezgelorDb.{Accounts, Characters, Repo, WriteBehind}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.{Instances, ProcessLookup, StartUp, TestClient, WorldManager}
   alias BezgelorWorld.Instances.Manager
@@ -129,7 +129,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     refute asked_by?(replacement, p.connection)
     assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
     refute WorldManager.get_session(p.character.account_id)
-    refute BezgelorDb.WriteBehind.session?(p.character.id)
+    refute WriteBehind.session?(p.character.id)
     assert Registry.lookup(BezgelorProtocol.AbilityEntryGuard, p.character.id) == []
   end
 
@@ -147,7 +147,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
 
     assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
     refute WorldManager.get_session(p.character.account_id)
-    refute BezgelorDb.WriteBehind.session?(p.character.id)
+    refute WriteBehind.session?(p.character.id)
     assert Instance.player_count(@home) == 0
   end
 
@@ -194,42 +194,56 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
     assert Instance.player_count(@home) == 0
     wait_until(fn -> WorldManager.get_session(p.character.account_id) == nil end)
-    refute BezgelorDb.WriteBehind.session?(p.character.id)
+    refute WriteBehind.session?(p.character.id)
     assert Registry.lookup(BezgelorProtocol.AbilityEntryGuard, p.character.id) == []
   end
 
+  # A character that is chosen on a second connection leaves the world on the first one before anything of it is read
+  # (`BezgelorProtocol.EntryHandover`), and so does another character of the account. A login that fails after that
+  # leaves nobody behind, and the next one finds the character where it stood.
   for character <- [:other, :same], rejection <- [:expiry, :shutdown] do
-    test "a queued login (#{character} character, #{rejection}) leaves the account with its player",
+    test "a queued login that fails (#{character} character, #{rejection}) leaves nobody online, and the next one plays",
          ctx do
-      p = log_in(ctx.port, "Playing")
-      # On shutdown, keep the first player in a different, surviving zone.
-      # A second login of that character is offered the open-world return.
-      p = playing_during(p, unquote(rejection))
+      {p, x} = ctx.port |> log_in("Playing") |> walk()
       q = second_selection(ctx.port, p, unquote(character))
       assert session(q).spawn_location.world_id == @open
+      refute p.connection in holders(p.character)
+      assert_stored_at(p.character, @open, x)
+
       zone = zone_pid(@home)
       timer = session(q).ability_entry.timer
       down = Process.monitor(q.connection)
       asks_to_enter(q, zone)
-
-      owner = WorldManager.get_session(p.character.account_id).connection_pid
+      assert holders(q.character) == [q.connection]
       reject_login(unquote(rejection), zone, q.connection, timer)
       assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
 
-      assert owner == p.connection, "account changed hands before the zone took the login"
-      assert WorldManager.get_session(p.character.account_id).connection_pid == p.connection
-      assert Registry.lookup(BezgelorProtocol.AbilityEntryGuard, q.character.id) == []
-      if q.character.id != p.character.id, do: refute(BezgelorDb.WriteBehind.session?(q.character.id))
-      assert_active(p)
-      move_and_log_out(p)
+      ended(p)
+      for character <- [p.character, q.character], do: nobody_plays(character)
+      if unquote(rejection) == :expiry, do: assert(Instance.player_count(zone) == 0)
+
+      r = ctx.port |> select_character(q.character) |> loaded()
+      assert_alone(r)
+      if unquote(character) == :same, do: assert_stands_at(r, x)
+      move_and_log_out(r)
     end
   end
 
-  test "an accepted login takes over the character and survives the old connection's logout", ctx do
-    p = log_in(ctx.port, "Playing")
-    q = second_selection(ctx.port, p, :same) |> loaded()
-    log_out(p)
-    assert_active(q)
+  test "an accepted login takes over the character, and a logout of the old connection does nothing to it", ctx do
+    {p, x} = ctx.port |> log_in("Playing") |> walk()
+    q = second_selection(ctx.port, p, :same)
+
+    # The old client had asked for its logout, and the time for it comes while the new one loads.
+    token = make_ref()
+    :sys.replace_state(p.connection, &put_in(&1.session_data[:logout], %{token: token, due: 0}))
+    send(p.connection, {:logout_due, token})
+    :sys.get_state(p.connection)
+    assert Process.alive?(p.connection)
+
+    q = loaded(q)
+    ended(p)
+    assert_alone(q)
+    assert_stands_at(q, x)
     move_and_log_out(q)
   end
 
@@ -238,6 +252,9 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
 
     @call 3479
     @quest 9087
+    # A step of that quest that waits for no other one, and an item that does not stack.
+    @step 5
+    @gained 175
 
     setup do
       previous = Application.fetch_env!(:bezgelor_world, :quest_store)
@@ -246,45 +263,61 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     end
 
     test "the new log includes the last abandon in the expedition", ctx do
-      selected = select_character(ctx.port, "Quest")
-      id = selected.character.id
-      {:ok, info} = BezgelorWorld.Quest.Info.get(@quest)
-      objectives = Enum.map(info.objectives, fn _ -> 0 end)
-      {:ok, _} = BezgelorDb.Quests.save_quest_state(id, @quest, :accepted, objectives, 0)
-      p = selected |> loaded() |> go_in() |> loaded()
+      p = in_expedition_with_quest(ctx.port)
+      id = p.character.id
       %{zone_key: key, entity_guid: guid} = session(p)
-      old = zone_pid(key)
-      assert %{state: 1} = :sys.get_state(old).player_info[guid].quests.quests[@quest]
-      q = pending_call(ctx.port, p)
-      :ok = :sys.suspend(old)
+      zone = zone_pid(key)
+      writer = writer(id)
+      :ok = :sys.suspend(writer)
 
       q =
         try do
-          payload = PacketWriter.new() |> PacketWriter.write_bits(@quest, 15) |> PacketWriter.to_binary()
-          TestClient.send_packet(p.client, :client_quest_abandon, payload)
+          :ok = :sys.suspend(zone)
 
-          wait_until(fn ->
-            {:messages, messages} = Process.info(old, :messages)
-            {:"$gen_cast", {:quest_abandon, guid, @quest}} in messages
-          end, 5_000)
+          q =
+            try do
+              TestClient.send_packet(p.client, :client_quest_abandon, abandon())
 
-          enter_behind_visit(q, old)
+              wait_until(fn ->
+                {:messages, messages} = Process.info(zone, :messages)
+                {:"$gen_cast", {:quest_abandon, guid, @quest}} in messages
+              end, 5_000)
+
+              q = choosing(ctx.port, p.character)
+              wait_until(fn -> asked_by?(zone, p.connection) end, 5_000)
+              q
+            after
+              :ok = :sys.resume(zone)
+            end
+
+          # Hold the delete past the old connection's wait. The new one must wait for it in turn.
+          assert BezgelorWorld.TestHelpers.soon?(fn ->
+                   BezgelorDb.WriteBehind.Tables.pending?(id, [:quests]) and
+                     awaiting_writes?(writer, q.connection)
+                 end, 10_000),
+                 "the new connection did not wait for the queued quest write"
+
+          assert BezgelorDb.Quests.get_quest(id, @quest)
+          q
         after
-          :ok = :sys.resume(old)
+          :ok = :sys.resume(writer)
         end
 
-      q = entered(q)
-      assert Instance.player_count(key) == 0
-      assert :ok = BezgelorDb.WriteBehind.flush(id)
+      # It was written before the new connection read the character.
+      q = chosen(q)
+      refute BezgelorDb.Quests.get_quest(id, @quest)
+      q = q |> call() |> loaded()
+      assert session(q).zone_key == key
+      assert :ok = WriteBehind.flush(id)
       refute BezgelorDb.Quests.get_quest(id, @quest)
       assert %{state: :mentioned} = BezgelorDb.Quests.get_quest(id, @call)
-      log = :sys.get_state(zone_pid(@home)).player_info[guid].quests
+      log = :sys.get_state(zone).player_info[guid].quests
       assert %{state: 5} = log.quests[@call]
 
       # A stale active entry would write the entire deleted quest back.
-      Instance.quest_track(@home, guid, @quest, true)
-      assert Instance.player_count(@home) == 1
-      assert :ok = BezgelorDb.WriteBehind.flush(id)
+      Instance.quest_track(key, guid, @quest, true)
+      assert Instance.player_count(key) == 1
+      assert :ok = WriteBehind.flush(id)
       row = BezgelorDb.Quests.get_quest(id, @quest)
       assert {log.quests[@quest], row} == {nil, nil}
 
@@ -294,63 +327,104 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
             do: PacketReader.read_uint32(reader) |> elem(1)
 
       assert changes == [5]
-      log_out(p)
-      assert_active(q)
+      ended(p)
+      assert_alone(q)
       move_and_log_out(q)
     end
 
-    for failure <- [:timeout, :destination_stopped] do
-      test "the old visit survives a delayed retirement (#{failure})", ctx do
-        p = ctx.port |> log_in("Playing") |> go_in() |> loaded()
-        old = zone_pid(session(p).zone_key)
-        q = pending_call(ctx.port, p)
-        down = Process.monitor(q.connection)
-        :ok = :sys.suspend(old)
+    # The zone does not answer as the player leaves it: the old connection is ended, the choice is refused, and the
+    # place in the expedition is kept for the next one.
+    test "an expedition that hangs as its player leaves keeps the place for the next login", ctx do
+      p = ctx.port |> log_in("Playing") |> go_in() |> loaded()
+      %{zone_key: key} = session(p)
+      {id, connection} = {p.character.id, p.connection}
+      zone = zone_pid(key)
+      :ok = :sys.suspend(zone)
 
-        failure = unquote(failure)
-
-        try do
-          enter_behind_visit(q, old)
-          interrupt_retirement(failure, down)
-        after
-          :ok = :sys.resume(old)
-        end
-
-        after_retirement(failure, down)
-
-        assert Instance.player_count(old) == 1
-        assert [%{occupants: occupants}] = Instances.list()
-        assert occupants[p.character.id] == p.connection
-        assert_refused(p)
+      try do
+        q = choosing(ctx.port, p.character)
+        {client, _} = TestClient.expect(q.client, :server_character_select_fail, 30_000)
+        refute Process.alive?(connection)
+        assert [{^id, ^connection, ^key, _, ^zone}] = WorldManager.ended(p.character.account_id)
+        TestClient.close(client)
+      after
+        :ok = :sys.resume(zone)
       end
+
+      wait_until(fn -> Instance.player_count(key) == 0 end, 5_000)
+      nobody_plays(p.character)
+      comes_back(ctx.port, p.character, key, zone)
     end
 
-    for failure <- [:expiry, :killed] do
-      test "the expedition remains playable when the final login is queued (#{failure})", ctx do
+    # What the player gained just before that, an item of a kill and a step of a quest, is not written yet when the zone
+    # stops to answer: it is there at the next login, once.
+    test "what was gained just before an expedition hangs is there at the next login, once", ctx do
+      p = in_expedition_with_quest(ctx.port)
+      %{zone_key: key, entity_guid: guid} = session(p)
+      {id, connection} = {p.character.id, p.connection}
+      zone = zone_pid(key)
+      assert gains(id) == {[], 0}
+      writer = writer(id)
+      :ok = :sys.suspend(writer)
+      {:ok, _packets} = BezgelorWorld.Inventory.add_loot(id, @gained, 1, :loot)
+      Instance.quest_objective(key, guid, 18, 14_428)
+      assert Enum.at(:sys.get_state(zone).player_info[guid].quests.quests[@quest].objectives, @step) == 1
+      :ok = :sys.suspend(zone)
+      assert gains(id) == {[], 0}
+
+      try do
+        q = choosing(ctx.port, p.character)
+        {client, _} = TestClient.expect(q.client, :server_character_select_fail, 30_000)
+        refute Process.alive?(connection)
+        assert [{^id, ^connection, ^key, _, ^zone}] = WorldManager.ended(p.character.account_id)
+        TestClient.close(client)
+        assert gains(id) == {[], 0}
+      after
+        :ok = :sys.resume(writer)
+        :ok = :sys.resume(zone)
+      end
+
+      wait_until(fn -> Instance.player_count(key) == 0 end, 5_000)
+      nobody_plays(p.character)
+      assert :ok = WriteBehind.flush(id)
+      assert gains(id) == {[1], 1}
+      comes_back(ctx.port, p.character, key, zone)
+      assert gains(id) == {[1], 1}
+    end
+
+    for failure <- [:expiry, :killed, :destination_stopped] do
+      test "the expedition is there for the next login when the final one is lost in its queue (#{failure})", ctx do
         p = ctx.port |> log_in("Playing") |> go_in() |> loaded()
-        old = zone_pid(session(p).zone_key)
+        %{zone_key: key} = session(p)
+        zone = zone_pid(key)
         q = pending_call(ctx.port, p)
+        assert session(q).spawn_location.world_id == @efte
+        assert Instance.player_count(key) == 0
         timer = session(q).ability_entry.timer
         down = Process.monitor(q.connection)
-        zone = zone_pid(@home)
-        with_final_login_queued(q, old, zone, fn ->
-          interrupt_login(unquote(failure), q.connection, timer)
-        end)
+
+        final_login_queued(q, zone, fn -> interrupt_login(unquote(failure), q.connection, timer, zone) end)
 
         assert_receive {:DOWN, ^down, :process, _, reason}, 5_000
         assert reason == disconnect_reason(unquote(failure))
-        assert Instance.player_count(zone) == 0
-        assert Instance.player_count(old) == 1
-        assert [%{occupants: occupants}] = Instances.list()
-        assert occupants[p.character.id] == p.connection
-        assert_refused(p)
+        ended(p)
+        nobody_plays(p.character)
+        assert [%{key: ^key}] = Instances.list()
+        refute BezgelorDb.Quests.get_quest(p.character.id, @call)
+
+        if unquote(failure) == :destination_stopped do
+          comes_back(ctx.port, p.character, key, nil)
+        else
+          assert Instance.player_count(key) == 0
+          comes_back(ctx.port, p.character, key, zone)
+        end
       end
     end
 
-    test "the tracker follows the login when the incumbent dies during quest loading", ctx do
-      p = log_in(ctx.port, "Playing")
+    test "the login goes on when the connection that stands by for it dies during quest loading", ctx do
+      {p, x} = ctx.port |> log_in("Playing") |> walk()
       q = pending_call(ctx.port, p)
-      tracker = BezgelorWorld.Progress.whereis(p.character.id)
+      assert Process.alive?(p.connection)
       hold = hold_query(%{connection: zone_pid(@home)}, "quests")
       client = TestClient.send_packet(q.client, :client_entered_world, <<0::little-16>>)
 
@@ -359,131 +433,75 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
         down = Process.monitor(p.connection)
         Process.exit(p.connection, :kill)
         assert_receive {:DOWN, ^down, :process, _, :killed}, 5_000
-        wait_until(fn -> incumbent_gone?(tracker, p.connection) end, 5_000)
       after
         release(hold)
       end
 
       q = entered(%{q | client: client})
       assert is_pid(BezgelorWorld.Progress.whereis(q.character.id))
-      assert_active(q)
+      assert_alone(q)
+      assert_stands_at(q, x)
       move_and_log_out(q)
     end
 
-    test "an abandon while final admission waits reaches the replacement", ctx do
-      selected = select_character(ctx.port, "Quest")
-      id = selected.character.id
-      {:ok, info} = BezgelorWorld.Quest.Info.get(@quest)
-      objectives = Enum.map(info.objectives, fn _ -> 0 end)
-      {:ok, _} = BezgelorDb.Quests.save_quest_state(id, @quest, :accepted, objectives, 0)
-      p = selected |> loaded() |> go_in() |> loaded()
+    # What the old client sends after its character has left is not done: the new one has read the log by then.
+    test "an abandon of the old client while the new one loads is not carried out", ctx do
+      p = in_expedition_with_quest(ctx.port)
+      id = p.character.id
       %{zone_key: key, entity_guid: guid} = session(p)
-      old = zone_pid(key)
-      zone = zone_pid(@home)
       q = pending_call(ctx.port, p)
+      socket = :sys.get_state(p.connection).socket
+      {:ok, [recv_oct: before]} = :inet.getstat(socket, [:recv_oct])
+      TestClient.send_packet(p.client, :client_quest_abandon, abandon())
+      wait_until(fn -> match?({:ok, [recv_oct: n]} when n > before, :inet.getstat(socket, [:recv_oct])) end, 5_000)
+      :sys.get_state(p.connection)
 
-      q =
-        with_final_login_queued(q, old, zone, fn ->
-          assert %{state: 1} = :sys.get_state(old).player_info[guid].quests.quests[@quest]
-          Instance.quest_abandon(key, guid, @quest)
-          refute :sys.get_state(old).player_info[guid].quests.quests[@quest]
-        end)
-        |> entered()
-
-      assert :ok = BezgelorDb.WriteBehind.flush(id)
-      refute BezgelorDb.Quests.get_quest(id, @quest)
-      refute :sys.get_state(zone).player_info[guid].quests.quests[@quest]
-      log_out(p)
-      assert_active(q)
+      q = loaded(q)
+      ended(p)
+      assert %{state: 1} = :sys.get_state(zone_pid(key)).player_info[guid].quests.quests[@quest]
+      assert :ok = WriteBehind.flush(id)
+      assert %{state: :accepted} = BezgelorDb.Quests.get_quest(id, @quest)
+      assert_alone(q)
       move_and_log_out(q)
     end
 
-    test "a requester lost after retirement leaves no stranded visit", ctx do
+    test "a requester lost while the zone loads its quests leaves no stranded visit", ctx do
       p = ctx.port |> log_in("Playing") |> go_in() |> loaded()
-      old = zone_pid(session(p).zone_key)
+      %{zone_key: key} = session(p)
+      zone = zone_pid(key)
       q = pending_call(ctx.port, p)
-      zone = zone_pid(@home)
       hold = hold_query(%{connection: zone}, "quests")
       down = Process.monitor(p.connection)
 
       try do
         TestClient.send_packet(q.client, :client_entered_world, <<0::little-16>>)
         held(hold)
-        assert Instance.player_count(old) == 0
-        interrupt_login(:killed, q.connection, nil)
+        interrupt_login(:killed, q.connection, nil, zone)
       after
         release(hold)
       end
 
       assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
-      wait_until(fn -> Instance.player_count(zone) == 0 end)
-      wait_until(fn -> WorldManager.get_session(p.character.account_id) == nil end)
-      wait_until(fn -> BezgelorWorld.Progress.whereis(p.character.id) == nil end)
-      refute BezgelorDb.WriteBehind.session?(p.character.id)
-      assert Enum.all?(Instances.list(), &is_nil(&1.occupants[p.character.id]))
+      wait_until(fn -> Instance.player_count(key) == 0 end, 5_000)
+      nobody_plays(p.character)
+      comes_back(ctx.port, p.character, key, zone)
     end
 
-    defp with_final_login_queued(q, old, zone, action) do
-      :ok = :sys.suspend(old)
-
-      q =
-        try do
-          q = enter_behind_visit(q, old)
-          :ok = :sys.suspend(zone)
-          q
-        after
-          :ok = :sys.resume(old)
-        end
-
-      try do
-        final_login_queued(q.connection, zone)
-        action.()
-        q
-      after
-        :ok = :sys.resume(zone)
-      end
-    end
-
-    defp incumbent_gone?(tracker, connection) do
-      :sys.get_state(tracker).connection != connection
-    catch
-      :exit, _ -> not Process.alive?(tracker)
-    end
-
-    defp final_login_queued(connection, zone) do
-      wait_until(fn ->
-        {:messages, messages} = Process.info(zone, :messages)
-
-        Enum.any?(messages, fn
-          {:"$gen_call", {^connection, _}, {:enter, _, _, ^connection, _, _, _, _}} -> true
-          _ -> false
-        end)
-      end, 5_000)
-    end
-
-    defp interrupt_login(:expiry, connection, timer) do
-      assert is_integer(Process.cancel_timer(timer))
-      send(connection, {:timeout, timer, :ability_entry})
-    end
-
-    defp interrupt_login(:killed, connection, _) do
-      Process.exit(connection, :kill)
-      wait_until(fn -> not Process.alive?(connection) end)
-    end
-
-    defp disconnect_reason(:expiry), do: :normal
-    defp disconnect_reason(:killed), do: :killed
-
-    test "a stalled tracker cannot block the zone or take a late login", ctx do
-      p = log_in(ctx.port, "Playing")
-      q = pending_call(ctx.port, p)
+    # The tracker of the character's progress answers nobody: the old connection, which waits for it as it leaves, is
+    # ended, and the login fails. Neither takes the zone with it, nor the character.
+    test "a stalled tracker cannot block the zone, and the next login plays", ctx do
+      {p, x} = ctx.port |> log_in("Playing") |> walk()
       zone = zone_pid(@home)
       tracker = BezgelorWorld.Progress.whereis(p.character.id)
-      down = Process.monitor(q.connection)
       :ok = :sys.suspend(tracker)
 
       probe =
         try do
+          q = pending_call(ctx.port, p)
+          refute Process.alive?(p.connection)
+          # (the place where it stood is stored without the tracker)
+          assert_stored_at(p.character, @open, x)
+          down = Process.monitor(q.connection)
           TestClient.send_packet(q.client, :client_entered_world, <<0::little-16>>)
           wait_until(fn -> asked_by?(tracker, zone) or asked_by?(tracker, q.connection) end, 5_000)
           request = :gen_server.send_request(zone, :player_count)
@@ -494,30 +512,108 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
           :ok = :sys.resume(tracker)
         end
 
-      assert probe == {:reply, 1}
-      assert :sys.get_state(tracker).connection == p.connection
-      assert_refused(p)
+      assert probe == {:reply, 0}
+      nobody_plays(p.character)
+      refute BezgelorDb.Quests.get_quest(p.character.id, @call)
+      assert_stored_at(p.character, @open, x)
+      r = ctx.port |> select_character(p.character) |> loaded()
+      assert_alone(r)
+      assert_stands_at(r, x)
+      move_and_log_out(r)
     end
 
-    defp interrupt_retirement(:timeout, down) do
-      assert_receive {:DOWN, ^down, :process, _, :normal}, 12_000
+    # In the expedition, with a quest accepted before.
+    defp in_expedition_with_quest(port) do
+      selected = select_character(port, "Quest")
+      {:ok, info} = BezgelorWorld.Quest.Info.get(@quest)
+      objectives = Enum.map(info.objectives, fn _ -> 0 end)
+      {:ok, _} = BezgelorDb.Quests.save_quest_state(selected.character.id, @quest, :accepted, objectives, 0)
+      p = selected |> loaded() |> go_in() |> loaded()
+      %{zone_key: key, entity_guid: guid} = session(p)
+      assert %{state: 1} = :sys.get_state(zone_pid(key)).player_info[guid].quests.quests[@quest]
+      p
     end
 
-    defp interrupt_retirement(:destination_stopped, _) do
-      :ok = DynamicSupervisor.terminate_child(WorldSupervisor.whereis(@open), zone_pid(@home))
+    # What the database has of the gains: the count of each stack of the item, and the step of the quest.
+    defp gains(id) do
+      import Ecto.Query, only: [from: 2]
+      item = BezgelorDb.Schema.InventoryItem
+      counts = Repo.all(from(i in item, where: i.character_id == ^id and i.item_id == @gained, select: i.quantity))
+      steps = BezgelorDb.Quests.get_quest(id, @quest).progress["objectives"]
+      {counts, Enum.find(steps, &(&1["index"] == @step))["current"]}
     end
 
-    # The timeout case already observed the disconnect while the old zone was held.
-    defp after_retirement(:timeout, _), do: :ok
-
-    defp after_retirement(:destination_stopped, down) do
-      assert_receive {:DOWN, ^down, :process, _, :normal}, 5_000
+    # The process that writes what the character gained (started with a job that does nothing).
+    defp writer(id) do
+      :ok = WriteBehind.enqueue(id, :character, fn -> :ok end, what: "start the writer")
+      :ok = WriteBehind.flush(id)
+      [{pid, _}] = Registry.lookup(WriteBehind.registry(), id)
+      pid
     end
 
-    defp pending_call(port, p) do
-      q = second_selection(port, p, :same)
-      assert session(q).spawn_location.world_id == @open
+    defp abandon, do: PacketWriter.new() |> PacketWriter.write_bits(@quest, 15) |> PacketWriter.to_binary()
 
+    # The next login comes into the same expedition, alone (`zone`: its process, nil for one that was started again).
+    defp comes_back(port, character, key, zone) do
+      r = select_character(port, character)
+      assert session(r).spawn_location.world_id == @efte
+      r = loaded(r)
+      assert session(r).zone_key == key
+      if zone, do: assert(zone_pid(key) == zone)
+      assert Instance.player_count(key) == 1
+      assert [%{key: ^key, occupants: occupants}] = Instances.list()
+      assert occupants == %{character.id => r.connection}
+      assert_alone(r)
+      move_and_log_out(r)
+    end
+
+    # The zone is ready and has said so, and the entry itself waits in its mailbox while `action` is done. In between
+    # the connection starts the character's tracker, which reads its tradeskills.
+    defp final_login_queued(q, zone, action) do
+      hold = hold_query(q, "character_tradeskills")
+      TestClient.send_packet(q.client, :client_entered_world, <<0::little-16>>)
+      held(hold)
+      :ok = :sys.suspend(zone)
+
+      try do
+        release(hold)
+        connection = q.connection
+
+        wait_until(fn ->
+          {:messages, messages} = Process.info(zone, :messages)
+
+          Enum.any?(messages, fn
+            {:"$gen_call", {^connection, _}, {:enter, _, _, ^connection, _, _, _, _}} -> true
+            _ -> false
+          end)
+        end, 5_000)
+
+        action.()
+      after
+        if Process.alive?(zone), do: :sys.resume(zone)
+      end
+    end
+
+    defp interrupt_login(:expiry, connection, timer, _zone) do
+      assert is_integer(Process.cancel_timer(timer))
+      send(connection, {:timeout, timer, :ability_entry})
+    end
+
+    defp interrupt_login(:killed, connection, _timer, _zone) do
+      Process.exit(connection, :kill)
+      wait_until(fn -> not Process.alive?(connection) end)
+    end
+
+    defp interrupt_login(:destination_stopped, _connection, _timer, zone),
+      do: :ok = DynamicSupervisor.terminate_child(WorldSupervisor.whereis(@efte), zone)
+
+    defp disconnect_reason(:killed), do: :killed
+    defp disconnect_reason(_), do: :normal
+
+    defp pending_call(port, p), do: port |> second_selection(p, :same) |> call()
+
+    # A call is answered on the loading screen: it waits for the entry.
+    defp call(q) do
       payload =
         PacketWriter.new()
         |> PacketWriter.write_bits(@call, 15)
@@ -528,23 +624,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
       wait_until(fn -> session(q)[:pending_communicator] == [{@call, true}] end, 5_000)
       %{q | client: client}
     end
-
-    defp enter_behind_visit(q, old) do
-      client = TestClient.send_packet(q.client, :client_entered_world, <<0::little-16>>)
-      wait_until(fn -> asked_by?(old, q.connection) end, 5_000)
-      %{q | client: client}
-    end
-
-    defp assert_refused(p) do
-      assert_active(p)
-      assert :ok = BezgelorDb.WriteBehind.flush(p.character.id)
-      refute BezgelorDb.Quests.get_quest(p.character.id, @call)
-      move_and_log_out(p)
-    end
   end
-
-  defp playing_during(p, :shutdown), do: p |> go_in() |> loaded()
-  defp playing_during(p, :expiry), do: p
 
   defp second_selection(port, p, :same), do: select_character(port, p.character)
 
@@ -566,11 +646,44 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     end
   end
 
+  # The connections that have the character, in the world or on a loading screen.
+  defp holders(character), do: WorldManager.holders(character.account_id, character.id)
+
+  # The old connection ends with the entry of the new one, or when that gives up.
+  defp ended(p), do: wait_until(fn -> not Process.alive?(p.connection) end, 5_000)
+
+  # The character is in the world once: no other connection has it, and nobody else stands in its zone.
+  defp assert_alone(p) do
+    assert_active(p)
+    assert holders(p.character) == [p.connection]
+    assert Instance.player_count(session(p).zone_key) == 1
+  end
+
+  # Nothing says any more that the character is in the world.
+  defp nobody_plays(%{id: id, account_id: account}) do
+    wait_until(fn -> WorldManager.get_session(account) == nil and WorldManager.account_holders(account) == [] end, 5_000)
+    wait_until(fn -> BezgelorWorld.Progress.whereis(id) == nil end, 5_000)
+    refute WriteBehind.session?(id)
+    assert Registry.lookup(BezgelorProtocol.AbilityEntryGuard, id) == []
+    assert Enum.all?(Instances.list(), &is_nil(&1.occupants[id]))
+  end
+
+  defp assert_stored_at(character, world, x) do
+    assert %{world_id: ^world, location_x: saved} = Characters.get_character(character.id)
+    assert_in_delta saved, x, 0.001
+  end
+
+  defp assert_stands_at(p, x) do
+    %{zone_key: key, entity_guid: guid} = session(p)
+    assert {:ok, %{position: {at, _, _}}} = Instance.get_entity(key, guid)
+    assert_in_delta at, x, 0.001
+  end
+
   defp assert_active(p) do
     id = p.character.id
     assert WorldManager.get_session_by_character(id).connection_pid == p.connection
     assert :sys.get_state(BezgelorWorld.Progress.whereis(id)).connection == p.connection
-    assert BezgelorDb.WriteBehind.session?(id)
+    assert WriteBehind.session?(id)
 
     # Travel checks the caller's ownership of both the account and the exact visit.
     ref = make_ref()
@@ -579,8 +692,10 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     assert_receive {^ref, true}, 5_000
   end
 
-  defp move_and_log_out(p) do
-    %{zone_key: {world, _} = key, entity_guid: guid} = session(p)
+  # Two steps. Only the zone knows the last one: a connection that leaves must save it even if it has already saved
+  # the position reported by its client. Returns where the player stands, too.
+  defp walk(p) do
+    %{zone_key: key, entity_guid: guid} = session(p)
     assert :sys.get_state(zone_pid(key)).player_info[guid].connection == p.connection
     assert {:ok, %{position: {x, y, z}}} = Instance.get_entity(key, guid)
     client = BezgelorWorld.GroupRun.move(p.client, {x + 1.0, y, z})
@@ -590,21 +705,23 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
       abs(at - (x + 1.0)) < 0.001
     end)
 
-    # Only the zone knows this last step. The logout must save it even if
-    # the connection has already saved the position reported by the client.
     Instance.player_moved(key, guid, {x + 2.0, y, z}, nil)
-    assert {:ok, %{position: {at, _, _}}} = Instance.get_entity(key, guid)
-    assert_in_delta at, x + 2.0, 0.001
-    log_out(%{p | client: client})
+    assert_stands_at(p, x + 2.0)
+    {%{p | client: client}, x + 2.0}
+  end
+
+  defp move_and_log_out(p) do
+    %{zone_key: {world, _} = key} = session(p)
+    {p, x} = walk(p)
+    log_out(p)
     assert Instance.player_count(key) == 0
-    assert %{world_id: ^world, location_x: saved} = Characters.get_character(p.character.id)
-    assert_in_delta saved, x + 2.0, 0.001
+    assert_stored_at(p.character, world, x)
 
     if world == @efte do
       assert %{logged_out_at: %DateTime{}} = BezgelorDb.Instances.get_return(p.character.id)
     end
 
-    refute BezgelorDb.WriteBehind.session?(p.character.id)
+    refute WriteBehind.session?(p.character.id)
     wait_until(fn -> WorldManager.get_session(p.character.account_id) == nil end)
   end
 
@@ -871,6 +988,11 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     Enum.any?(messages, &match?({:"$gen_call", {^connection, _tag}, _request}, &1))
   end
 
+  defp awaiting_writes?(writer, connection) do
+    {:messages, messages} = Process.info(writer, :messages)
+    Enum.any?(messages, &match?({:"$gen_call", {^connection, _}, {:flush, :all}}, &1))
+  end
+
   # Stop the player's connection at its next query of `source` (the event is raised in the process that asked).
   defp hold_query(p, source) do
     {test, connection} = {self(), p.connection}
@@ -929,7 +1051,10 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     select_character(port, new_character(account.id, name))
   end
 
-  defp select_character(port, character) do
+  defp select_character(port, character), do: port |> choosing(character) |> chosen()
+
+  # The client has chosen the character, and nothing is waited for yet.
+  defp choosing(port, character) do
     account = Accounts.get_by_id(character.account_id)
     session_key = :crypto.strong_rand_bytes(16)
     {:ok, account} = Accounts.update_session_key(account, Base.encode16(session_key))
@@ -943,13 +1068,18 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
       |> TestClient.expect(:server_character_list)
       |> elem(0)
 
+    [{connection, _}] = Registry.lookup(BezgelorWorld.AccountConnections, account.id) -- before
+
     select =
       PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
 
     client = TestClient.send_packet(client, :client_character_select, select)
-    {client, _} = TestClient.expect(client, :server_player_create, 30_000)
-    [{connection, _}] = Registry.lookup(BezgelorWorld.AccountConnections, account.id) -- before
-    %{client: TestClient.clear(client), character: character, connection: connection}
+    %{client: client, character: character, connection: connection}
+  end
+
+  defp chosen(p) do
+    {client, _} = TestClient.expect(p.client, :server_player_create, 30_000)
+    %{p | client: TestClient.clear(client)}
   end
 
   # A number as letters: a group invitation names the player, and a name has no digits.

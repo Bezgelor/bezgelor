@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     1. **The intro** (event 672): kill the mob that attacks Herald Anku'mar, talk to him, hear his 30 s speech. The adventure's own event (673: the trials, the
        race, the medals) runs from the start.
     2. **Trial of Will** (674): the first hallway (bombs, tethers, a sentry, "Opportunity" rods), the Grand Evocator, his speech, three waves of augmented
-       Malverine in the den. Then **Team Alpha** appears on the overlook for 45 s: engage it and burn the healer first ("Quickly Engage Your Competition", 4629).
+       Malverine in the den. Then **Team Alpha** appears down the valley for 45 s: engage it and burn the healer first ("Quickly Engage Your Competition", 4629).
     3. **Trial of Cunning** (675): the second hallway to the Star-Comm hall, Varmintron and Gopherzoid (`Canimid`), the battery that floods three of four
        quadrants, and the control of both at once. **Team Beta** waits on the balcony for 45 s once they dig. The tunnel leads to Sublevel Theta.
     4. **Trial of Endurance** (676): Sublevel Theta's thumpers (corridors that hurt until the machines are controlled), the Elder Vault's security room (three
@@ -18,9 +18,15 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     5. **Calidor Antevian** (`Calidor`): the confrontation, his 38 s speech, the fight. Killing rival teams made him stronger; the group's earlier medals tailored
        the rivals' health and his Fractured Symmetry.
 
-  **Technopathy** (`Technopathy`, pure): activating an Eldan Pylon or Battery drains it (a 5 s wait) into a charge that is full for 20 s and runs out over 60;
-  activating Eldan tech or an augmented creature spends it (a bomb, a sentry, a tether, an analyzer, a thumper, a pillar, a canimid). Each end stuns for 2 s
-  (Spell4 76100 / 76105, derived). The client has no action bar for it here, so this is the stand-in (guess, labelled in the data).
+  **Technopathy** (`Technopathy`, pure; `Pulse`): the client's own ability, Spell4 76094, on the event tracker beside "Survive the Trials" (4358) for the
+  whole run (the event definition's `abilities`). Pressed at an Eldan Pylon, a battery or a Battery Pack it channels Draining Energies (76096, ten pulses
+  of 10 onto the Logic Charge, Hazard 245); at Eldan tech, an augmented creature or the teleporter's panel it channels Communing (76099, ten pulses off
+  it). A full charge stuns for 2 s (76100 "Overcharged"), an empty one too (76105 "Exhausted"). None of those units but the
+  teleporter's panel has an activate spell, so the client offers no use of them and a press does nothing here; it does offer the grapple, the three panels
+  and the charged teleporter (`on_activate/4`).
+
+  **Left behind**: Sublevel Theta, the Elder Vault and Security Hub Sigma are reached only with the group's teleports. Who dies there wakes where that part
+  begins (`routes.holocrypts` of the data, `BezgelorWorld.HoloCrypt`), and who enters later is brought there (`on_add_to_map/2`).
 
   The medal: bronze for completing, silver with a rival team killed and no wipe, gold with both killed and no wipe (the three held objectives 5243-5245).
 
@@ -34,12 +40,16 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   require Logger
 
+  alias BezgelorProtocol.Packets.World.{ServerHazardAction, ServerHazardList}
+  alias BezgelorWorld.Hazard
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorWorld.Scripts.Expedition
   alias BezgelorWorld.Scripts.BayOfBetrayal.{Corridor, Rivals, Technopathy}
   alias BezgelorData.Instances
 
   @world 3176
+  # Varmintron and Gopherzoid
+  @canimids [68_206, 68_207]
   @main 673
   @intro 672
   @will 674
@@ -47,6 +57,27 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   @endurance 676
   @charging 695
   @sigma_phase 6770
+
+  # Someone who enters farther than this from where the group's part of the run begins cannot walk to the group, and is brought there
+  # once their client is in the world. It has to reach the far end of the longest part: in the vault the Teleport Pad is 305 m from the
+  # start, and who comes back there is with the group. It must stay below 314 m: the nearest places of the canimids' hall lie 314 to 321 m
+  # from the vault's start, and no walk leads from there to it. The hall lies 260 m over the vault, so who is much higher or lower
+  # than the start is brought too, however near; inside each part the known places lie within 50 m of its start in height.
+  @catch_up_m 310.0
+  @catch_up_height_m 100.0
+  # Looked at twice, as in the Ultimate Protogames: a client that is still loading at the first look stays where it was.
+  @catch_up_looks_ms [2_000, 6_000]
+
+  # A canimid that died comes back after this.
+  @canimid_back_ms 5_000
+
+  # The Logic Charge (Hazard.tbl).
+  @logic_charge 245
+  # What Draining Energies is for, and what Communing is for (the client's TargetGroups 12167 and 12168).
+  @sources ~w(source room_battery siphon_battery pack)
+  # The machines that hold a corridor's strips off for as long as they are controlled.
+  @held ~w(thumper pillar)
+  @machines ~w(bomb sentry beacon analyzer thumper pillar canimid augmented teleporter)
 
   @doc "The adventure's data (`adventure` of the instance document)."
   def adventure, do: (Instances.for_world(@world) || %{})["adventure"] || %{}
@@ -61,6 +92,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     do: Enum.find_value(adventure()["watch"], fn {key, w} -> if w["event"] == event and w["objective"] == objective, do: key end)
   defp pos([x, y, z]), do: {x / 1, y / 1, z / 1}
   defp interactable(cid), do: adventure()["interactables"][to_string(cid)]
+  defp technopathic(cid), do: tcfg()["units"][to_string(cid)]
 
   # -- load ------------------------------------------------------------------------------------------------------------------------
 
@@ -80,13 +112,18 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
       killed: 0,
       escaped: 0,
       racing_started: false,
-      charges: %{},
-      draining: %{},
+      # the Logic Charge of each player, what their client was last shown of it, and when they were last told something
+      meters: %{},
+      shown: %{},
+      told: %{},
+      # what was drained out of a Battery Pack or one of Calidor's batteries, and the pulses a unit has had
+      drained: %{},
+      stacks: %{},
       controlled: %{},
       sentries: MapSet.new(),
       allies: %{},
-      carrying: %{},
-      battery: adv["canimids"]["battery"]["capacity"],
+      battery: battery_points(adv),
+      panel: 0,
       room: false,
       canimid_low: MapSet.new(),
       canimid_ready_until: nil,
@@ -109,18 +146,33 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     {[{:public_event, :start, @main}] ++ begin(@intro), %{state | current: @intro}}
   end
 
-  # A player arriving: the group's earlier medals tailor the rivals (the best of the group, [DD]).
+  # A player arriving: the group's earlier medals tailor the rivals (the best of the group, [DD]). Nothing leads from the start to Sublevel
+  # Theta, the vault or Security Hub Sigma but the group's own teleports, so whoever comes in after one is brought to the group.
   @impl true
-  def on_add_to_map(%{type: :player} = player, ctx) do
+  def on_add_to_map(%{type: :player, guid: guid} = player, ctx) do
     s = state(ctx)
     tier = Rivals.tier(best_medal(player))
     new = max(s.tier || 1, tier)
+    # (also before the first of those teleports: the group may take it while this client is still loading)
+    catch_up = for ms <- @catch_up_looks_ms, do: {:timer, {:catch_up, guid, ms}, ms}
 
-    if new != s.tier do
-      Logger.info("[Dungeon] Bay of Betrayal: the rivals are tailored to tier #{new} (#{player.name})", zone_id: @world)
-      {[], %{s | tier: new}}
-    else
-      :ok
+    if new != s.tier,
+      do:
+        Logger.info(
+          "[Dungeon] Bay of Betrayal: the rivals are tailored to tier #{new} (#{player.name})",
+          zone_id: @world
+        )
+
+    {catch_up, %{s | tier: new}}
+  end
+
+  # What is drained cannot be hurt: Draining Energies takes a share of a battery's health with every pulse (SapVital), and what is left in one is counted here.
+  # Nor can a thumper or a pillar: the strips beside a thumper hurt whatever stands in them, the group could hurt either,
+  # and a broken one could not be controlled any more, so its set burned for good.
+  def on_add_to_map(%{type: :creature, creature_id: cid, guid: guid}, _ctx) do
+    case technopathic(cid) do
+      %{"kind" => kind} when kind in @sources or kind in @held -> [{:set_flags, guid, %{invulnerable: true}}]
+      _ -> :ok
     end
   end
 
@@ -144,6 +196,32 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   end
 
   defp best_medal(_player), do: 0
+
+  # Where the part of the run the group is in begins, once no walk leads there from the start. The Holo-Crypts of the parts
+  # (`routes.holocrypts` of the instance's data) stand at the same places.
+  defp part_start(%{stage: :theta}), do: pos(adventure()["teleports"]["tunnel"])
+  defp part_start(%{stage: :vault}), do: pos(adventure()["teleports"]["breach"])
+
+  defp part_start(%{stage: stage}) when stage in [:race, :sigma, :done],
+    do: pos(adventure()["teleports"]["panel"])
+
+  defp part_start(_s), do: nil
+
+  # Someone who came in (late, back from a Holo-Crypt, or in again) while the group was elsewhere.
+  defp catch_up(guid, s, ctx) do
+    with {_, part_y, _} = to <- part_start(s),
+         %{position: {_, y, _} = at} <- Context.player(ctx, guid),
+         true <- Context.distance(at, to) > @catch_up_m or abs(y - part_y) > @catch_up_height_m do
+      Logger.info(
+        "[Dungeon] Bay of Betrayal: a late arrival is brought to the group (#{s.stage})",
+        zone_id: @world
+      )
+
+      [{:push, guid, to, loading_screen: true}]
+    else
+      _ -> :ok
+    end
+  end
 
   # -- events ------------------------------------------------------------------------------------------------------------------------
 
@@ -179,7 +257,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     {team_actions, s} = teams_move_on(s)
 
     actions =
-      [{:public_event, :advance, @main, obj("cunning"), 1}, {:push, :players, pos(adv["teleports"]["tunnel"])}, {:cancel_timer, :flood}, {:cancel_timer, :regen}] ++
+      [{:public_event, :advance, @main, obj("cunning"), 1}, {:push, :players, pos(adv["teleports"]["tunnel"]), loading_screen: true}, {:cancel_timer, :flood}, {:cancel_timer, :regen}] ++
         team_actions ++ begin(@endurance)
 
     {actions, %{s | stage: :theta, current: @endurance, room: false}}
@@ -193,7 +271,15 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     calidor = {:creature_id, 67_701}
 
     actions =
-      [{:public_event, :advance, @main, obj("endurance"), 1}, {:cancel_timer, :gauntlet}, {:public_event, :activate, @main, obj("confront")}] ++
+      [
+        {:public_event, :advance, @main, obj("endurance"), 1},
+        {:cancel_timer, :gauntlet},
+        {:public_event, :activate, @main, obj("confront")}
+      ] ++
+        if(s.teleported,
+          do: [],
+          else: [{:push, :players, pos(adventure()["teleports"]["panel"]), loading_screen: true}]
+        ) ++
         phase ++
         [
           {:set_flags, calidor, %{passive: true, invulnerable: true}},
@@ -202,18 +288,41 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
         ] ++ clean_up_gauntlet() ++ [{:timer, :sigma_ready, 500}]
 
     mechanic("sigma", "tier #{tier}, #{s.killed} team(s) killed")
-    Logger.info("[Dungeon] Bay of Betrayal: Security Hub Sigma (tier #{tier}, #{s.killed} team(s) killed)", zone_id: @world)
-    {actions, %{s | stage: :sigma, current: nil, gauntlet: false, corridors: MapSet.new()}}
+
+    Logger.info(
+      "[Dungeon] Bay of Betrayal: Security Hub Sigma (tier #{tier}, #{s.killed} team(s) killed)",
+      zone_id: @world
+    )
+
+    {actions,
+     %{
+       s
+       | stage: :sigma,
+         current: nil,
+         gauntlet: false,
+         teleported: true,
+         corridors: MapSet.new()
+     }}
   end
 
-  # The Charging Station is done: the panel is charged, the gauntlet ends.
+  # The Charging Station is done: the panel is charged, the gauntlet ends, and with it the race against the rivals. The client offers the panel's use only while
+  # "Kill Your Competition" (4360, 4361) and "Stop your Competitors" (4638) are not active (Creature2 67937, prerequisite 36881), so they are closed here and
+  # not by the teleport.
   defp charged(s, _ctx) do
     mechanic("charging station", "charged")
     Logger.info("[Dungeon] Bay of Betrayal: the teleporter's panel is charged", zone_id: @world)
-    {[{:cancel_timer, :gauntlet}] ++ clean_up_gauntlet(), %{s | charged: true, gauntlet: false}}
+
+    {[{:cancel_timer, :gauntlet}] ++
+       clean_up_gauntlet() ++ race_won(s) ++ Enum.flat_map([:alpha, :beta], &kill_missed(s, &1)),
+     %{s | charged: true, gauntlet: false, current: @endurance}}
   end
 
-  defp clean_up_gauntlet, do: [{:despawn, {:alive, {:creature_id, 67_932}}}, {:despawn, {:alive, {:creature_id, 67_945}}}]
+  defp clean_up_gauntlet,
+    do: [
+      {:despawn, {:alive, {:creature_id, 67_932}}},
+      {:despawn, {:alive, {:creature_id, 67_945}}},
+      {:despawn, {:creature_id, 67_933}}
+    ]
 
   # -- objectives ----------------------------------------------------------------------------------------------------------------------
 
@@ -227,7 +336,8 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     c = adventure()["canimids"]["battery"]
     Logger.info("[Dungeon] Bay of Betrayal: the canimids' room", zone_id: @world)
 
-    {[{:timer, :flood, 12_000}, {:timer, :regen, c["regen_ms"]}], %{s | room: true, stage: :canimids}}
+    {[{:timer, :flood, 12_000}, {:timer, :regen, c["regen_ms"]}],
+     %{s | room: true, stage: :canimids}}
   end
 
   # Sublevel Theta: the thumpers begin.
@@ -245,7 +355,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
     actions =
       for(id <- thumpers, do: {:cancel_timer, {:corridor, id}}) ++
-        [{:push, :players, pos(adv["teleports"]["breach"])}] ++ for(id <- floors, do: {:timer, {:corridor, id}, 5_000})
+        [{:push, :players, pos(adv["teleports"]["breach"]), loading_screen: true}] ++ for(id <- floors, do: {:timer, {:corridor, id}, 5_000})
 
     corridors = s.corridors |> MapSet.difference(MapSet.new(thumpers)) |> MapSet.union(MapSet.new(floors))
     {actions, %{s | corridors: corridors, stage: :vault}}
@@ -289,54 +399,18 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   defp obj_rivals(key), do: adventure()["rivals"]["objectives"][key]
 
-  # -- Technopathy: draining and spending -------------------------------------------------------------------------------------------------
+  # -- the units the client offers a use of ---------------------------------------------------------------------------------------------
 
+  # A press of any other unit is not one a client sends: Technopathy is for those (`on_signal(:technopathy, ...)`).
   @impl true
   def on_activate(player, %{creature_id: cid} = unit, _kind, ctx) when is_integer(cid) do
-    s = state(ctx)
-
     case interactable(cid) do
-      nil -> :ok
-      %{"kind" => kind} = cfg -> use_unit(kind, cfg, player, unit, s, ctx)
+      %{"kind" => kind} = cfg -> use_unit(kind, cfg, player, unit, state(ctx), ctx)
+      _ -> :ok
     end
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
-
-  defp use_unit(kind, cfg, player, unit, s, _ctx) when kind in ["source", "room_battery", "siphon_battery"] do
-    cond do
-      Map.has_key?(s.draining, player.guid) ->
-        :ok
-
-      kind == "room_battery" and s.battery <= 0 ->
-        [whisper(unit, player, "The battery is empty. It charges slowly.")]
-
-      true ->
-        Logger.debug("[Dungeon] Bay of Betrayal: #{player.name} drains #{cfg["name"]}", zone_id: @world)
-        d = %{source: unit.guid, kind: kind, at: unit.position, cid: unit.creature_id}
-        {[{:timer, {:drained, player.guid}, tcfg()["drain_ms"]}], %{s | draining: Map.put(s.draining, player.guid, d)}}
-    end
-  end
-
-  # (Technopathy's uses)
-  defp use_unit(kind, cfg, player, unit, s, ctx) when kind in ["bomb", "sentry", "beacon", "analyzer", "thumper", "pillar", "canimid", "augmented"] do
-    if kind == "canimid" and not window_open?(s, ctx) do
-      [whisper(unit, player, "It does not answer yet.")]
-    else
-      case Technopathy.spend(s.charges, player.guid, now(ctx), tcfg()) do
-        :empty ->
-          [whisper(unit, player, "You need a charge: drain an Eldan Pylon or Battery first.")]
-
-        {:ok, ms, charges} ->
-          s = %{s | charges: charges}
-          mechanic("technopathy", kind)
-          Logger.debug("[Dungeon] Bay of Betrayal: #{player.name} spends a charge on #{cfg["name"]} (#{div(ms, 1000)} s)", zone_id: @world)
-          spent = [{:apply_aura, player.guid, tcfg()["after_expend"]}, {:remove_aura, player.guid, tcfg()["aura"]}]
-          {more, s} = expend(kind, cfg, Map.put(unit, :by, player), ms, s, ctx)
-          {spent ++ more, s}
-      end
-    end
-  end
 
   defp use_unit("grapple", _cfg, player, _unit, s, _ctx) do
     to = pos(adventure()["places"]["panels"]["A"])
@@ -357,68 +431,396 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
       if MapSet.size(panels) >= 3 do
         floors = for c <- adventure()["corridors"], c["kind"] == "red_floor", do: c["id"]
-        s = %{s | corridors: MapSet.difference(s.corridors, MapSet.new(floors)), current: @charging}
 
-        {[{:despawn, {:creature_id, 68_647}}] ++ for(id <- floors, do: {:cancel_timer, {:corridor, id}}) ++ begin(@charging), s}
+        s = %{
+          s
+          | corridors: MapSet.difference(s.corridors, MapSet.new(floors)),
+            current: @charging
+        }
+
+        {[{:despawn, {:creature_id, 68_647}}] ++
+           for(id <- floors, do: {:cancel_timer, {:corridor, id}}) ++ begin(@charging), s}
       else
         {[], s}
       end
     end
   end
 
-  defp use_unit("pack", _cfg, player, unit, s, _ctx) do
-    n = Map.get(s.carrying, player.guid, 0)
-
-    if n >= 5 do
-      [whisper(unit, player, "You cannot carry more Battery Packs.")]
-    else
-      {[{:despawn, unit.guid}], %{s | carrying: Map.put(s.carrying, player.guid, n + 1)}}
-    end
-  end
-
   defp use_unit("teleporter", _cfg, player, unit, s, _ctx) do
-    adv = adventure()
-    n = Map.get(s.carrying, player.guid, 0)
-    value = adv["gauntlet"]["pack_value"]
-
     cond do
-      n > 0 and not s.charged ->
-        mechanic("battery packs", n)
-        Logger.info("[Dungeon] Bay of Betrayal: #{player.name} charges the panel with #{n} pack(s)", zone_id: @world)
-        {[{:public_event, :advance, @charging, watch("charge"), n * value}], %{s | carrying: Map.delete(s.carrying, player.guid)}}
-
       s.charged and not s.teleported ->
         teleport_to_sigma(s)
 
+      s.charged ->
+        [whisper(unit, player, "The teleporter is on its way.")]
+
       true ->
-        [whisper(unit, player, if(s.charged, do: "The teleporter is on its way.", else: "Charge the panel with Battery Packs from the Security Sentinels."))]
+        [
+          whisper(
+            unit,
+            player,
+            "Charge the panel with Battery Packs from the Security Sentinels."
+          )
+        ]
     end
   end
-
-  defp use_unit(_kind, _cfg, _player, _unit, _s, _ctx), do: :ok
 
   defp teleport_to_sigma(s) do
     adv = adventure()
     mechanic("teleporter", "activated")
-    Logger.info("[Dungeon] Bay of Betrayal: the teleporter to Security Hub Sigma", zone_id: @world)
 
-    {[{:public_event, :advance, @endurance, watch("teleporter"), 1}, {:push, :players, pos(adv["teleports"]["panel"])}] ++ race_won(s), %{s | teleported: true, stage: :race}}
+    Logger.info("[Dungeon] Bay of Betrayal: the teleporter to Security Hub Sigma",
+      zone_id: @world
+    )
+
+    {[
+       {:public_event, :advance, @endurance, watch("teleporter"), 1},
+       {:push, :players, pos(adv["teleports"]["panel"]), loading_screen: true}
+     ], %{s | teleported: true, stage: :race}}
   end
 
-  # The race against the rivals is won when the group is through.
-  defp race_won(%{racing_started: true}), do: [{:public_event, :advance, @main, obj_rivals("race"), 1}]
+  # The race against the rivals is won when the way to Security Hub Sigma is open.
+  defp race_won(%{racing_started: true}),
+    do: [{:public_event, :advance, @main, obj_rivals("race"), 1}]
+
   defp race_won(_s), do: []
 
   defp whisper(unit, player, text), do: {:whisper, unit.guid, player.guid, text}
 
-  # What a spent charge does.
-  defp expend("bomb", cfg, unit, _ms, s, _ctx), do: {[{:cast, unit.guid, cfg["spell"], :self}, {:timer, {:bomb, unit.guid}, cfg["delay_ms"], %{at: unit.position, cfg: cfg}}], s}
+  # -- Technopathy ----------------------------------------------------------------------------------------------------------------------
+
+  # A pulse of one of its channels reached a unit (`Pulse`).
+  defp technopathy(%{player: guid, spell: spell, unit: unit_guid}, s, ctx) do
+    t = tcfg()
+
+    with %{alive?: true} = player <- Context.player(ctx, guid),
+         %{alive?: true} = unit <- Context.creature(ctx, unit_guid),
+         %{"kind" => kind} = cfg <- technopathic(unit.creature_id) do
+      apart = Context.distance(player.position, unit.position)
+
+      cond do
+        spell == t["drain"] and kind in @sources ->
+          if apart > t["drain_range"] + 3.0,
+            do: tell(player, unit, "Move closer to drain it.", s, ctx),
+            else: drain(kind, player, unit, s, ctx)
+
+        spell == t["expend"] and kind in @machines ->
+          if apart > t["expend_range"] + 3.0,
+            do: :ok,
+            else: commune(kind, cfg, player, unit, s, ctx)
+
+        true ->
+          :ok
+      end
+    else
+      _ -> :ok
+    end
+  end
+
+  # Draining Energies: the charge goes up by what the source gives.
+  defp drain(kind, player, unit, s, ctx) do
+    t = tcfg()
+    now = now(ctx)
+    left = left_in(kind, unit.guid, s, t)
+    level = Technopathy.level(s.meters, player.guid, now, t)
+
+    cond do
+      left <= 0 ->
+        tell(player, unit, "The battery is empty. It charges slowly.", s, ctx)
+
+      # (one of Calidor's batteries is drained by a full player too: it is ours, so that the same few can do it at each of his three casts)
+      level >= t["max"] and kind != "siphon_battery" ->
+        tell(player, unit, "Your Logic Charge is full.", s, ctx)
+
+      true ->
+        {taken, meters} = Technopathy.drain(s.meters, player.guid, left, now, t, kind == "pack")
+        {source, s} = taken_from(kind, unit, taken, %{s | meters: meters}, t)
+        full = level + taken
+        {meter, s} = show(player.guid, full, s)
+
+        if full >= t["max"] and level < t["max"] do
+          mechanic("technopathy", "drain #{kind}")
+
+          {source ++ meter ++ [{:apply_aura, player.guid, t["after_drain"]}],
+           told(player, s, ctx)}
+        else
+          {source ++ meter, s}
+        end
+    end
+  end
+
+  # The points left in a source.
+  defp left_in("source", _guid, _s, t), do: t["max"]
+  defp left_in("room_battery", _guid, s, _t), do: s.battery
+  defp left_in(_pack_or_siphon, guid, s, t), do: t["max"] - Map.get(s.drained, guid, 0)
+
+  defp taken_from("source", _unit, _taken, s, _t), do: {[], s}
+
+  defp taken_from("room_battery", _unit, taken, s, _t) do
+    left = s.battery - taken
+
+    if left <= 0,
+      do: Logger.info("[Dungeon] Bay of Betrayal: the room's battery is drained", zone_id: @world)
+
+    {[], %{s | battery: left}}
+  end
+
+  # A Battery Pack or one of Calidor's batteries is used up by one full charge.
+  defp taken_from(kind, unit, taken, s, t) do
+    out =
+      Map.get(s.drained, unit.guid, 0) + if(kind == "siphon_battery", do: t["pulse"], else: taken)
+
+    cond do
+      out < t["max"] ->
+        {[], %{s | drained: Map.put(s.drained, unit.guid, out)}}
+
+      kind == "pack" ->
+        {[{:despawn, unit.guid}], %{s | drained: Map.delete(s.drained, unit.guid)}}
+
+      true ->
+        {[{:signal, {:creature_id, 67_701}, "battery_drained", %{guid: unit.guid}}],
+         %{s | drained: Map.put(s.drained, unit.guid, out)}}
+    end
+  end
+
+  # Communing: the charge goes down and the unit obeys.
+  defp commune("canimid" = kind, cfg, player, unit, s, ctx) do
+    if window_open?(s, ctx),
+      do: give(kind, cfg, player, unit, s, ctx),
+      else: tell(player, unit, "It does not answer yet.", s, ctx)
+  end
+
+  defp commune("teleporter" = kind, cfg, player, unit, s, ctx) do
+    cond do
+      s.charged -> :ok
+      not s.gauntlet -> tell(player, unit, "The panel takes no charge yet.", s, ctx)
+      true -> give(kind, cfg, player, unit, s, ctx)
+    end
+  end
+
+  defp commune(kind, cfg, player, unit, s, ctx), do: give(kind, cfg, player, unit, s, ctx)
+
+  defp give(kind, cfg, player, unit, s, ctx) do
+    t = tcfg()
+
+    case Technopathy.give(s.meters, player.guid, now(ctx), t) do
+      :empty ->
+        tell(player, unit, "Out of Logic Charge: drain an Eldan Pylon or Battery first.", s, ctx)
+
+      {given, packed, meters} ->
+        s = %{s | meters: meters}
+        level = Technopathy.level(meters, player.guid, now(ctx), t)
+        {meter, s} = show(player.guid, level, s)
+
+        {done, s} =
+          obey(kind, cfg, Map.put(unit, :by, player), %{given: given, packed: packed}, s, ctx)
+
+        if level <= 0,
+          do:
+            {meter ++ done ++ [{:apply_aura, player.guid, t["after_expend"]}],
+             told(player, s, ctx)},
+          else: {meter ++ done, s}
+    end
+  end
+
+  # A machine is held for as long as what it was given.
+  defp obey(kind, _cfg, unit, %{given: given}, s, ctx) when kind in ["thumper", "pillar"],
+    do: {[], held(unit.guid, given, s, ctx)}
+
+  # The panel takes the charge of the packs (objective 4440: "using Battery Packs from destroyed Security Sentinels"): a full pack is `pack_value` of its 100.
+  defp obey("teleporter", _cfg, unit, %{packed: 0}, s, ctx),
+    do: tell(unit.by, unit, "The panel takes only the charge of a Battery Pack.", s, ctx, [])
+
+  defp obey("teleporter", _cfg, _unit, %{packed: packed}, s, _ctx) do
+    value = adventure()["gauntlet"]["pack_value"]
+    max = tcfg()["max"]
+    panel = s.panel + packed
+    n = div(panel * value, max) - div(s.panel * value, max)
+
+    {if(n > 0, do: [{:public_event, :advance, @charging, watch("charge"), n}], else: []),
+     %{s | panel: panel}}
+  end
+
+  # A canimid obeys from its third pulse (Creature2 68206 and 68207 under more than two Charged Particles, prerequisite 36115) and is held like a machine.
+  defp obey("canimid", _cfg, unit, %{given: given}, s, ctx) do
+    {n, s} = stack(unit.guid, s, ctx)
+
+    if n >= tcfg()["obey_pulses"],
+      do: both_controlled(held(unit.guid, given, s, ctx), ctx),
+      else: {[], s}
+  end
+
+  # The rest does its work once, at the same pulse.
+  defp obey(kind, cfg, unit, _given, s, ctx) do
+    t = tcfg()
+    {n, s} = stack(unit.guid, s, ctx)
+
+    if n == t["obey_pulses"] do
+      mechanic("technopathy", kind)
+
+      Logger.debug("[Dungeon] Bay of Betrayal: #{unit.by.name} controls #{cfg["name"]}",
+        zone_id: @world
+      )
+
+      expend(kind, cfg, unit, Technopathy.lasts_ms(n * t["pulse"], t), s, ctx)
+    else
+      {[], s}
+    end
+  end
+
+  defp held(guid, given, s, ctx),
+    do: %{
+      s
+      | controlled:
+          Map.put(
+            s.controlled,
+            guid,
+            Technopathy.hold_until(Map.get(s.controlled, guid), given, now(ctx), tcfg())
+          )
+    }
+
+  # The pulses a unit has had in a row, whoever they came from.
+  defp stack(guid, s, ctx) do
+    now = now(ctx)
+
+    n =
+      case Map.get(s.stacks, guid) do
+        {n, at} -> if now - at <= tcfg()["stack_ms"], do: n + 1, else: 1
+        nil -> 1
+      end
+
+    {n, %{s | stacks: Map.put(s.stacks, guid, {n, now})}}
+  end
+
+  # A line for the player, not one with every pulse.
+  defp tell(player, unit, text, s, ctx, otherwise \\ :ok) do
+    now = now(ctx)
+    at = Map.get(s.told, player.guid)
+
+    cond do
+      at == nil or now - at > tcfg()["tell_ms"] ->
+        {[whisper(unit, player, text)], told(player, s, ctx)}
+
+      otherwise == :ok ->
+        :ok
+
+      true ->
+        {otherwise, s}
+    end
+  end
+
+  defp told(player, s, ctx), do: %{s | told: Map.put(s.told, player.guid, now(ctx))}
+
+  # The meter on the player's screen: it appears with the first pulse, moves, and goes when it is empty (with the aura of the charge). The list goes before
+  # the action, which the client fails for a hazard it has no entry for.
+  defp show(guid, level, s) do
+    shown = Map.get(s.shown, guid)
+
+    cond do
+      shown == nil and level <= 0 ->
+        {[], s}
+
+      shown == level ->
+        {[], s}
+
+      level <= 0 ->
+        {[
+           {:packet, guid, %ServerHazardList{hazards: []}},
+           hazard_action(guid, ServerHazardAction.remove()),
+           {:remove_aura, guid, tcfg()["aura"]}
+         ], %{s | shown: Map.delete(s.shown, guid)}}
+
+      true ->
+        appears =
+          if shown == nil, do: [hazard_action(guid, ServerHazardAction.enable())], else: []
+
+        timer = if s.shown == %{}, do: [{:timer, :meters, 1_000}], else: []
+
+        {[{:packet, guid, hazard_list(level)}] ++
+           appears ++ [hazard_action(guid, ServerHazardAction.updated())] ++ timer,
+         %{s | shown: Map.put(s.shown, guid, level)}}
+    end
+  end
+
+  defp hazard_action(guid, action),
+    do: {:packet, guid, %ServerHazardAction{hazard_id: @logic_charge, action: action}}
+
+  # Hazard.tbl row 245, for a server whose extracted client data has no Hazard.json.
+  @logic_charge_row %{
+    id: @logic_charge,
+    hazardTypeEnum: 2,
+    meterMaxValue: 100,
+    meterThreshold00: 5.0,
+    meterThreshold01: 20.0,
+    meterThreshold02: 60.0,
+    spell4IdThresholdProc00: 0,
+    spell4IdThresholdProc01: 0,
+    spell4IdThresholdProc02: 0
+  }
+
+  defp hazard_list(level) do
+    entry = Hazard.entry(@logic_charge) || @logic_charge_row
+
+    # (its thresholds have no spells: they are the marks the client draws)
+    threshold =
+      Enum.count(
+        [entry.meterThreshold00, entry.meterThreshold01, entry.meterThreshold02],
+        &(level >= &1)
+      )
+
+    %ServerHazardList{
+      hazards: [
+        ServerHazardList.hazard(
+          hazard_id: @logic_charge,
+          type: entry.hazardTypeEnum,
+          meter: level / 1,
+          max: entry.meterMaxValue,
+          current_threshold: threshold,
+          proc_spell4_id: 0
+        )
+      ]
+    }
+  end
+
+  # Once a second while anybody has a charge: it runs out.
+  defp meters(s, ctx) do
+    t = tcfg()
+    now = now(ctx)
+    here = MapSet.new(Context.players(ctx), & &1.guid)
+
+    s = %{
+      s
+      | meters:
+          s.meters |> Map.filter(fn {guid, _} -> guid in here end) |> Technopathy.prune(now, t),
+        shown: Map.filter(s.shown, fn {guid, _} -> guid in here end)
+    }
+
+    {actions, s} =
+      Enum.reduce(Map.keys(s.shown), {[], s}, fn guid, {acc, s} ->
+        # (never the first meter of the map: `show/3` starts no second timer)
+        {more, s} = show(guid, Technopathy.level(s.meters, guid, now, t), s)
+        {acc ++ more, s}
+      end)
+
+    {actions ++ if(s.shown == %{}, do: [], else: [{:timer, :meters, 1_000}]), s}
+  end
+
+  # What a unit does that obeys.
+  defp expend("bomb", cfg, unit, _ms, s, _ctx),
+    do:
+      {[
+         {:cast, unit.guid, cfg["spell"], :self},
+         {:timer, {:bomb, unit.guid}, cfg["delay_ms"], %{at: unit.position, cfg: cfg}}
+       ], s}
 
   defp expend("sentry", cfg, unit, _ms, s, _ctx) do
     if MapSet.member?(s.sentries, unit.guid) do
       {[], s}
     else
-      {[{:apply_aura, unit.guid, cfg["aura"]}, {:timer, {:sentry, unit.guid}, cfg["tick_ms"], %{n: 1, cfg: cfg, at: unit.position}}], %{s | sentries: MapSet.put(s.sentries, unit.guid)}}
+      {[
+         {:apply_aura, unit.guid, cfg["aura"]},
+         {:timer, {:sentry, unit.guid}, cfg["tick_ms"], %{n: 1, cfg: cfg, at: unit.position}}
+       ], %{s | sentries: MapSet.put(s.sentries, unit.guid)}}
     end
   end
 
@@ -429,10 +831,6 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   defp expend("analyzer", cfg, unit, _ms, s, _ctx),
     do: {[{:timer, {:analyzer, unit.guid}, 100, %{n: 1, cfg: cfg, at: unit.position}}], s}
-
-  defp expend(kind, _cfg, unit, ms, s, ctx) when kind in ["thumper", "pillar"] do
-    {[], %{s | controlled: Map.put(s.controlled, unit.guid, now(ctx) + ms)}}
-  end
 
   # An augmented creature is mind-controlled: it is the group's for as long as the charge lasts (at most `max_ms`) and fights what is hostile round it.
   defp expend("augmented", cfg, unit, ms, s, ctx) do
@@ -450,15 +848,10 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     end
   end
 
-  defp expend("canimid", _cfg, unit, ms, s, ctx) do
-    s = %{s | controlled: Map.put(s.controlled, unit.guid, now(ctx) + ms)}
-    both_controlled(s, ctx)
-  end
-
   # -- timers -----------------------------------------------------------------------------------------------------------------------
 
   @impl true
-  def on_timer({:drained, guid}, _data, ctx), do: drained(guid, state(ctx), ctx)
+  def on_timer(:meters, _data, ctx), do: meters(state(ctx), ctx)
   def on_timer({:bomb, _guid}, data, ctx), do: bomb(data, state(ctx), ctx)
   def on_timer({:sentry, guid}, data, ctx), do: sentry(guid, data, state(ctx), ctx)
   def on_timer({:analyzer, guid}, data, ctx), do: analyzer(guid, data, state(ctx), ctx)
@@ -477,56 +870,10 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   def on_timer(:canimid_window, _data, ctx), do: canimid_window_closed(state(ctx), ctx)
   def on_timer({:canimid_wait, guid}, _data, ctx), do: canimid_wait(guid, state(ctx), ctx)
   def on_timer(:dig_done, _data, ctx), do: dig_done(state(ctx), ctx)
-  def on_timer({:charge_end, guid, filled}, _data, ctx), do: charge_end(guid, filled, state(ctx), ctx)
+  def on_timer({:canimid_back, cid}, _data, ctx), do: canimid_back(cid, state(ctx), ctx)
+  def on_timer({:catch_up, guid, _ms}, _data, ctx), do: catch_up(guid, state(ctx), ctx)
   def on_timer(:sigma_ready, _data, _ctx), do: :ok
   def on_timer(_name, _data, _ctx), do: :ok
-
-  # The drain's 5 s are up: the player must still be there.
-  defp drained(guid, s, ctx) do
-    case Map.pop(s.draining, guid) do
-      {nil, _} ->
-        :ok
-
-      {d, rest} ->
-        s = %{s | draining: rest}
-        tc = tcfg()
-        player = Context.player(ctx, guid)
-        source = Context.creature(ctx, d.source)
-
-        cond do
-          player == nil or not player.alive? or source == nil or not source.alive? or Context.distance(player.position, d.at) > tc["drain_range"] + 3.0 ->
-            {[], s}
-
-          true ->
-            s = %{s | charges: Technopathy.fill(s.charges, guid, now(ctx))}
-            mechanic("technopathy", "drain #{d.kind}")
-            {s, extra} = drain_effect(d, s)
-
-            {[{:apply_aura, guid, tc["after_drain"]}, {:apply_aura, guid, tc["aura"]}, {:timer, {:charge_end, guid, now(ctx)}, tc["full_ms"] + tc["decay_ms"] + 200}] ++ extra, s}
-        end
-    end
-  end
-
-  defp drain_effect(%{kind: "room_battery"}, s) do
-    left = max(s.battery - 1, 0)
-    Logger.info("[Dungeon] Bay of Betrayal: the room's battery is drained (#{left} left)", zone_id: @world)
-    {%{s | battery: left}, []}
-  end
-
-  defp drain_effect(%{kind: "siphon_battery", source: source}, s),
-    do: {s, [{:signal, {:creature_id, 67_701}, "battery_drained", %{guid: source}}]}
-
-  defp drain_effect(_d, s), do: {s, []}
-
-  # The charge ran out (unless the player was filled again since).
-  defp charge_end(guid, filled, s, ctx) do
-    if Map.get(s.charges, guid) == filled or Map.get(s.charges, guid) == nil do
-      charges = Technopathy.prune(s.charges, now(ctx), tcfg())
-      {[{:remove_aura, guid, tcfg()["aura"]}], %{s | charges: charges}}
-    else
-      :ok
-    end
-  end
 
   # An Unstable Node explodes: whoever is within the circle. [QT]: "they will one-shot anybody".
   defp bomb(%{at: at, cfg: cfg}, s, ctx) do
@@ -627,16 +974,22 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     end
   end
 
+  # What the room's battery holds, in points of the Logic Charge.
+  defp battery_points(adv), do: adv["canimids"]["battery"]["capacity"] * adv["technopathy"]["max"]
+
   defp regen(%{room: false}), do: :ok
 
   defp regen(s) do
     c = adventure()["canimids"]["battery"]
-    battery = min(s.battery + 1, c["capacity"])
+    battery = min(s.battery + tcfg()["max"], battery_points(adventure()))
     {[{:timer, :regen, c["regen_ms"]}], %{s | battery: battery}}
   end
 
-  # A canimid is low (a signal from its script).
+  # A pulse of Technopathy (`Pulse`).
   @impl true
+  def on_signal(:technopathy, data, ctx), do: technopathy(data, state(ctx), ctx)
+
+  # A canimid is low (a signal from its script).
   def on_signal("canimid_low", data, ctx) do
     s = state(ctx)
     guid = get(data, :guid)
@@ -651,8 +1004,11 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
         Logger.info("[Dungeon] Bay of Betrayal: both canimids can be controlled", zone_id: @world)
         mechanic("canimids", "ready")
 
-        {[{:yell, {:creature_id, 68_206}, cc["ready_text"]}, {:timer, :canimid_window, cc["window_ms"]}, {:cancel_timer, {:canimid_wait, guid}}],
-         %{s | canimid_ready_until: now(ctx) + cc["window_ms"]}}
+        {[
+           {:yell, {:creature_id, 68_206}, cc["ready_text"]},
+           {:timer, :canimid_window, cc["window_ms"]},
+           {:cancel_timer, {:canimid_wait, guid}}
+         ], %{s | canimid_ready_until: now(ctx) + cc["window_ms"]}}
 
       true ->
         # the other must follow within the susceptible cast, or this one recuperates
@@ -660,22 +1016,47 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     end
   end
 
-  def on_signal("canimid_reset", _data, ctx) do
+  # One of them went back to its place. The other may be waiting for it at an eighth of its health, where nothing can hurt it: it recuperates.
+  # Once the pair is controlled nothing is taken back: the one that went back digs no more and can be hurt again (`Canimid.on_evade`), the
+  # other digs on, and the step ends by its timer.
+  def on_signal("canimid_reset", data, ctx) do
     s = state(ctx)
-    {[{:cancel_timer, :canimid_window}], %{s | canimid_low: MapSet.new(), canimid_ready_until: nil, controlled: drop_canimids(s.controlled, ctx)}}
+    waiting = MapSet.delete(s.canimid_low, get(data, :guid))
+
+    if s.canimid_done,
+      do: :ok,
+      else:
+        {[{:cancel_timer, :canimid_window}] ++
+           for(g <- waiting, do: {:signal, guid_ref(g), "recuperate", %{}}),
+         %{
+           s
+           | canimid_low: MapSet.new(),
+             canimid_ready_until: nil,
+             controlled: drop_canimids(s.controlled, ctx)
+         }}
   end
 
   def on_signal("skip", _data, ctx), do: skip(state(ctx), ctx)
 
   def on_signal("charge", _data, ctx) do
-    s = state(ctx)
-    charges = Enum.reduce(Context.players(ctx), s.charges, fn p, c -> Technopathy.fill(c, p.guid, now(ctx)) end)
-    {[], %{s | charges: charges}}
+    Enum.reduce(Context.players(ctx), {[], state(ctx)}, fn p, {acc, s} ->
+      {meter, s} =
+        show(p.guid, tcfg()["max"], %{
+          s
+          | meters: Technopathy.fill(s.meters, p.guid, now(ctx), tcfg())
+        })
+
+      {acc ++ meter, s}
+    end)
   end
 
   def on_signal("panels", _data, ctx) do
     Enum.reduce(["A", "B", "C"], {[], state(ctx)}, fn key, {acc, s} ->
-      cid = Enum.find_value(adventure()["interactables"], fn {id, c} -> if c["kind"] == "panel" and c["key"] == key, do: String.to_integer(id) end)
+      cid =
+        Enum.find_value(adventure()["interactables"], fn {id, c} ->
+          if c["kind"] == "panel" and c["key"] == key, do: String.to_integer(id)
+        end)
+
       player = List.first(Context.players(ctx))
 
       case use_unit("panel", %{"key" => key}, player, %{creature_id: cid, guid: 0}, s, ctx) do
@@ -687,7 +1068,11 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   def on_signal("packs_" <> n, _data, ctx) do
     {n, _} = Integer.parse(n)
-    {[{:public_event, :advance, @charging, watch("charge"), n * adventure()["gauntlet"]["pack_value"]}], state(ctx)}
+
+    {[
+       {:public_event, :advance, @charging, watch("charge"),
+        n * adventure()["gauntlet"]["pack_value"]}
+     ], state(ctx)}
   end
 
   def on_signal("boss_down", _data, _ctx), do: :ok
@@ -704,7 +1089,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   defp get(_data, _key), do: nil
 
   defp drop_canimids(controlled, ctx) do
-    guids = for id <- [68_206, 68_207], c <- Context.creatures(ctx, id), do: c.guid
+    guids = for id <- @canimids, c <- Context.creatures(ctx, id), do: c.guid
     Map.drop(controlled, guids)
   end
 
@@ -740,7 +1125,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   # Both are controlled at the same time: they dig.
   defp both_controlled(s, ctx) do
-    guids = for id <- [68_206, 68_207], c <- Context.creatures(ctx, id), do: c.guid
+    guids = for id <- @canimids, c <- Context.creatures(ctx, id), do: c.guid
     t = now(ctx)
 
     if length(guids) == 2 and Enum.all?(guids, &controlled?(s, &1, t)) and not s.canimid_done do
@@ -757,6 +1142,35 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
       {[], s}
     end
   end
+
+  # One hit can take a canimid from above an eighth of its health to nothing, before it stops being hurt. Only the pair can be controlled, so the one
+  # that died comes back to its place, and the other recuperates if it waits.
+  defp canimid_death(cid, guid, %{room: true, canimid_done: false} = s) do
+    mechanic("canimids", "one died")
+    waiting = MapSet.delete(s.canimid_low, guid)
+
+    {[{:cancel_timer, :canimid_window}, {:timer, {:canimid_back, cid}, @canimid_back_ms}] ++
+       for(g <- waiting, do: {:signal, guid_ref(g), "recuperate", %{}}),
+     %{s | canimid_low: MapSet.new(), canimid_ready_until: nil}}
+  end
+
+  defp canimid_death(_cid, _guid, _s), do: :ok
+
+  defp canimid_back(cid, %{room: true, canimid_done: false}, ctx) do
+    phases =
+      adventure()["events"][to_string(@cunning)]["variants"] |> hd() |> Map.fetch!("phases")
+
+    if Context.creatures(ctx, cid) == [],
+      do:
+        for(
+          phase <- Map.values(phases),
+          {:spawn, ^cid, _at, _opts} = back <- Expedition.phase_actions(@world, phase, :veteran),
+          do: back
+        ),
+      else: :ok
+  end
+
+  defp canimid_back(_cid, _s, _ctx), do: :ok
 
   # The hole is dug: the canimids go, the objective is done, Team Beta waits upstairs.
   defp dig_done(s, ctx) do
@@ -795,7 +1209,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
         do: [{:public_event, :activate, @main, obj_rivals("window")}],
         else: []
 
-    kill_obj = if slot == :alpha, do: obj_rivals("kill_alpha"), else: obj_rivals("kill_beta")
+    kill_obj = kill_objective(slot)
     mechanic("team #{slot}", "appears")
     Logger.info("[Dungeon] Bay of Betrayal: team #{team} (#{slot}) waits at its post", zone_id: @world)
 
@@ -827,7 +1241,8 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     state = Map.get(s.team_state, slot)
 
     if state == :racing_in do
-      members = for g <- Context.spawned(ctx, tag_of(slot)), c = Context.creature(ctx, g), c != nil, do: c
+      members =
+        for g <- Context.spawned(ctx, tag_of(slot)), c = Context.creature(ctx, g), c != nil, do: c
 
       if Enum.any?(members, & &1.in_combat?) do
         engaged(slot, s)
@@ -842,7 +1257,10 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   defp engaged(slot, s) do
     mechanic("team #{slot}", "engaged")
     Logger.info("[Dungeon] Bay of Betrayal: team #{slot} is engaged in time", zone_id: @world)
-    extra = if slot == :alpha, do: [{:public_event, :advance, @main, obj_rivals("window"), 1}], else: []
+
+    extra =
+      if slot == :alpha, do: [{:public_event, :advance, @main, obj_rivals("window"), 1}], else: []
+
     {extra, %{s | team_state: put_team(s, slot, :engaged)}}
   end
 
@@ -853,15 +1271,33 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
       mechanic("team #{slot}", "moved on")
       s = %{s | team_state: put_team(s, slot, :escaped), escaped: s.escaped + 1}
       {lost, s} = lose_medals(s)
-      {[{:despawn, {:alive, {:spawned, tag_of(slot)}}}, {:cancel_timer, {:poll, slot}}] ++ lost, s}
+
+      {[{:despawn, {:alive, {:spawned, tag_of(slot)}}}, {:cancel_timer, {:poll, slot}}] ++
+         kill_missed(s, slot) ++ lost, s}
     else
       :ok
     end
   end
 
+  # "Kill Your Competition" (4360, 4361) of a team that is not dead and will not be seen again is over: missed, which does not lose the run (`may_fail`).
+  defp kill_missed(s, slot) do
+    if Map.get(s.team_state, slot) in [nil, :dead],
+      do: [],
+      else: [{:public_event, :fail, @main, kill_objective(slot)}]
+  end
+
+  defp kill_objective(:alpha), do: obj_rivals("kill_alpha")
+  defp kill_objective(:beta), do: obj_rivals("kill_beta")
+
   # A team is gone after the room it was in: whatever is left of it moves on.
   defp teams_move_on(s) do
-    s = Enum.reduce([:alpha, :beta], s, fn slot, s -> if Map.get(s.team_state, slot) == :engaged, do: %{s | team_state: put_team(s, slot, :gone)}, else: s end)
+    s =
+      Enum.reduce([:alpha, :beta], s, fn slot, s ->
+        if Map.get(s.team_state, slot) == :engaged,
+          do: %{s | team_state: put_team(s, slot, :gone)},
+          else: s
+      end)
+
     {for(slot <- [:alpha, :beta], do: {:despawn, {:alive, {:spawned, tag_of(slot)}}}), s}
   end
 
@@ -881,7 +1317,10 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
 
   defp gauntlet(s, ctx) do
     g = adventure()["gauntlet"]
-    alive = length(Context.creatures(ctx, g["sentinel"])) + length(Context.creatures(ctx, g["stalker"]))
+
+    alive =
+      length(Context.creatures(ctx, g["sentinel"])) + length(Context.creatures(ctx, g["stalker"]))
+
     again = [{:timer, :gauntlet, g["every_ms"]}]
 
     if alive >= g["cap"] do
@@ -949,7 +1388,10 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
             ]
           end)
 
-        {pulses ++ again ++ [{:timer, {:strike, tags}, c["warn_ms"], %{spell: c["spell"], gone_ms: c["gone_ms"]}}], %{s | pulses: n}}
+        {pulses ++
+           again ++
+           [{:timer, {:strike, tags}, c["warn_ms"], %{spell: c["spell"], gone_ms: c["gone_ms"]}}],
+         %{s | pulses: n}}
       end
     else
       :ok
@@ -957,7 +1399,8 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
   end
 
   defp strike(tags, %{spell: spell, gone_ms: gone}, _ctx) do
-    for(tag <- tags, do: {:cast, {:spawned, tag}, spell, {:spawned, tag}}) ++ [{:timer, {:strike_gone, tags}, gone}]
+    for(tag <- tags, do: {:cast, {:spawned, tag}, spell, {:spawned, tag}}) ++
+      [{:timer, {:strike_gone, tags}, gone}]
   end
 
   # -- deaths -------------------------------------------------------------------------------------------------------------------------
@@ -967,17 +1410,31 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
     s = state(ctx)
     others = Enum.filter(Context.players(ctx), &(&1.guid != guid and &1.alive?))
     wipe? = others == []
-    s = %{s | deaths: s.deaths + 1, wipes: if(wipe?, do: s.wipes + 1, else: s.wipes), charges: Map.delete(s.charges, guid)}
-    if wipe?, do: Logger.warning("[Dungeon] Bay of Betrayal: the group wiped (#{s.wipes})", zone_id: @world)
+
+    s = %{
+      s
+      | deaths: s.deaths + 1,
+        wipes: if(wipe?, do: s.wipes + 1, else: s.wipes),
+        meters: Map.delete(s.meters, guid)
+    }
+
+    {meter, s} = show(guid, 0, s)
+
+    if wipe?,
+      do:
+        Logger.warning("[Dungeon] Bay of Betrayal: the group wiped (#{s.wipes})", zone_id: @world)
+
     {lost, s} = if wipe?, do: lose_medals(s), else: {[], s}
-    {lost, s}
+    {meter ++ lost, s}
   end
 
   def on_unit_death(%{type: :creature, creature_id: cid, guid: guid}, _killer, ctx) do
     s = state(ctx)
+
     cond do
       cid == 67_701 -> win(s, ctx)
       cid in wave_ids() -> wave_death(guid, s, ctx)
+      cid in @canimids -> canimid_death(cid, guid, s)
       true -> rival_death(cid, guid, s, ctx)
     end
   end
@@ -1020,7 +1477,7 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal do
         :ok
 
       slot ->
-        kill_obj = if slot == :alpha, do: obj_rivals("kill_alpha"), else: obj_rivals("kill_beta")
+        kill_obj = kill_objective(slot)
         left = for g <- Context.spawned(ctx, tag_of(slot)), g != dying, c = Context.creature(ctx, g), c != nil, c.alive?, do: g
         advance = {:public_event, :advance, @main, kill_obj, 1}
 

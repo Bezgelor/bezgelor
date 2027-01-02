@@ -610,8 +610,31 @@ defmodule BezgelorWorld.WhyTest do
       reasons = Item.blockers(%{item_id: item.id, name: "x"}, snap())
       assert texts(reasons) == ["needs level #{item.required_level} (you are level 3)"]
 
-      by_class = BezgelorData.Store.list(:items) |> Enum.find(&(Map.get(&1, :class_required, 0) == 5 and Map.get(&1, :required_level, 0) <= 3 and Map.get(&1, :race_required, 0) == 0 and Map.get(&1, :faction_required, 0) == 0))
-      if by_class, do: assert(texts(Item.blockers(%{item_id: by_class.id, name: "x"}, snap())) == ["Stalker only"])
+      by_class = BezgelorData.Store.list(:items) |> Enum.find(&(Map.get(&1, :class_required, 0) == 16 and Map.get(&1, :required_level, 0) <= 3 and Map.get(&1, :race_required, 0) == 0 and Map.get(&1, :faction_required, 0) == 0))
+      assert texts(Item.blockers(%{item_id: by_class.id, name: "x"}, snap())) == ["Stalker only"]
+    end
+
+    test "a class-only item is usable by its class and /c why names that class to another" do
+      for {item_id, class, name} <- [{74_907, 3, "Esper"}, {74_908, 1, "Warrior"}, {74_909, 4, "Medic"}, {74_910, 2, "Engineer"}, {74_911, 5, "Stalker"}, {74_912, 7, "Spellslinger"}] do
+        mine = snap(%{character: %{class: class}, unit: %{class: class}})
+        assert Item.blockers(%{item_id: item_id, name: "x"}, mine) == [], "item #{item_id} should be usable by #{name}"
+
+        for other <- [1, 2, 3, 4, 5, 7], other != class do
+          theirs = snap(%{character: %{class: other}, unit: %{class: other}})
+          assert texts(Item.blockers(%{item_id: item_id, name: "x"}, theirs)) == ["#{name} only"],
+                 "class #{other} should be told item #{item_id} is #{name} only"
+        end
+      end
+    end
+
+    test "/c why names every class of a two-class item" do
+      esper = snap(%{character: %{class: 3}, unit: %{class: 3}})
+      assert texts(Item.blockers(%{item_id: 8514, name: "x"}, esper)) == ["Medic or Stalker only"]
+      for class <- [4, 5], do: assert(Item.blockers(%{item_id: 8514, name: "x"}, snap(%{character: %{class: class}, unit: %{class: class}})) == [])
+
+      medic = snap(%{character: %{class: 4}, unit: %{class: 4}})
+      assert texts(Item.blockers(%{item_id: 8520, name: "x"}, medic)) == ["Esper or Spellslinger only"]
+      for class <- [3, 7], do: assert(Item.blockers(%{item_id: 8520, name: "x"}, snap(%{character: %{class: class}, unit: %{class: class}})) == [])
     end
 
     test "!why <item name> looks only at what the player carries" do

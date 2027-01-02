@@ -86,8 +86,9 @@ defmodule BezgelorWorld.Quest.ThawingOutTheWildlifeTest do
       thawed(:dies, Map.get(ctx, :zone_opts, []))
     end
 
-    # (on Whitevale's ground, where one that runs could)
-    @tag zone_opts: [world_id: 51, load_timeout: 120_000]
+    # (on Whitevale's ground, where one that runs could; in an instance of its own: the first one is what every
+    # player's session in Whitevale uses, and one that still runs keeps the scripts it was started with)
+    @tag zone_opts: [world_id: 51, instance_id: 5_061_001, load_timeout: 120_000]
     test "is dead for the player who thawed it, with its line and no experience, and its body goes later",
          ctx do
       seen = of_unit(ctx.packets ++ collect(:one, 2_300), ctx.unit)
@@ -213,7 +214,7 @@ defmodule BezgelorWorld.Quest.ThawingOutTheWildlifeTest do
   end
 
   test "an animal that runs does what it does without the script, and says so" do
-    zone = start_zone(world_id: 51, load_timeout: 120_000, scripts: [melter(:runs)])
+    zone = start_zone(world_id: 51, instance_id: 5_061_002, load_timeout: 120_000, scripts: [melter(:runs)])
     unit = animal(zone)
     {id, first} = join(zone, unit, :one)
     {_, _second} = join(zone, unit, :two)
@@ -302,9 +303,10 @@ defmodule BezgelorWorld.Quest.ThawingOutTheWildlifeTest do
      zone: zone, unit: unit, id: id, first: first, second: second, packets: collect(:one, 200)}
   end
 
-  defp animal({world_id, _} = zone) do
+  defp animal({world_id, instance_id} = zone) do
     unit =
       spawn_creature(world_id, @at,
+        instance_id: instance_id,
         creature_id: @razortail,
         faction: @friendly,
         level: 23,

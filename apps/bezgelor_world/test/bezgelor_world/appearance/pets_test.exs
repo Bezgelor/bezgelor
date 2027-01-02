@@ -27,6 +27,17 @@ defmodule BezgelorWorld.Appearance.PetsTest do
       assert PetCustomisations.flairs(character.id) == [1]
     end
 
+    test "a ground mount's side flair is told once for each of its two sides, as the next world entry shows it", %{
+      character: character
+    } do
+      told = %ServerUnlockPetFlair{pet_flair_id: 10}
+      assert Pets.unlock_flair(character.id, 10) == {:ok, [told, told]}
+      assert length(Pets.unlock_bits([10])) == 2
+      # The client's count never passes two: a second one is refused, like any other flair the character has.
+      assert Pets.unlock_flair(character.id, 10) == {:error, :already_unlocked}
+      assert PetCustomisations.flairs(character.id) == [10]
+    end
+
     test "a flair with a prerequisite still unlocks (NexusForever silently doesn't)", %{character: character} do
       assert {:ok, _} = Pets.unlock_flair(character.id, 129)
     end

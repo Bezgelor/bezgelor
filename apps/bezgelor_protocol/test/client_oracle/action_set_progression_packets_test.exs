@@ -104,7 +104,7 @@ defmodule BezgelorProtocol.ClientOracle.ActionSetProgressionPacketsTest do
         unlocked: 1,
         result: result,
         spells: %{0 => 18309, 3 => 38017},
-        shortcuts: %{12 => {3, 26}, 13 => {1, 1234}, 47 => {2, 9}}
+        shortcuts: %{8 => {3, 0}, 12 => {3, 26}, 13 => {1, 1234}, 47 => {2, 9}}
       }
 
       whole_and_cut(:server_action_set, ServerActionSet, packet)

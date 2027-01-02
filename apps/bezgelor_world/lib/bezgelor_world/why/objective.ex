@@ -31,7 +31,16 @@ defmodule BezgelorWorld.Why.Objective do
 
   alias BezgelorData.{Names, Store}
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
-  alias BezgelorWorld.Quest.{Info, KillCredit, ObjectiveRules, QuestLog, ZoneAbilities}
+
+  alias BezgelorWorld.Quest.{
+    Info,
+    KillCredit,
+    ObjectiveRules,
+    QuestLog,
+    StepPlaces,
+    ZoneAbilities
+  }
+
   alias BezgelorWorld.TeleportShortcuts
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
@@ -226,7 +235,7 @@ defmodule BezgelorWorld.Why.Objective do
     done? = progress >= max or quest.state == @achieved
     ids = o |> creatures(opts) |> usable_first(o)
     {counts, unknown?} = counts(o, quest, ids)
-    units = units(ids, snap, opts)
+    units = units(ids, o, snap, opts)
 
     {waiting, blocked?} =
       cond do
@@ -263,7 +272,19 @@ defmodule BezgelorWorld.Why.Objective do
     end)
     |> case do
       {o, j} -> "It starts after step #{j + 1}: #{text(o, quest) || "the step before it"}."
-      nil -> "It starts after an earlier step."
+      nil -> catching_up(info, quest, i) || "It starts after an earlier step."
+    end
+  end
+
+  # A step that counts on only when a later one has caught up (`ObjectiveRules.waits_for_step/3`).
+  defp catching_up(info, quest, i) do
+    with %{id: id} <- Enum.at(info.objectives, i),
+         current = Enum.at(quest.objectives, i, 0),
+         j when is_integer(j) <- ObjectiveRules.waits_for_step(id, current, quest.objectives),
+         %{} = o <- Enum.at(info.objectives, j) do
+      "First do step #{j + 1} once more: #{text(o, quest) || "the step after it"}."
+    else
+      _ -> nil
     end
   end
 
@@ -358,10 +379,23 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # The Darkwhisper database's colours (`BezgelorWorld.Scripts.DataMining`), whose script owns both steps.
+  defp counts_text(%{id: id}, _ids) when id in [13_554, 12_852] do
+    {"Use the Datapad Interface and press the button of a data node's colour as the node passes its ring: thirty hits " <>
+       "are one session. A miss costs nothing, and when the time is up you can use the Datapad Interface again and go on.",
+     false}
+  end
+
   # The Protostar Formbot's quiz (`BezgelorWorld.Scripts.OnRecord`), whose script owns the step.
   defp counts_text(%{id: 13_589}, _ids) do
     {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
        "A yes and a no both count.", false}
+  end
+
+  # The Game Show Host's quiz (`BezgelorWorld.Scripts.TheIntern`), whose script owns the step.
+  defp counts_text(%{id: 8872}, _ids) do
+    {"Talk to the Game Show Host and pick an answer from the bar that appears, one question a talk, three in all. " <>
+       "Every answer counts.", false}
   end
 
   # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
@@ -488,6 +522,13 @@ defmodule BezgelorWorld.Why.Objective do
        "opens as you swim up to it.", false}
   end
 
+  # Tear Gas: the same from the patrol copter; an inmate killed by hand counts too.
+  defp counts_text(%{id: 13_904}, _ids) do
+    {"Board the Deadrock Patrol Copter. On its flight over the prison yard, use Tear Gas on the vehicle " <>
+       "bar and aim at the Hostile Inmates: each one the gas reaches counts. An inmate you kill counts too. " <>
+       "Board the copter again if the flight ends before you are done.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->
@@ -501,6 +542,10 @@ defmodule BezgelorWorld.Why.Objective do
 
       BezgelorData.QuestHoldouts.about(o.id) != nil ->
         {holdout_counts(o.id) <> holdout_start(o.id), false}
+
+      BezgelorWorld.Quest.ContentSteps.step?(o.id) ->
+        {"It counts when the run it asks for ends in success while you are in it. Leaving before the end does not count.",
+         false}
 
       ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
         {"It counts when you reach the place marked on your map.", false}
@@ -551,7 +596,10 @@ defmodule BezgelorWorld.Why.Objective do
 
   # -- the units -------------------------------------------------------------------------------
 
-  defp units(ids, snap, opts) do
+  # Where the step is done by one unit out of several of its creature (`Quest.StepPlaces`: the journals of "A Rose
+  # Forgotten"), only that one is near, and the distance is the one to its place (#3708).
+  defp units(ids, o, snap, opts) do
+    own = own_place(o, snap)
     counts = Map.get(snap, :counts) || %{}
     hidden = Map.get(snap, :hidden) || MapSet.new()
     nearby = Map.get(snap, :nearby) || []
@@ -562,7 +610,12 @@ defmodule BezgelorWorld.Why.Objective do
     |> Enum.uniq_by(&creature_name/1)
     |> Enum.take(@max_units)
     |> Enum.map(fn id ->
-      near = Enum.filter(nearby, &(&1.creature_id == id))
+      near =
+        Enum.filter(
+          nearby,
+          &(&1.creature_id == id and not StepPlaces.elsewhere?(o.id, &1[:position]))
+        )
+
       shown = Enum.reject(near, &MapSet.member?(hidden, &1.guid))
       count = Map.get(counts, id, %{alive: 0, dead: 0, nearest: nil})
       name = creature_name(id)
@@ -578,6 +631,9 @@ defmodule BezgelorWorld.Why.Objective do
             {"hidden",
              Hidden.sentence(id, name, snap.log) ||
                "#{name} is near you but hidden from you for now.", nil}
+
+          count.alive > 0 and own != nil ->
+            {"here", "#{name}: the one of this step is #{round(own)} m away.", own}
 
           count.alive > 0 ->
             {"here",
@@ -610,6 +666,17 @@ defmodule BezgelorWorld.Why.Objective do
         worlds: spawn_worlds
       }
     end)
+  end
+
+  # How far away the place of the step's own unit is, or nil: any unit of the creature does the step.
+  defp own_place(o, snap) do
+    with id when id != nil <- StepPlaces.place(o.id),
+         {x, y, z} <- Map.get(snap, :position),
+         {:ok, at} <- Store.get_world_location(id) do
+      :math.sqrt((x - at.position0) ** 2 + (y - at.position1) ** 2 + (z - at.position2) ** 2)
+    else
+      _ -> nil
+    end
   end
 
   defp nearest(nil), do: ""

@@ -38,7 +38,7 @@ EVENTS_PATH = os.path.join(DATA, 'public_event_dungeons.json')
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'provenance'))
 from canon import canonicalise  # noqa: E402
-from datascape import ab, ph, tuning, RAID_HEALTH_FACTOR, DAMAGE_SCALE, SPELL, CADENCE  # noqa: E402
+from datascape import ab, ph, tuning, DAMAGE_SCALE, SPELL, CADENCE  # noqa: E402
 
 WIKI = 'https://wildstar.fandom.com/wiki/'
 RAIDCORE = 'https://github.com/Immemor/RaidCore/blob/48173d4/Encounters/Y83'
@@ -120,13 +120,10 @@ def floor_y(z):
 
 
 # ---------------------------------------------------------------------------------------------
-# health: the retail value where an archived page gave one, else the corrected client-table formula, times the raid factor.
-# Health set by the encounter simulator (Level 3), in place of formula x RAID_HEALTH_FACTOR: see
-# docs/community/test-reports/initialization-core-y83-sim-*.md (the 20-bot raid's damage and the kill time).
-
-SIM_TUNED = {OPERANT: 2_400_000}
-# The same ratio to the formula x 0.45 (2,400,000 / 6,733,602 = 0.356) for the creatures nobody simulated (trash, the Sternum Buster): designed.
-SIM_RATIO = SIM_TUNED[OPERANT] / round(14_963_560 * RAID_HEALTH_FACTOR)
+# Health: the original game's, the archived page of each creature (`est_max_health` of the research blocks). Until 1.2.13 the
+# Operants had 2,400,000 (set with the encounter simulator) and the rest the same 0.16 of theirs. place_health.json has the one
+# value that lowers the place again (docs/design/designed-values.md "Initialization Core Y-83").
+HEALTH_NOTE = "health: the original game's (the archived page)"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -159,7 +156,7 @@ def operant_script(health):
         ],
     }
     return script('derived (spells, telegraphs, creatures, Jabbithole ability lists) / reference (positions, the 60 and 20 % switches, Radiation Bath timers, Nanostrain at 15 stacks: RaidCore, LUI-BossMods, patch 05/05/2015) / guess (cadences, the shape of the fight between the switches, links, enrage)',
-                  DOC + ' "Encounter: Prime Evolutionary Operants"; the switches, Strain Incubation, Nanostrain Infusion and the links are InitializationCoreY83.Operants; the fight (Radiation Bath, Transmission, the maze, the Decontamination Sequence) is InitializationCoreY83.Controller; health: ' + 'set by the encounter simulator (SIM_TUNED, Level 3: a 20-bot raid kills the three in about eight minutes)',
+                  DOC + ' "Encounter: Prime Evolutionary Operants"; the switches, Strain Incubation, Nanostrain Infusion and the links are InitializationCoreY83.Operants; the fight (Radiation Bath, Transmission, the maze, the Decontamination Sequence) is InitializationCoreY83.Controller; ' + HEALTH_NOTE,
                   'Operants', enc)
 
 
@@ -191,7 +188,7 @@ def unit_script(name, health, abilities, module=None, interrupt_armor=None, labe
         enc['interrupt_armor'] = interrupt_armor
     if aggro_range:
         enc['aggro_range'] = aggro_range
-    return script(label or 'derived (spells) / guess (cadence)', 'Kit: the Spell4 rows whose developer text names ' + name + ' (derived); cadences are guesses; health: formula x ' + str(RAID_HEALTH_FACTOR) + ' x ' + str(round(SIM_RATIO, 3)) + ' (the simulator\'s ratio for the Operants; designed)', module, enc)
+    return script(label or 'derived (spells) / guess (cadence)', 'Kit: the Spell4 rows whose developer text names ' + name + ' (derived); cadences are guesses; ' + HEALTH_NOTE, module, enc)
 
 
 def units(h):
@@ -279,10 +276,8 @@ def main():
         est[cid_of(c)] = c.get('est_max_health')
 
     def h(cid):
-        if cid in SIM_TUNED:
-            return SIM_TUNED[cid]
         v = est.get(cid)
-        return int(round(v * RAID_HEALTH_FACTOR * SIM_RATIO)) if v and v > 1000 else None
+        return v if v and v > 1000 else None
 
     doc['level'] = {'normal_creature_level': 50, 'veteran_creature_level': 50, 'queue_min': 50, 'provenance': 'derived',
                     'basis': 'Creature2 levels of every [IC] unit are 50 (initialization-core-y83.json creatures); the wiki gives level 50 (' + FACTS + ')'}
@@ -371,7 +366,7 @@ def main():
         if cid in TRASH_KITS:
             t['script'] = trash_script(cid, t['name'], TRASH_KITS[cid])
             t['script']['encounter']['tuning'] = tuning(h(cid))
-            t['script']['basis'] += '; health: formula x ' + str(RAID_HEALTH_FACTOR) + ' x ' + str(round(SIM_RATIO, 3)) + ' (the simulator\'s ratio for the Operants; designed)'
+            t['script']['basis'] += '; ' + HEALTH_NOTE
         trash.append(t)
     known = {t['creature_id']['normal'] for t in trash}
     from gen_common import creature_obj  # noqa: E402

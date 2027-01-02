@@ -81,10 +81,34 @@ defmodule BezgelorDb.RewardTracks do
   when the track has no stored progress yet, as the Loyalty tiers don't). Returns
   `{:ok, row}` or `{:error, :already_claimed}`. One statement: two claims at once can't
   both succeed.
+
+  `cost` is what the point costs, for a track whose points stand in the row: the statement asks for them too, so a
+  claim that was let through before the track started over (`start_over/4`) does not succeed after it.
   """
-  @spec claim(integer(), integer() | nil, integer(), non_neg_integer()) ::
+  @spec claim(integer(), integer() | nil, integer(), non_neg_integer(), non_neg_integer()) ::
           {:ok, RewardTrackState.t()} | {:error, :already_claimed}
-  def claim(account_id, character_id, track_id, index) do
+  def claim(account_id, character_id, track_id, index, cost \\ 0)
+
+  def claim(account_id, character_id, track_id, index, cost) when cost > 0 do
+    bit = 1 <<< index
+
+    {_count, rows} =
+      RewardTrackState
+      |> scope(account_id, character_id)
+      |> where(
+        [s],
+        s.track_id == ^track_id and s.points >= ^cost and fragment("(? & ?) = 0", s.claimed, ^bit)
+      )
+      |> select([s], s)
+      |> Repo.update_all(inc: [claimed: bit], set: [updated_at: now()])
+
+    case rows do
+      [row] -> {:ok, row}
+      _ -> {:error, :already_claimed}
+    end
+  end
+
+  def claim(account_id, character_id, track_id, index, _cost) do
     bit = 1 <<< index
     now = now()
 
@@ -120,17 +144,24 @@ defmodule BezgelorDb.RewardTracks do
     end
   end
 
-  @doc "Undo a claim whose grant failed."
-  @spec unclaim(integer(), integer() | nil, integer(), non_neg_integer()) :: :ok
-  def unclaim(account_id, character_id, track_id, index) do
-    bit = 1 <<< index
+  @doc """
+  Begin a track again: its points and claims go back to 0, if every bit of `all` is claimed. One statement, so it
+  happens once. Returns the new row, or `:unfinished`.
+  """
+  @spec start_over(integer(), integer() | nil, integer(), pos_integer()) ::
+          {:ok, RewardTrackState.t()} | :unfinished
+  def start_over(account_id, character_id, track_id, all) when all > 0 do
+    {_count, rows} =
+      RewardTrackState
+      |> scope(account_id, character_id)
+      |> where([s], s.track_id == ^track_id and fragment("(? & ?) = ?", s.claimed, ^all, ^all))
+      |> select([s], s)
+      |> Repo.update_all(set: [points: 0, claimed: 0, updated_at: now()])
 
-    RewardTrackState
-    |> scope(account_id, character_id)
-    |> where([s], s.track_id == ^track_id and fragment("(? & ?) = ?", s.claimed, ^bit, ^bit))
-    |> Repo.update_all(inc: [claimed: -bit])
-
-    :ok
+    case rows do
+      [row] -> {:ok, row}
+      _ -> :unfinished
+    end
   end
 
   @doc "Set points directly (admin)."

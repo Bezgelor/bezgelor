@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Quest.MultiCountObjectivesTest do
       respawn period has run since the use; the harness now does too
       (`DayOne.Knowledge.unit_reuse_window/2`).
 
-  The third cause, the Bonerazer Ambushers of Flush the Ambush (6625) standing in one pack,
-  is a spawn rule (`BezgelorWorld.DesignedSpawnsTest`).
+  The third cause, the Bonerazer Ambushers of Flush the Ambush (6625) standing in one pack, is gone: they come out of
+  their bushes (`BezgelorWorld.Scripts.SuspiciousBushes`).
   """
   use BezgelorDb.DataCase
 

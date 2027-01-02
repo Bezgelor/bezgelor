@@ -106,8 +106,10 @@ health dealt; thresholds 25/50/100): XP and credits as a quest of difficulty
 | Deradune 22 | 96 Bloodfire Blood Ritual | proximity | built: activating Draken Pikes counts (if the pikes take ClientActivateUnit: open question) |
 | Deradune 22 | 100 Bloodfire Arena | proximity | built: 10-minute TimedWin and 20 Exterminate waves of Stonetusks (wave sizes guessed) |
 | Ellevar 22 | 437 Crushing Waves! | timer 30-40 min | built: the Tidal Lord spawned, health bar |
-| Celestion 51 | 221/240 Ravenous Rescue / Regroup | - | not built: citizens to defend, gates, waves have no data |
-| Algoroc / Deradune / Ellevar | 242 Kain's Arrival, 577 Fights of Passage (sub-events of quests), 245 Security Avatar, 520, 238, 442 Pell Water Totem, 201 Battle for Sterling Lake | - | not built: quest-driven or scripted steps with no data; GM `!event start` shows them, objectives advance by `!event advance` |
+| Celestion 51 | 221 A Ravenous Rescue | proximity | built: ten minutes, nine waves through three gates, eight citizens to keep alive (waves guessed); without the gates that players repair |
+| Celestion 51 | 240 Regroup | - | not built: no data |
+| Deradune 22 | 577 Fights of Passage (the event of quest 5420) | proximity | built: 60 s preparation, the warpig, then the three spirits one after another |
+| Algoroc / Deradune / Ellevar | 242 Kain's Arrival (sub-event of a quest), 245 Security Avatar, 520, 238, 442 Pell Water Totem, 201 Battle for Sterling Lake | - | not built: quest-driven or scripted steps with no data; GM `!event start` shows them, objectives advance by `!event advance` |
 | caves | 262-264, 545-550, 569 hidden caves | - | not built: no spawns inside the caves |
 | other world bosses | 150, 177, 590, 593, ... | - | the WorldBoss script runs any boss with a `script` block in world-bosses.json; only Kraggar has one |
 

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Starmap do
 
     * **Asteroids and World Enders** (reference: RaidCore `Starmap.lua`): an asteroid (Rogue Asteroid 66233)
       every 26 s, a World Ender (66234) first at 52 s and then every 78 s, from the ring of 84 m around the sun.
-      They fly at the sun (designed speeds: 6 m/s, so 14 s; the World Ender 3.5 m/s) and must be killed on the way;
+      They fly at the sun (designed speeds: 6 m/s, so 14 s; the World Ender 1 m/s, so 76 s) and must be killed on the way;
       one that arrives (within 8 m) hits the sun with Deep Impact (Spell4 75728, circle r30) and loses "Defeat
       the Navigation Core simulation without letting any Cosmic Debris, Rogue Asteroid, or World Ender impact
       Alpha Cassus" (5353).
@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Starmap do
   @ender_first_ms 52_000
   @ender_every_ms 78_000
   @asteroid_speed 6.0
-  @ender_speed 3.5
+  @ender_speed 1.0
   @hit_radius 8.0
   @check_ms 500
   @deep_impact 75_728

@@ -223,6 +223,26 @@ defmodule BezgelorWorld.Combat.SpellslingerTierPassivesTest do
 
       assert aura?(ctx, @rapid_empower)
     end
+
+    # GitHub #3995: Spell Surge goes off after the first of three surged taps.
+    test "a surged chain ends surged without Spell Surge, and the normal chain after it starts the cooldown", ctx do
+      equip(ctx, @rapid_fire, 1)
+      surge(ctx)
+      assert 76_834 in press(ctx, @rapid_fire, 1, 1_050)
+
+      update_info(ctx, fn info ->
+        Map.update!(info, :auras, &Map.reject(&1, fn {_, aura} -> aura.spell4_id == @spell_surge_buff end))
+      end)
+
+      for {tap, spell4} <- [{2, 76_835}, {3, 76_837}, {4, 35_356}, {5, 35_357}, {6, 35_359}] do
+        assert info(ctx).caster.shared_cooldowns == %{}
+        started = press(ctx, @rapid_fire, tap, 1_050, fresh: false)
+        assert spell4 in started, "press #{tap}: #{inspect(started)}"
+      end
+
+      assert %{212 => {35_356, _}} = info(ctx).caster.shared_cooldowns
+      refute 35_356 in press(ctx, @rapid_fire, 7, 1_050, fresh: false)
+    end
   end
 
   describe "True Shot" do

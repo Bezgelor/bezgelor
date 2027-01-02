@@ -77,18 +77,18 @@ The last layer is the only one that can say whether a fight feels right: whether
 
 ## How tuning is done
 
-Each encounter in an instance's data file has a `tuning` block, per difficulty:
+An encounter can override health or damage by difficulty. For example, Blade-Wind on Normal uses this health value:
 
 ```json
-"tuning": {"normal": {"health": 117600, "damage_scale": 1.0}, "veteran": {"health": 1000000}}
+{"tuning": {"normal": {"health": 117590}}}
 ```
 
-* **Health.** Bezgelor targets the final live game. The server's creature formula (BaseHealth' + 14 x Stamina' from the creature's level row, multipliers and Creature2OverrideProperties; [semantic registry](semantic-registry.md)) reproduces the final-era retail captures and most archived pages, so a boss without a tuned health uses it. Older guides and archived pages that differ (Dulfy 2014, Jabbithole Drop 5) are an earlier era: the final build's rows are higher, and we keep the final build's value. Where we set a number ourselves (a simulator tuning) it is labelled designed. Stormtalon's Lair normal is tuned above the formula, which gives the archived figures exactly (117,590 for Blade-Wind, 137,250 for Aethros, 225,000 for Stormtalon), because the bots have unlimited resources (#171).
-* **Damage scale.** A multiplier on everything the boss deals. Dungeons, adventures, expeditions and world bosses use **1.0**, the client formula unscaled, as retail. Where no group has won a fight at 1.0 on Bezgelor yet, the server still applies the scale from before (`held_attacks.json`; for now that is every one of them that had a lower scale); the raids still use 0.1 (simulator-tuned, health and damage together).
+* **Health.** Bezgelor targets the final live game. The server's creature formula (BaseHealth' + 14 x Stamina' from the creature's level row, multipliers and Creature2OverrideProperties; [semantic registry](semantic-registry.md)) reproduces the final-era retail captures and most archived pages, so a boss without a tuned health uses it. Older guides and archived pages that differ (Dulfy 2014, Jabbithole Drop 5) are an earlier era: the final build's rows are higher, and we keep the final build's value. Where we set a number ourselves (a simulator tuning) it is labelled designed. The three Normal bosses in Stormtalon's Lair use recorded health: 117,590 for Blade-Wind, 137,250 for Aethros and 225,000 for Stormtalon.
+* **Damage scale.** A multiplier on everything the boss deals. Dungeons, adventures, expeditions and world bosses use **1.0**, the client formula unscaled, as retail. So do the raids. One list holds a value for every place (`held_attacks.json`), and each of them is 1.0.
 
 **Why it was 0.08.** Until 2026-12 normal-difficulty dungeon bosses used 0.08. Found by the simulator ([#169](https://github.com/Bezgelor/bezgelor/issues/169)): five level 20 bots in level 18 to 20 green gear (about 11,500 health each) wiped against every Stormtalon's Lair boss within 20 to 90 seconds at the damage the client's creature formula gives, whatever they did. A scale of 0.08 is the value at which the simulated group clears the bosses with few deaths. It is a designed value, labelled as such, not a retail one.
 
-**Was the formula wrong?** We checked, and found no formula bug. With the damage calculator on the real spell rows, the inputs match the client's shape and NexusForever's; one of Aethros's veteran Torrent rows comes out at 20,500 to 28,200 after a level 50 player's armor, against the guide's "about 20k"; and the ratio of a hit to a player's health is the same at level 20 and level 50. What the bots lack that players have is what probably caused the wipes: shields, upgraded abilities and AMPs, defensive cooldowns, call-outs for interrupts and positions, and a healer that heals. So **the damage scale was a tuning knob for what the bots cannot do, not a fix for a formula**. Since real players have all of that, the dungeons, adventures, expeditions and world bosses are back at 1.0; measured hits on this server at 1.0 match retail videos (Protogames Academy, Fragment Zero, Infestation). The raids stay at 0.1 for now, because their health was tuned together with it. One real bug turned up on the way and is fixed: scripted spawns without a captured level took a random level from 1 to 50, so Kraggar spawned at level 11.
+**Was the formula wrong?** We checked, and found no formula bug. With the damage calculator on the real spell rows, the inputs match the client's shape and NexusForever's; one of Aethros's veteran Torrent rows comes out at 20,500 to 28,200 after a level 50 player's armor, against the guide's "about 20k"; and the ratio of a hit to a player's health is the same at level 20 and level 50. What the bots lack that players have is what probably caused the wipes: shields, upgraded abilities and AMPs, defensive cooldowns, call-outs for interrupts and positions, and a healer that heals. So **the damage scale was a tuning knob for what the bots cannot do, not a fix for a formula**. Since real players have all of that, the dungeons, adventures, expeditions, world bosses and raids are back at 1.0; measured hits on this server at 1.0 match retail videos (Protogames Academy, Fragment Zero, Infestation). The raids' health is still the one tuned for the simulated raid. One real bug turned up on the way and is fixed: scripted spawns without a captured level took a random level from 1 to 50, so Kraggar spawned at level 11.
 
 **Target kill times.** The Stormtalon's Lair test asserts a kill within 5 minutes for Blade-Wind, 6 for Aethros and Stormtalon, and 4 for the minibosses; these are designed upper bounds, because retail times are only roughly known (next section). For Kraggar the target is a kill by 20 bots within 10 minutes with most of the group alive, inside a 5 to 15 minute range that is a guess. Within those bounds, health stays at the reference value until the simulator models resources; then we retune from a new run.
 
@@ -125,9 +125,10 @@ Updated automatically from the instance data files and the newest simulator repo
 How to read the columns:
 
 * **Level**: the fidelity level reached (1 Working, 2 Complete, 3 Checked, which for an instance means tuned; see above).
-* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal difficulty. "(formula)" means no override: the server's creature formula (the final build's tables, BaseHealth' + 14 x Stamina'; [semantic registry](semantic-registry.md)) at the instance's normal level. A damage scale of 1.0 is the client formula unscaled (retail); 0.1 means a boss deals 10% of it (see how tuning is done). A place or a boss listed in `held_attacks.json` still hits at the lower scale it had before.
+* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal difficulty. "(formula)" means no override: the server's creature formula (the final build's tables, BaseHealth' + 14 x Stamina'; [semantic registry](semantic-registry.md)) at the instance's normal level. A damage scale of 1.0 is the client formula unscaled (retail) (see how tuning is done).
 * **Simulated kill**: median and range over the simulator runs of the newest report, and how many of the runs killed the boss. The bots are not players: read it as a relative measure, not a prediction.
 * **Wipes / deaths**: totals over all runs.
+* Simulator results describe the settings used for the linked run. The Stormtalon's Lair run predates the changes to boss health and the removal of the damage reductions. Its kill times and wipe counts need a new run with the current settings.
 * At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate otherwise (Sanctuary of the Swordmaiden: only the Ravager's veteran health is published), and the damage scale in the data file is the retail 1.0; no simulation has tuned either for these dungeons.
 * **Retail reference (label)**: what the report compares against. Always **guess**: see "How we compare with retail".
 
@@ -139,11 +140,11 @@ Fidelity level 3. Simulated with report [stormtalons-lair-sim-2026-10-13.md](tes
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Blade-Wind the Invoker | 3 | 117,600 | 1.0 | 2:30 (2:29 to 2:30), 2 of 2 killed | 0 / 0 | 2-3 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Aethros | 3 | 220,000 | 1.0 | 3:11 (3:08 to 3:13), 2 of 2 killed | 0 / 5 | 2.5-3.5 min, two Tempests (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Stormtalon | 3 | 650,000 | 1.0 | 3:37 (3:19 to 3:55), 2 of 2 killed | 0 / 0 | 3-4 min, two Static Waves (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Arcanist Breeze-Binder (optional, random) | 2 | 260,000 | 1.0 | 1:25 (1:24 to 1:27), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
-| Overseer Drift-Catcher (optional, random) | 2 | 260,000 | 1.0 | 1:09 (1:08 to 1:10), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Blade-Wind the Invoker | 3 | 117,590 (sim ran at 117,600) | 1.0 (default) | 2:30 (2:29 to 2:30), 2 of 2 killed | 0 / 0 | 2-3 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Aethros | 3 | 137,250 (sim ran at 220,000) | 1.0 (default) | 3:11 (3:08 to 3:13), 2 of 2 killed | 0 / 5 | 2.5-3.5 min, two Tempests (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Stormtalon | 3 | 225,000 (sim ran at 650,000) | 1.0 (default) | 3:37 (3:19 to 3:55), 2 of 2 killed | 0 / 0 | 3-4 min, two Static Waves (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Arcanist Breeze-Binder (optional, random) | 2 | 128,375 (sim ran at 260,000) | 1.0 (default) | 1:25 (1:24 to 1:27), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
+| Overseer Drift-Catcher (optional, random) | 2 | 128,375 (sim ran at 260,000) | 1.0 (default) | 1:09 (1:08 to 1:10), 2 of 2 killed | 0 / 0 | about 1.5 min (guess: estimate from normal-mode video lengths and descriptions); label: guess | #179, #169, #170, #171, #168 |
 
 Issues: [#179](https://github.com/Bezgelor/bezgelor/issues/179) (client test); #169 damage scale, #170 telegraph sizes, #171 simulator limits, #168 leftovers.
 
@@ -223,7 +224,7 @@ Fidelity level 2. **Not simulated yet.**
 | Slimy Feast | 2 | 2,500,014 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | Hut-Hut (football) | 2 | 2,400,000 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | Elemental Master (Elemental Hospital) | 2 | 1,302,657 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
-| The Gatekeeper (Sneaky Prison) | 2 | 900,000 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
+| The Gatekeeper (Sneaky Prison) | 2 | 771,409 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | The Warden (Sneaky Prison) | 2 | 830,314 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | Mondo's Monstrosity (Lost and Found) | 2 | 1,369,030 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
 | Bubbles (Squirgnasium) | 2 | 1,430,014 | 1.0 | not simulated yet |  | none recorded | #246, #250, #247, #248, #249 |
@@ -471,28 +472,28 @@ Fidelity level 2. Simulated with report [datascape-sim-2026-10-14.md](test-repor
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| System Daemons | 2 | 6,480,006 (sim ran at 5,000,000) | 0.1 | no kill in 1 run | 0 / 0 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
-| Maelstrom Authority | 3 | 4,500,000 | 0.1 | 5:27 (5:27 to 5:27), 1 of 1 killed | 0 / 6 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
-| Gloomclaw | 3 | 7,000,000 | 0.1 | 7:53 (7:53 to 7:53), 1 of 1 killed | 0 / 0 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
-| Volatility Lattice | 2 | 9,939,589 | 1.0 (default) | no kill in 1 run | 1 / 20 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
-| Avatus | 2 | 32,400,007 (sim ran at 12,000,000) | 0.1 | no kill in 1 run | 1 / 20 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
+| System Daemons | 2 | 14,400,014 (sim ran at 5,000,000) | 1.0 | no kill in 1 run | 0 / 0 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
+| Maelstrom Authority | 3 | 28,350,000 (sim ran at 4,500,000) | 1.0 | 5:27 (5:27 to 5:27), 1 of 1 killed | 0 / 6 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
+| Gloomclaw | 3 | 21,000,014 (sim ran at 7,000,000) | 1.0 | 7:53 (7:53 to 7:53), 1 of 1 killed | 0 / 0 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
+| Volatility Lattice | 2 | 22,087,976 (sim ran at 9,939,589) | 1.0 (default) | no kill in 1 run | 1 / 20 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
+| Avatus | 2 | 72,000,016 (sim ran at 12,000,000) | 1.0 | no kill in 1 run | 1 / 20 | no published kill time; label: guess | #261, #256, #257, #258, #259, #260 |
 | Limbo Infomatrix | 2 | client formula | 1.0 (default) | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 | Elemental Pair, Vortex Alpha (Megalith and its weekly partner) | 1+ | client formula | 1.0 (default) | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 | Elemental Pair, Vortex Beta (Hydroflux and its weekly partner) | 1+ | client formula | 1.0 (default) | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 | Elemental Pair, Vortex Delta (Visceralus and its weekly partner) | 1+ | client formula | 1.0 (default) | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Optimized Memory Probe P2-Z (miniboss) | 1 | 7,177,506 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Bio-Enhanced Broodmother (miniboss) | 1 | 8,100,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Fully-Optimized Canimid (miniboss) | 1 | 10,026,006 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Logic Guided Rockslide (miniboss) | 1 | 5,557,506 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Frost-Boulder Avalanche (miniboss) | 1 | 6,525,006 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Frostbringer Warlock (miniboss) | 1 | 7,155,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Warmonger Agratha (miniboss) | 1 | 5,625,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Warmonger Chuna (miniboss) | 1 | 5,625,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Warmonger Talarii (miniboss) | 1 | 5,625,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Grand Warmonger Tar'gresh (miniboss) | 1 | 6,525,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Abstract Augmentation Algorithm (miniboss) | 1 | 4,941,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Hyper-Accelerated Skeledroid (miniboss) | 1 | 9,598,500 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
-| Augmented Herald of Avatus (miniboss) | 1 | 4,104,000 | 0.1 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Optimized Memory Probe P2-Z (miniboss) | 1 | 15,950,014 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Bio-Enhanced Broodmother (miniboss) | 1 | 18,000,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Fully-Optimized Canimid (miniboss) | 1 | 22,280,014 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Logic Guided Rockslide (miniboss) | 1 | 12,350,014 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Frost-Boulder Avalanche (miniboss) | 1 | 14,500,014 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Frostbringer Warlock (miniboss) | 1 | 15,900,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Warmonger Agratha (miniboss) | 1 | 12,500,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Warmonger Chuna (miniboss) | 1 | 12,500,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Warmonger Talarii (miniboss) | 1 | 12,500,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Grand Warmonger Tar'gresh (miniboss) | 1 | 14,500,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Abstract Augmentation Algorithm (miniboss) | 1 | 10,980,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Hyper-Accelerated Skeledroid (miniboss) | 1 | 21,330,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
+| Augmented Herald of Avatus (miniboss) | 1 | 9,120,000 | 1.0 | not simulated yet |  | none recorded | #261, #256, #257, #258, #259, #260 |
 
 Issues: [#261](https://github.com/Bezgelor/bezgelor/issues/261) (client test); #256 pairs, #257 minibosses and trash, #258 geometry and menu, #259 unbuilt mechanics, #260 Level 3.
 
@@ -502,22 +503,22 @@ Fidelity level 2. Simulated with report [genetic-archives-sim-2026-10-14.md](tes
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Experiment X-89 | 3 | 5,792,504 | 0.06 | 3:18 (3:18 to 3:18), 1 of 1 killed | 0 / 11 | no enrage (running out of floor); no published kill time; label: guess | #241, #208, #209, #210, #211, #212 |
-| Kuralak the Defiler | 3 | 10,150,603 | 0.1 | 6:21 (6:21 to 6:21), 1 of 1 killed | 0 / 1 | 16-egg enrage: the fifth Cultivate, 73 + 4 x 66 = 337 s into phase 2 (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
-| Phagetech Prototypes | 3 | 3,825,775 | 0.1 | 6:02 (6:02 to 6:02), 1 of 1 killed | 0 / 0 | berserk at 585 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
-| Phage Maw | 3 | 8,258,275 | 0.1 | 6:02 (6:02 to 6:02), 1 of 1 killed | 0 / 0 | bomb waves 20/49/78 s, timeout 104 s, air phase 45 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
-| Phageborn Convergence | 3 | 2,500,000 each of its four bosses (the encounter's own unit is an invisible controller) | 0.05 | 6:13 (6:13 to 6:13), 1 of 1 killed | 0 / 0 | midphase at 87 s then every 60 s, 29.5 s each; Equalize 31.5 s then 37 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
-| Dreadphage Ohmna | 2 | 11,025,000 (sim ran at 5,000,000) | 0.1 | no kill in 2 runs | 1 / 39 | Torrent every 60 s (40 s with the Maws); leech every ~25 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
-| Hideously Malformed Mutant (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Gravitron Operator (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Fetid Miscreation (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Genetic Monstrosity (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Phagetech Guardian C-148 (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Phagetech Guardian C-432 (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Malfunctioning Battery{p:Malfunctioning Batteries} (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Malfunctioning Piston (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Malfunctioning Dynamo (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
-| Malfunctioning Gear (miniboss) | 1 | 3,000,000 | 0.1 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Experiment X-89 | 3 | 23,170,014 (sim ran at 5,792,504) | 1.0 | 3:18 (3:18 to 3:18), 1 of 1 killed | 0 / 11 | no enrage (running out of floor); no published kill time; label: guess | #241, #208, #209, #210, #211, #212 |
+| Kuralak the Defiler | 3 | 29,001,722 (sim ran at 10,150,603) | 1.0 | 6:21 (6:21 to 6:21), 1 of 1 killed | 0 / 1 | 16-egg enrage: the fifth Cultivate, 73 + 4 x 66 = 337 s into phase 2 (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
+| Phagetech Prototypes | 3 | 8,501,722 (sim ran at 3,825,775) | 1.0 | 6:02 (6:02 to 6:02), 1 of 1 killed | 0 / 0 | berserk at 585 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
+| Phage Maw | 3 | 18,351,722 (sim ran at 8,258,275) | 1.0 | 6:02 (6:02 to 6:02), 1 of 1 killed | 0 / 0 | bomb waves 20/49/78 s, timeout 104 s, air phase 45 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
+| Phageborn Convergence | 3 | 10,001,722 each of its four bosses (sim ran at 2,500,000; the encounter's own unit is an invisible controller) | 1.0 | 6:13 (6:13 to 6:13), 1 of 1 killed | 0 / 0 | midphase at 87 s then every 60 s, 29.5 s each; Equalize 31.5 s then 37 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
+| Dreadphage Ohmna | 2 | 24,500,000 (sim ran at 5,000,000) | 1.0 | no kill in 2 runs | 1 / 39 | Torrent every 60 s (40 s with the Maws); leech every ~25 s (RaidCore); label: guess | #241, #208, #209, #210, #211, #212 |
+| Hideously Malformed Mutant (miniboss) | 1 | 10,251,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Gravitron Operator (miniboss) | 1 | 11,711,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Fetid Miscreation (miniboss) | 1 | 12,401,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Genetic Monstrosity (miniboss) | 1 | 12,501,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Phagetech Guardian C-148 (miniboss) | 1 | 11,111,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Phagetech Guardian C-432 (miniboss) | 1 | 11,111,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Malfunctioning Battery{p:Malfunctioning Batteries} (miniboss) | 1 | 14,001,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Malfunctioning Piston (miniboss) | 1 | 14,001,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Malfunctioning Dynamo (miniboss) | 1 | 14,001,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
+| Malfunctioning Gear (miniboss) | 1 | 14,001,722 | 1.0 | not simulated yet |  | none recorded | #241, #208, #209, #210, #211, #212 |
 
 Issues: [#241](https://github.com/Bezgelor/bezgelor/issues/241) (client test); #208 platforms and tiles, #209 phase realm, throw, #210 minibosses and trash, #211 Kuralak, Convergence, timings, #212 simulator.
 
@@ -527,28 +528,28 @@ Fidelity level 2. Simulated with report [redmoon-terror-sim-2026-10-14.md](test-
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Swabbie Ski'Li (the Shredder) | 3 | 15,000,000 | 0.1 | 6:58 (6:58 to 6:58), 1 of 1 killed | 0 / 0 | the saws at the end of each leg, waves at 11/45/66 % of a leg, lanes W/M/E (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Robomination | 3 | 6,000,000 | 0.1 | 5:35 (5:35 to 5:35), 1 of 1 killed | 0 / 0 | Crush 7.5 s then 17.5 s, laser 18.5 s then 42.5 s, belch 15.6 s then 31.75 s, arms every 45 s, mazes at 75 and 50 % (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Chief Engineer Wilbargh and Head Engineer Orvulgh | 3 | 10,000,000 | 0.1 | 6:03 (6:03 to 6:03), 1 of 1 killed | 0 / 0 | Liquidate 12 s then 22 s, Electroshock 11 s then 18 s, cores at 30 %, Engine Heat (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Mordechai Redmoon | 3 | 5,000,000 | 0.1 | 5:55 (5:55 to 5:55), 1 of 1 killed | 0 / 0 | airlocks at 85/60/35/10 %, Shatter Shock 11 s then 22 s, Vicious Barrage 19 s then 44 s, orbs 22 s then 27 s (RaidCore); the challenge asks for under 4 minutes; no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Star-Eater the Voracious | 3 | 11,000,000 | 0.1 | 7:47 (7:47 to 7:47), 1 of 1 killed | 0 / 0 | Chaos Orbs at 85 % then 80 s and 85 s, the Supernova at 65/35/5 % with a 25 s wipe (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Starmap (Navigation Core) | 3 | 8,000,000 | 0.1 | 6:36 (6:36 to 6:36), 1 of 1 killed | 0 / 0 | an asteroid every 26 s, a World Ender from 52 s every 78 s, Catastrophic Solar Event at 75/45/12 % (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Laveka the Dark-Hearted | 3 | 7,000,000 | 0.1 | 5:35 (5:35 to 5:35), 1 of 1 killed | 0 / 0 | barriers at 75/50/25 % (RaidCore), 25 Apparitions within 15 s (challenge 5354); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
-| Chief Warden Lockjaw (miniboss) | 1 | 19,009,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Assistant Technician Skooty (miniboss) | 1 | 20,250,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Chief Engine Scrubber Thrag (miniboss) | 1 | 20,250,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Fry-Cook Yagar (miniboss) | 1 | 18,109,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Mixmaster Kino (miniboss) | 1 | 18,109,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Cropper Gho'Deke (miniboss) | 1 | 18,109,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Rackmaster Antru (miniboss) | 1 | 18,109,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Lootwatcher Korgh (miniboss) | 1 | 12,732,022 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Bilgebreath (miniboss) | 1 | 18,109,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Munitions Specialist Luk'ki and Torpedo Technician Dud'li (miniboss) | 1 | 21,709,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Marauder Officers (miniboss) | 1 | 12,732,022 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Bonedoctor Muburu (miniboss) | 1 | 12,732,022 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Headshrinker W'gasa (miniboss) | 1 | 22,159,430 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Untombed Horror (miniboss) | 1 | 24,750,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
-| Tiny (miniboss) | 1 | 33,750,000 | 0.1 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Swabbie Ski'Li (the Shredder) | 3 | 43,660,000 (sim ran at 15,000,000) | 1.0 | 6:58 (6:58 to 6:58), 1 of 1 killed | 0 / 0 | the saws at the end of each leg, waves at 11/45/66 % of a leg, lanes W/M/E (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Robomination | 3 | 80,000,000 (sim ran at 6,000,000) | 1.0 | 5:35 (5:35 to 5:35), 1 of 1 killed | 0 / 0 | Crush 7.5 s then 17.5 s, laser 18.5 s then 42.5 s, belch 15.6 s then 31.75 s, arms every 45 s, mazes at 75 and 50 % (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Chief Engineer Wilbargh and Head Engineer Orvulgh | 3 | 38,000,000 (sim ran at 10,000,000) | 1.0 | 6:03 (6:03 to 6:03), 1 of 1 killed | 0 / 0 | Liquidate 12 s then 22 s, Electroshock 11 s then 18 s, cores at 30 %, Engine Heat (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Mordechai Redmoon | 3 | 75,000,000 (sim ran at 5,000,000) | 1.0 | 5:55 (5:55 to 5:55), 1 of 1 killed | 0 / 0 | airlocks at 85/60/35/10 %, Shatter Shock 11 s then 22 s, Vicious Barrage 19 s then 44 s, orbs 22 s then 27 s (RaidCore); the challenge asks for under 4 minutes; no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Star-Eater the Voracious | 3 | 126,000,000 (sim ran at 11,000,000) | 1.0 | 7:47 (7:47 to 7:47), 1 of 1 killed | 0 / 0 | Chaos Orbs at 85 % then 80 s and 85 s, the Supernova at 65/35/5 % with a 25 s wipe (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Starmap (Navigation Core) | 3 | 150,000,000 (sim ran at 8,000,000) | 1.0 | 6:36 (6:36 to 6:36), 1 of 1 killed | 0 / 0 | an asteroid every 26 s, a World Ender from 52 s every 78 s, Catastrophic Solar Event at 75/45/12 % (RaidCore); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Laveka the Dark-Hearted | 3 | 160,000,000 (sim ran at 7,000,000) | 1.0 | 5:35 (5:35 to 5:35), 1 of 1 killed | 0 / 0 | barriers at 75/50/25 % (RaidCore), 25 Apparitions within 15 s (challenge 5354); no published kill time; label: guess | #333, #328, #329, #330, #331, #332 |
+| Chief Warden Lockjaw (miniboss) | 1 | 42,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Assistant Technician Skooty (miniboss) | 1 | 45,000,000 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Chief Engine Scrubber Thrag (miniboss) | 1 | 45,000,000 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Fry-Cook Yagar (miniboss) | 1 | 40,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Mixmaster Kino (miniboss) | 1 | 40,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Cropper Gho'Deke (miniboss) | 1 | 40,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Rackmaster Antru (miniboss) | 1 | 40,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Lootwatcher Korgh (miniboss) | 1 | 28,293,383 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Bilgebreath (miniboss) | 1 | 40,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Munitions Specialist Luk'ki and Torpedo Technician Dud'li (miniboss) | 1 | 48,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Marauder Officers (miniboss) | 1 | 28,293,383 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Bonedoctor Muburu (miniboss) | 1 | 28,293,383 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Headshrinker W'gasa (miniboss) | 1 | 49,243,177 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Untombed Horror (miniboss) | 1 | 55,000,000 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
+| Tiny (miniboss) | 1 | 75,000,000 | 1.0 | not simulated yet |  | none recorded | #333, #328, #329, #330, #331, #332 |
 
 Issues: [#333](https://github.com/Bezgelor/bezgelor/issues/333) (client test); #328 minibosses and trash, #329 unbuilt mechanics, #330 places and geometry, #331 Level 3, #332 loot.
 
@@ -558,7 +559,7 @@ Fidelity level 3. Simulated with report [initialization-core-y83-sim-2026-10-14.
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Prime Evolutionary Operants | 3 | 2,400,000 | 0.1 | 8:13 (8:13 to 8:13), 1 of 1 killed | 0 / 0 | Radiation Bath first at 27 s, then every ~26 s, 40 s after a Transmission; switches at 60 and 20 % (RaidCore); Nanostrain Infusion at 15 stacks corrupts a Purifier; the developers called the raid a boss in a box, under 30 minutes in all; no published kill time; label: guess | #352, #347, #348, #349, #350 |
+| Prime Evolutionary Operants | 3 | 14,963,560 (sim ran at 2,400,000) | 1.0 | 8:13 (8:13 to 8:13), 1 of 1 killed | 0 / 0 | Radiation Bath first at 27 s, then every ~26 s, 40 s after a Transmission; switches at 60 and 20 % (RaidCore); Nanostrain Infusion at 15 stacks corrupts a Purifier; the developers called the raid a boss in a box, under 30 minutes in all; no published kill time; label: guess | #352, #347, #348, #349, #350 |
 
 Issues: [#352](https://github.com/Bezgelor/bezgelor/issues/352) (client test); #347 unbuilt mechanics, #348 places and geometry, #349 loot and quests, #350 Level 3 follow-ups.
 

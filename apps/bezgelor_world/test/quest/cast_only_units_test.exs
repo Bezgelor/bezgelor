@@ -156,6 +156,86 @@ defmodule BezgelorWorld.Quest.CastOnlyUnitsTest do
     end
   end
 
+  # The ability marks the unit it was cast at, and its target condition refuses a marked one (GitHub #4034: the mark
+  # stayed for good, so each unit was used once, by the first player, and by nobody after). The hooligans of 5026 have a
+  # script that takes them away and back (`bar_hooligans_test.exs`).
+  for quest <- [7880] do
+    @case List.keyfind(@played, quest, 0)
+    test "#{quest}: a unit one player has used is there for the next, and counts once for each" do
+      {quest, world, spell, faction, [{_creature, at} = place | _]} = @case
+
+      assert is_integer(Map.get(Store.get_spell4_casting(spell), :prerequisiteIdTargetCast)),
+             "Spell4Casting.json is an old extraction without the cast conditions: extract the tables again"
+
+      zone =
+        start_zone(
+          world_id: world,
+          instance_id: 860_000 + System.unique_integer([:positive]),
+          load_timeout: 60_000
+        )
+
+      [first, second, third] = for _ <- 1..3, do: holder(zone, quest, faction, at)
+      target = unit(zone, place)
+
+      assert use_until_counted(zone, first, spell, target, at)
+
+      for {player, which} <- [{second, "second"}, {third, "third"}] do
+        assert use_until_counted(zone, player, spell, target, at),
+               "the #{which} player cannot use the unit"
+      end
+
+      # Once for each player, also when the unit is free again.
+      assert eventually(fn -> marks(zone, target) == [] end, 30_000), "the mark stayed"
+      stand_by(zone, first.guid, target, at)
+      cast(zone, first.guid, spell, target, 90)
+      refute eventually(fn -> first.count.() != 1 end, 4_000), "it counted twice for one player"
+
+      assert script_errors(zone) == []
+    end
+  end
+
+  # A player on the quest, and what the step has counted.
+  defp holder(zone, quest, faction, at) do
+    id = 77_900 + 10 * System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {:ok, info} = Info.get(quest)
+    none = Enum.map(info.objectives, fn _ -> 0 end)
+    MemoryStore.save_quest(id, %{id: quest, state: 1, flags: 2, objectives: none, reset: nil})
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: at,
+        health: 1_000_000,
+        character: [level: 50, faction_id: faction]
+      )
+
+    count = fn -> id |> MemoryStore.dump() |> get_in([:quests, quest, :objectives]) |> hd() end
+    %{guid: guid, count: count}
+  end
+
+  # Pressed again until it counts: the spell has a cooldown and the unit may still lie there.
+  defp use_until_counted(zone, player, spell, target, at) do
+    eventually(
+      fn ->
+        stand_by(zone, player.guid, target, at)
+        cast(zone, player.guid, spell, target, System.unique_integer([:positive]))
+        eventually(fn -> player.count.() == 1 end, 1_500)
+      end,
+      12_000
+    )
+  end
+
+  # The lasting rows the ability has left on the unit.
+  defp marks(zone, target) do
+    auras = zone |> Instance.get_creature(target) |> Map.get(:auras, %{})
+
+    for {_, %{type: 0x11, spell4_id: spell}} <- auras,
+        spell in [29_093, 43_968],
+        do: spell
+  end
+
   defp cast(zone, guid, spell, target, cast_id) do
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: spell,

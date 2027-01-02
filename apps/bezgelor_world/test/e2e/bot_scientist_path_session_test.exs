@@ -12,6 +12,7 @@ defmodule BezgelorWorld.E2E.BotScientistPathSessionTest do
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
   alias BezgelorWorld.DayOne.Bot
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
   @moduletag timeout: 600_000
@@ -46,7 +47,12 @@ defmodule BezgelorWorld.E2E.BotScientistPathSessionTest do
     saved_realm = Application.fetch_env(:bezgelor_realm, :realm_id)
     Application.put_env(:bezgelor_realm, :realm_id, realm.id)
 
+    # Travel reloads the character from the database, including the level set before leaving.
+    saved_store = Application.fetch_env(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
+
     on_exit(fn ->
+      restore(:bezgelor_world, :quest_store, saved_store)
       restore(:bezgelor_realm, :realm_id, saved_realm)
       restore(:bezgelor_world, :gm_commands_for_all, saved_gm)
     end)
@@ -108,6 +114,7 @@ defmodule BezgelorWorld.E2E.BotScientistPathSessionTest do
     {s, _} = Bot.sweep_pump(s, 1_500)
     s = Bot.sweep_teleport(s, world, {x, y, z})
     {s, _} = Bot.sweep_pump(s, 1_500)
+    assert {:ok, %{level: ^level}} = Instance.get_entity({s.world, s.instance}, s.guid)
     s
   end
 
@@ -167,15 +174,17 @@ defmodule BezgelorWorld.E2E.BotScientistPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Datacube: a mission needing more cubes than have a creature in the world is a server gap", ctx do
-    # Mission 3103 (Exile, Whitevale zone 137): 31 cubes, 23 with a creature that spawns in world 51.
-    s = bot_at(ctx.port, 51, {5285.8, -899.2, -2071.7})
+  test "Datacube: a mission with no holders in the bot's world is reported as unsupported", ctx do
+    # Whitevale's 23 Exile cubes have holders in world 51. Try the same mission in Ellevar,
+    # where none of those creatures stands. This checks the bot's report without changing spawns.
+    s = bot_at(ctx.port, 22, {-2648.9, -860.0, -3143.0})
+    assert s.world == 22
     s = Bot.sweep_path_mission(s, 3103)
 
     refute Bot.sweep_path_completed?(s, 3103)
     assert %{result: :unsupported} = s.report.paths.missions[3103]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "31 datacube(s)"
+    assert detail =~ "23 datacube(s) are needed but only 0 have a creature"
     Bot.sweep_close(s)
   end
 

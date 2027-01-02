@@ -14,8 +14,9 @@ defmodule BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator do
       cuts at 7.033 s, 11.5 s and 16.633 s;
     * the rig's attachments 21 to 24 and 68 to 72 are nine places that run with it. The "GC009 - Crowd - Human Male
       Military" (34024) are the soldiers seen running in the third shot, one on each;
-    * the subtitles are the texts 578436 to 578438, at the times the video shows them; VisualEffect 30481 is the
-      voice of all three. The music is 23578 ("Play_GC009_Eldan_Annihilator_Music") and the sounds are 23140, with
+    * the subtitles are the texts 578436 to 578438, at the times the video shows them. The voice of all three is the
+      sound event 44638, which the client plays with the first text by itself (WildStar64.exe 0x1405cecb0); VisualEffect
+      30481 has the same event and would play it a second time (GitHub #3752). The music is 23578 ("Play_GC009_Eldan_Annihilator_Music") and the sounds are 23140, with
       21853 muting the game's audio, as in `BezgelorWorld.Cinematic.CrimsonIsleOnCreate`;
     * the weapon's cables are the map prop 2509135, which has the same sequences; 34156, "Generic Unit - Cinematic
       Active Prop Controller 1", plays them;
@@ -48,7 +49,6 @@ defmodule BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator do
 
   @whole_scene 11_096
   @run 45_854
-  @voice 30_481
   @music 23_578
   @sounds 23_140
   @mute_game_audio 21_853
@@ -91,8 +91,7 @@ defmodule BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator do
     |> add_keyframes([
       visual_effect(@mute_game_audio, viewer.guid),
       visual_effect(@music, viewer.guid),
-      visual_effect(@sounds, viewer.guid),
-      visual_effect(@voice, viewer.guid, delay: 9400)
+      visual_effect(@sounds, viewer.guid)
     ])
   end
 

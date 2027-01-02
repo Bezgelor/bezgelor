@@ -264,6 +264,12 @@
     "events"
    ]
   },
+  "public_event_levels.json": {
+   "area": "Open world and spawns: Public events",
+   "sections": [
+    "events"
+   ]
+  },
   "public_event_pvp.json": {
    "area": "PvP: Battlegrounds",
    "sections": [
@@ -339,12 +345,16 @@
    ]
   },
   "held_attacks.json": {
-   "area": "Instances and bosses: Attacks held at the old damage scale",
+   "area": "Instances and bosses: The damage value of each place",
    "sections": [
     "places",
-    "bosses",
-    "hazards",
-    "attacks"
+    "bosses"
+   ]
+  },
+  "place_health.json": {
+   "area": "Instances and bosses: The health value of each place",
+   "sections": [
+    "places"
    ]
   },
   "spell_effect_overrides.json": {
@@ -357,6 +367,12 @@
    "area": "Economy: Food buffs",
    "sections": [
     "buffs"
+   ]
+  },
+  "designed_stacking_modifiers.json": {
+   "area": "Combat and classes: Spells and auras",
+   "sections": [
+    "modifiers"
    ]
   },
   "loot/path.json": {
@@ -469,7 +485,7 @@
   "harvest_node_health_steps.json": {
    "area": "Open world and spawns: Harvest node health steps",
    "provenance": "derived",
-   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. Ids and steps only."
+   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. The Osun Ore Deposit 30872 of quest 6733 is listed by the same rule (4,260 to 8,520, a step of 852; 5 to 10 steps). Ids and steps only."
   },
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",
@@ -479,7 +495,7 @@
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters), and so is the Eldan Maintenance Construct Bay 58829 (0.3 s; The bays and support constructs of Star-Comm Basin). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown). The Freebot Miner 59261 (30 s) is chosen between two looks of a recording (docs/design/designed-values.md, Quests). The Purewater Sentinel 63526 (60 s) is chosen (docs/design/designed-values.md, Per-creature respawn delays)."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters), and so is the Eldan Maintenance Construct Bay 58829 (0.3 s; The bays and support constructs of Star-Comm Basin). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown), and so are the soldiers 48360 and 49053 (56 s; there, The wrecks of Edge of Twilight). The Freebot Miner 59261 (30 s) is chosen between two looks of a recording (docs/design/designed-values.md, Quests). The Purewater Sentinel 63526 (60 s) is chosen (docs/design/designed-values.md, Per-creature respawn delays). The Battlesworn Slaughterer 61989 (40 s) is chosen (docs/design/designed-values.md, Challenges read from recordings)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",

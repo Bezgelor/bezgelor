@@ -119,6 +119,39 @@ defmodule BezgelorWorld.StuckTest do
       assert location.world_id == BezgelorCore.Zone.default_spawn(@dominion).world_id
     end
 
+    # GitHub #2961: Palaver Point (world 3519) has one way in and no start location. (The other open
+    # worlds without them keep their first marker: `BezgelorWorld.Stuck.OpenWorldsTest`, on the client's tables.) The
+    # fallback was the world's first WorldLocation2 (53093), 190 m away in the same place.
+    test "Palaver Point: out of that world, never to a marker inside it" do
+      for {faction, position} <- [
+            {@exile, {715.17, 0.25, -961.47}},
+            {@dominion, {687.673, 1.87, -967.103}}
+          ] do
+        {:ok, location, :faction_start, "the starting area of your faction"} =
+          Stuck.destination(%{
+            world_id: 3519,
+            position: position,
+            faction_id: faction,
+            terminals: [],
+            bind: nil
+          })
+
+        assert location.world_id == BezgelorCore.Zone.default_spawn(faction).world_id
+        refute location.world_id == 3519
+
+        # With a bind point it is that, not the Holo-Crypt inside.
+        bind = %{world_id: 51, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}}
+
+        assert {:ok, %{world_id: 51}, :bind_point, _} =
+                 Stuck.destination(%{
+                   world_id: 3519,
+                   position: position,
+                   faction_id: faction,
+                   bind: bind
+                 })
+      end
+    end
+
     test "an instance: its start, before the bind point, so the group stays together" do
       doc = BezgelorData.Instances.for_world(382)
       start = BezgelorData.Instances.start(doc)
