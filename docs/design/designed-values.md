@@ -17958,6 +17958,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   and the Botcave door (a captured door opened by the panel beside it, 60 s), and the panel spell's own 34 s sequence
   (its second SetBusy and its RavelSignal at 34 s), which covers the ride and the walk to the door; no data names what
   opened the door. Provenance guess. Status: designed; not tried in a client.
+  The way out once the door has shut is the gallery's Eldan Teleportation Panel (Creature2 26670, captured at -2698.1
+  -1305.6 -6143.3, beside the pad at WorldLocation2 20060). The other one in the Vault stands on a balcony above the
+  vault floor (-2675.7 -1311.5 -6150.1, beside the pad at WorldLocation2 20059). Chosen: each panel takes the player to
+  the other one's pad (`Scripts.ElderVaultDoor`). The way in, from the balcony to the gallery, is retail's: the
+  WildStar wiki's page on the achievement "Eldan Secret: Levian Bay" (3507, "Learn the Eldan secret in Star-Comm
+  Station's locked lab") says that paths other than the Explorer climb the pipe and use this panel to reach the room
+  (read as a search engine's excerpt; the page itself could not be opened). The way out is the guess: the gallery has
+  the same panel and a pad of its own, and no source says where it led. The panel's spell (Spell4 35764) has an
+  Activate effect and no Teleport, so retail's server moved the player. From the balcony a player can drop to the vault
+  floor, 16 m below at most, in the client's collision geometry. Provenance reference (the way in, the panels, the
+  pads), guess (the way out). Status: way out designed.
 
 ## Groups
 
