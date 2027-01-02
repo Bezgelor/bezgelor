@@ -33540,6 +33540,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `speed_pads.json`, `Zone.SpeedPads`, `Zone.SceneProps.mark/2`. Status: reference (what a touch does), derived (the
   spell), guess (the trigger, the respawn time below the two minutes), designed (the 2 s
   before the remains leave).
+- **The other Loftite Crystals with that model give a jump too** (#2947; 2027-01-01). The 24 Pure Loftite Crystals round
+  Shardspire Canyon and the Hellrose Bowl (Creature2 36772, "Malgrave T2 - paths") have the name, the model and the
+  scale of 35884: a touch gives the same 30 s (39926), and the crystal breaks, goes and comes back as those do. They ring no
+  call. The ten of Exo-Lab 729 in the Northern Wilds (11205, "Q3485 - Northern Wilds - Jump Collect") give the 10 s jump
+  of Algoroc's crystals (29931), the nearest others, and stay: whether they broke is not known. Their trigger is that of
+  35884 in proportion to their scale (1.0, not 0.9): 2.9 m round a point 3.8 m above the spawn point. Players reported
+  both kinds as doing nothing; no recording of either is known. Where: `speed_pads.json`, `Zone.SpeedPads`.
+  Status: guess.
 - **A server-started call can wait for a touch** (`call_id` of a `speed_pads.json` record): call 3633, which offers A
   Purer Form, rings when the player touches a Pure Loftite Crystal, and no longer on entering the canyon. Basis: in the
   second recording above it rings 0.2 s after the first touch, 11 minutes into the canyon. The 10 s between two calls

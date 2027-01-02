@@ -307,6 +307,36 @@
       }
     },
     {
+      "creature_id": 36772,
+      "spell4_id": 39926,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "provenance": "guess",
+      "basis": "Creature2 36772 \"Pure Loftite Crystal - Malgrave T2 - paths - LM\": 24 captured units round Shardspire Canyon and the Hellrose Bowl. It has the name, the display group (25769) and the scale (0.9) of 35884, stands in the same tract, and has no activate spell. That it gives what 35884 gives is a guess from these and from a player's report of a crystal there that did nothing.",
+      "trigger": {
+        "radius": 2.6,
+        "center_height": 3.4,
+        "provenance": "guess",
+        "basis": "As 35884: the same model at the same scale."
+      }
+    },
+    {
+      "creature_id": 11205,
+      "spell4_id": 29931,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "guess",
+      "basis": "Creature2 11205 \"Loftite Crystal - Q3485 - Northern Wilds - Jump Collect\": 10 captured units at Exo-Lab 729, with no activate spell; quest 3485 asks to collect Loftite \"by jumping into them\" (objective 4485). No spell in the client tables names Northern Wilds. Spell4 29931 is the jump buff of the nearest other Loftite Crystals, those of Algoroc (13120). That these give it too is a guess from a player's report.",
+      "trigger": {
+        "radius": 2.9,
+        "center_height": 3.8,
+        "provenance": "guess",
+        "basis": "The model of 35884 (display group 25769) at scale 1.0 instead of 0.9: its measured trigger, 2.6 m round a point 3.4 m above the spawn point, in proportion."
+      }
+    },
+    {
       "creature_id": 30974,
       "spell4_id": 35740,
       "kind": "firefly",

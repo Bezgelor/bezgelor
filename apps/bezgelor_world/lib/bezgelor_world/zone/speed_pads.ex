@@ -91,7 +91,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
-  basis), and the Eldan Power Sources of the Skywind Ruins in Galeras (23739, 23741, 23742), the
+  basis), those of Exo-Lab 729 in the Northern Wilds (11205), which give the same, and the Eldan Power Sources of the Skywind Ruins in Galeras (23739, 23741, 23742), the
   "Eldan Power Converters" of If It Ain't Broke, Break It (4908), which give the quest's jump boost
   (27050) and do its step 7140. Every other pad needs a mount.
 
@@ -133,7 +133,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       target); `activates` counts the swarm for the quest and for the challenge Chasing Fireflies (493);
     * the Pure Loftite Crystals of Shardspire Canyon (35884, A Purer Form 7434 and Upstairs Management 7432):
       a crystal gives the high jump of its own spell (39926, 30 s), counts, breaks and goes, quest or no quest.
-      Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`).
+      Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`). The Pure Loftite
+      Crystals of the country round it (36772) give the same and ring nothing (a guess, see the record's basis).
 
   A unit that both counts and goes (`activates` and `despawn`) is a thing to pick up, not a creature
   (`pickup?/1`): it cannot be attacked and is sent at its captured height (`Zone.SceneProps.mark/2`).

@@ -102,6 +102,8 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
                  provenance: "guess"
                },
                35_884 => %{spell4_id: 39_926, on_foot: true, activates: true, despawn: true, call_id: 3633},
+               36_772 => %{spell4_id: 39_926, on_foot: true, activates: true, despawn: true},
+               11_205 => %{spell4_id: 29_931, on_foot: true, provenance: "guess"},
                37_703 => %{spell4_id: 40_649, kind: "jump_boost", on_foot: true}
              } = Map.new(Store.list_speed_pads(), &{&1.creature_id, &1})
 
@@ -109,10 +111,10 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         assert {:ok, _} = Store.get(:spells, pad.spell4_id)
         assert pad.basis =~ "derived" == false
 
-        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess,
+        # Pairs by a shared tag in the names are derived; the Loftite Crystals', by place or model, a guess,
         # and so are the waterspouts' (a jump chosen by us, docs/design/designed-values.md).
         assert pad.provenance ==
-                 if(pad.creature_id == 13_120 or pad.kind == "waterspout",
+                 if(pad.creature_id in [13_120, 36_772, 11_205] or pad.kind == "waterspout",
                    do: "guess",
                    else: "derived"
                  )
