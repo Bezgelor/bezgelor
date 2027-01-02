@@ -1090,8 +1090,8 @@ defmodule BezgelorWorld.Challenge do
   Hellrose Has Its Thorn (585), twelve Alchemical Supplies (37391) for the eight of Seek and Destroy (620).
 
   Those two are the General challenges it decides. Six that their labels decide have the same units by this
-  rule: 424, 437, 490, 504, 505 and 710. For Waterlogged (603) and Hot Feet (952) it finds one of the units their
-  labels name; the labels decide those too (docs/design/designed-values.md, Challenges).
+  rule: 424, 437, 490, 504, 505 and 710. For Waterlogged (603) it finds one of the units its labels name; the
+  labels decide that one too (docs/design/designed-values.md, Challenges).
   """
   @spec offered_creatures(non_neg_integer()) :: [non_neg_integer()]
   def offered_creatures(id) do
