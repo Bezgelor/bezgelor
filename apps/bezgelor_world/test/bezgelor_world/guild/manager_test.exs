@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Guild.ManagerTest do
   import BezgelorWorld.MailFixtures, only: [player: 2, credits: 1]
 
   alias BezgelorDb.Guilds
+  alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorWorld.Guild.{Chat, Manager, Result}
   alias BezgelorWorld.Social
@@ -324,5 +325,34 @@ defmodule BezgelorWorld.Guild.ManagerTest do
 
     op(a, gid, :request_event_log)
     assert :server_guild_event_log in opcodes(a)
+  end
+
+  test "each log tells the age of its lines as days before now", %{a: a} do
+    register(a)
+    gid = guild_id(a)
+    SocialCase.packets(a.tag)
+    at = DateTime.add(DateTime.utc_now(), -3 * 3_600, :second)
+
+    # Repairs, credits, an item of the first tab.
+    for {type, log} <- [{2000, 2000}, {1000, 1000}, {100_000, 100_000}] do
+      {:ok, _} =
+        Guilds.transaction(fn ->
+          Guilds.insert_event(gid, %{type: type, character_id: a.id, amount: 50, at: at})
+        end)
+
+      op(a, gid, :request_bank_log, %{data: log})
+      payload = SocialCase.expect(a.tag, :server_guild_event_log)
+
+      # Guild 14 + 64 bits, bank log 1, count 32; the line: id 64, type 17, four values of 64.
+      reader = PacketReader.new(payload)
+      {:ok, _guild, reader} = PacketReader.read_bits(reader, 14 + 64 + 1)
+      assert {:ok, 1, reader} = PacketReader.read_bits(reader, 32)
+      {:ok, _id, reader} = PacketReader.read_bits(reader, 64)
+      assert {:ok, ^type, reader} = PacketReader.read_bits(reader, 17)
+      {:ok, _values, reader} = PacketReader.read_bits(reader, 4 * 64)
+      {:ok, days, _reader} = PacketReader.read_float32(reader)
+
+      assert_in_delta days, -3 / 24, 0.01
+    end
   end
 end
