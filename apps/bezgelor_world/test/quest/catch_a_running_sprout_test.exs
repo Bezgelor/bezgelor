@@ -65,11 +65,12 @@ defmodule BezgelorWorld.Quest.CatchARunningSproutTest do
 
     collect_packets(200)
 
+    # Due for longer than the others of the farm: of those close together one sets off at a time.
     assert eventually(
              fn ->
                Instance.update_creature(zone, unit, fn c ->
                  if c.ai.state == :idle,
-                   do: Map.put(c, :wander_at, System.monotonic_time(:millisecond)),
+                   do: Map.put(c, :wander_at, System.monotonic_time(:millisecond) - 20_000),
                    else: c
                end)
 
