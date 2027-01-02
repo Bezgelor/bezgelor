@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
   the Dominion's) and "Garr Egg Squish" (664, Tanglevine Village).
 
   In recordings of the live game the first Life Mote (Creature2 45247) a player comes to starts "Full of Life" at 1/10 and
-  bursts, with no key pressed, and a player who drops onto a Garr Egg (39658) has 664 at 1/10, whose clock starts at
-  3:00 (docs/design/designed-values.md, "The motes and the eggs of Farside's challenges"). Here the motes counted for nothing
+  bursts, with no key pressed, and a player who drops past a Garr Egg (39658) has 664 at 1/10, whose clock starts at
+  3:00, and the egg bursts (docs/design/designed-values.md, "The motes and the eggs of Farside's challenges"). Here the motes counted for nothing
   and the challenge was won by walking in; the eggs stood nowhere.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -225,8 +225,8 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
       end
 
       refute gone?(zone, @mote, high)
-      # JumpHeight is 2.5 m; the spell makes it eight times that.
-      Instance.player_moved(zone, guid, {x, floor + 20.0, z}, nil)
+      # How high the client jumps under the spell (17.0 m, measured).
+      Instance.player_moved(zone, guid, {x, floor + 17.0, z}, nil)
       assert eventually(fn -> counted(zone, guid, @exile_hall) == 1 end, 5_000)
     end
 

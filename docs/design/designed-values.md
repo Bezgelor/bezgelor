@@ -20891,9 +20891,10 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
   its row names nothing to count, and the Life Mote (45247, "CH948" in its description) has no activate spell, which the
   rule for labelled units above asks for. Garr Egg Squish counts its pane's Garr Egg (39658), which stood nowhere.
   - *Taken by touch.* In recordings the first mote a player rides into starts Full of Life at 1/10 with 2:30, without a
-    key, and bursts (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80); a player who drops onto an egg has Garr Egg
-    Squish at 1/10 with 3:00 (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2988). Both are records of `speed_pads.json`.
-    A mote gives Spell4 44302 "CH948 - Life Mote Jump Buff" (JumpHeight x8, 20 m, 15 s), by its tag. Reach: a mote 5 m
+    key, and bursts (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80); a player who drops past an egg has Garr Egg
+    Squish at 1/10 with 3:00, and the egg bursts in yellow slime (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2988).
+    Both are records of `speed_pads.json`. A mote gives Spell4 44302 "CH948 - Life Mote Jump Buff" (JumpHeight x8, 15 s),
+    by its tag: in the client a jump then goes 17 m up, and 26 m with the double jump. Reach: a mote 5 m
     round the unit's place, measured against the rider's size in the same recording and good to 1 to 2 m; an egg 2 m, as
     the Squirg and the Silo Eggs (designed). Status: reference (the touch, the times), derived (the spell, the mote's
     reach), guess (the egg's reach).
@@ -20913,7 +20914,8 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
     placed: a mote high over each hall's western entrance and three more glows of the Exiles' hall, seen but not measured.
   - *They come back* after the 45 to 75 s of any ordinary spawn of their rank (`Zone.Respawn`), as the captured
     things other challenges count do; no recording shows one come back. Gold is 25 of the 34 or 35 motes of a hall and 20 of the
-    39 eggs. Six motes, three in each hall, hang 29 to 38 m up, over the reach of one jump of the spell from the floor.
+    39 eggs. From the floor under them 29 and 30 motes are in reach of one such jump, and 31 and 33 of the double
+    jump; the other five hang 32 to 38 m up.
   - Where: `speed_pads.json`, `Zone.SpeedPads`, `Challenge` (`@designed_units`, `takes?/5`),
     `designed_challenge_durations.json`, `designed_spawns.json`; test `Zone.FarsidePickupChallengesTest`.
 - `The same rule (a General challenge whose row names nothing to count counts the units labelled with it) also reads a label "Cnnn" or the challenge's name, and also takes a unit whose use does not take it away, when the challenge has no flag 0x04 and either the client offers the unit for the challenge (its Creature2 prerequisiteIdAnimState reads PrerequisiteType 69 "challenge is active" of it) or the label calls it a target` — six more challenges, which were completed by standing at their indicator: Defusing the Situation 236 (Sunderstone Proximity Mine 23151, "Ch236 - Quest Target"), Veggie Delight 294 (Sallec Radish 25444 and Sallec Carrot 25445, prerequisite 22390), Speeder Beater 424 (Darkspur Speeder 29638, prerequisite 10368), Shifting Priorities 437 (Eldan Relay 29893, prerequisite 22392), Here Comes the Boom 490 (Mining Burrow 32060, prerequisite 11654) and Waterlogged 603 (Shipwrecked Victims 36879, 36888 to 36890; 31 of 36879 stand in world 2997). The flag condition keeps out the beacons of 183 and 433, which start a challenge; the bottle 31482 that begins What's on Tap? 460 has neither the prerequisite nor the word. The plagued vegetables of 294 (25447, 25448) do not count ("Gather good Veggies"). Not enforced: "without taking any damage from the blast" (236) — `Challenge.labelled_creatures/1`, `counted_unit?/2` — derived (2026-12-22)
