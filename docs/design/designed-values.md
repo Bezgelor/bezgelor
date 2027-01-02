@@ -18852,8 +18852,9 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   built. Designed (a guess at the retail rules): only a Settler (active path 1) lights a pit; the lit fire replaces it
   for 10 minutes, then the exhausted pit comes back; while it burns every living player within 10 m gets the client's
   own Settler's Campfire buff "Back in Action" (Spell4 32766, UnitPropertyModifier property 7 x1.03 for an hour)
-  when it is lit and every 30 s. Where: `Scripts.SettlerFirePits` (`burn_ms/0`, `pulse_ms/0`, `reach/0`); logs
-  `[FirePit]`. Status: designed (duration, reach, buff choice), derived (the units and the buff spell).
+  within 2 s of coming near and every 30 s while near (until 2027-01-01 one pulse in 30 s for all, so a player who walked
+  up to a burning pit mostly got nothing, #1496). Where: `Scripts.SettlerFirePits` (`burn_ms/0`, `pulse_ms/0`,
+  `look_ms/0`, `reach/0`); logs `[FirePit]`. Status: designed (duration, reach, buff choice), derived (the units and the buff spell).
 - **Settler repairs: a Settler repairs a broken or unbuilt object** (2026-12-14, issue 993, the owner's call:
   option A). The broken objects ("Generic Minfrastructure - Settler": Broken Banner Exile 26306 and Dominion 26293,
   Broken Science Bot 26320, unbuilt street lamps, wayfinder pylons and others) cast only Activate (Spell4 1817), and
