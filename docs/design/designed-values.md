@@ -19702,6 +19702,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   start, up to 79 m from where the capture parked the unit, so both would otherwise stand there. Where:
   `zone/platforms.ex`, `handler/entity_command_handler.ex`. Status: derived (units, paths) /
   designed (when they move). A recording of any of these platforms would settle its timing.
+  Four that no capture has are added (2026-12-23, issue 3249, `@uncaptured`), each a copy of a captured sibling. The Eldan
+  Elevators of Whitevale (26388) are captured on 7355, 7368, 7370 and 7372. 7367, 7369 and 7371 are unused paths of the
+  same shape (straight up, seven nodes, the same stops) at the same facility, with nothing else placed in them. The report
+  was filed at the foot of 7371; 7367 has the heights and times of 7355, and 7369 those of 7368. The Eldan Platforms of
+  Exo-Site N22 (53664) are captured on 17246 and 17248, and 17247 is an unused path of the same shape there. Status:
+  guess (that a platform ran there) / reference (the path, the client's Spline2) / designed (that they start at the same
+  point of their path as the captured ones, the third node; their times differ, so they do not stay in step). A recording
+  of one of these shafts would settle it. Left alone: 7373 at the same facility, which has the shape but nothing more (no
+  report, no twin, and no platform in the captures, though units 38 m from its foot are), and Whitevale's 19909 (captured
+  on 12083 and 12086).
   Facing (2026-12-06, the A9 retest of 1.1.4: lifts drawn turned, turning in jerks): each platform faces as its
   spline's node facings say, which the client turns by 180 degrees in modes 3 and 5 (SetRotationSpline with the same
   spline and time as its path). The capture's rotation is 0
