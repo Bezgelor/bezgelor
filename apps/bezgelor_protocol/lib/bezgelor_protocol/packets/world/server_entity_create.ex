@@ -1347,6 +1347,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     door? = spawn_def[:entity_type] == @entity_type_door
 
+    # A Simple unit (a quest giver who only stands there, a panel, a chest, a corpse to search) has no
+    # health, level or maximum of its own: NexusForever's capture holds none for any of its 18,055 Simple
+    # spawns, while it holds both for nearly every non-player. The client shows a unit without health with
+    # its name alone; sent with health, it got a bar below it (issue 2242). Nothing can attack one
+    # (`BezgelorWorld.Spell.Unit.attackable?/1`); one a script has hurt or killed is still sent as it is.
+    simple? =
+      spawn_def[:entity_type] == @entity_type_simple and health > 0 and health >= max_health
+
     # A mailbox, a bind point or a harvest node captured without health is a plain world entity
     # (NexusForever MailboxEntity, BindPointEntity, HarvestUnitEntity): only the stats captured
     # with its spawn, no health, level or properties. A door (NexusForever DoorEntity) has 101 health ("sniffs showed all
@@ -1372,6 +1380,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level}
             ]
 
+          simple? ->
+            resting_stat(creature_state, creature_id)
+
           true ->
             [
               {@stat_health, @stat_type_integer, health},
@@ -1379,12 +1390,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
               shield_stat(creature_state) ++
-              # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`,
-              # the emote follows in ServerEntityStandState), else the state its description names.
-              case pose_state(creature_state) || named_stand_state(creature_id) do
-                nil -> []
-                state -> [{@stat_stand_state, @stat_type_data, state}]
-              end
+              resting_stat(creature_state, creature_id)
         end,
         spawn_def[:stat_overrides]
       )
@@ -1396,7 +1402,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # Properties - BaseHealth for max health display
     properties =
       cond do
-        mailbox? -> []
+        mailbox? or simple? -> []
         door? -> [{@property_base_health, @door_health / 1.0, @door_health / 1.0}]
         true -> [{@property_base_health, max_health / 1.0, max_health / 1.0}] ++ shield_max(creature_state) ++ armor_threshold(spawn_def)
       end
@@ -1761,6 +1767,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     case spawn_def[:interrupt_armor_max] do
       max when is_number(max) -> [{@property_interrupt_armor_threshold, max / 1.0, max / 1.0}]
       _ -> []
+    end
+  end
+
+  # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`, the emote
+  # follows in ServerEntityStandState), else the state its description names.
+  defp resting_stat(creature_state, creature_id) do
+    case pose_state(creature_state) || named_stand_state(creature_id) do
+      nil -> []
+      state -> [{@stat_stand_state, @stat_type_data, state}]
     end
   end
 

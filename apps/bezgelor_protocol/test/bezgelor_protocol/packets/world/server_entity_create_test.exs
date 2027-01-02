@@ -180,6 +180,41 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       assert length(command_ids(packet)) == 8
     end
 
+    test "a Simple unit is created without health, level or a maximum: its name, no health bar (issue 2242)" do
+      unit = ServerEntityCreate.from_creature(creature_state(%{entity_type: 10}))
+      assert {unit.entity_type, unit.creature_id} == {10, 73_416}
+      assert {unit.stats, unit.properties} == {[], []}
+      # still decodes
+      assert length(command_ids(unit)) == 8
+
+      # The other kinds keep both: a non-player, an AI turret, a unit one can walk into (captured with health).
+      for type <- [0, 13, 32] do
+        other = ServerEntityCreate.from_creature(creature_state(%{entity_type: type}))
+        assert [{0, 0, 100}, {10, 0, 3} | _] = other.stats
+        assert other.properties == [{7, 100.0, 100.0}]
+      end
+    end
+
+    test "a Simple unit keeps the stats captured with it, and the pose it rests in" do
+      captured = [%{stat_id: 12, value: 1.0}, %{stat_id: 13, value: 0.0}]
+      unit = ServerEntityCreate.from_creature(creature_state(%{entity_type: 10, stat_overrides: captured}))
+      assert Enum.sort(unit.stats) == [{12, 2, 1.0}, {13, 0, 0.0}]
+      assert unit.properties == []
+      assert length(command_ids(unit)) == 8
+
+      opened = ServerEntityCreate.from_creature(Map.put(creature_state(%{entity_type: 10}), :door_open, true))
+      assert opened.stats == [{12, 2, 4}]
+    end
+
+    test "a Simple unit a script has hurt or killed is sent with the health it has" do
+      for health <- [40, 0] do
+        state = creature_state(%{entity_type: 10})
+        unit = ServerEntityCreate.from_creature(put_in(state.entity.health, health))
+        assert {0, 0, health} in unit.stats
+        assert unit.properties == [{7, 100.0, 100.0}]
+      end
+    end
+
     test "a creature whose script set its interrupt armor is created with the maximum (property 44)" do
       plain = ServerEntityCreate.from_creature(creature_state(%{stat_overrides: [%{stat_id: 21, value: 2.0}]}))
       assert plain.properties == [{7, 100.0, 100.0}]
