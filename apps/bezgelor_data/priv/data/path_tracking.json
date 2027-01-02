@@ -205,6 +205,51 @@
    ],
    "provenance": "guess",
    "basis": "Creatures and spell name mission 3145. A recording of June 2014 shows it whole (https://www.youtube.com/watch?v=9M-feFrsYTY): off at 6:22.7, at the end 8:24.3, 1695 m, so 14 m/s; 25 clothes counted; Start pressed at 6:18.8, so it stands 3.9 s; the panel's text in a window at the left as it sets off; the player sprints for much of the way; the Lopp's bubbles: 486553 at Start, one of the other five at most a second after each of the 25 nodes with a cloud, never the same twice in a row, and 487411 at the end. The bystanders' lines are read in its chat and bubbles, their events matched by order and time. Derived: that the units who stand there say them; Creature2 has copies of them named after the mission (53055, 53056 and others), of the same looks (but for the two acolytes in the church, 30283, who have none) and without a visibility prerequisite, and where a line is said twice in the recording (events 401, 52, 102, 103) at least as many units of that name stand near the node. The servants of Lord Horacos who say 489251, 489250, 489253 and the first 489252 are those at the table, at the shelf and in the corridor, where their bubbles are seen. The cadets answer Defender Velio 2.25 to 2.75 s later in the recording; 489594, 489595 and 493358 stand in no chat line there. Trivvi's answer reads a little differently in the recording's build (\"Trivvi\" twice, by name); 489595 is the client's text next to 489594. Guess: that 489595 is that answer, the 3 s until it comes, and which servant says the second 489252. The window is of the kind Default: in the client it stands where the recording has it."
+  },
+  {
+   "mission_id": 1678,
+   "world_id": 1421,
+   "creature_id": 29838,
+   "spline_id": 8426,
+   "speed": 7.0,
+   "clouds": {
+    "1": {
+     "creature_id": 29844,
+     "spell_id": 34026
+    }
+   },
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 1678. Guess: the speed. No recording of this mission is known and no table has a speed; 7 m/s is what was measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up either."
+  },
+  {
+   "mission_id": 2269,
+   "world_id": 1421,
+   "creature_id": 39387,
+   "spline_id": 13402,
+   "speed": 7.0,
+   "clouds": {
+    "1": {
+     "creature_id": 39399,
+     "spell_id": 41479
+    }
+   },
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 2269. Guess: the speed. No recording of this mission is known and no table has a speed; 7 m/s is what was measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up either."
+  },
+  {
+   "mission_id": 2315,
+   "world_id": 1421,
+   "creature_id": 39645,
+   "spline_id": 13584,
+   "speed": 9.0,
+   "clouds": {
+    "1": {
+     "creature_id": 39673,
+     "spell_id": 41570
+    }
+   },
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 2315. Two ways of the world begin at the mission's place, run side by side for their first 400 m and end 1.7 m apart, 13584 and 11924, and no table says which one it is. Inferred: 13584. Its nodes lie on the client's ground (76 of 78 within 5 cm, the worst 0.1 m off; of 11924's 41 of 49, one 1.0 m over it), its end is where Jabbithole's users saw a Pell Treasure Hunter (x 4421 to 4422, y -808 to -807, z -1515 to -1514 in whole metres: 0.05 m off; 11924's is 0.37 m off), and its number is the higher one, 11924's lying among those of missions 2301, 2307 and 1332. Against it: 11924 ends on the pile of gold of the client's map, 13584 1.6 m beside it; and 13584 goes through two free-standing stones, from 946.7 to 962.7 m of its 1046 m, so the traveler is out of sight for about 1.8 s. (11924 is not clear of the rock either: it runs in it at four places, 27 m in all, close under its surface.) A recording would settle it; the other candidate is 11924. Guess: the speed. No recording of this mission is known and no table has a speed; 9 m/s lies between the 7 m/s measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up, and the some 14 m/s of mission 3145 (https://www.youtube.com/watch?v=9M-feFrsYTY, 6:21 to 8:24), whose clouds do, as they do here."
   }
  ]
 }

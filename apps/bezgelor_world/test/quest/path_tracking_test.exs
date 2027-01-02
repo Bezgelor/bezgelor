@@ -192,7 +192,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
     end
 
     test "a mission without a row has none" do
-      assert Tracking.plan(2269) == :error
+      assert Tracking.plan(1363) == :error
     end
 
     test "every world with a mission has the script" do
@@ -487,12 +487,12 @@ defmodule BezgelorWorld.Path.TrackingTest do
     # A unit placed later that reads such a mission's state must be added here, so none comes and goes unnoticed.
     test "the units of the world's spawns that come and go by the state of a TRACKING mission" do
       captured =
-        for {:ok, zone} <- Enum.map([22, 51, 1061], &Store.get_creature_spawns/1),
+        for {:ok, zone} <- Enum.map([22, 51, 1061, 1421], &Store.get_creature_spawns/1),
             spawn <- zone.creature_spawns,
             do: spawn.creature_id
 
       designed =
-        for world <- [22, 51, 1061],
+        for world <- [22, 51, 1061, 1421],
             spawn <- BezgelorWorld.DesignedSpawns.for_world(world),
             do: spawn.creature_id
 
@@ -512,9 +512,13 @@ defmodule BezgelorWorld.Path.TrackingTest do
 
       assert Enum.sort(by_state.(designed)) ==
                [
+                 39_401,
                  41_065,
                  42_900,
                  43_605,
+                 44_487,
+                 44_706,
+                 44_707,
                  46_973,
                  47_010,
                  47_023,
