@@ -339,6 +339,28 @@ case config_env() != :test && String.trim(System.get_env("ZONE_MAP_RETRY_MS", ""
     end
 end
 
+# MOVEMENT_BATCH_MS: how long a zone collects its players' movement before it sends it on, each player's share in one
+# message and one network write (BezgelorWorld.Zone.MoveBatch). Other players are seen to move up to this much later;
+# a player's own movement does not wait. 0 or off relays every move at once. Unset keeps the default, 20. A running
+# server can change it with `Application.put_env(:bezgelor_world, :movement_batch_ms, ms)`, for the next move.
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("MOVEMENT_BATCH_MS", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "off" ->
+    config :bezgelor_world, movement_batch_ms: 0
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n in 0..1000 ->
+        config :bezgelor_world, movement_batch_ms: n
+
+      _ ->
+        raise "MOVEMENT_BATCH_MS is not a whole number of milliseconds from 0 to 1000, or off: #{inspect(value)}"
+    end
+end
+
 # PLAYER_VIEW_RANGE (metres) and PLAYER_FORGET_RANGE (metres): how far players see each other (BezgelorWorld.Zone.PlayerViews).
 # Unset keeps config.exs's 200 (the creature view's). A range creates a player for another within it, destroys it beyond
 # the forget range (the view range plus 20 unless set) and sends what is about a player to those who have it. 0 is the
