@@ -4621,6 +4621,106 @@
    "to_marker": 41367
   },
   {
+   "band": 9.0,
+   "basis": "The hole under the Sinkhole (Creature2 38879, designed_scenery.json) in the Arid Sands: who is in it comes to Exo-Lab 13. Derived: that the Sinkhole is the way in (QuestDirection 388 and 389 end at it, and the unit is named after an Exo-Lab). Inferred: the landing, WorldLocation2 30861. No table refers to it or to 30862; their numbers follow each other, 30861 lies on the ramp of the pad inside the lab (WorldZone 2168) and 30862 on the ground at the Sinkhole's rim. Ours: the pit itself, as those of the Squirg Cave and Exo-Lab Prime. No recording shows anyone use this Sinkhole; on the Unstable Ground of Malgrave (36236, the same model), which two recordings of the live game show, the player falls and the loading screen follows. The size is read from the client's map: the hole is a bowl, 15.4 m deep in the middle, whose sides reach the ground 12 to 14 m out; the trigger ends 6 m under the closed floor. The time (carry_delay_ms) is that of Malgrave: there the loading screen comes 2.8 and 2.3 s after the cast. With 1400 ms it comes at 2.3 s here too, once the player has landed; with the 500 ms of a pad it came after 1.4 s, in mid-air (measured in the client). Hand-written (rule designed).",
+   "carry_delay_ms": 1400,
+   "from": {
+    "position": [
+     4003.04,
+     -966.2,
+     -1564.86
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "from_marker": null,
+   "id": "exo-lab-13-sinkhole:pit",
+   "name": "Exo-Lab 13: in through the Sinkhole in the Arid Sands",
+   "one_way": "The bottom of a fall: the way out of the lab is its pad (wl42091-wl30862:out).",
+   "plain": true,
+   "provenance": "derived",
+   "quests": [
+    7748,
+    7749
+   ],
+   "radius": 12.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4540.457,
+     -1379.149,
+     -1421.85
+    ],
+    "position": [
+     4540.457,
+     -1379.149,
+     -1421.85
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2168
+   },
+   "to_marker": 30861
+  },
+  {
+   "basis": "The pad inside Exo-Lab 13: the exit marker of the lab's zone (WorldZone 2167) is WorldLocation2 42091, which stands on top of a teleport pad of the client's map (PRP_Floor_Pod_Teleport_002; top at -1375.44). Inferred: the landing, WorldLocation2 30862, on the ground at the rim of the Sinkhole that leads in. No table refers to it or to 30861; their numbers follow each other, and the two lie at the two ends of this way (exo-lab-13-sinkhole:pit). The zones are those of the two rows of WorldLocation2. Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     4541.027,
+     -1375.437,
+     -1404.422
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2168
+   },
+   "from_marker": 42091,
+   "id": "wl42091-wl30862:out",
+   "name": "Exo-Lab 13: out to the Arid Sands",
+   "one_way": "The way in is the hole under the Sinkhole (exo-lab-13-sinkhole:pit), not a pad.",
+   "provenance": "derived",
+   "quests": [
+    7748,
+    7749
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4001.437,
+     -950.224,
+     -1547.207
+    ],
+    "position": [
+     4001.437,
+     -950.224,
+     -1547.207
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "to_marker": 30862
+  },
+  {
    "basis": "QuestDirection 579, 913, 2280, 2281 list Sim Core G-33 (WorldZone 2534) and then WorldLocation2 38355, the way in for a player in any other zone, which stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\" (0 units sideways from the marker): the door. WorldZone 2534 exits at WorldLocation2 38356 (the pad inside). The trigger outside is the captured pad unit (rule sim_core_pads). A player arrives on its map marker.",
    "from": {
     "position": [

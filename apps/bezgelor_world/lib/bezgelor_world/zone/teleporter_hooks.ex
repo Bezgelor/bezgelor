@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   Fluff Spell" (Spell4 29073: the pad's green skin and beam on the player, Spell4Visual group
   4185, models `Art\\FX\\Model\\Props\\Teleporter_Eldan\\Teleporter_Eldan_SkinFX_GRN` and
   `..._GeoEmit_GRN`, sound 41025, and the player held in place: MoveSpeedMultiplier and
-  MountSpeedMultiplier to 0 for 1650 ms), the teleport follows `Teleporters.carry_delay_ms/0`
+  MountSpeedMultiplier to 0 for 1650 ms), the teleport follows `Teleporters.carry_delay_ms/1`
   later, and the arrival casts "Exo-Lab - Teleport In - Fluff Spell" (Spell4 29569: the
   re-entry effect, group 4358, `Teleporter_Eldan_ReEntry_GRN`, sound 41024, 4333 ms). The
   client's own scripted teleport spells use the pair the same way: "Return to Entrance?"
@@ -305,7 +305,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
             do: {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :exit_pad)},
             else: {:teleport_to, pad_trip(pad, info)}
 
-        Process.send_after(connection, message, Teleporters.carry_delay_ms())
+        Process.send_after(connection, message, Teleporters.carry_delay_ms(pad))
 
         state
 

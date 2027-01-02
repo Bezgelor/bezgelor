@@ -105,6 +105,10 @@ defmodule BezgelorWorld.Teleporters do
   def carry_delay_ms,
     do: Application.get_env(:bezgelor_world, :teleporter_carry_delay_ms, @carry_delay_ms)
 
+  @doc "The time of this teleporter: `carry_delay_ms/0`, or the one its record names (the hole under Farside's Sinkhole)."
+  @spec carry_delay_ms(t()) :: non_neg_integer()
+  def carry_delay_ms(pad), do: Map.get(pad, :carry_delay_ms) || carry_delay_ms()
+
   @doc """
   The triggers whose `from` end is in `world_id`: every teleporter, and for each door whose map
   marker (`from_marker`) stands more than `@marker_gap` from the trigger's own position a second
@@ -409,6 +413,8 @@ defmodule BezgelorWorld.Teleporters do
       # nil takes `radius/0`.
       radius: e["radius"],
       band: e["band"],
+      # nil takes `carry_delay_ms/0`.
+      carry_delay_ms: e["carry_delay_ms"],
       # No effects of the Eldan Teleporter on the player, on leaving or on arriving (the Water Temple's lake door).
       plain: e["plain"] == true,
       # The prerequisite under which the client draws the pad unit switched off (`Zone.TeleporterHooks`).
