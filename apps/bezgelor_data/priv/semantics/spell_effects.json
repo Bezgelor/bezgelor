@@ -4499,7 +4499,7 @@
          "reason": "Proc trigger 1 (killed a foe) is read for the four class AMPs whose tooltip starts \"Killing a foe\"; the item specials, path bonuses and old talents on it stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@cc_break_amps",
          "ids": [59188, 60393, 41582, 43210], "issue": "#2590",
-         "reason": "Proc trigger 153 (performed a CC break, a cast of spell group 623) is read for the four AMPs whose tooltip starts \"Performing a CC Break\"."},
+         "reason": "Proc trigger 153 (performed a CC break: a cast of spell group 623, a dive out of a knockdown, or a pressed spell with a CCStateBreak row on its caster) is read for the four AMPs whose tooltip starts \"Performing a CC Break\"."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@shield_amps",
          "ids": [59143, 59209, 59443], "issue": "#2590",
          "reason": "Proc trigger 154 (the shield changed) is read for the three class AMPs that hold a buff while the shield is up; Tech Shield, the item specials and the rune sets stay off."},

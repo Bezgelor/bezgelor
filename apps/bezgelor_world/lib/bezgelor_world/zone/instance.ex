@@ -5812,6 +5812,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 {:to_all, :server_spell_go, _} -> true
                 {:spell_success, _, _} -> true
                 {:cast_executed, _} -> true
+                {:cc_break, _} -> true
                 _ -> false
               end)
 
@@ -5822,6 +5823,9 @@ defmodule BezgelorWorld.Zone.Instance do
         {state, actions}
     end
   end
+
+  # The class CC breaks' spell group (`cast_procs/3`, proc trigger 153).
+  @cc_break_group 623
 
   # Spell.AuraEffects / Spell.Caster actions handled by aura_action/3.
   @aura_actions [
@@ -5870,6 +5874,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
   defp state_action?({:cast_executed, _}), do: true
+  defp state_action?({:cc_break, _}), do: true
   defp state_action?({:cast_landed, _, _}), do: true
   defp state_action?({:actuators_spent, _}), do: true
   defp state_action?({:actuators_consumed, _}), do: true
@@ -6163,6 +6168,14 @@ defmodule BezgelorWorld.Zone.Instance do
     |> fire_player_procs(guid, :spell_used, guid, source: source)
     |> fire_player_procs(guid, :ability_used, guid, source: source)
     |> tap(&count_cast(&1, guid, spell4_id))
+  end
+
+  # A pressed spell outside the class CC breaks' group that breaks one all the same (Urgency and Phase Shift from
+  # Tier 4); those of the group count in `cast_procs/3`.
+  defp apply_state_action(state, guid, {:cc_break, spell4_id}) do
+    if @cc_break_group in BezgelorData.Store.get_spell4_groups(spell4_id),
+      do: state,
+      else: fire_player_procs(state, guid, :cc_break, guid, source: %{spell4_id: spell4_id, root_spell4_id: spell4_id})
   end
 
   # Recharge took its Actuators by an effect row. Fissure's refund stays with the paid costs below.
@@ -9289,9 +9302,6 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     }
   end
-
-  # The class CC breaks' spell group (`cast_procs/3`, proc trigger 153).
-  @cc_break_group 623
 
   # A player's cast executed (each pulse or phase of it): its procs on casting, which name their spells
   # (Spell.EsperProcs), and, when the cast had an innate cost, its procs on a paid cost (trigger 105,

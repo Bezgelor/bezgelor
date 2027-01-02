@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Combat.AmpCcBreakProcsTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.Amps
+  alias BezgelorWorld.Spell.Procs
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
@@ -224,7 +225,11 @@ defmodule BezgelorWorld.Combat.AmpCcBreakProcsTest do
 
   test "Breakaway: a dive out of a knockdown gives its Dash Token back", ctx do
     player = holder(ctx, 967, @breakaway, @engineer)
-    dash = fn -> Instance.spell_state(ctx.zone, player).vitals[BezgelorWorld.Spell.Vital.dash()] end
+
+    dash = fn ->
+      Instance.spell_state(ctx.zone, player).vitals[BezgelorWorld.Spell.Vital.dash()]
+    end
+
     full = dash.()
     assert full == 200.0
 
@@ -257,5 +262,105 @@ defmodule BezgelorWorld.Combat.AmpCcBreakProcsTest do
     knock_down(ctx, player, 5_000)
     Instance.mobility(ctx.zone, player, {:knockdown_break, 1})
     refute row in rows_told(collect(1_000, 969), player), "it came twice in 30 s"
+  end
+
+  # Spells outside group 623 with a CCStateBreak row on their caster: {name, AMP, class, spell}. Breakaway is every
+  # class's, so its Dash Token shows it for the classes without an AMP of their own.
+  @urgency_t4 52_385
+  @phase_shift_t4 49_769
+  @clear_the_lines 36_649
+  @cleanse_gadget 52_599
+  @break_free_gadget 64_955
+  @steadfast 83_533
+  @extricate 42_241
+
+  # A press with no cooldown of an earlier one in its way.
+  defp press(ctx, player, spell4) do
+    {world_id, instance} = ctx.zone
+
+    :sys.replace_state(
+      Instance.via_tuple(world_id, instance),
+      &put_in(&1.player_info[player].caster.cooldowns, %{})
+    )
+
+    flush_sent()
+    cast(ctx.zone, player, {:spell4, spell4}, player)
+  end
+
+  defp dash_tokens(ctx, player),
+    do: Instance.spell_state(ctx.zone, player).vitals[BezgelorWorld.Spell.Vital.dash()]
+
+  test "the spells outside the group that break a CC on their caster, and those that do not" do
+    for spell4 <- [
+          @urgency_t4,
+          @phase_shift_t4,
+          55_166,
+          @clear_the_lines,
+          @cleanse_gadget,
+          @break_free_gadget
+        ] do
+      refute 623 in BezgelorData.Store.get_spell4_groups(spell4)
+      assert Procs.breaks_own_cc?(spell4), "#{spell4} breaks none"
+    end
+
+    # Urgency below Tier 4 breaks nothing, and Extricate's row aims at the allies.
+    refute Procs.breaks_own_cc?(41_551)
+    refute Procs.breaks_own_cc?(@extricate)
+  end
+
+  test "Quick Dodge: Urgency with its Tier 4 is a CC break, Urgency without it is none", ctx do
+    {amp, class, row} = @quick_dodge
+    player = holder(ctx, 970, amp, class)
+    press(ctx, player, 41_551)
+    sent = collect(1_000, 970)
+    assert Enum.any?(sent, &match?({:server_spell_go, _}, &1)), "no Urgency"
+    refute row in rows_told(sent, player)
+
+    press(ctx, player, @urgency_t4)
+    assert Enum.count(rows_told(collect(1_000, 970), player), &(&1 == row)) == 1
+  end
+
+  for {name, spell4, class, id} <- [
+        {"Phase Shift's Tier 4", @phase_shift_t4, 7, 971},
+        {"Clear the Lines", @clear_the_lines, 1, 972},
+        {"the Cleanse gadget", @cleanse_gadget, 1, 973}
+      ] do
+    @spell4 spell4
+    @class class
+    @id id
+    test "Breakaway: #{name} gives one Dash Token", ctx do
+      player = holder(ctx, @id, @breakaway, @class)
+      Instance.change_vital(ctx.zone, player, BezgelorWorld.Spell.Vital.dash(), -200)
+      before = dash_tokens(ctx, player)
+      assert before < 20
+      press(ctx, player, @spell4)
+      sent = collect(600, @id)
+      assert Enum.any?(sent, &match?({:server_spell_go, _}, &1)), "#{@spell4} was not cast"
+      assert_in_delta dash_tokens(ctx, player) - before, 100, 25
+    end
+  end
+
+  test "Breakaway: a break the server sets off is none (the Steadfast rune's, on every dash)",
+       ctx do
+    assert Procs.breaks_own_cc?(@steadfast)
+    player = holder(ctx, 974, @breakaway, 1)
+    Instance.change_vital(ctx.zone, player, BezgelorWorld.Spell.Vital.dash(), -200)
+    before = dash_tokens(ctx, player)
+    flush_sent()
+    cast_at_self(ctx, player, @steadfast)
+
+    assert Enum.any?(collect(300, 974), &match?({:server_spell_go, _}, &1)),
+           "the break was not cast"
+
+    assert_in_delta dash_tokens(ctx, player) - before, 0, 25
+  end
+
+  test "Breakaway: a break of the group is counted once", ctx do
+    player = holder(ctx, 975, @breakaway, @engineer)
+    Instance.change_vital(ctx.zone, player, BezgelorWorld.Spell.Vital.dash(), -200)
+    before = dash_tokens(ctx, player)
+    press(ctx, player, @shatter_impairment)
+    Process.sleep(600)
+    assert_in_delta dash_tokens(ctx, player) - before, 100, 25
   end
 end

@@ -6908,12 +6908,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   same spells held others does not show that these ended early: others lasted 1.5 to 2.7 s, but one Nightmare Ripple held a
   Stalker 913 ms, and the Warrior's Charge among the 5 lasted 1533 ms, longer than its usual 0.5 s. 4 show neither. A
   Knockdown that ran its 0.5 s gave none. The logs hold no casts, so that the 5 were dives is derived; that the other
-  three AMPs follow is derived from the shared trigger. Not counted, for want of evidence either way: the breaks outside
-  the group (Urgency and Phase Shift from Tier 4, Projected Spirit's Tier 8, Extricate's on allies, the "Break Free" PvP
-  gadget), breaking out of a stun by keys, and destroying a tether's anchor. Before, a dive counted for none of the four.
+  three AMPs follow is derived from the shared trigger. Also counted (2027-01-01): a spell the
+  player presses that breaks a crowd control on the player by a CCStateBreak row of its own (Urgency and Phase Shift from
+  Tier 4, Projected Spirit's Tier 8, the Soldier's Clear the Lines, the Panic Button and Break Free gadgets). The group
+  alone cannot be the condition, since the dives are not in it. So three things are counted: the group, the dives, and a
+  pressed spell with a row that breaks crowd control. Void Slip's exit (58429) counts because retail's group lists it; it
+  has no break row. Retail may have left the spells outside the group out on purpose, and no source decides it. For
+  counting them: Phase Shift's tooltip reads "Break free from all CC effects" (506208), word for word Shockwave's, which
+  is in the group; no recording has one of these with an AMP. Ours: only a press counts, once a cast, so a proc that breaks
+  a state does not (the Steadfast rune does on every dash, which would give Breakaway's Dash Token back every time).
+  Not counted, for want of evidence either way: Extricate's break on allies, breaking out of a stun by keys, and
+  destroying a tether's anchor. Before, a dive counted for none of the four.
   With Breakaway every dive now gives its Dash Token back: its row (93823) allows 1,000 times in 5 s, and the server
   reads that number as the allowed count. Where: `zone/instance.ex` `cast_procs/3`, `zone/mobility.ex`
-  `knockdown_dive?/1`. Status: derived.
+  `knockdown_dive?/1`, `spell/procs.ex` `breaks_own_cc?/1`. Status: derived, designed (only a press counts).
 
 ## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
 

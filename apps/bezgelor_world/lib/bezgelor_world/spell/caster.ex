@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Spell.Caster do
       `cast_success/5` holds back to the last one
     * `{:cast_executed, spell4_id}` - a player's cast executed for the first time: once a cast,
       whatever its pulses and phases (the procs that count casts, `Spell.Procs` triggers 4 and 6)
+    * `{:cc_break, spell4_id}` - a player pressed a spell that breaks crowd control on itself by a row of its
+      own (`Spell.Procs.breaks_own_cc?/1`), once a cast
     * `{:cast_landed, spell4_id, launcher}` - an execution reached a foe, sent only for a player holding a
       proc that asks for it (`Spell.Procs`); `launcher` is the spell that cast it, when that one's
       rows all aim at the caster, else `spell4_id`
@@ -539,6 +541,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
           | {:cast_executed, non_neg_integer()}
+          | {:cc_break, non_neg_integer()}
           | {:cast_landed, non_neg_integer(), non_neg_integer()}
           | {:actuators_spent, non_neg_integer()}
           | {:actuators_consumed, non_neg_integer()}
@@ -4309,10 +4312,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before).
   defp cast_executed(%{type: :player}, spell4, cast) do
-    if Map.get(cast, :went, false), do: [], else: [{:cast_executed, spell4.id}]
+    if Map.get(cast, :went, false), do: [], else: [{:cast_executed, spell4.id} | cc_break(spell4, cast)]
   end
 
   defp cast_executed(_unit, _spell4, _cast), do: []
+
+  # "Performing" a CC Break is the player's own press: a proc or a proxy that breaks one is none (the Steadfast rune
+  # does on every dash).
+  defp cc_break(spell4, %{user_initiated: true}),
+    do: if(Procs.breaks_own_cc?(spell4.id), do: [{:cc_break, spell4.id}], else: [])
+
+  defp cc_break(_spell4, _cast), do: []
 
   # An execution of a player holding a proc that asks for a landed cast: did a foe take one of its effect
   # rows (a deflected one too)? `:spell_success` also names a selected foe that no row reached: Charged
