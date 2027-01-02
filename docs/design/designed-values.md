@@ -11543,6 +11543,12 @@ first; everything after them is ours and gives way to any recording of the event
   within 1.5 m seen from above is a place of its own (`LEVEL_APART`).
   The Dominion's Eldan Cache is 39970 (`WRONG_ROWS`; the archive has both caches under one name). Where: `Quest.Abilities`
   `@climbing`, `tools/spawn_importer/jabbithole_spawns.py`. Status: reference (the button, the places), derived (the heights), designed (`LEVEL_APART`).
+- **The rocket pack of "Cat Burglary" (7627, Algoroc, 2026-12-31, issue 4449).** "Use the rocket pack to reach Stolen Food
+  around Rockridge Hollow" (objective 13900): Spell4 40518 "q7627 - rocket jump" is the step's quest ability, granted by no
+  table. Its rows fly the player to the place they aim at, up to 15 m away, in 2 s. A jump does no step; each food taken does.
+  The pack works in Rockridge Hollow (WorldZone 27) only, where the 27 units of food and the step's three markers are. Where:
+  `Quest.Abilities` `@jumping` and `@fires_in`. Status: derived (the spell, its rows), designed (the button on the step's line,
+  the area).
 - **Quest abilities (#92): every unfinished SpellSuccess objective of an
   Accepted quest puts its spell on the quest tracker** with
   ServerQuestSpellShortcut (reason 2, source = the QuestObjective id), and
