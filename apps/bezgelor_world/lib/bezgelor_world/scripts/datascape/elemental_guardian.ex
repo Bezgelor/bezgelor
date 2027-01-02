@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
       Obliteration (78363 / 78370 / 78371, guess that it is the enrage cast) ends the
       raid.
     * **Whiteout** (2509, Water + Air): the third Glacial Icestorm (46307) lost it.
+    * **Water + Fire**: the bombs, Drenched and Engulfed, and the ice tombs (`Datascape.WaterFire`, run by Hydroflux).
     * **Supercell** (73285, Air with Earth): its ForcedMove row (150 m back in 8 s) is for the unit it is cast at. The
       client's cast is at a unit of its own; ours has Aileron cast it on himself, so the row took him 150 m off, and past
       his leash when he stood off his place. It moves nothing here (`scripted_moves`). No row of it moves a player: those in
@@ -38,6 +39,7 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
+  alias BezgelorWorld.Scripts.Datascape.WaterFire
 
   @ids %{earth: 30_499, water: 30_500, life: 30_501, air: 30_502, fire: 30_503, logic: 30_504}
   @fixed [:earth, :water, :life]
@@ -88,7 +90,7 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
       element = element(args(ctx).creature_id)
 
       {[{:timer, :pair_health, 1_000} | keeps_his_place(element)],
-       Map.merge(state(ctx), %{element: element, partner: nil, partner_id: nil, icestorms: 0, incoming: false, sized: false})}
+       Map.merge(state(ctx), %{element: element, partner: nil, partner_id: nil, icestorms: 0, incoming: false, sized: false, water_fire: WaterFire.new()})}
     end)
   end
 
@@ -116,8 +118,10 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
               do: [{:timer, :avatus_incoming, avatus_incoming(s.element, key) * 1000}],
               else: []
 
-          {[{:signal, :self, :phase, "with_#{key}"}, {:signal, {:creature, guid}, :pull, target}] ++ timers ++ size(ctx, s, key),
-           %{s | partner: key, partner_id: guid, sized: true}}
+          together = if {s.element, key} == {:water, :fire}, do: WaterFire.start(), else: []
+
+          {[{:signal, :self, :phase, "with_#{key}"}, {:signal, {:creature, guid}, :pull, target}] ++ timers ++ together ++ size(ctx, s, key),
+           %{s | partner: key, partner_id: guid, sized: true, water_fire: WaterFire.new()}}
       end
     end)
   end
@@ -201,6 +205,12 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
     end
   end
 
+  def on_timer({:water_fire, name}, _data, ctx) do
+    s = state(ctx)
+    {actions, water_fire} = WaterFire.timer(name, ctx, s.water_fire)
+    {actions, %{s | water_fire: water_fire}}
+  end
+
   def on_timer(:avatus_incoming, _data, ctx) do
     s = state(ctx)
 
@@ -226,6 +236,16 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
+  @impl true
+  def update(_elapsed_ms, ctx) do
+    with %{water_fire: water_fire} = s <- state(ctx),
+         {actions, water_fire} <- WaterFire.tick(ctx, water_fire) do
+      {actions, %{s | water_fire: water_fire}}
+    else
+      _ -> :ok
+    end
+  end
+
   # Glacial Icestorm: the third one loses Whiteout.
   @impl true
   def on_spell_hit(@icestorm, _hit, ctx) do
@@ -239,7 +259,18 @@ defmodule BezgelorWorld.Scripts.Datascape.ElementalGuardian do
 
   @impl true
   def on_evade(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {[], %{state(ctx) | partner: nil, partner_id: nil, icestorms: 0, incoming: false}} end)
+    Encounter.chain(super(ctx), ctx, fn ctx ->
+      {actions, water_fire} = WaterFire.over(state(ctx).water_fire)
+      {actions, %{state(ctx) | partner: nil, partner_id: nil, icestorms: 0, incoming: false, water_fire: water_fire}}
+    end)
+  end
+
+  @impl true
+  def on_death(killer, ctx) do
+    Encounter.chain(super(killer, ctx), ctx, fn ctx ->
+      {actions, water_fire} = WaterFire.over(state(ctx).water_fire)
+      {actions, %{state(ctx) | water_fire: water_fire}}
+    end)
   end
 
   defp mechanic(ctx, mechanic, outcome) do

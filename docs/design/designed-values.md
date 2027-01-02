@@ -33178,6 +33178,8 @@ mechanic is built are ours**, labelled in the JSON.
 - `The Oculus probes are three creatures: P2-Z (31667) at objective 648's anchor 22028, TX-67 (61818) at 649's anchor 22029, ED-1 (61819) at 650's anchor 22030; a probe's death advances the objective that names it, and TX-67 and ED-1 fight with P2-Z's kit` — the objectives' texts name the probes and the three Creature2 rows ("Oculus A / B / C") carry those names (derived; the lead came from michaeln23's contributed scripts); the positions stay the anchors (guess); the shared kit is ours (the rows share tier, difficulty and model) — `tools/research/datascape.py` `PROBE_NAMES`, `Scripts.Datascape` `@probes` — derived / guess
 - `Avatus casts no Obliteration Beam` — its fire (45892) was cast without the 4 s mark (45897), and in the client he turns a third of a circle in the 12 s it burns (46172 / 46173, Spell4Effects 108068 / 108069), which is not built: without the turning the strips drawn and the damage would not be in one place — `datascape.json` — guess
 - `Exit portal 65316 beside the memory core when Avatus dies` — no spawn of it exists — `Scripts.Datascape` — guess
+- `Hydroflux with Pyrobane: an Ice Tomb comes up 8 m from Hydroflux, in any direction, and holds two players` — the client ties the farthest players within 40 m of the tomb to it and has the spell for one, two and three of them (74343, 74344, 74345); no source gives the place or the tier — `Datascape.WaterFire` — guess
+- `Hydroflux with Pyrobane: bombs, tombs, Drenched and Engulfed end with the first of the two` — a bomb is only got rid of with a bearer of the other one — `Datascape.WaterFire` — designed
 
 ## Redmoon Terror (raid, Levels 1-3)
 

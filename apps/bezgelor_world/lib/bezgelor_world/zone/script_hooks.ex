@@ -1776,6 +1776,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :field,
           :stand_ms,
           :keep_rotation,
+          :keep_cast,
           :place_tether_anchor,
           :instant
         ])
