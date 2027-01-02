@@ -380,6 +380,32 @@ defmodule BezgelorWorld.Spell.RepeatCastTest do
     end
   end
 
+  # (a field that a player lays ticks as it ends, `RestrictorFieldTest`; no log shows that a creature's does)
+  test "a creature's field does not tick as it ends" do
+    for spell <- [44_303, 87_230] do
+      {:ok, %{duration: duration}} = BezgelorData.Store.get(:spells, spell)
+      request = %{spell4_id: spell, target_id: @totem.guid, user_initiated: false, field: true}
+      {caster, started} = Caster.cast(Caster.new(), request, @totem, 0)
+      [{ms, id}] = for {:schedule, ms, id} <- started, do: {ms, id}
+
+      ticks =
+        Stream.unfold({caster, ms}, fn
+          nil ->
+            nil
+
+          {caster, now} ->
+            {caster, actions} = Caster.execute(caster, id, @totem, now, world([@totem]))
+            next = for {:schedule, tick, ^id} <- actions, do: {caster, now + tick}
+            {now - ms, List.first(next)}
+        end)
+        |> Enum.take(1_000)
+
+      tick = Enum.at(ticks, 1)
+      assert {spell, rem(duration, tick)} == {spell, 0}
+      assert {spell, ticks} == {spell, Enum.to_list(0..(duration - tick)//tick)}
+    end
+  end
+
   test "an aura of a cast that is not held on goes on as before" do
     request = %{spell4_id: 35_997, target_id: @totem.guid, user_initiated: false}
     {caster, started} = Caster.cast(Caster.new(), request, @totem, 0)

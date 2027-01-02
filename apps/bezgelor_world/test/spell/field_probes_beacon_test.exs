@@ -184,7 +184,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     @other_foe 0x4000_0002
     @in_field {1000.0, 10.0, 990.0}
     @outside {1000.0, 10.0, 940.0}
-    @every_tick Enum.to_list(0..9_500//500)
+    @every_tick Enum.to_list(0..10_000//500)
 
     test "Wound goes every 0.5 s for 10 s to a foe who stays, and to no foe outside, ally or Medic" do
       log = play(fn _ms -> [foe(@in_field), foe(@outside, @other_foe), ally(@in_field)] end)
@@ -195,7 +195,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
 
     test "a foe who walks in gets it from the next tick, and one who walks out no more" do
       walks_in = fn ms -> [foe(if(ms < 1_200, do: @outside, else: @in_field))] end
-      assert lands(play(walks_in), @foe, 77_085) == Enum.to_list(1_500..9_500//500)
+      assert lands(play(walks_in), @foe, 77_085) == Enum.to_list(1_500..10_000//500)
 
       walks_out = fn ms -> [foe(if(ms < 1_200, do: @in_field, else: @outside))] end
       assert lands(play(walks_out), @foe, 77_085) == [0, 500, 1_000]
@@ -219,7 +219,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
       for spell4_id <- [77_093, 79_300],
           do:
             assert(
-              lands(log, @foe, spell4_id) == Enum.to_list(1_500..9_500//500),
+              lands(log, @foe, spell4_id) == Enum.to_list(1_500..10_000//500),
               "spell #{spell4_id}"
             )
     end
@@ -237,7 +237,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     # The Medic faces -z: the field is 28 m square, its middle 8 m ahead (z 978 to 1006).
     @in_field {1000.0, 10.0, 990.0}
     @outside {1000.0, 10.0, 940.0}
-    @every_tick Enum.to_list(0..9_500//500)
+    @every_tick Enum.to_list(0..10_000//500)
 
     test "Beacon goes every 0.5 s for 10 s to an ally who stays, and to nobody outside" do
       assert beacons(play(fn _ms -> [ally(@in_field)] end), @ally) == @every_tick
@@ -246,7 +246,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
 
     test "an ally who walks in gets it from the next tick, and one who walks out no more" do
       walks_in = fn ms -> [ally(if(ms < 1_200, do: @outside, else: @in_field))] end
-      assert beacons(play(walks_in), @ally) == Enum.to_list(1_500..9_500//500)
+      assert beacons(play(walks_in), @ally) == Enum.to_list(1_500..10_000//500)
 
       walks_out = fn ms -> [ally(if(ms < 1_200, do: @in_field, else: @outside))] end
       assert beacons(play(walks_out), @ally) == [0, 500, 1_000]
@@ -293,7 +293,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     test "tier 8's field does the same with its own Beacon" do
       walks_in = fn ms -> [ally(if(ms < 1_200, do: @outside, else: @in_field))] end
       ticks = beacons(play(walks_in, spell: 60_453), @ally, 77_076)
-      assert ticks == Enum.to_list(1_500..9_500//500)
+      assert ticks == Enum.to_list(1_500..10_000//500)
     end
   end
 
