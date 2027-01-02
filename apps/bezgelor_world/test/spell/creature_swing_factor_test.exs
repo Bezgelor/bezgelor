@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Spell.CreatureSwingFactorTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorCore.{AI, Entity}
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.DamageCalculator
   alias BezgelorWorld.Zone.CreatureCombat
@@ -39,6 +40,40 @@ defmodule BezgelorWorld.Spell.CreatureSwingFactorTest do
     assert DamageCalculator.swing_scaled(100, creature(10), player(@open), swing) == 150
     assert DamageCalculator.swing_scaled(100, creature(6), player(@open), swing) == 110
     assert DamageCalculator.swing_scaled(100, creature(5), player(@open), swing) == 100
+  end
+
+  # The Monolith Mauler of Gates of Fire (7664, 8054) as it is placed: its Creature2 row names no model info, so its swing
+  # is that of the model it is drawn with.
+  @no_model 48_892
+
+  test "the swing of a creature without a model info, by the model it is drawn with" do
+    {:ok, %{model_info_id: 0} = row} = Store.get(:creatures, @no_model)
+    display = Store.display_info_for_group(row.display_group_id)
+    swing = fought_with(@no_model, display)
+    mauler = &creature(&1, %{creature_id: @no_model, display_info: display})
+    effect = %{id: 1, spellId: swing, effectType: 8}
+
+    assert DamageCalculator.swing_scaled(100, mauler.(45), player(@open), effect) == 150
+    assert DamageCalculator.swing_scaled(100, mauler.(8), player(@open), effect) == 130
+
+    # Not its abilities (Gorge), nor below level 6, nor in an instance.
+    assert DamageCalculator.swing_scaled(100, mauler.(45), player(@open), %{effect | spellId: 57_675}) == 100
+    assert DamageCalculator.swing_scaled(100, mauler.(5), player(@open), effect) == 100
+    assert DamageCalculator.swing_scaled(100, mauler.(45), player(@dungeon), effect) == 100
+  end
+
+  # The swing it enters a fight with, hostile to both sides (faction 978), whatever the rule under test reads.
+  defp fought_with(id, display) do
+    entity = %Entity{guid: 1, type: :creature, creature_id: id, display_info: display, level: 45, position: {0.0, 0.0, 0.0}}
+
+    c = %{
+      entity: entity,
+      ai: AI.enter_combat(AI.new({0.0, 0.0, 0.0}, wander_enabled: false), 10),
+      spawn_def: %{faction1: 978, faction2: 978, entity_type: 0}
+    }
+
+    [swing | _] = CreatureCombat.entered_combat(c, {0.0, 0.0, 0.0}).profile.attacks
+    swing
   end
 
   test "not its abilities, a pet's swing, one at another creature, a group creature's, or in an instance", %{swing: swing} do

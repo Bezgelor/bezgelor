@@ -7,7 +7,16 @@ defmodule BezgelorWorld.Loot.RulesTest do
   @a 0x2000_0001
   @b 0x2000_0002
   @c 0x2000_0003
-  @opts %{now: 1_000, round_robin_ffa_after_ms: 60_000, roll_time_ms: 60_000, master_ffa_after_ms: 120_000}
+  # `rand` draws the first of those it is asked to draw from.
+  @opts %{
+    now: 1_000,
+    round_robin_ffa_after_ms: 60_000,
+    roll_time_ms: 60_000,
+    master_ffa_after_ms: 120_000,
+    rand: &__MODULE__.first/0
+  }
+
+  def first, do: 0.0
 
   test "the threshold splits the two rules; credits and solo players are free for all" do
     settings = %{loot_rule: 1, loot_rule_threshold: 2, loot_threshold: 3}
@@ -17,15 +26,18 @@ defmodule BezgelorWorld.Loot.RulesTest do
     assert Rules.rule_for(:cash, settings) == :ffa
     assert Rules.rule_for(4, nil) == :ffa
     assert Rules.rule_for(1, %{settings | loot_rule: 0}) == :ffa
+    # Settings that name no rule are a new group's: in turn below the threshold (#1167).
+    assert Rules.rule_for(1, %{}) == :round_robin
+    assert Rules.rule_for(3, %{}) == :need_before_greed
   end
 
   test "free for all: anyone in the party" do
-    {e, 0} = Rules.open(:ffa, [@a, @b], @opts)
+    {e, []} = Rules.open(:ffa, [@a, @b], @opts)
     assert e.state == :open and e.can_loot == MapSet.new([@a, @b])
   end
 
   test "personal: its owner alone, with no time limit, and no turn taken" do
-    {e, 3} = Rules.open({:personal, @b}, [@a, @b, @c], Map.put(@opts, :round_robin, 3))
+    {e, [@a]} = Rules.open({:personal, @b}, [@a, @b, @c], Map.put(@opts, :round_robin, [@a]))
     assert e.state == :open and e.can_loot == MapSet.new([@b]) and e.owned_by == @b
     assert e.ffa_at == nil and e.master == nil
     # A drop of the group's rules belongs to nobody.
@@ -33,13 +45,89 @@ defmodule BezgelorWorld.Loot.RulesTest do
   end
 
   test "round robin: members take turns, then it is free for all" do
-    {e1, 1} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, 0))
-    {e2, 2} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, 1))
-    {e4, 4} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, 3))
+    {e1, turns} = Rules.open(:round_robin, [@a, @b, @c], @opts)
+    {e2, turns} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, turns))
+    {e3, turns} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, turns))
+    {e4, turns} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, turns))
     assert e1.can_loot == MapSet.new([@a])
     assert e2.can_loot == MapSet.new([@b])
+    assert e3.can_loot == MapSet.new([@c])
     assert e4.can_loot == MapSet.new([@a])
     assert e1.ffa_at == 61_000
+    # Each member is in the list once, the latest turn first.
+    assert turns == [@a, @c, @b]
+  end
+
+  # The owners of one round robin drop for each party in `parties`, one after the other.
+  defp owners(parties, turns \\ []) do
+    {owners, _turns} =
+      Enum.map_reduce(parties, turns, fn members, turns ->
+        {e, turns} = Rules.open(:round_robin, members, Map.put(@opts, :round_robin, turns))
+        assert [owner] = MapSet.to_list(e.can_loot)
+        {owner, turns}
+      end)
+
+    owners
+  end
+
+  test "round robin: ten drops for three members are 4, 3 and 3" do
+    got = owners(List.duplicate([@a, @b, @c], 10))
+    assert Enum.frequencies(got) == %{@a => 4, @b => 3, @c => 3}
+  end
+
+  test "round robin: an absent member leaves no gap and comes next on returning, once" do
+    all = [@a, @b, @c]
+    got = owners([all, all, all, [@a, @b], [@a, @b], [@a, @b], all, all, all, all])
+    assert got == [@a, @b, @c, @a, @b, @a, @c, @b, @a, @c]
+  end
+
+  test "round robin: one who leaves is passed over, one who joins has the next turn" do
+    d = 0x2000_0004
+
+    got =
+      owners([
+        [@a, @b, @c],
+        [@a, @b, @c],
+        [@a, @c],
+        [@a, @c],
+        [@a, @c, d],
+        [@a, @c, d],
+        [@a, @c, d],
+        [@a, @c, d]
+      ])
+
+    assert got == [@a, @b, @c, @a, d, @c, @a, d]
+  end
+
+  test "round robin: who starts is drawn, and then every member has a turn before anyone has two" do
+    round = fn draw ->
+      {owners, _} =
+        Enum.map_reduce(1..6, [], fn _, turns ->
+          opts = Map.merge(@opts, %{round_robin: turns, rand: fn -> draw end})
+          {e, turns} = Rules.open(:round_robin, [@a, @b, @c], opts)
+          {hd(MapSet.to_list(e.can_loot)), turns}
+        end)
+
+      owners
+    end
+
+    assert Enum.map([0.0, 0.5, 0.99], &hd(round.(&1))) == [@a, @b, @c]
+
+    for draw <- [0.0, 0.5, 0.99] do
+      {first, second} = Enum.split(round.(draw), 3)
+      assert Enum.sort(first) == [@a, @b, @c] and second == first
+    end
+  end
+
+  test "round robin: the other rules leave the turns as they are" do
+    opts = Map.merge(@opts, %{round_robin: [@a], master: @a})
+
+    for rule <- [:ffa, :need_before_greed, :master],
+        do: assert({_, [@a]} = Rules.open(rule, [@a, @b], opts))
+  end
+
+  test "round robin: the number a zone kept before the turns were a list is nobody's turn" do
+    assert owners([[@a, @b], [@a, @b]], 7) == [@a, @b]
   end
 
   test "need before greed: need beats greed, then the higher roll; passes and leavers don't win" do
@@ -77,6 +165,17 @@ defmodule BezgelorWorld.Loot.RulesTest do
     {:ok, e, _} = Rules.choose(e, @b, :greed, true, fn -> 0.5 end)
     assert {@a, _} = Rules.decide(e, fn -> 0.1 end)
     assert {@b, _} = Rules.decide(e, fn -> 0.9 end)
+  end
+
+  test "one member alone rolls against nobody and waits for no master" do
+    for rule <- [:need_before_greed, :master] do
+      {e, [@b]} = Rules.open(rule, [@a], Map.merge(@opts, %{master: @a, round_robin: [@b]}))
+      assert %{rule: :ffa, state: :open, roll_deadline: nil, master: nil} = e
+      assert e.can_loot == MapSet.new([@a])
+    end
+
+    assert {%{state: :rolling}, _} = Rules.open(:need_before_greed, [@a, @b], @opts)
+    assert {%{rule: :round_robin}, [@a]} = Rules.open(:round_robin, [@a], @opts)
   end
 
   test "master loot needs the master in the party, else it is free for all" do

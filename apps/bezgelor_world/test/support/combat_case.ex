@@ -17,7 +17,7 @@ defmodule BezgelorWorld.CombatCase do
 
   alias BezgelorCore.{AI, Entity, EntityId, Telegraph}
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.{CreatureManager, CreatureViewers}
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   # A level 3 Famished Boreal Snowstalker (a Yeti with the Yeti auto-attack).
@@ -147,15 +147,17 @@ defmodule BezgelorWorld.CombatCase do
   Spawn a creature at `position` in `world_id`, hostile (faction 171) by
   default and standing still. Options: `:creature_id` (a Snowstalker),
   `:level` (3), `:health`, `:faction`, `:luck` (false: no deflect, glance or
-  crit), `:interrupt_armor`, `:wander` (false), `:entity_type` (0, NonPlayer).
+  crit), `:interrupt_armor`, `:wander` (false), `:entity_type` (0, NonPlayer),
+  `:instance_id` (1, the world's first instance).
   """
   def spawn_creature(world_id, position, opts \\ []) do
-    {:ok, guid} = CreatureManager.spawn_creature(1, position, world_id)
+    zone = {world_id, Keyword.get(opts, :instance_id, 1)}
+    {:ok, guid} = Instance.spawn_creature(zone, 1, position)
     faction = Keyword.get(opts, :faction, 171)
     armor = Keyword.get(opts, :interrupt_armor, 0)
 
     :ok =
-      Instance.update_creature({world_id, 1}, guid, fn c ->
+      Instance.update_creature(zone, guid, fn c ->
         level = Keyword.get(opts, :level, 3)
 
         # A zone tick can start a wander between spawning the creature and this update.

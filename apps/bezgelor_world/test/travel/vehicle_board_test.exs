@@ -749,10 +749,11 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       assert payload(off, :server_movement_control) ==
                encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})
 
-      # The player's unit is back in the world where the lift stands; the lift (a world
-      # unit, not the player's) stays in the zone.
+      # The player's unit is back in the world where the player boarded from, not where the lift
+      # stands (GitHub #2963); the lift (a world unit, not the player's) stays in the zone.
       assert {:ok, %{position: position}} = Instance.get_entity(zone, guid)
-      assert position == lift.entity.position
+      assert position == beside(@lift_at)
+      refute position == lift.entity.position
       assert [_] = creatures_of(zone, @lift, @lift_at, 5.0)
 
       # Its seat is free again.
@@ -776,6 +777,58 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
                encode(%ServerVehiclePassengerRemove{self: lift.entity.guid, passenger: guid})
 
       assert :server_movement_control in Enum.map(off, &elem(&1, 0))
+
+      # The client is told the same place the server keeps: where the player boarded from.
+      assert {:ok, %{position: position, rotation: rotation}} = Instance.get_entity(zone, guid)
+      assert position == beside(@lift_at)
+
+      down = TaxiFlight.off_vehicle_commands(beside(@lift_at), rotation)
+      assert Enum.any?(off, &command_is?(&1, guid, down))
+    end
+
+    # GitHub #2963: Illium's Protostar Snowtron 9000 stood in the closed well of the Luminous Gardens
+    # (WorldLocation2 50116, map prop prp_well_imperiumwater), and its rider was set down in the well.
+    test "a rider gets down where they boarded from, or at a vehicle that has moved since" do
+      well = {-3049.234, -907.906, -704.574}
+      beside = {-3044.2, -907.9, -704.6}
+      seat = %{from: {beside, {1.0, 0.0, 0.0}}, at: well, drives: false}
+      snowtron = %{position: well, rotation: {0.0, 0.0, 0.0}}
+
+      assert VehicleSeats.set_down(seat, snowtron, snowtron) == {beside, {1.0, 0.0, 0.0}}
+
+      # The vehicle is gone (it died or was hidden).
+      assert VehicleSeats.set_down(seat, nil, nil) == {beside, {1.0, 0.0, 0.0}}
+
+      # It carried its rider away.
+      away = {-3000.0, -907.9, -700.0}
+      assert VehicleSeats.set_down(seat, %{position: away, rotation: nil}, nil) == {away, nil}
+    end
+
+    test "a pilot who drove off gets down where they drove to; one who only rocked in the well does not" do
+      well = {-3049.234, -907.906, -704.574}
+      from = {{-3044.2, -907.9, -704.6}, {1.0, 0.0, 0.0}}
+      seat = %{from: from, at: well, drives: true, boarded_at: 0}
+      snowtron = %{position: well, rotation: {0.0, 0.0, 0.0}}
+      driven = %{position: {-3000.0, -907.9, -700.0}, rotation: {2.0, 0.0, 0.0}}
+      rocked = %{position: {-3048.0, -907.9, -705.5}, rotation: {2.0, 0.0, 0.0}}
+
+      assert VehicleSeats.set_down(seat, snowtron, driven, 4_000) ==
+               {driven.position, driven.rotation}
+
+      assert VehicleSeats.set_down(seat, snowtron, rocked, 4_000) == from
+
+      # Not a drive: a place on the vehicle, read as the world's origin, 3.2 km away after 4 s.
+      origin = %{position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}}
+      assert VehicleSeats.set_down(seat, snowtron, origin, 4_000) == from
+
+      # A passenger's own client does not move the vehicle.
+      assert VehicleSeats.set_down(%{seat | drives: false}, snowtron, driven, 4_000) == from
+
+      # A Vehicle's pilot drives, not its passenger; the server drives a Taxi. (The Snowtron itself seats nobody yet.)
+      assert VehicleSeats.vehicle(70_852) == nil
+      assert VehicleSeats.drives?(%{entity_type: 3}, 0)
+      refute VehicleSeats.drives?(%{entity_type: 3}, 1)
+      refute VehicleSeats.drives?(VehicleSeats.vehicle(@lift), 0)
     end
 
     test "logging out seated: the others see the seat emptied, the lift stays, the seat is free",
@@ -799,7 +852,10 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
         )
 
       collect_packets(300)
-      assert {:ok, _} = Instance.leave(zone, guid)
+
+      # The place the logout saves is where the player boarded from, not the vehicle's (GitHub #2963).
+      assert {:ok, %{position: position}, :here} = Instance.leave_status(zone, guid)
+      assert position == beside(@lift_at)
       ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
       assert :server_vehicle_passenger_remove in ops
 
@@ -842,11 +898,14 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
     end
   end
 
-  defp enter_near(zone, id, {x, y, z}),
+  # Where `enter_near/3` puts the player: 2 m from the unit.
+  defp beside({x, y, z}), do: {x + 2.0, y, z}
+
+  defp enter_near(zone, id, at),
     do:
       enter(zone, connection(),
         id: id,
-        position: {x + 2.0, y, z},
+        position: beside(at),
         character: [level: 14],
         health: 1_000
       )

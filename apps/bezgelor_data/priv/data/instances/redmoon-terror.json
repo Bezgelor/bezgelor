@@ -3032,16 +3032,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, telegraphs, creatures, bridge anchors 51683-51732) / reference (the walk START/END, the add waves at 11/45/66 % of the walk, the saw lanes: RaidCore) / guess (walking speed, wave compositions, cadences); docs/raids/redmoon-terror.md \"1. Swabbie Ski'Li\"; the walk, the waves and the saws are RedmoonTerror.Swabbie; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, telegraphs, creatures, bridge anchors 51683-51732) / reference (the walk START/END, the add waves at 11/45/66 % of the walk, the saw lanes: RaidCore) / guess (walking speed, wave compositions, cadences); docs/raids/redmoon-terror.md \"1. Swabbie Ski'Li\"; the walk, the waves and the saws are RedmoonTerror.Swabbie; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 15000000,
-       "damage_scale": 0.1
+       "health": 43660000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 15000000,
-       "damage_scale": 0.1
+       "health": 43660000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 140.0,
@@ -14060,16 +14060,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures, the compactor grid anchors 51435-51442) / reference (timers, maze at 75 and 50 %: RaidCore, patch 09/14/2016) / guess (the maze itself, cadence of Vile Revulsion); docs/raids/redmoon-terror.md \"2. Robomination\"; the maze is RedmoonTerror.Robomination; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures, the compactor grid anchors 51435-51442) / reference (timers, maze at 75 and 50 %: RaidCore, patch 09/14/2016) / guess (the maze itself, cadence of Vile Revulsion); docs/raids/redmoon-terror.md \"2. Robomination\"; the maze is RedmoonTerror.Robomination; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6000000,
-       "damage_scale": 0.1
+       "health": 80000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6000000,
-       "damage_scale": 0.1
+       "health": 80000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -14236,7 +14236,8 @@
         }
        ],
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (every 45 s: reference (RaidCore https://github.com/Immemor/RaidCore/blob/48173d4/Encounters/RMT/Robomination.lua)); Spell4 85486 / 85485: a Cannon Arm 66084 and a Flailing Arm 66083 beside the boss",
-       "provenance": "derived"
+       "provenance": "derived",
+       "at_most": 1
       }
      ]
     },
@@ -16258,16 +16259,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures 65758/65759, platform anchors 51418-51420) / reference (platforms, cores and heat: RaidCore, patch 08/31/2016) / guess (the fourth platform, heat rate, cadence); docs/raids/redmoon-terror.md \"3. Redmoon Engineers\" (Wilbargh); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures 65758/65759, platform anchors 51418-51420) / reference (platforms, cores and heat: RaidCore, patch 08/31/2016) / guess (the fourth platform, heat rate, cadence); docs/raids/redmoon-terror.md \"3. Redmoon Engineers\" (Wilbargh); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 10000000,
-       "damage_scale": 0.1
+       "health": 38000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 10000000,
-       "damage_scale": 0.1
+       "health": 38000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -17699,16 +17700,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures, anchors) / reference (airlocks at 85/60/35/10 %, timers, anchor positions, the say lines: RaidCore, LUI) / guess (airlock length, junk cadence); docs/raids/redmoon-terror.md \"4. Mordechai Redmoon\"; the airlocks are RedmoonTerror.Mordechai; health: set by the encounter simulator (SIM_TUNED, Level 3)",
+    "basis": "derived (spells, creatures, anchors) / reference (airlocks at 85/60/35/10 %, timers, anchor positions, the say lines: RaidCore, LUI) / guess (airlock length, junk cadence); docs/raids/redmoon-terror.md \"4. Mordechai Redmoon\"; the airlocks are RedmoonTerror.Mordechai; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5000000,
-       "damage_scale": 0.1
+       "health": 75000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5000000,
-       "damage_scale": 0.1
+       "health": 75000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -19519,16 +19520,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures, turret objective 4555) / reference (midphases 85/65/35/5 %, timers, the Supernova wipe 25 s: RaidCore) / guess (arena position, the Astral Shield and shards); docs/raids/redmoon-terror.md \"5. Star-Eater the Voracious\"; the orbs and the Supernova are RedmoonTerror.StarEater; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures, turret objective 4555) / reference (midphases 85/65/35/5 %, timers, the Supernova wipe 25 s: RaidCore) / guess (arena position, the Astral Shield and shards); docs/raids/redmoon-terror.md \"5. Star-Eater the Voracious\"; the orbs and the Supernova are RedmoonTerror.StarEater; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 11000000,
-       "damage_scale": 0.1
+       "health": 126000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 11000000,
-       "damage_scale": 0.1
+       "health": 126000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 130.0,
@@ -19665,6 +19666,7 @@
         4,
         5
        ],
+       "stand_ms": 5250,
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (every 40 s; interrupt) / derived (Spell4 85544 cast 2 s, cone r75 30 deg; Space Fire 87159 DoT); Spell4 85544 (interrupt armor 2 on the boss: designed)",
        "provenance": "derived"
       },
@@ -21243,16 +21245,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures, the sun's anchor 51708) / reference (midphases 75/45/12 %, asteroid 26 s, World Ender 52 s then 78 s, ring radii: RaidCore, LUI) / guess (flight speeds, cadences); docs/raids/redmoon-terror.md \"6. Navigation Core\"; the asteroids and the planets are RedmoonTerror.Starmap; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures, the sun's anchor 51708) / reference (midphases 75/45/12 %, asteroid 26 s, World Ender 52 s then 78 s, ring radii: RaidCore, LUI) / guess (flight speeds, cadences); docs/raids/redmoon-terror.md \"6. Navigation Core\"; the asteroids and the planets are RedmoonTerror.Starmap; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8000000,
-       "damage_scale": 0.1
+       "health": 150000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8000000,
-       "damage_scale": 0.1
+       "health": 150000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -22753,16 +22755,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures 65997/65998, the room anchors 51601 and 51676-51707) / reference (barriers at 75/50/25 %, timers, bait points: RaidCore) / guess (the realms are not built; cadences); docs/raids/redmoon-terror.md \"7. Laveka the Dark-Hearted\"; the barriers and the apparitions are RedmoonTerror.Laveka; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures 65997/65998, the room anchors 51601 and 51676-51707) / reference (barriers at 75/50/25 %, timers, bait points: RaidCore) / guess (the realms are not built; cadences); docs/raids/redmoon-terror.md \"7. Laveka the Dark-Hearted\"; the barriers and the apparitions are RedmoonTerror.Laveka; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7000000,
-       "damage_scale": 0.1
+       "health": 160000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7000000,
-       "damage_scale": 0.1
+       "health": 160000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 110.0,
@@ -23010,16 +23012,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (chief_warden_lockjaw); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (chief_warden_lockjaw); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 19009430,
-       "damage_scale": 0.1
+       "health": 42243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 19009430,
-       "damage_scale": 0.1
+       "health": 42243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23107,16 +23109,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (skooty); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (skooty); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 20250000,
-       "damage_scale": 0.1
+       "health": 45000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 20250000,
-       "damage_scale": 0.1
+       "health": 45000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23203,16 +23205,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (thrag); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (thrag); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 20250000,
-       "damage_scale": 0.1
+       "health": 45000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 20250000,
-       "damage_scale": 0.1
+       "health": 45000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23299,16 +23301,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (fry_cook_yagar); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (fry_cook_yagar); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23405,16 +23407,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (mixmaster_kino); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (mixmaster_kino); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23512,16 +23514,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (cropper_ghodeke); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (cropper_ghodeke); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23618,16 +23620,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (rackmaster_antru); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (rackmaster_antru); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23724,16 +23726,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (lootwatcher_korgh); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (lootwatcher_korgh); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23830,16 +23832,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bilgebreath); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bilgebreath); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 18109430,
-       "damage_scale": 0.1
+       "health": 40243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -23936,16 +23938,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (torpedo_bay); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (torpedo_bay); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 21709430,
-       "damage_scale": 0.1
+       "health": 48243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 21709430,
-       "damage_scale": 0.1
+       "health": 48243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24031,16 +24033,16 @@
    },
    "location": null,
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bridge_officers); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bridge_officers); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24113,16 +24115,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bonedoctor_muburu); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (bonedoctor_muburu); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 12732022,
-       "damage_scale": 0.1
+       "health": 28293383,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24219,16 +24221,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (headshrinker_wgasa); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (headshrinker_wgasa); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 22159430,
-       "damage_scale": 0.1
+       "health": 49243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 22159430,
-       "damage_scale": 0.1
+       "health": 49243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24325,16 +24327,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (untombed_horror); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (untombed_horror); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 24750000,
-       "damage_scale": 0.1
+       "health": 55000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 24750000,
-       "damage_scale": 0.1
+       "health": 55000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24421,16 +24423,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (tiny); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (tiny); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 33750000,
-       "damage_scale": 0.1
+       "health": 75000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 33750000,
-       "damage_scale": 0.1
+       "health": 75000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -29629,10 +29631,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29676,10 +29678,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29723,10 +29725,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29770,10 +29772,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29817,10 +29819,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29875,10 +29877,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29933,10 +29935,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29991,10 +29993,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30049,10 +30051,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30107,10 +30109,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30165,10 +30167,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30223,10 +30225,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30281,10 +30283,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30339,10 +30341,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30397,10 +30399,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30465,10 +30467,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30523,10 +30525,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30581,10 +30583,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30639,10 +30641,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30697,10 +30699,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30765,10 +30767,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -30823,10 +30825,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -32926,16 +32928,16 @@
    },
    "encounter": "engineers",
    "script": {
-    "basis": "derived (spells, creatures 65758/65759, platform anchors 51418-51420) / reference (platforms, cores and heat: RaidCore, patch 08/31/2016) / guess (the fourth platform, heat rate, cadence); docs/raids/redmoon-terror.md \"3. Redmoon Engineers\" (Orvulgh); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)",
+    "basis": "derived (spells, creatures 65758/65759, platform anchors 51418-51420) / reference (platforms, cores and heat: RaidCore, patch 08/31/2016) / guess (the fourth platform, heat rate, cadence); docs/raids/redmoon-terror.md \"3. Redmoon Engineers\" (Orvulgh); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 10000000,
-       "damage_scale": 0.1
+       "health": 38000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 10000000,
-       "damage_scale": 0.1
+       "health": 38000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -32996,16 +32998,16 @@
    },
    "encounter": "robomination",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Cannon Arm (derived); cadences are guesses; health: formula x 0.45 x 0.167 (the simulator's ratio for the Robomination; designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Cannon Arm (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 217500,
-       "damage_scale": 0.1
+       "health": 2900000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 217500,
-       "damage_scale": 0.1
+       "health": 2900000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33054,16 +33056,16 @@
    },
    "encounter": "robomination",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Flailing Arm (derived); cadences are guesses; health: formula x 0.45 x 0.167 (the simulator's ratio for the Robomination; designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Flailing Arm (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 247500,
-       "damage_scale": 0.1
+       "health": 3300000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 247500,
-       "damage_scale": 0.1
+       "health": 3300000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33101,16 +33103,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Cadet (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Cadet (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33137,16 +33139,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Grunt (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Grunt (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 630000,
-       "damage_scale": 0.1
+       "health": 1400000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 630000,
-       "damage_scale": 0.1
+       "health": 1400000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33173,16 +33175,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Infected Redmoon Zombiething (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Infected Redmoon Zombiething (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1606938,
-       "damage_scale": 0.1
+       "health": 3570974,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1606938,
-       "damage_scale": 0.1
+       "health": 3570974,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33209,16 +33211,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Plunderer (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Redmoon Plunderer (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33245,16 +33247,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Noxious Nabber (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Noxious Nabber (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1170000,
-       "damage_scale": 0.1
+       "health": 2600000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1170000,
-       "damage_scale": 0.1
+       "health": 2600000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33293,16 +33295,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Bilious Brute (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Bilious Brute (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1693299,
-       "damage_scale": 0.1
+       "health": 3762887,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1693299,
-       "damage_scale": 0.1
+       "health": 3762887,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33350,16 +33352,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Putrid Pouncer (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Putrid Pouncer (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 990000,
-       "damage_scale": 0.1
+       "health": 2200000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 990000,
-       "damage_scale": 0.1
+       "health": 2200000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33397,16 +33399,16 @@
    },
    "encounter": "swabbie_skili",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names Regor the Rancid (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names Regor the Rancid (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33455,16 +33457,16 @@
    },
    "encounter": "laveka",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Tortured Apparition (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Tortured Apparition (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 360000,
-       "damage_scale": 0.1
+       "health": 800000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 360000,
-       "damage_scale": 0.1
+       "health": 800000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33502,16 +33504,16 @@
    },
    "encounter": "laveka",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Boneclaw (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Boneclaw (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 450000,
-       "damage_scale": 0.1
+       "health": 1000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33549,16 +33551,16 @@
    },
    "encounter": "laveka",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Titan (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Risen Titan (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1620000,
-       "damage_scale": 0.1
+       "health": 3600000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1620000,
-       "damage_scale": 0.1
+       "health": 3600000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33606,14 +33608,14 @@
    },
    "encounter": "star_eater",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Squirgling (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Squirgling (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33640,16 +33642,16 @@
    },
    "encounter": "star_eater",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Chaos Orb (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Chaos Orb (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 652500,
-       "damage_scale": 0.1
+       "health": 1450000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 652500,
-       "damage_scale": 0.1
+       "health": 1450000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33676,16 +33678,16 @@
    },
    "encounter": "star_eater",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Astral Shard (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Astral Shard (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 10935,
-       "damage_scale": 0.1
+       "health": 24300,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 10935,
-       "damage_scale": 0.1
+       "health": 24300,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33712,16 +33714,16 @@
    },
    "encounter": "robomination",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Scanning Eye (derived); cadences are guesses; health: formula x 0.45 x 0.167 (the simulator's ratio for the Robomination; designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Scanning Eye (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 690000,
-       "damage_scale": 0.1
+       "health": 9200000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 690000,
-       "damage_scale": 0.1
+       "health": 9200000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33748,16 +33750,16 @@
    },
    "encounter": "starmap",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Rogue Asteroid (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Rogue Asteroid (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 90000,
-       "damage_scale": 0.1
+       "health": 200000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 90000,
-       "damage_scale": 0.1
+       "health": 200000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33784,16 +33786,16 @@
    },
    "encounter": "starmap",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the World Ender (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the World Ender (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5400000,
-       "damage_scale": 0.1
+       "health": 12000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5400000,
-       "damage_scale": 0.1
+       "health": 12000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33820,16 +33822,16 @@
    },
    "encounter": "starmap",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Cassus (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Cassus (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33856,16 +33858,16 @@
    },
    "encounter": "starmap",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Aldinari (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Aldinari (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33892,16 +33894,16 @@
    },
    "encounter": "starmap",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Vulpes Nix (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the planet Vulpes Nix (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1800000,
-       "damage_scale": 0.1
+       "health": 4000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33928,16 +33930,16 @@
    },
    "encounter": "engineers",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Spark Plug (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Spark Plug (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -33964,16 +33966,16 @@
    },
    "encounter": "engineers",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Fusion Core (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Fusion Core (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -34000,16 +34002,16 @@
    },
    "encounter": "engineers",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Cooling Turbine (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Cooling Turbine (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -34036,16 +34038,16 @@
    },
    "encounter": "engineers",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Lubricant Nozzle (derived); cadences are guesses; health: formula x 0.45 (designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the Lubricant Nozzle (derived); cadences are guesses; health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2700000,
-       "damage_scale": 0.1
+       "health": 6000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -34072,16 +34074,16 @@
    },
    "encounter": "torpedo_bay",
    "script": {
-    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (luki_dudli_2); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: RaidCore Encounters/RMT/miniboss) / guess (cadence); docs/raids/redmoon-terror.md \"Minibosses\" (luki_dudli_2); health: the original game's (the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 21709430,
-       "damage_scale": 0.1
+       "health": 48243177,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 21709430,
-       "damage_scale": 0.1
+       "health": 48243177,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,

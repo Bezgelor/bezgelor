@@ -21,7 +21,7 @@ The server walks only these legs; nothing is looked up while it runs.
 Heavy: about 1 GB and more than an hour for all worlds. `--part` writes the units of the given worlds to a file of its own,
 `--merge` puts such files together. `--prune` needs no geometry: after a change that makes fewer units walk (a stricter rule, a
 unit that a script now names or that is gone) it takes those out of both files, and the walks that lead through them where they
-now stand, or through a designed unit that is new. When the units left in a camp are picked anew because of it, `--check`
+now stand, through a designed unit that is new, or (of those that start fights) too near to a new one players come to. When the units left in a camp are picked anew because of it, `--check`
 says so and `--add` looks at the new ones. `--check` needs no geometry: every unit choose.py picks now is in one of
 the two files, with the kind and circle it has now, and no other; else it exits 1. `--add` looks only at units choose.py
 picks now that are in neither file and keeps every row that is there: the new walkers keep off the old rows' places, and
@@ -79,7 +79,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast, one with `restless` hardly rests (all four our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved. `speeds`: how fast the creatures walk (m/s) '
            'whose row in the client names no model; worked out from the look of each by tools/idle_wander (captured.py, `looks`).')
@@ -484,9 +484,11 @@ def way(row, leg):
     return out
 
 
-def clear(row, others, body):
-    """A row without the legs that a standing unit is in the way of, or None when no place is left."""
-    legs = [leg for leg in row[8] if others.free(row[1:4], way(row, leg), body)]
+def clear(row, others, body, hostile=False):
+    """A row without the legs that a standing unit is in the way of, or, when it starts fights, that come too near to the people
+    players come to; None when no place is left."""
+    legs = [leg for leg in row[8] if others.free(row[1:4], way(row, leg), body) and
+            (not hostile or others.quiet(row[1:4], way(row, leg)))]
     kept = [0] + sorted({b for a, b, _ in legs if a == 0})
     if len(kept) == 1:
         return None
@@ -497,15 +499,16 @@ def clear(row, others, body):
 
 def settle(rows, stands, others, rules):
     """Units that stand are in the way of walks found before: drop those legs, until nothing changes. Every walk is looked at
-    once, also when nobody turned out to stand: a designed unit may be new there. Who stands is in the way with its whole body,
-    who walks needs the width of its way."""
+    once, also when nobody turned out to stand: a designed unit may be new there, also one players come to, whom those that start
+    fights keep away from. Who stands is in the way with its whole body, who walks needs the width of its way."""
     new = stands
     while True:
         for r in new:
             others.stands({'position': r[1:4]}, rules.body({'creature': r[0]}))
         kept, new = [], []
         for row in rows:
-            left = clear(row, others, rules.width({'creature': row[0]}))
+            hostile = rules.hostile({'creature': row[0], 'faction': others.factions.get(tuple(row[:4]), 0)})
+            left = clear(row, others, rules.width({'creature': row[0]}), hostile)
             if left:
                 kept.append(left)
             else:
@@ -676,7 +679,7 @@ def write(path, worlds, kinds, looks=None):
     """`looks` (captured.looks): the file names the speed of those that walk and whose row names no model."""
     used = {row[4] for rows in worlds.values() for row in rows}
     speeds = {str(c): looks[c][0] for c in sorted({row[0] for rows in worlds.values() for row in rows})
-              if c in (looks or {}) and c not in choose.CRITTERS}
+              if c in (looks or {}) and choose.CRITTERS.get(c) in (None, choose.RESTLESS)}
     figures = {**{k: v for k, v in kinds['names'].items()}, **{'race ' + k: v for k, v in kinds['races'].items()}}
 
     def figures_of(k):
@@ -689,7 +692,7 @@ def write(path, worlds, kinds, looks=None):
         if k in choose.FIGURES:
             ours = {x: v for x, v in choose.FIGURES[k].items() if x != 'radius'}
             why = 'none' if k == choose.OURS else 'none, or its kind stood at home'
-            marks = {choose.POST: {'post': True}, choose.FLYER: {'fly': True}}
+            marks = {choose.POST: {'post': True}, choose.FLYER: {'fly': True}, choose.RESTLESS: {'restless': True}}
             return {**ours, **marks.get(k, {}), 'evidence': '%s, %s' % (why, k),
                     'provenance': 'designed'}
         return figures_of(k)

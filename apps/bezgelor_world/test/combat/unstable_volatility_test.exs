@@ -166,7 +166,7 @@ defmodule BezgelorWorld.Combat.UnstableVolatilityTest do
     assert_consistent(ctx.zone, grace_ms: 800)
   end
 
-  # Both have a damage row for their main target and one for their area (38093), or one for both (41343).
+  # One damage row for the main target and one for the area (38093), or one for both (41343): one hit either way.
   for {name, spell4_id} <- [{"Target Acquisition", 38_093}, {"Bio Shell", 41_343}] do
     test "#{name}'s main target, which stands in its area too, is marked once a cast", ctx do
       fight = engineer(ctx, 2_917)

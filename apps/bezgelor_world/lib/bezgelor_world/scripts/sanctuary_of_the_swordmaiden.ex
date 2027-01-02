@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
     * starts public event 166 "The Sanctuary Defiled" (medals by points);
     * the **relics**: a boss that falls leaves its Torine Spirit-Relic (Shallaos
       Blood, Ondu Body, Skash Spirit, Rayna Mind); activating one is objective 481
-      (three of the four are needed), the holder in the hub takes them (482);
+      (three of the four are needed), the holder in the hub takes them (482); a
+      relic pressed before that step is open stays where it lies;
       a teleporter pad (71112..71114) appears where a wing boss fell and takes
       the player back to the hub;
     * the **Spiritual Revival** (event 202): placing the relics starts it; speaking
@@ -85,6 +86,7 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
 
   @relics %{"shallaos" => 28_652, "ondu" => 28_638, "skash" => 28_643, "rayna" => 28_644}
   @relic_items Map.values(@relics)
+  @relics_objective 481
   @relic_at %{
     "shallaos" => {4259.54, -799.45, -3876.0},
     "ondu" => {4033.02, -773.21, -2550.0},
@@ -490,6 +492,9 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
     state = state(ctx)
 
     cond do
+      unit.creature_id in @relic_items and not relics_open?(ctx) ->
+        :ok
+
       unit.creature_id in @relic_items ->
         mechanic(ctx, "relic", to_string(unit.creature_id), "collected")
         {[{:despawn, unit.guid}], %{state | relics: MapSet.put(state.relics, unit.creature_id)}}
@@ -506,6 +511,10 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  # Is the relics' step (481) open, or done? It opens with Shallaos' death: a relic of a wing boss who fell before
+  # her does not count yet, and taken away then it would be missing later.
+  defp relics_open?(ctx), do: objective_status(ctx, @relics_objective) != :inactive
 
   # A Soul Spore destroys the nearest Moldwood Gorger within reach (objective 497).
   defp spore(player, unit, ctx) do
@@ -533,9 +542,11 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       zone_id: elem(Context.zone(ctx), 0)
     )
 
+    # (the timer bonus first: when Selene's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, @selene_objective) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+        ensure(ctx, @selene_objective) ++
         [{:public_event, :complete, @event, :success}, {:cancel_timers}]
 
     {actions, %{state | complete: true}}

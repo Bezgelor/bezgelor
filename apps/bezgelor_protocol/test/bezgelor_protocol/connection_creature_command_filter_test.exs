@@ -1,13 +1,15 @@
 defmodule BezgelorProtocol.ConnectionCreatureCommandFilterTest do
   @moduledoc """
   ServerEntityCommand for a creature reaches a world connection only when the client was sent that
-  creature. The client fails the message for a unit it does not know ("unknown <unit id>", then
-  "Invalid or foreign Message Id #1592"; the owner's client, 2026-12-05, a death-wake teleport within
-  world 426 while the client was still loading).
+  creature, and one for another player, a mount or a taxi only while its own player is in a zone. The
+  client fails the message for a unit it does not know ("unknown <unit id>", then "Invalid or foreign
+  Message Id #1592"; the owner's client, 2026-12-05, a death-wake teleport within world 426 while the
+  client was still loading).
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
 
+  alias BezgelorCore.EntityId
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorProtocol.Connection
 
@@ -22,6 +24,8 @@ defmodule BezgelorProtocol.ConnectionCreatureCommandFilterTest do
   @player 0x2000_0007
   @creature 0x4000_1C28
   @other_creature 0x4000_1C2A
+  @other_player 0x2000_0008
+  @vehicle 0x7000_0003
 
   defp world_state(session_data) do
     %{
@@ -67,6 +71,30 @@ defmodule BezgelorProtocol.ConnectionCreatureCommandFilterTest do
 
   test "commands for the player's own unit go out while the client loads" do
     after_teleport() |> cast(@player)
+    assert sent?()
+  end
+
+  test "a move of another player or a mount that the left map sent is dropped between two maps" do
+    for guid <- [@other_player, @vehicle] do
+      state = after_teleport() |> cast(guid)
+      refute sent?(), "unit #{guid} belongs to the map the client has unloaded"
+
+      # (the world entry sets it)
+      put_in(state.session_data[:entity_guid], @player) |> cast(guid)
+      assert sent?()
+    end
+  end
+
+  test "a move of the player's own unit under the id it had on the left map is dropped" do
+    # A character of its own: its second id lasts as long as the server runs.
+    id = 0x0FFF_FF00 + rem(System.unique_integer([:positive]), 200)
+    old = EntityId.player(id)
+    new = EntityId.next_player(id)
+    state = world_state(%{character_id: id, entity: %{guid: old}, hidden_creatures: MapSet.new()})
+
+    cast(state, old)
+    refute sent?()
+    cast(state, new)
     assert sent?()
   end
 

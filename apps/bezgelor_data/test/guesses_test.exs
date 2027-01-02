@@ -127,9 +127,9 @@ defmodule BezgelorData.GuessesTest do
   end
 
   test "an open-world creature named by a guessed public event carries that event" do
-    # Redmoon Marauder, named by the Deradune event "Marauders have Landed!"
-    info = Guesses.creature(10_788)
-    assert info, "the public-event creature 10788 is not in the index"
+    # Savannah Poacher, named by the Deradune event "Marauders have Landed!"
+    info = Guesses.creature(9633)
+    assert info, "the public-event creature 9633 is not in the index"
     assert Enum.any?(info["guesses"], &String.contains?(&1["what"], "public event"))
     refute Map.has_key?(info, "instance")
   end

@@ -35,6 +35,18 @@ defmodule BezgelorProtocol.ClientMessages do
       |> PacketWriter.write_uint32(quantity)
       |> PacketWriter.to_binary()
 
+  @doc """
+  ClientConvertResource: ResourceConversion 14, source units u32 (not conversions), item guid u64 (0 from
+  the Convert window).
+  """
+  def convert_resource(conversion, amount, item_guid \\ 0),
+    do:
+      PacketWriter.new()
+      |> PacketWriter.write_bits(conversion, 14)
+      |> PacketWriter.write_uint32(amount)
+      |> PacketWriter.write_uint64(item_guid)
+      |> PacketWriter.to_binary()
+
   @doc "ClientPathExplorerProgressReport: PathMission 15, ExplorerNodeIndex 32 (the node the path action was made at)."
   def path_explorer_report(mission, index), do: bits([{mission, 15}, {index, 32}])
 

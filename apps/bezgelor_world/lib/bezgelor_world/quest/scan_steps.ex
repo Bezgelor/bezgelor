@@ -17,8 +17,8 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   the unit's clear bit in it, and its units are the creatures whose own look (`prerequisiteIdPriority00` to
   `04`) or interaction (`prerequisiteIdAnimState`) reads that bit. The client data has five such infos:
   786 (9274, 9750: the pylons), 791 (9288, 9841: the Power Conduits 63397), 406 (7039: the Grimvoid Terminals
-  33441), 409 (7040: the Augmented Conifers) and 416 (7086, 7092: the Iridescent Crystals); the worlds of the
-  last three have no spawns.
+  33441), 409 (7040: the Augmented Conifers) and 416 (7086, 7092: the Iridescent Crystals 34077, 21 of them in
+  the Northern Wastes, world 1658). The units of 406 and 409 have no spawns.
 
   The scan itself is `BezgelorWorld.Zone.PathHooks`, the credit `BezgelorWorld.Zone.PlayerQuests.scanned/4`.
 
@@ -107,6 +107,18 @@ defmodule BezgelorWorld.Quest.ScanSteps do
         quest == quest_id and match?(%{id: ^objective_id}, objective(quest, index))
       end)
   end
+
+  @doc "The creatures the quest log's open steps scan."
+  @spec open_creatures(QuestLog.t() | nil) :: [non_neg_integer()]
+  def open_creatures(%QuestLog{quests: quests} = log) when map_size(quests) > 0 do
+    for {creature, steps} <- all(),
+        Enum.any?(steps, fn {{quest_id, index}, _info} ->
+          QuestLog.objective_active?(log, quest_id, index)
+        end),
+        do: creature
+  end
+
+  def open_creatures(_log), do: []
 
   @doc """
   The PathScientistCreatureInfo id a unit carries for the player whose quest log is `log`, or nil: the

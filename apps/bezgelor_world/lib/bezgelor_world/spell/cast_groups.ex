@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Spell.CastGroups do
   busy, take a share of its maximum health, change its side or open it to a Moment of Opportunity, and whose group
   names creatures. The Charge Retractor (40934), which flies the caster to a Charge Target, is listed as well.
   A challenge's ability has its own rule.
+  The tool of a path mission that counts what it lands on (42385, `BezgelorData.Paths.counted_by_tool/0`) is listed too.
   """
 
   alias BezgelorData.Paths
@@ -40,6 +41,8 @@ defmodule BezgelorWorld.Spell.CastGroups do
     32_748 => 3123,
     39_908 => 3548,
     42_691 => 5456,
+    # Counted by a path mission (the Probebots of "SWAT: Eyes and Ears Everywhere", 2424).
+    42_385 => 5282,
     # Damage by a share of maximum health.
     8_298 => 890,
     26_967 => 5210,

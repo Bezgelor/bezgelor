@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorWorld.CreatureManager
+  alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Quest.{Info, MemoryStore, Relations}
   alias BezgelorWorld.Spell.EffectCoverage
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -73,11 +74,13 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
     end)
   end
 
-  defp enter(zone, conn, position \\ @pos) do
+  defp enter(zone, conn, position \\ @pos), do: enter_as(zone, @character_id, conn, position)
+
+  defp enter_as(zone, cid, conn \\ nil, position \\ @pos) do
     player = %Entity{
-      guid: EntityId.player(@character_id),
+      guid: EntityId.player(cid),
       type: :player,
-      name: "Tester",
+      name: "Tester#{cid - @character_id}",
       level: 1,
       position: position,
       rotation: {0.0, 0.0, 0.0},
@@ -85,9 +88,9 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
       max_health: 600
     }
 
-    character = %{id: @character_id, class: 1, race: 1, level: 1, total_xp: 0, faction_id: 167}
-    :ok = Instance.enter(zone, player, character, conn)
-    EntityId.player(@character_id)
+    character = %{id: cid, class: 1, race: 1, level: 1, total_xp: 0, faction_id: 167}
+    :ok = Instance.enter(zone, player, character, conn || connection(:player))
+    EntityId.player(cid)
   end
 
   # ClientActivateUnitCast; a ClientSideInteraction spell is answered yes, as the client's window would.
@@ -175,6 +178,69 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
     end
   end
 
+  # Report 944: Predators and Prey (6620) asks each player for four Bonerazer Cages (30762), whose spell 34512
+  # holds a used cage busy for 33 s.
+  describe "SetBusy in a group" do
+    @mate 4345
+    @stranger 4346
+    @cages 10_292
+
+    setup do
+      for cid <- [@mate, @stranger], do: MemoryStore.reset(cid)
+
+      on_exit(fn ->
+        for cid <- [@character_id, @mate, @stranger] do
+          Manager.player_offline(cid)
+          MemoryStore.reset(cid)
+        end
+
+        Manager.sync()
+      end)
+
+      {:ok, info} = Info.get(6620)
+      index = Enum.find_index(info.objectives, &(&1.id == @cages))
+
+      objectives = for o <- info.objectives, do: if(o.id in [13_442, 12_520], do: 1, else: 0)
+      for cid <- [@character_id, @mate, @stranger], do: save_for(cid, 6620, objectives)
+      {:ok, index: index}
+    end
+
+    defp save_for(cid, quest_id, objectives),
+      do:
+        MemoryStore.save_quest(cid, %{
+          id: quest_id,
+          state: 1,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
+
+    defp opened(cid, index), do: Enum.at(MemoryStore.dump(cid).quests[6620].objectives, index)
+
+    test "a groupmate opens the same cage at once, a stranger waits", %{
+      zone: zone,
+      w: w,
+      index: index
+    } do
+      [first, mate, stranger] =
+        for cid <- [@character_id, @mate, @stranger], do: enter_as(zone, cid)
+
+      {:ok, _group} = Manager.form_group([@character_id, @mate], @character_id)
+      cage = spawn_creature(w, 30_762, @pos)
+
+      press(zone, first, cage)
+      assert eventually(fn -> opened(@character_id, index) == 1 end, 6_000)
+      assert eventually(fn -> Map.get(creature(zone, cage), :busy, false) end)
+
+      # The stranger's press is dropped; the groupmate's, sent after it, counts.
+      press(zone, stranger, cage)
+      press(zone, mate, cage)
+      assert eventually(fn -> opened(@mate, index) == 1 end, 6_000)
+      assert Map.get(creature(zone, cage), :busy, false)
+      assert opened(@stranger, index) == 0
+    end
+  end
+
   describe "DespawnUnit" do
     test "the Infected Alchemist credits Q6297, leaves 900 ms later and returns as a new life that counts again",
          %{zone: zone, w: w} do
@@ -211,6 +277,33 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
       assert eventually(fn -> Enum.at(quest(6297).objectives, index) == 2 end)
     end
 
+    # GitHub #2762: the next life carried every aura that lasts until it is removed.
+    test "the next life has none of the auras of the life that left", %{zone: zone, w: w} do
+      guid = spawn_creature(w, 45_535, @pos)
+      pid = GenServer.whereis(Instance.via_tuple(w, 1))
+
+      # Spell4Effects 212028 of "Eldan Reset" (35436): a Knockdown that lasts until it is removed.
+      knockdown = Enum.find(BezgelorData.Store.get_spell4_effects(35_436), &(&1.effectType == 4))
+
+      aura =
+        BezgelorWorld.Spell.AuraEffects.aura(knockdown, 1, %{id: 35_436}, %{guid: guid}, %{
+          cc_state: 8
+        })
+
+      {auras, _} = BezgelorWorld.Spell.Auras.add(%{}, aura, System.monotonic_time(:millisecond))
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :auras, auras))
+      assert map_size(Map.get(creature(zone, guid), :auras)) == 1
+
+      send(pid, {:despawn_unit, guid, Map.get(creature(zone, guid), :incarnation, 0)})
+      _ = Instance.info(zone)
+      assert Map.get(creature(zone, guid), :despawned, false)
+
+      send(pid, {:respawn_creature, guid})
+      _ = Instance.info(zone)
+      refute Map.get(creature(zone, guid), :despawned, false)
+      assert Map.get(creature(zone, guid), :auras, %{}) == %{}
+    end
+
     test "a despawn timer of an earlier life leaves the next life alone", %{zone: zone, w: w} do
       guid = spawn_creature(w, 45_535, @pos)
       :ok = Instance.update_creature(zone, guid, &Map.put(&1, :incarnation, 3))
@@ -220,6 +313,23 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
       send(GenServer.whereis(Instance.via_tuple(w, 1)), {:despawn_unit, guid, 3})
       _ = Instance.info(zone)
       assert Map.get(creature(zone, guid), :despawned, false)
+    end
+
+    # The Knockout Punch (29093) is refused on a unit it was cast at before (its target prerequisite 7162), and its Fluff row
+    # has no end: a Bar Hooligan who came back under it was lost for everybody.
+    test "a unit does not come back under the auras it left with", %{zone: zone, w: w} do
+      enter(zone, connection(:player))
+      guid = spawn_creature(w, 45_535, @pos)
+      endless = %{{1, 29_093} => %{spell4_id: 29_093, expires_at: nil}}
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :auras, endless))
+      pid = GenServer.whereis(Instance.via_tuple(w, 1))
+      send(pid, {:despawn_unit, guid, Map.get(creature(zone, guid), :incarnation, 0)})
+      _ = Instance.info(zone)
+      assert Map.get(creature(zone, guid), :despawned, false)
+      send(pid, {:respawn_creature, guid})
+      _ = Instance.info(zone)
+      refute Map.get(creature(zone, guid), :despawned, false)
+      assert creature(zone, guid).auras == %{}
     end
 
     test "a spawn with no respawn is removed for good", %{zone: zone, w: w} do

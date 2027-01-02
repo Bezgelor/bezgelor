@@ -31,14 +31,21 @@
     {
       "id": 142,
       "name": "The Last Resistance (Crimson Isle, Megatech Station)",
-      "provenance": "guess", "basis": "derived units from the objective texts (Megatech Contractor 31895, Megatech Merc 31864, Megatech Warbot 31792 at WorldLocation2 24546); the contractors and mercs have no spawn data, so the event spawns them around the station (guess); order from the flags (773 initial, 308 completes) and display order; placement (2026-11-30, from the vm1 retest): the first rings (18 m and 24 m round the anchor) put units where a player could not reach them (half the Mercs, one Contractor; the raised structure of creature 38727 / 24482 stands 25-36 m south-west of the anchor), so both rings are now small and centred 7.4 m east and 4.8 m south of the anchor, 21-33 m from that structure; the Warbot is also spawned (if_missing) at its captured spot when the step starts and none stands, because the captured one is killed long before its step (the retest killed it in steps 1 and 2 and the final step could never complete); the failure timers are the client table (90 s, 120 s, 120 s)",
+      "provenance": "guess", "basis": "derived units from the objective texts (Megatech Contractor 31895, Megatech Merc 31864, Megatech Warbot 31792 at WorldLocation2 24546); the contractors and mercs have no spawn data, so the event spawns them around the station (guess); order from the flags (773 initial, 308 completes) and display order; placement (2026-11-30, from the vm1 retest): the first rings (18 m and 24 m round the anchor) put units where a player could not reach them (half the Mercs, one Contractor; the raised structure of creature 38727 / 24482 stands 25-36 m south-west of the anchor), so the Contractors' ring is now small and centred 7.4 m east and 4.8 m south of the anchor, 21-33 m from that structure; the Warbot is also spawned (if_missing) at its captured spot when the step starts and none stands, because the captured one is killed long before its step (the retest killed it in steps 1 and 2 and the final step could never complete); the failure timers are the client table (90 s, 120 s, 120 s); the eight Mercs run in from WorldLocation2 24600, 24601 and 24602, rows no table searched names, numbered right after the event's own 24546 and 15 to 28 m from it (derived; each has the client's floor under it and a free way to the middle); they come in two groups, the second four once two of the first are down, because eight at once on one new character of level 5 are too many (guess: the number, the time and the split over the places; nothing found shows them)",
       "start": {"kind": "proximity"},
       "anchor": [-7962.4, -941.2, -1344.8],
       "radius": 100,
       "units": [{"objective": 308, "creature_ids": [31792]}],
       "objective_spawns": {
         "773": [{"creature_id": 31895, "count": 5, "radius": 8, "offset": [7.4, 0, 4.8], "aggro": true}],
-        "774": [{"creature_id": 31864, "count": 8, "radius": 12, "offset": [7.4, 0, 4.8], "aggro": true}],
+        "774": [
+          {"creature_id": 31864, "count": 1, "offset": [22.7, 0, 16.7], "aggro": true, "leash": 70},
+          {"creature_id": 31864, "count": 2, "radius": 1.5, "offset": [0, 0, 15.5], "aggro": true, "leash": 70},
+          {"creature_id": 31864, "count": 1, "offset": [-19.6, 0, 14.5], "aggro": true, "leash": 70},
+          {"creature_id": 31864, "count": 2, "radius": 1.5, "at_count": 2, "offset": [22.7, 0, 16.7], "aggro": true, "leash": 70},
+          {"creature_id": 31864, "count": 1, "at_count": 2, "offset": [0, 0, 15.5], "aggro": true, "leash": 70},
+          {"creature_id": 31864, "count": 1, "at_count": 2, "offset": [-19.6, 0, 14.5], "aggro": true, "leash": 70}
+        ],
         "308": [{"creature_id": 31792, "count": 1, "offset": [3.7, 0, 4.5], "aggro": true, "if_missing": true}]
       },
       "sequence": [[773], [774], [308]]
@@ -46,11 +53,18 @@
     {
       "id": 147,
       "name": "Marauders have Landed! (Deradune, Bloodtalon Lowlands)",
-      "provenance": "guess", "basis": "derived area (WorldLocation2 17764, radius 50) and order (320 'Prepare to repel waves' initial TimedWin 30 s, then 319); the invaders are guesses (Redmoon Marauder 10788, no spawn data); a timer start every 20-30 min is a guess",
+      "provenance": "guess", "basis": "derived area (WorldLocation2 17764, radius 50) and order (320 'Prepare to repel waves' initial TimedWin 30 s, then 319); the invaders are kinds Jabbithole recorded in the event (Savannah Poacher 9633, Savannah Tracker 15756, Tracking Beast 23427; reference), which also live there, levels 6 to 10; the client has the seven recorded kinds, and no other, in one group (TargetGroup 2452: 9633, 9634, 15756, 23427, 23588, 23589, 29639); which of the seven, how many and where they stand are guesses; a timer start every 20-30 min is a guess",
       "start": {"kind": "timer", "interval_ms": 1200000, "jitter_ms": 600000, "initial_delay_ms": 600000},
       "anchor": [-4303.9, -931.7, -1431.5],
       "radius": 90,
-      "objective_spawns": {"319": [{"creature_id": 10788, "count": 8, "radius": 25, "aggro": true}]},
+      "objective_spawns": {"319": [
+        {"creature_id": 9633, "count": 2, "radius": 3, "offset": [22.0, 0.0, 0.0], "aggro": false},
+        {"creature_id": 15756, "count": 1, "radius": 0, "offset": [22.0, 0.0, 4.0], "aggro": false},
+        {"creature_id": 23427, "count": 1, "radius": 0, "offset": [22.0, 0.0, -4.0], "aggro": false},
+        {"creature_id": 9633, "count": 2, "radius": 3, "offset": [0.0, 0.0, 25.0], "aggro": false},
+        {"creature_id": 15756, "count": 1, "radius": 0, "offset": [0.0, 0.0, 29.0], "aggro": false},
+        {"creature_id": 23427, "count": 1, "radius": 0, "offset": [0.0, 0.0, 21.0], "aggro": false}
+      ]},
       "sequence": [[320], [319]]
     },
     {
@@ -61,6 +75,23 @@
       "anchor": [-5596.9, -957.9, -706.0],
       "radius": 70,
       "cooldown_ms": 300000
+    },
+    {
+      "id": 577,
+      "name": "Fights of Passage (Deradune, Bloodfire Altar; quest 5420)",
+      "provenance": "derived", "basis": "reference: the five objectives, the 60 s of the countdown (4654) and the place with its 22 m (WorldLocation2 16604) are the client table's; their order, the next countdown at once after the last kill (no cooldown) and the tracker shown only to who stands on the altar are those of six recordings of the live servers (2014 to 2017); derived: a kill counts for the step whose text names the creature, and the red column that takes the warpig's body is the client's VisualEffect 11945, by its name (Fire_BloodAltar_Buff_RED) and its look in the recordings; designed: the countdown first begins as somebody steps on the altar, and nothing is paid besides the quest (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "proximity"},
+      "radius": 22,
+      "cooldown_ms": 0,
+      "sequence": [[4654], [2616], [2617], [2618], [2619]],
+      "credit": {
+        "2616": {"kill": [23138]},
+        "2617": {"kill": [22944]},
+        "2618": {"kill": [22945]},
+        "2619": {"kill": [22946]}
+      },
+      "script_effects": {"red_column": 11945},
+      "no_reward": true
     },
     {
       "id": 100,
@@ -132,6 +163,7 @@
       "start": {"kind": "script"},
       "anchor": [3536.9, -928.1, -3314.5],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 506, "creature_ids": [26732]}],
       "may_fail": [507]
     },
@@ -142,6 +174,7 @@
       "start": {"kind": "script"},
       "anchor": [-5148.4, -974.6, -839.9],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 327, "creature_ids": [24740]}],
       "may_fail": [326]
     },
@@ -152,6 +185,7 @@
       "start": {"kind": "script"},
       "anchor": [1967.8, -971.2, 363.1],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 578, "creature_ids": [26190]}],
       "may_fail": [2685]
     },
@@ -162,6 +196,7 @@
       "start": {"kind": "script"},
       "anchor": [2311.9, -840.5, -6722.5],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 5053, "creature_ids": [53918]}],
       "may_fail": [5052]
     },
@@ -172,6 +207,7 @@
       "start": {"kind": "script"},
       "anchor": [-2650.9, -819.3, -4537.4],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 2658, "creature_ids": [30921]}],
       "may_fail": [5022]
     },
@@ -182,6 +218,7 @@
       "start": {"kind": "script"},
       "anchor": [-746.6, -828.7, -2238.2],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 1427, "creature_ids": [29688]}],
       "may_fail": [5006]
     },
@@ -192,6 +229,7 @@
       "start": {"kind": "script"},
       "anchor": [2772.4, -966.1, -1454.9],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 2662, "creature_ids": [33734]}],
       "may_fail": [5028]
     },
@@ -202,6 +240,7 @@
       "start": {"kind": "script"},
       "anchor": [3755.6, -717.8, -5817.5],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 2655, "creature_ids": [44195]}],
       "may_fail": [2654]
     },
@@ -212,6 +251,7 @@
       "start": {"kind": "script"},
       "anchor": [4617.6, -955.3, -4526.8],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 5040, "creature_ids": [56829]}],
       "may_fail": [5039]
     },
@@ -222,6 +262,7 @@
       "start": {"kind": "script"},
       "anchor": [1092.6, -699.0, -3605.4],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 2176, "creature_ids": [43506]}],
       "may_fail": [5036]
     },
@@ -232,6 +273,7 @@
       "start": {"kind": "script"},
       "anchor": [6886.0, -552.2, -2415.7],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 4991, "creature_ids": [71731]}],
       "may_fail": [5029]
     },
@@ -242,6 +284,7 @@
       "start": {"kind": "script"},
       "anchor": [-914.6, -844.6, 169.2],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 5120, "creature_ids": [70445]}],
       "may_fail": [5144]
     },
@@ -252,6 +295,7 @@
       "start": {"kind": "script"},
       "anchor": [-13027.4, -40.7, -5096.2],
       "radius": 150,
+      "medal": "took_part",
       "units": [{"objective": 3191, "creature_ids": [44661]}],
       "may_fail": [5257]
     },
@@ -339,6 +383,19 @@
       "medal": "points",
       "points": {"2415": 10},
       "thresholds": [10, 20, 30]
+    },
+    {
+      "id": 512,
+      "name": "Revelations of Power (Power by Proxy, world 2967)",
+      "provenance": "derived", "basis": "the event of quests 9086 and 9089 in Drusera's micro instance: its steps are the client's PublicEventObjective rows; 2223 'Meet with Drusera' is the one the client marks as initial. The map script Scripts.PowerByProxy starts it. The order: the tracker of two retail recordings; trees (2226) and plants (2273) are open together, as are the guardians from shrubs (2230) and from boulders (2280). The places of 2224, 2227 and 2228 have a radius of 1 m, so theirs are ours (radii). That the whole instance shares one run is a guess (docs/design/designed-values.md, Power by Proxy)",
+      "start": {"kind": "script"},
+      "scope": "instance",
+      "no_reward": true,
+      "radii": {"2224": 12.0, "2227": 8.0, "2228": 8.0},
+      "sequence": [[2223], [2268], [2267], [2275], [2226, 2273], [2224], [2284], [2227], [2228],
+                   [2229], [2225], [2232], [2230, 2280], [2286], [2231], [2283], [2233],
+                   [2234], [2235], [2236], [2237], [2238], [2239], [2240], [2281], [2282], [2241], [2290], [2289],
+                   [2242], [2243], [2244], [2246], [2287], [2288], [2245], [2247]]
     },
     {
       "id": 733,
@@ -478,6 +535,50 @@
       "sequence": [[1459]],
       "retry": [1459],
       "no_reward": true
+    },
+    {
+      "id": 221,
+      "name": "A Ravenous Rescue (Celestion, District Falls)",
+      "provenance": "guess",
+      "basis": "Reference (client tables): the event's WorldLocation2 25508; its objectives, their timers (1115 120 s, 815 600 s) and the count of 811 (5: \"Keep at least 5 citizens alive to claim victory\"); its creatures, the Creature2 rows named for PE221 (Ravenous 32814, 32843-32845, 33157, faction 1197, hostile to both player factions; Berserker 32850, Savage 33018, Carnivore 33359; citizens 33179-33182). Reference (creature_spawns.json, captured): the three Gate Controls 32416 (rows 2259-2261) and nine Ravenous of the event's kinds in the streets between them and the square (rows 211, 2839, 2840, 2852-2857: four Stalkers, two Deadrots, two Freaks, one Brute), whose kills count too. Derived: eight citizens (the sister objective 679 keeps 5 of 8 alive); objective 813 counts the event's own Ravenous (type Exterminate, no object id); the waves appear at the captured controls of their gate; the Ravenous Mordesh 52374 the generated entry named is scenery at peace with everybody (faction 219), so its step never counted a kill. Guesses: proximity start, the area's radius (the location's 140 m and 30 m more, for the controls stand up to 146 m from its middle), the numbers and kinds of the waves and their exact places (10 to 16 m inside the controls), where the citizens stand, when the optional Ravenous come (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "proximity"},
+      "anchor": [3492.2, -839.1, -2239.0],
+      "radius": 170,
+      "cooldown_ms": 300000,
+      "omit": [814, 1524, 1525, 1526],
+      "omit_basis": "814 \"Fortify the gates\" and the optional gate objectives 1524-1526 need the gates (32474, 32417) and the Wooden Planks (32666, 33682) as units that players close, repair and defend. The captures have the three Gate Controls (32416, creature_spawns.json rows 2259-2261) and neither gates nor planks, so these objectives are not built",
+      "sequence": [[1115], [815]],
+      "alongside": {"815": [811]},
+      "succeed_with": {"815": [811]},
+      "counts": {"813": 27},
+      "credit": {"813": {"kill": [32814, 32843, 32844, 32845]}},
+      "phase_on": [{"phase": 1, "on": "active:815"}],
+      "phase_spawns": {
+        "1": [{"creature_id": 32843, "count": 2, "radius": 2.0, "offset": [117.8, -5.1, 59.0]}],
+        "2": [{"creature_id": 32843, "count": 2, "radius": 2.0, "offset": [133.8, -5.1, 5.0]}],
+        "3": [{"creature_id": 32843, "count": 2, "radius": 2.0, "offset": [125.8, -5.1, -37.0]}],
+        "4": [{"creature_id": 32843, "offset": [117.8, -5.1, 59.0]}, {"creature_id": 32814, "offset": [120.3, -5.1, 60.5]}],
+        "5": [{"creature_id": 32843, "offset": [133.8, -5.1, 5.0]}, {"creature_id": 32844, "offset": [136.3, -5.1, 6.5]}],
+        "6": [{"creature_id": 32843, "offset": [125.8, -5.1, -37.0]}, {"creature_id": 33157, "offset": [128.3, -5.1, -35.5]}],
+        "7": [{"creature_id": 32843, "offset": [117.8, -5.1, 59.0]}, {"creature_id": 32845, "offset": [120.3, -5.1, 60.5]}],
+        "8": [{"creature_id": 32843, "offset": [133.8, -5.1, 5.0]}, {"creature_id": 32845, "offset": [136.3, -5.1, 6.5]}],
+        "9": [{"creature_id": 32843, "offset": [125.8, -5.1, -37.0]}, {"creature_id": 32845, "offset": [128.3, -5.1, -35.5]}]
+      },
+      "objective_spawns": {
+        "811": [
+          {"creature_id": 33179, "offset": [2.3, 0.0, 31.0]},
+          {"creature_id": 33180, "offset": [5.3, 0.0, 31.0]},
+          {"creature_id": 33181, "offset": [18.3, 0.0, 13.0]},
+          {"creature_id": 33182, "offset": [21.3, 0.0, 13.0]},
+          {"creature_id": 33179, "offset": [18.3, 0.0, -13.0]},
+          {"creature_id": 33180, "offset": [21.3, 0.0, -13.0]},
+          {"creature_id": 33181, "offset": [2.3, 0.0, -31.0]},
+          {"creature_id": 33182, "offset": [5.3, 0.0, -31.0]}
+        ],
+        "1697": [{"creature_id": 32850, "offset": [116.3, -5.1, 56.5]}],
+        "1698": [{"creature_id": 33018, "offset": [124.3, -5.1, -39.5]}],
+        "1699": [{"creature_id": 33359, "offset": [132.3, -5.1, 2.5]}]
+      }
     }
   ]
 }

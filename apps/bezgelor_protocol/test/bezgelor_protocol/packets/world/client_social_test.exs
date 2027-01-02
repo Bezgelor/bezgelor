@@ -42,23 +42,40 @@ defmodule BezgelorProtocol.Packets.World.ClientSocialTest do
       assert {:error, {:unknown_chat_format, 12}} = Formats.read(PacketReader.new(payload))
     end
 
-    test "relay turns item guids into item ids and drops unknown ones" do
+    test "relay turns item guids into the items and drops unknown ones" do
       formats = [
         %{type: 9, start: 0, stop: 3, model: {:item_guid, 1}},
         %{type: 9, start: 4, stop: 7, model: {:item_guid, 2}},
+        %{type: 9, start: 4, stop: 7, model: {:item_guid, 4}},
         %{type: 5, start: 8, stop: 9, model: {:quest_id, 3}}
       ]
 
+      full = Formats.item_full(guid: 2, item2_id: 600, circuit_data: 35)
+
       assert [
-               %{type: 4, model: {:item_id, 500}},
+               %{type: 4, start: 0, stop: 3, model: {:item_id, 500}},
+               %{type: 8, start: 4, stop: 7, model: ^full},
                %{type: 5, model: {:quest_id, 3}}
-             ] = Formats.relay(formats, fn 1 -> 500; _ -> nil end)
+             ] = Formats.relay(formats, fn 1 -> {:item_id, 500}; 2 -> full; _ -> nil end)
+    end
+
+    test "relay passes on no ItemFull from a client" do
+      full = %{type: 8, start: 0, stop: 3, model: Formats.item_full(guid: 2, item2_id: 600)}
+      assert Formats.relay([full], fn _ -> {:item_id, 600} end) == []
     end
 
     test "valid? keeps formats inside the text" do
       assert Formats.valid?([%{start: 0, stop: 3, type: 0, model: {:bit, 0}}], "abc")
       refute Formats.valid?([%{start: 0, stop: 4, type: 0, model: {:bit, 0}}], "abc")
       refute Formats.valid?([%{start: 3, stop: 1, type: 0, model: {:bit, 0}}], "abc")
+    end
+
+    # An emoji is a surrogate pair in the client's string, an accent put on with U+0301 a place of its own.
+    test "valid? counts the places of the client's UTF-16 string" do
+      for text <- ["\u{1F600} [Q]", "e\u0301 [Q]"] do
+        assert Formats.valid?([%{start: 3, stop: 6, type: 5, model: {:quest_id, 3}}], text)
+        refute Formats.valid?([%{start: 3, stop: 7, type: 5, model: {:quest_id, 3}}], text)
+      end
     end
   end
 

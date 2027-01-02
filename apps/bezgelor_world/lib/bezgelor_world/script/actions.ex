@@ -55,23 +55,33 @@ defmodule BezgelorWorld.Script.Actions do
       `wears: outfit_id` (it comes in with that Creature2OutfitInfo over its own look, until it dies: the squirg on a
       soldier's head), `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `floor:` (the height of the floor it is spawned
-      on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
+      on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `floor_plan:` (the floors and stairs of its place, `BezgelorCore.FloorPlan`:
+      it runs over them, not through a deck, after a target and home again, and walks a `:patrol` over them), `leash:` (it gives up that far from where the
+      fight began, whatever its encounter's `leash_range`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's drops, unless it says `loot: false`),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
       no quest, challenge, path or achievement), `experience: n` (the first n of its creature give theirs in one run of the
-      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `training_dummy: true` (it is only hit: it never fights back, turns or gives
+      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `gated: true` (a player whose
+      quest log does not meet its creature's gate, `Zone.VisibilityGates.gate/1`, is not sent it; without such a gate everybody is),
+      `fight_of: guid` (who fights it takes part in that creature's fight, as with an add it called itself; also a flag
+      for `:set_flags`, for a unit that stood there before: `BezgelorWorld.Zone.Creatures.part_in_callers_fight/3`),
+      `training_dummy: true` (it is only hit: it never fights back, turns or gives
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
       `keeps_wounds: true` (it runs home from a fight without being healed there),
       `undying: true` (it takes hits as any other unit and keeps the last point of its health: the ship of
       `BezgelorWorld.Scripts.LightTheSky`),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
       end; `rail: {spline_id, :back_and_forth}`: to its end and back, on and on), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
-      creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
-      blades a map script throws).
+      creature's own scripts load. `stats_of:` a unit id, or a list of Creature2 ids (the first that stands
+      in the zone): it casts with that creature's offensive stats (a boss's blades a map script throws). `inherit_stats:
+      true`: with those of the creature whose script spawns it, unless the client gives the unit a rank of its own.
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
+    * `{:plug, %{socket_id: s, plug_id: p, flags: f, area: {x0, z0, x1, z1}}}` - a plug (a rectangle of props and ground the
+      client keeps outside the map, World type 4) is laid on a WorldSocket of the zone for every player near, in
+      place of one a script laid there before; `{:unplug, socket_id}` takes it away (`Zone.LiveEventPlugs`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:clear_corpse, who}` - a dead creature's body leaves at once, for everyone; its respawn stays as it
@@ -81,7 +91,9 @@ defmodule BezgelorWorld.Script.Actions do
       the spell pipeline (`target`: a unit id, `:target`, `:self`, or a
       reference); it faces the target, and stands still for the cast time and
       channel (no auto-attack, no chase). `{:cast, who, spell4_id, target, opts}` with `spared:` (unit ids
-      its telegraphs do not take) and `flat: true` (its telegraphs measure only the ground they cover, not height)
+      its telegraphs do not take), `strikes:` (Creature2 ids: its telegraphs take those creatures and no one else,
+      looked at when each execution lands; its proxies are not told) and `flat: true` (its telegraphs
+      measure only the ground they cover, not height)
       and `repeat_ms:` (its last execution runs again every `repeat_ms` until the unit goes: one cast held on;
       with `quiet_repeats: true` a repeat that strikes nobody sends no ServerSpellGo)
       and `every_area: true` (each of its hit areas takes the units inside it, also areas of identical geometry)
@@ -112,7 +124,9 @@ defmodule BezgelorWorld.Script.Actions do
       look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
       `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for),
       `keep_rotation: true` (it does not turn to its target at all, a thing that stands fixed: the stations of
-      `BezgelorWorld.Scripts.BugZapper`)
+      `BezgelorWorld.Scripts.BugZapper`),
+      `place_tether_anchor: true` (the unit its Tether names is placed where it lands and holds the target:
+      `BezgelorWorld.Zone.TetherAnchors`)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
@@ -184,6 +198,8 @@ defmodule BezgelorWorld.Script.Actions do
       creature once more (one with any flag, even a `false` one, has no threat timeout and is ticked with nobody near)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
+    * `{:set_floor_plan, who, plan}` - the floors and stairs of its place, as `floor_plan:` of a `:spawn`, for a
+      creature the script did not spawn (one of the instance's own data)
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
       model's (`Zone.CreatureCombat`); a Snare still slows it
     * `{:auto_attack, who, true | false | [spell4_id]}` - keep, disable or
@@ -204,7 +220,9 @@ defmodule BezgelorWorld.Script.Actions do
       in ServerEntityPropertiesUpdate and ServerEntityHealthUpdate to viewers
       (an encounter's `tuning`)
     * `{:set_damage_scale, who, x}` - its damage-dealt multipliers (properties
-      141-143) times `x` (an encounter's `tuning`)
+      141-143) times `x` (an encounter's `tuning`). Set by the creature's own script while it fights (an enrage),
+      it lasts until `{:set_damage_scale, who, :at_rest}`, which every encounter does at a wipe and a death; set out
+      of combat or by another script, it stays
     * `{:hurt, who, amount, source}` - damage a creature or a player directly
       (`source`: the attacker's unit id or nil; a hazard, or a battleground's
       scripted kill)
@@ -225,6 +243,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
       whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
       `BezgelorWorld.Scripts.FrostyRequest`); nothing is sent to those who see it now
+    * `{:keep_display, who, creature_id}` - a creature looks like that Creature2 from now on, for those who see it and
+      for who comes into view later (a Disguise spell on a creature sends no model by itself:
+      `BezgelorWorld.Scripts.ModelSkyplot`)
 
   ## Players and quests
 
@@ -241,7 +262,9 @@ defmodule BezgelorWorld.Script.Actions do
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
     * `{:challenge, player, op, challenge_id}` - the player's challenge: `:start` starts it as the
       challenge log's Activate would (in its area, off cooldown; a housing plug's is unlocked on its
-      plot first), `{:advance, n}` adds `n` to it while it runs, `:fail` ends it with no cooldown
+      plot first), `:offer` does so unless another challenge of its type runs, `:give` unlocks and starts one the player
+      does not know yet, `{:advance, n}` adds `n` to it while it runs, `:restart` begins its row again at 0 (a medal won
+      stays), `:fail` ends it with no cooldown
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
@@ -272,7 +295,8 @@ defmodule BezgelorWorld.Script.Actions do
       by on its way (the attackships of `BezgelorWorld.Scripts.AntiAirSupport`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
       not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
-      `{:show_to, player, who}` or the player's leaving the zone. Sent from
+      `{:show_to, player, who}` or the player's leaving the zone. A creature kept so fights the player as any other
+      (`BezgelorWorld.Scripts.RoanTipping`). Sent from
       `on_activate`. It can come too late for a unit with no activate spell, or with one that advances a quest
       itself: those can be taken from view before the scripts run
     * `{:companion, player, creature_id, {x, y, z}}` - a creature that comes in at the point, goes along with the
@@ -303,11 +327,17 @@ defmodule BezgelorWorld.Script.Actions do
       (`BezgelorWorld.ObjectiveTeleports`) that `on_objective_teleport` kept back
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
-    * `{:ride_from, who, unit}` - players ride the vehicle the unit stands for, along its route, while the route's step
-      is open for them (`BezgelorWorld.VehicleRoutes.boarded_from/2`: the Kurg Caravan Dealer's yes)
+    * `{:ride_from, who, unit}` - players ride the vehicle the unit stands for, along its route
+      (`BezgelorWorld.VehicleRoutes.boarded_from/3`: the Kurg Caravan Dealer's yes), while the route's step is open for
+      them, or at any time when the route is no quest's
     * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
       stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
       piles throw their diver out
+    * `{:ride, who, creature_id}` - players get on a mount of their own that is that creature
+      (`Zone.Mounts.summon/3`), off the one they ride and out of a world vehicle first: the equivar
+      Lucy
+    * `{:end_ride, who, creature_id}` - players who ride that creature get off; anyone else stays
+      as they are
 
     * `{:residence_keeps, key, value}` - the residence the zone is keeps `value` (numbers, strings and lists of them) under
       the string `key`, also when the zone closes (nil: no longer); `Context.kept/2` reads it. Keys start with the plot
@@ -323,6 +353,7 @@ defmodule BezgelorWorld.Script.Actions do
       event_id, {objective_id, amount, player}}`: the player's contribution),
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
+      `{:public_event, :start_over, event_id}` (a fight was lost: nothing anybody earned so far counts),
       `{:public_event, :members, event_id, [player]}` (who takes part in an event of `scope` "script"),
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
       a battleground's victory points), `{:public_event, :drain, event_id,
@@ -351,8 +382,9 @@ defmodule BezgelorWorld.Script.Actions do
       ctx)` after `ms` (a new timer with the same name replaces the old one)
     * `{:cancel_timer, name}`, `{:cancel_timers}`
     * `{:signal, to, name, data}` - `on_signal(name, data, ctx)` of `:map` (the
-      zone's map scripts), `:self`, `{:creature, guid}`, `{:creature_id, id}`
-      or `{:public_event, id}`
+      zone's map scripts), `:self`, `{:creature, guid}`, `{:creature_id, id}`,
+      `{:public_event, id}` or `{:spell, module}` (a spell script of several spells runs once for each:
+      all of them)
     * `{:start_script, key, module, args}` - load a script on demand under `key` until it does
       `{:finish}` or the scripts are reloaded; nothing when one runs under that key (a quest step's
       holdout: `BezgelorWorld.Scripts.QuestHoldouts`). It hears deaths, players leaving and signals
@@ -439,12 +471,12 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
-            set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
+            set_faction set_flags clear_flags set_leash set_floor_plan set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot take_item give_credits mail stand_state
-            keep_stand_state keep_scale
+            keep_stand_state keep_scale keep_display plug unplug
             bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."

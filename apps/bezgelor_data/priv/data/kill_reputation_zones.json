@@ -255,6 +255,30 @@
    }
   },
   {
+   "name": "Power by Proxy",
+   "world_zone_ids": [],
+   "world_ids": [2967],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this quest map, and no other source does.",
+   "without": {
+    "exile": "Its quest (9086) pays no reputation, and the client names no settlement's for the place.",
+    "dominion": "Its quest (9089) pays no reputation, and the client names no settlement's for the place."
+   }
+  },
+  {
+   "name": "Arcterra",
+   "world_zone_ids": [4762],
+   "world_ids": [3335],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "Its quests pay no reputation, and the client names no settlement's for it.",
+    "dominion": "Its quests pay no reputation, and the client names no settlement's for it."
+   }
+  },
+  {
    "name": "Thayd",
    "world_zone_ids": [122],
    "world_ids": [],

@@ -150,8 +150,10 @@ defmodule BezgelorPortal.Auth do
   The account a session may act as: nil when there is no such account, it is closed, banned or
   suspended, its password has been reset or changed since the session was made (`epoch` is the
   session's `session_epoch/1`), or the session signed in longer ago than
-  `session_max_age_seconds/0` (`signed_in_at`, Unix seconds). Such a session stops working at its
-  next page or event.
+  `session_max_age_seconds/0` (`signed_in_at`, Unix seconds). Such a session opens no further page.
+  Its open pages are disconnected (`end_sessions/1`, `end_other_sessions/2`), or end themselves at
+  the maximum age (`BezgelorPortalWeb.Live.Hooks`); an event that reaches one all the same is
+  refused.
 
   `signed_in_at` nil is a session from before sign-in times were recorded (or a sign-in token,
   which has its own 60-second limit): `BezgelorPortalWeb.Plugs.FetchCurrentAccount` gives such a
@@ -189,11 +191,24 @@ defmodule BezgelorPortal.Auth do
         @default_session_max_age_seconds
       )
 
+  @doc """
+  Seconds until a session that signed in at `signed_in_at` (Unix seconds) is over its maximum age,
+  0 when it is already; nil for a session without a sign-in time.
+  """
+  @spec session_seconds_left(integer() | nil) :: non_neg_integer() | nil
+  def session_seconds_left(signed_in_at) when is_integer(signed_in_at),
+    do: max(signed_in_at + session_max_age_seconds() + 1 - System.system_time(:second), 0)
+
+  def session_seconds_left(_), do: nil
+
   @doc "The session key that holds the sign-in time (Unix seconds)."
   @spec signed_in_key() :: atom()
   def signed_in_key, do: @signed_in_key
 
-  @doc "The last password reset as a number, nil for an account that never had one."
+  @doc """
+  When the account's sessions were last ended, as a number (a password reset or change, an email
+  change, two-factor authentication turned on), nil for an account where they never were.
+  """
   @spec session_epoch(Account.t()) :: integer() | nil
   def session_epoch(%Account{web_sessions_revoked_at: nil}), do: nil
   def session_epoch(%Account{web_sessions_revoked_at: at}), do: DateTime.to_unix(at, :microsecond)
@@ -247,6 +262,17 @@ defmodule BezgelorPortal.Auth do
   @spec end_sessions(Account.t()) :: :ok
   def end_sessions(%Account{id: id}) do
     BezgelorPortalWeb.Endpoint.broadcast(live_socket_id(id), "disconnect", %{})
+    :ok
+  end
+
+  @doc """
+  `end_sessions/1` for every connection but `own`, the transport process of the page that asks
+  (`Phoenix.LiveView.transport_pid/1`): the settings page after a password change, which still has
+  to sign its own browser in again.
+  """
+  @spec end_other_sessions(Account.t(), pid()) :: :ok
+  def end_other_sessions(%Account{id: id}, own) when is_pid(own) do
+    BezgelorPortalWeb.Endpoint.broadcast_from(own, live_socket_id(id), "disconnect", %{})
     :ok
   end
 

@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPodsTest do
   @pod 13_747
   @decal 14_126
   @mercenary 11_467
+  @door 13_867
   @camp_pod_at {4125.5, -687.1, -5246.3}
   # The captured mercenary on the camp's spline 2818 (spawn 100).
   @merc_on_camp_spline {4112.27, -688.93, -5264.23}
@@ -181,6 +182,70 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPodsTest do
     assert eventually(fn -> Enum.map(captured.(), & &1.entity.creature_id) == [@pod] end, 3_000)
     assert [%{entity: %{position: {_, _, _} = at}}] = captured.()
     assert dist(at, @camp_pod_at) < 0.5
+  end
+
+  # Issue 1301: players stood in mid-air where a pod had been. The pod doors' map props are solid for the client
+  # unless a door unit bound to them stands open.
+  @tag skip: @needs_client_data
+  test "the four pod doors stand open, and a spot's door is shut only while its pod is there" do
+    zone =
+      start_zone(
+        world_id: 426,
+        instance_id: 802_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, LandingSiteDropPods, nil}]
+      )
+
+    %{id: id} = script(zone, "LandingSiteDropPods")
+    hold_timers(zone, id, 0)
+
+    doors = fn ->
+      for c <- creatures_of(zone, @door, @camp_pod_at, 100.0),
+          into: %{},
+          do: {c.spawn_def.active_prop_id, c[:door_open] == true}
+    end
+
+    all_open = %{489_584 => true, 489_585 => true, 489_586 => true, 489_587 => true}
+    assert eventually(fn -> doors.() == all_open end, 3_000), inspect(doors.())
+
+    # Spot 2 is where the reports stood; its door is bound to prop 489585.
+    trigger(zone, "LandingSiteDropPods", :on_timer, [{:land, 2}, nil])
+
+    assert eventually(fn -> doors.() == %{all_open | 489_585 => false} end, 2_000),
+           inspect(doors.())
+
+    trigger(zone, "LandingSiteDropPods", :on_timer, [{:pod_gone, 2}, nil])
+    assert eventually(fn -> doors.() == all_open end, 2_000), inspect(doors.())
+
+    # A pod does not close over a player who stands where it lands (report 2064's place); spot 3 is 22 m away.
+    enter(zone, connection(), position: {4115.2, -680.2, -5215.5})
+    trigger(zone, "LandingSiteDropPods", :on_timer, [{:land, 2}, nil])
+    trigger(zone, "LandingSiteDropPods", :on_timer, [{:land, 3}, nil])
+
+    assert eventually(fn -> doors.()[489_584] == false end, 2_000), inspect(doors.())
+    assert doors.() == %{all_open | 489_584 => false}
+  end
+
+  @tag skip: @needs_client_data
+  test "every landing spot has one pod door, on a map prop of its own" do
+    {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(426)
+    doors = Enum.filter(defs, &(&1.creature_id == @door))
+    assert length(doors) == 4
+
+    for %{pod: {at, _yaw}} <- LandingSiteDropPods.spots() do
+      assert [%{door_open: true, active_prop_id: prop}] =
+               Enum.filter(doors, fn %{position: [x, y, z]} -> dist({x, y, z}, at) < 6.0 end)
+
+      assert prop > 0
+    end
+  end
+
+  # The same unseen prop stands on Crimson Isle, 33 m from the beacon of the holdout "Battlebot Brawl".
+  @tag skip: @needs_client_data
+  test "the pod door of Crimson Isle stands open on its map prop" do
+    {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(870)
+
+    assert [%{door_open: true, active_prop_id: 1_118_721}] =
+             Enum.filter(defs, &(&1.creature_id == 25_768))
   end
 
   @tag skip: @needs_client_data

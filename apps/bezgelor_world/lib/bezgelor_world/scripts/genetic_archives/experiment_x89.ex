@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   **What destroys platforms** (reference: the wiki and Origination guides):
 
     * Shattering Shockwave (47271, at the tank): the last platform its 85 m
-      line touches (derived line: half-width 12, length 85);
+      line touches (derived line: 12 wide, length 85);
     * Corruption Globule (47316 on a player other than the tank, 5 s): the
       platform under the player when it explodes;
     * Strain Bomb (47285, 10 s, every 4th on the tank; reference RaidCore): the
@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   @hex_spacing 19.05
   @rings 4
   @shockwave_length 85.0
-  @shockwave_half_width 12.0
+  @shockwave_half_width 6.0
   @bomb_radius 30.0
   @bomb_blast 50.0
   @bomb_damage_pct 0.4
@@ -69,9 +69,11 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
 
   # Cadences (guess: no published timers).
   @globule_first 15_000
-  @globule_every 15_000
+  # How fast the floor goes, with his Shockwave every 19 s (the data): about 410 s ("A limit of ours asks for 60,000 damage a second at
+  # most", docs/design/designed-values.md). 15 s, 40 s and 12 s until 1.2.13.
+  @globule_every 24_000
   @bomb_first 30_000
-  @bomb_every 40_000
+  @bomb_every 64_000
   @globule_ms 5_000
   @bomb_ms 10_000
 

@@ -18,12 +18,14 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       each hit radius, lands on a creature that has run in and stopped;
     * a creature whose script turned its swings off comes as close as the abilities it casts at
       its target need (the Melee Mech's Zap, 4 m), not to its model's unused attack (15 m), where
-      neither it nor a player in melee reached the other.
+      neither it nor a player in melee reached the other;
+    * a creature that swings comes as near as its cones are drawn, for they take nobody beyond.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorWorld.Script.{Context, Encounter, EncounterSpec}
+  alias BezgelorWorld.Spell.{Caster, TelegraphRows, Unit}
   alias BezgelorWorld.Zone.CreatureCombat
 
   @snowstalker 11_441
@@ -303,6 +305,63 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       {gap, _} = casts_at(c, {40.0, 0.0, 0.0}, 6_000)
       assert gap <= 25.0 + @contact, "it stayed #{gap} m off"
     end
+  end
+
+  describe "a creature that swings and strikes with cones" do
+    # The War of the Wilds' Ganker Stalker, whose script has it swing 45174: a cone drawn at its bare size, to 6 m. Its
+    # range of 6 m and the halves of both hit radii make a reach of 7 m, 0.75 m inside which it would stop: at 6.25 m.
+    @ganker 25_714
+    @ganker_swing 45_174
+
+    # Does the spell, cast by the creature at a player `gap` m ahead of it, take them?
+    defp takes?(spell4_id, creature_id, gap) do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, spell4_id)
+      at = {gap, 0.0, 0.0}
+      yaw = BezgelorCore.Telegraph.angle_to({0.0, 0.0, 0.0}, at)
+      unit = %{type: :creature, guid: 1, position: {0.0, 0.0, 0.0}, rotation: {yaw, 0.0, 0.0}, hit_radius: Unit.hit_radius(creature_id)}
+      spell4 |> Caster.telegraphs(unit, at) |> TelegraphRows.hit_areas() |> Enum.any?(&BezgelorCore.Telegraph.inside?(&1, at, 1.0))
+    end
+
+    test "a script's creature stops where its own swing takes a player who stands still" do
+      c = creature(%{auto_attack: [@ganker_swing]})
+      c = %{c | entity: %{c.entity | creature_id: @ganker}}
+      final = c |> fight(fn _ -> 30.0 end, 6_000) |> List.last()
+      assert takes?(@ganker_swing, @ganker, final.gap), "it stopped #{final.gap} m off, past its own swing"
+    end
+
+    # Large creatures of the open world and what they cast: a Verdant Shredder's Tooth and Nail, a Fluffy's Feeding
+    # Frenzy, a Galehorn Charger's Bucking Frenzy, Pumeras' Razor Sharp and Ice Frenzy.
+    for {id, ability} <- [{61_442, 34_455}, {53_132, 34_264}, {61_656, 34_227}, {61_900, 45_494}, {62_191, 45_685}] do
+      test "#{id} stops where its #{ability} takes a player who stands still, and casts it" do
+        c = from_spawn(unquote(id))
+        assert Enum.any?(c.profile.abilities, &(&1.spell4_id == unquote(ability)))
+        {gap, spells} = casts_at(c, {30.0, 0.0, 0.0}, 60_000)
+        assert takes?(unquote(ability), unquote(id), gap), "it stands #{gap} m off, past its own cone"
+        assert gap > 2.0, "it ran against the player: #{gap} m"
+        assert unquote(ability) in spells, "it never cast it: #{inspect(Enum.uniq(spells))}"
+      end
+    end
+
+    test "one that is rooted swings from where it is held" do
+      c = from_spawn(61_656) |> Map.put(:auras, %{1 => %{cc_state: 2, expires_at: nil}})
+      # (within its attack's 5 m and both bodies' 2.9 m, past the 6 m its Bucking Frenzy is drawn)
+      {gap, spells} = casts_at(c, {7.5, 0.0, 0.0}, 10_000)
+      assert gap == 7.5
+      assert spells != [], "it stood there and did nothing"
+    end
+
+    test "how near its cones need a creature is what the client draws" do
+      # (at its bare size; with the viewer's hit radius past it; the farthest of two; the nearest of two spells)
+      assert reach([@ganker_swing]) == 6.0
+      assert reach([34_227]) == 6.0
+      assert reach([34_455]) == 7.0
+      assert reach([34_455, 45_494]) == 5.0
+      # Not a circle on the target (Bellow 37585), nor cones laid beside the caster (Leaping Swipe 33969).
+      assert reach([37_585, 33_969]) == nil
+      assert reach([]) == nil
+    end
+
+    defp reach(spell4_ids), do: spell4_ids |> TelegraphRows.cone_ends() |> TelegraphRows.cones_reach(1.0)
   end
 
   # A creature as it was captured, unscripted, in a fight with the player (its profile as it enters it).

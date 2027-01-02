@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.ClientUse
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.MalgraveZoneTest.Driver
   alias BezgelorWorld.Scripts.MalgraveTrail, as: Adventure
@@ -199,6 +200,12 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
     end
   end
 
+  # nil once the event is over
+  defp count_of(zone, event, objective) do
+    with %{objective_states: states} <- public_events(zone)[event],
+         do: Enum.find_value(states, &if(&1.id == objective, do: &1.count))
+  end
+
   defp map_state(zone), do: script_state(zone, "MalgraveTrail")
   defp caravan(zone), do: map_state(zone).caravan
 
@@ -238,6 +245,64 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
     step_until(zone, fn -> status_of(zone, 56, 71) == :active end, "the kurg")
     advance(zone, 56, 71, 1)
     step_until(zone, fn -> map_state(zone).step == :vote and map_state(zone).vote == 2 end, "the first vote")
+  end
+
+  # the camp at Greenleaf Ridge catches fire (239): the fires that stand round it
+  defp camp_fire(zone) do
+    play_intro(zone)
+    reach(zone, "greenleaf_ridge")
+    signal(zone, "fatigue_60")
+    signal(zone, "skip")
+    step_until(zone, fn -> map_state(zone).step == :camp_vote end, "camp here?")
+    signal(zone, "vote", {20, 1})
+    step_until(zone, fn -> map_state(zone).step == :camping end, "camping")
+    trigger(zone, "MalgraveTrail", :on_timer, [:camp_fire, nil])
+
+    step_until(
+      zone,
+      fn -> map_state(zone).step == :camp_fire and public_events(zone)[239] end,
+      "the fire"
+    )
+
+    anchor = List.to_tuple(adv()["nodes"]["greenleaf_ridge"]["anchor"])
+
+    assert eventually(fn -> creatures_of(zone, 35_786, anchor, 40.0) != [] end, 3_000),
+           "fires round the camp"
+
+    step_until(
+      zone,
+      fn -> status_of(zone, 239, 950) == :active end,
+      "the fires are to be put out"
+    )
+
+    creatures_of(zone, 35_786, anchor, 40.0)
+  end
+
+  # Does the player hold an aura of the spell?
+  defp holds?(zone, player, spell),
+    do: Enum.any?(Instance.spell_state(zone, player)[:auras] || [], &(&1.spell4_id == spell))
+
+  # The first button of the bar an aura shows in the action bar's place (ClientGameCommand).
+  defp press(zone, player, target) do
+    Instance.bar_button(zone, player, %{
+      set: 0,
+      index: 0,
+      target: target,
+      position: nil,
+      client_cast_id: 1_000
+    })
+  end
+
+  # The player stands 4 m from the unit and looks at it.
+  defp face(zone, player, %{entity: %{position: {x, y, z} = at}}) do
+    from = {x + 4.0, y, z}
+
+    Instance.player_moved(
+      zone,
+      player,
+      from,
+      {BezgelorCore.Telegraph.angle_to(from, at), 0.0, 0.0}
+    )
   end
 
   # go to a destination now and have its event begin
@@ -440,6 +505,74 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
     end
   end
 
+  describe "Nelly's Fill-'Em-Up" do
+    @hostages [19_735, 19_736]
+    @dreg [19_513, 19_518, 19_519]
+    @camp {2686.66, -850.61, 3416.15}
+
+    # Every hostage is used as a player does it: only if the client offers it (`ClientUse`), beside the hostage, by its one second cast.
+    test "two players free ten hostages, one use each: a freed one leaves for both, and the tenth wins the event and its armed riders" do
+      zone = adventure_zone()
+      player = join(zone, position: {2709.21, -846.34, 3318.19})
+      other = join(zone, position: {2709.21, -846.34, 3318.19}, id: 7_702)
+      play_intro(zone)
+      assert reach(zone, "nellys") == 48
+      step_until(zone, fn -> status_of(zone, 48, 30) == :active end, "speak to Braithwait")
+      assert units(zone, @hostages) == [], "the hostages come with their step"
+
+      advance(zone, 48, 30, 1)
+      step_until(zone, fn -> status_of(zone, 48, 58) == :active end, "rescue the hostages")
+
+      step_until(
+        zone,
+        fn -> length(units(zone, @hostages)) == 10 and length(units(zone, @dreg)) == 10 end,
+        "ten hostages and ten Dreg"
+      )
+
+      for dreg <- units(zone, @dreg),
+          do: assert({:ok, :killed, _} = damage(zone, dreg.entity.guid, player, @sturdy))
+
+      hostages = units(zone, @hostages)
+      assert length(hostages) == 10
+
+      for {hostage, freed} <- Enum.with_index(hostages, 1) do
+        guid = hostage.entity.guid
+        {x, y, z} = hostage.entity.position
+        user = if rem(freed, 2) == 0, do: other, else: player
+        :ok = Instance.update_entity(zone, user, &%{&1 | position: {x + 1.0, y, z}})
+
+        assert ClientUse.offered(zone, user, guid) == :cast,
+               "the client offers no use of hostage #{freed} (creature #{hostage.entity.creature_id})"
+
+        ClientUse.use!(zone, user, guid)
+
+        if freed < 10 do
+          step_until(zone, fn -> count_of(zone, 48, 58) == freed end, "hostage #{freed} is freed")
+
+          left = for(h <- units(zone, @hostages), do: h.entity.guid)
+          assert length(left) == 10 - freed, "a freed hostage leaves for the whole group"
+          refute guid in left
+        end
+      end
+
+      step_until(
+        zone,
+        fn -> map_state(zone).step == :vote and map_state(zone).vote == 16 end,
+        "the event is won: the next vote"
+      )
+
+      assert "reinforced" in caravan(zone).buffs
+      assert units(zone, @hostages) == []
+      assert script_errors(zone) == []
+    end
+
+    defp units(zone, ids),
+      do:
+        zone
+        |> Instance.creatures_in_range(@camp, 80.0, true)
+        |> Enum.filter(&(&1.entity.creature_id in ids and &1.entity.health > 0))
+  end
+
   defp event_script(zone, id), do: Enum.find(script_list(zone), &(&1.owner == id and &1.name == "Event"))
 
   describe "the votes between destinations" do
@@ -566,19 +699,132 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
     test "a camp fire is an event round the camp (Extinguish Fire, 239), and the camp goes on after it" do
       zone = adventure_zone()
       _player = join(zone, position: {2468.0, -821.0, 3119.0})
-      play_intro(zone)
-      reach(zone, "greenleaf_ridge")
-      signal(zone, "fatigue_60")
-      signal(zone, "skip")
-      step_until(zone, fn -> map_state(zone).step == :camp_vote end, "camp here?")
-      signal(zone, "vote", {20, 1})
-      step_until(zone, fn -> map_state(zone).step == :camping end, "camping")
-      trigger(zone, "MalgraveTrail", :on_timer, [:camp_fire, nil])
-      step_until(zone, fn -> map_state(zone).step == :camp_fire and public_events(zone)[239] end, "the fire")
-      anchor = List.to_tuple(adv()["nodes"]["greenleaf_ridge"]["anchor"])
-      assert eventually(fn -> creatures_of(zone, 35_786, anchor, 40.0) != [] end, 3_000), "fires round the camp"
+      _fires = camp_fire(zone)
       advance(zone, 239, 950, 6)
       step_until(zone, fn -> map_state(zone).step == :camping end, "back to camping")
+    end
+
+    test "the fires are put out with the Fire Extinguisher (39073), from the bar of the one that is picked up in the camp" do
+      zone = adventure_zone()
+      player = join(zone, position: {2468.0, -821.0, 3119.0})
+      [fire | _] = camp_fire(zone)
+      assert count_of(zone, 239, 950) == 0
+
+      # Creature2 20211: its activate spell 28390 shows the bar with the extinguisher's spell (set 171).
+      [%{entity: %{guid: extinguisher, position: at}} | _] =
+        creatures_of(zone, 20_211, fire.entity.position, 40.0)
+
+      Instance.player_moved(zone, player, at, {0.0, 0.0, 0.0})
+      Instance.activate_unit(zone, player, extinguisher, :cast, 6)
+
+      assert eventually(fn -> holds?(zone, player, 28_390) end, 6_000),
+             "the extinguisher was not picked up"
+
+      face(zone, player, fire)
+
+      assert press(zone, player, fire.entity.guid) == :cast,
+             "the extinguisher's bar has no first button"
+
+      assert eventually(fn -> count_of(zone, 239, 950) >= 1 end, 8_000),
+             "the fire in the cone did not count"
+    end
+
+    test "the same spell beside the step on the tracker puts a fire out too" do
+      zone = adventure_zone()
+      player = join(zone, position: {2468.0, -821.0, 3119.0})
+      [fire | _] = camp_fire(zone)
+      face(zone, player, fire)
+
+      Instance.cast_objective_ability(zone, player, %{
+        spell4_id: 39_073,
+        target_id: fire.entity.guid,
+        client_cast_id: 7,
+        ground_position: fire.entity.position,
+        confirm_cast: true
+      })
+
+      assert eventually(fn -> count_of(zone, 239, 950) >= 1 end, 8_000),
+             "the fire in the cone did not count"
+    end
+  end
+
+  describe "the fires in the camp" do
+    test "one player puts out all six, the big one among them, and the caravan loses nobody" do
+      zone = adventure_zone()
+      player = join(zone, position: {2468.0, -821.0, 3119.0})
+      small = camp_fire(zone)
+      anchor = List.to_tuple(adv()["nodes"]["greenleaf_ridge"]["anchor"])
+      big = creatures_of(zone, 20_149, anchor, 40.0)
+      assert {length(small), length(big)} == {5, 1}
+      members = caravan(zone).members
+
+      # The step asks for as many as stand there: with one that does not count it could not be won. The big one first,
+      # by itself, since a cone may reach more than one.
+      for round <- 1..3, {fire, n} <- Enum.with_index(big ++ small, 1), burning?(zone) do
+        before = count_of(zone, 239, 950)
+        face(zone, player, fire)
+
+        Instance.cast_objective_ability(zone, player, %{
+          spell4_id: 39_073,
+          target_id: fire.entity.guid,
+          client_cast_id: round * 10 + n,
+          ground_position: fire.entity.position,
+          confirm_cast: true
+        })
+
+        eventually(fn -> not burning?(zone) or count_of(zone, 239, 950) > before end, 2_500)
+      end
+
+      refute burning?(zone), "#{inspect(count_of(zone, 239, 950))} of the six fires counted"
+      step_until(zone, fn -> map_state(zone).step == :camping end, "back to camping")
+      assert caravan(zone).members == members, "the fire was lost, not put out"
+    end
+
+    defp burning?(zone), do: status_of(zone, 239, 950) == :active
+  end
+
+  describe "Clunk's Scrap-O-Teria" do
+    test "one player takes the crates and mines one by one, sets them with Place Defenses, and has won the step (47)" do
+      zone = adventure_zone()
+      player = join(zone, position: {1161.0, -971.0, 4122.0})
+      play_intro(zone)
+      reach(zone, "clunks")
+      step_until(zone, fn -> status_of(zone, 40, 29) == :active end, "talk to Braithwait")
+      advance(zone, 40, 29, 1)
+      step_until(zone, fn -> status_of(zone, 40, 47) == :active end, "place the defenses")
+
+      units = fn ->
+        for id <- [19_863, 19_864],
+            c <- creatures_of(zone, id, {1161.0, -971.0, 4122.0}, 60.0),
+            do: c
+      end
+
+      assert eventually(fn -> length(units.()) == 7 end, 3_000),
+             "three crates and four mines: #{length(units.())}"
+
+      units.()
+      |> Enum.take(6)
+      |> Enum.with_index(1)
+      |> Enum.each(fn {%{entity: %{guid: unit, position: at, creature_id: id}}, n} ->
+        carrying = if id == 19_863, do: 28_167, else: 28_168
+        Instance.player_moved(zone, player, at, {0.0, 0.0, 0.0})
+        Instance.activate_unit(zone, player, unit, :cast, n)
+
+        assert eventually(fn -> holds?(zone, player, carrying) end, 6_000),
+               "unit #{n} (#{id}) was not picked up"
+
+        # The client offers the next one only to a player who carries nothing (prerequisite 6333).
+        assert press(zone, player, 0) == :cast, "no button to set unit #{n} (#{id})"
+
+        assert eventually(fn -> not holds?(zone, player, carrying) end, 6_000),
+               "unit #{n} (#{id}) was not set"
+
+        assert eventually(fn -> count_of(zone, 40, 47) == n end, 2_000),
+               "unit #{n} (#{id}) did not count: #{inspect(count_of(zone, 40, 47))}"
+      end)
+
+      # Its own clock wins the step after 120 s; this is well before.
+      assert status_of(zone, 40, 47) == :succeeded, "six are set and the step is not won"
     end
   end
 

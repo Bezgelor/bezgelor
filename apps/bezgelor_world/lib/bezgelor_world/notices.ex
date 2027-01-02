@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Notices do
   realm broadcast window for a window notice the account has not seen in its current version
   (`BezgelorProtocol.Notices.in_world/2`). The realm server sends the titles at character
   select (`BezgelorProtocol.Handler.RealmAuthHandler`). With them comes one chat line when the
-  account has fixed bug reports waiting for its check (`BezgelorWorld.BugReport.Retest`).
+  account has fixed bug reports waiting for its check (`BezgelorWorld.BugReport.Retest`), and the time
+  left when a restart is announced (`BezgelorWorld.RestartNotice`).
 
   One process for the realm: it waits out the delay, so neither the connection nor the zone
   does any notice work, then reads the notices, sends them to the connection if it is still
@@ -60,6 +61,7 @@ defmodule BezgelorWorld.Notices do
     end
 
     retest_notice(account_id, connection)
+    BezgelorWorld.RestartNotice.tell(connection)
     windows = Enum.count(plan, &match?({_, :high}, &1))
 
     if plan != [] do

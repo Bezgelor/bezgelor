@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang). No recording shows
   such a start: that is designed, as is the range. Where using the unit does no other step of the quest ("Gallow's
   Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
-  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts"), using it again starts one.
+  "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts", "Rescuing the Chief Mineralogist"),
+  using it again starts one.
 
   It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
 
@@ -55,7 +56,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines at the accept, those to a player on the step who comes
   within that range (`retry_ms/0` after they were last said at the earliest), those after the victory, what somebody of
   the scene mutters while a player whose step is not done is within that range, and the people of the scene leaving their
-  poses.
+  poses. Who runs for safety at a victory (`escape`: the Chief Mineralogist, who is talked to for it) starts nothing on
+  the way.
 
   With a use that starts it later (`after_ms`) come the lines on it (`used`) and what flies over (`flyover`): the call and
   the ship of "Supply Drop" (7443, 7442), whose two flares have a holdout each. Winning one does the other's steps too
@@ -87,6 +89,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @cutscenes %{10_251 => TreacherousTerritory}
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
+  # (who got away sets off for home this long after the step is done, out of its players' view by then)
+  @return_ms 1_000
   # (who is there from the start stands at its place; two holdouts lie farther apart)
   @onlooker_m 10.0
   # Who follows a player (`followers`): looked at every half second, brought to 3 m from the player, or from the one
@@ -168,7 +172,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for %{look: %{idle: idle}} = h <- holdouts,
           do: {:keep_stand_state, {:creature_id, QuestHoldouts.starter(h)}, idle}
 
-    {timers ++ looks, %{ended: %{}, near: %{}, greeted: %{}, mutters: %{}, waiting: MapSet.new()}}
+    # (loaded anew while somebody was away from their place: the timer that would have sent them home is gone)
+    back =
+      for h <- holdouts,
+          walker <- h.walks ++ List.wrap(h.escape),
+          do: {:timer, {:go_back, h.objective_id, walker.creature_id}, @return_ms, walker.speed}
+
+    {timers ++ looks ++ back,
+     %{
+       ended: %{},
+       near: %{},
+       greeted: %{},
+       mutters: %{},
+       waiting: MapSet.new(),
+       away: MapSet.new()
+     }}
   end
 
   @impl true
@@ -206,16 +224,18 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # (the use may not be counted yet when this runs)
   @impl true
   def on_activate(%{guid: guid}, %{creature_id: creature_id} = unit, kind, ctx) do
+    s = state(ctx)
+
     begun =
       for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
           kind in kinds(how),
           not StepPlaces.elsewhere?(h.objective_id, unit[:position]),
           in_turn?(ctx, guid, h),
+          h.objective_id not in s.away,
           do: h
 
     {later, now} = Enum.split_with(begun, &(&1.start_after_ms > 0))
     starts = for h <- now, action <- start(ctx, h, guid), do: action
-    s = state(ctx)
 
     # (one that is on already, or about to begin, is not begun again)
     begins = for %{objective_id: id} = h <- later, id not in s.waiting, not Context.running?(ctx, {:quest_holdout, id}), do: h
@@ -360,7 +380,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:appear, objective_id, _creature_id}, {leaver, players}, ctx),
     do: appear(ctx, objective_id, leaver, Enum.filter(players, &Context.player(ctx, &1)))
 
-  # The next leg of who comes up after a victory; there they turn to their `look`.
+  # The way of who comes in along a spline of the client's.
+  def on_timer({:comer, objective_id, creature_id, player} = tag, {%{come_spline: spline} = leaver, _from, [to]}, _ctx)
+      when is_integer(spline) do
+    who = {:spawned, {:leaver, objective_id, creature_id, player}}
+    [{:follow_spline, who, spline, leaver.speed}, {:timer, tag, spline_ms(spline, leaver.speed), {leaver, to, []}}]
+  end
+
+  # The next leg of who comes in, or up after a victory; there they turn to their `look`, and who is there from the start does
+  # what it does there.
   def on_timer({:comer, objective_id, creature_id, player} = tag, {leaver, from, [to | way]}, _ctx) do
     who = {:spawned, {:leaver, objective_id, creature_id, player}}
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
@@ -368,9 +396,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   def on_timer({:comer, objective_id, creature_id, player}, {leaver, _from, []}, _ctx) do
+    tag = {:leaver, objective_id, creature_id, player}
+
     # (at the height they stand at: `CreatureCombat.script_face/4` tilts a unit to a point higher or lower)
-    for %{look: {x, _, z}, at: {_, y, _}} <- [leaver],
-        do: {:face, {:spawned, {:leaver, objective_id, creature_id, player}}, {x, y, z}}
+    turn =
+      for %{look: {x, _, z}, at: {_, y, _}} <- [leaver], do: {:face, {:spawned, tag}, {x, y, z}}
+
+    turn ++ if(leaver.on == :start, do: there(leaver, tag), else: [])
+  end
+
+  # Who comes in some time after the start (not once it is over).
+  def on_timer({:enter, objective_id, creature_id}, leaver, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}),
+      do:
+        enter(leaver, {:leaver, objective_id, creature_id, :everybody}),
+      else: :ok
   end
 
   # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
@@ -394,6 +434,27 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:leaver, _objective_id, _creature_id, player} = tag, {leaver, _from, []}, _ctx) do
     step = if leaver.step, do: [{:advance_objective, player, leaver.step, 1}], else: []
     [{:despawn, {:spawned, tag}} | step]
+  end
+
+  # The way to safety (`escape`), and its end: the step that asks for it is done for the players of the victory.
+  def on_timer({:escape, objective_id}, players, ctx) do
+    %{escape: %{creature_id: creature_id, path: path, speed: speed}} =
+      QuestHoldouts.get(objective_id)
+
+    ms = walk_ms(ctx, creature_id, hd(path), speed) + way_ms(path, speed)
+
+    [
+      {:move_path, {:creature_id, creature_id}, path, speed},
+      {:timer, {:escaped, objective_id}, ms, players}
+    ]
+  end
+
+  def on_timer({:escaped, objective_id}, players, ctx) do
+    %{escape: escape} = QuestHoldouts.get(objective_id)
+    s = state(ctx)
+    done = for player <- players, do: {:advance_objective, player, escape.objective_id, 1}
+    back = {:timer, {:go_back, objective_id, escape.creature_id}, @return_ms, escape.speed}
+    {done ++ [back], %{s | away: MapSet.delete(s.away, objective_id)}}
   end
 
   # The first follower is brought to 3 m from the player once 5 m away, each next one to 3 m from the one before it: all
@@ -514,11 +575,20 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     # (who followed a player who came in later)
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
 
-    {machine_leaves(h) ++ props_leave(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back,
-     %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
+    escape = if result == :success, do: escape(h, players), else: []
+    away = if escape == [], do: state.away, else: MapSet.put(state.away, objective_id)
+
+    {machine_leaves(h) ++
+       props_leave(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back ++ escape,
+     %{state | ended: Map.put(state.ended, objective_id, now(ctx)), away: away}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
+
+  defp escape(%{escape: nil}, _players), do: []
+
+  defp escape(%{escape: escape, objective_id: objective_id}, players),
+    do: [{:timer, {:escape, objective_id}, Holdout.scale(escape.leave_ms), players}]
 
   # The holdout with the victory's lines of who appears for each winner said by those copies: only their player sees and
   # hears them. The unit of theirs in the world would say them to everybody else.
@@ -626,11 +696,45 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           for(i <- unsaid, do: {:cancel_timer, {:line, h.objective_id, i}}) ++
             [
               {:cancel_timer, tag},
-              {:despawn, {:spawned, tag}},
-              {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag}, facing(leaver.at, leaver.look))},
-              {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
-            ] ++ cast_at_start(leaver, tag),
+              {:despawn, {:spawned, tag}}
+            ] ++ come_in(h, leaver, tag),
         do: action
+  end
+
+  # At once, or some time after the start.
+  defp come_in(h, %{appear_ms: ms} = leaver, _tag) when ms > 0,
+    do: [{:timer, {:enter, h.objective_id, leaver.creature_id}, Holdout.scale(ms), leaver}]
+
+  defp come_in(_h, leaver, tag), do: enter(leaver, tag)
+
+  # They come in: at their place, or at the first point of their way there.
+  defp enter(leaver, tag) do
+    [from | way] = leaver.come ++ [leaver.at]
+
+    there =
+      if way == [], do: there(leaver, tag), else: [{:timer, comer(tag), 1, {leaver, from, way}}]
+
+    [
+      {:spawn, leaver.creature_id, from,
+       Map.merge(%{tag: tag}, facing(from, List.first(way) || leaver.look))},
+      {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
+      | there
+    ]
+  end
+
+  defp comer({:leaver, objective_id, creature_id, player}),
+    do: {:comer, objective_id, creature_id, player}
+
+  # They come no nearer (or not at all, where they were still to come).
+  defp leaves_off({:leaver, objective_id, creature_id, _player} = tag) do
+    for timer <- [comer(tag), {:enter, objective_id, creature_id}],
+        do: {:cancel_timer, timer}
+  end
+
+  # At their place, what they do there until they go.
+  defp there(leaver, tag) do
+    pose = if leaver.pose, do: [{:apply_aura, {:spawned, tag}, leaver.pose}], else: []
+    pose ++ stance(tag, leaver.emote) ++ cast_at_start(leaver, tag)
   end
 
   # The spell held through the holdout (Kaiya's binding to a stone), at the unit it is for.
@@ -644,7 +748,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp go_off(leaver, tag, spell) do
     who = {:spawned, tag}
     last = if spell, do: [{:cast, who, spell, who}], else: []
-    end_held(leaver, tag) ++ last ++ die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
+    rise = if leaver.pose, do: [{:remove_aura, who, leaver.pose, :any}], else: []
+
+    leaves_off(tag) ++
+      end_held(leaver, tag) ++
+      rise ++ last ++ die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
 
   # (nobody can hurt it while the holdout runs, a script's kill included)
@@ -657,7 +765,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp gone(%{casts: %{lost: spell}} = leaver, tag, result) when spell != nil and result != :script_cancel,
     do: go_off(leaver, tag, spell)
 
-  defp gone(leaver, tag, _result), do: end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
+  defp gone(leaver, tag, _result),
+    do: leaves_off(tag) ++ end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
 
   defp end_held(%{casts: %{start: nil}}, _tag), do: []
   defp end_held(_leaver, tag), do: [{:stop_casting, {:spawned, tag}}]
@@ -693,12 +802,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # The points of a Spline2 row's way, `@curve_ms` apart at a speed.
   @curve_ms 250
   defp curve(spline_id, speed) do
-    {:ok, row} = Store.get_spline(spline_id)
-    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
-    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    spline = spline(spline_id, speed)
     steps = ceil(spline.cycle_ms / @curve_ms)
     for i <- 0..steps, do: Spline.position_at(spline, i * spline.cycle_ms / steps)
   end
+
+  defp spline(spline_id, speed) do
+    {:ok, row} = Store.get_spline(spline_id)
+    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
+    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    spline
+  end
+
+  @doc "How long a unit takes along a Spline2 row at `speed` (m/s), in ms."
+  @spec spline_ms(pos_integer(), number()) :: pos_integer()
+  def spline_ms(spline_id, speed), do: max(ceil(spline(spline_id, speed).cycle_ms), 1)
 
   defp deliver(%{deliveries: nil}), do: []
 

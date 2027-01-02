@@ -83,6 +83,18 @@ defmodule BezgelorWorld.Quest.TagAuras do
     end
   end
 
+  @doc """
+  The units (Creature2 ids) that hand over (`givers/0`) a spell the prerequisite `id` asks for: the Medspray Dispenser
+  for the treatment of a wounded patient of 4760 (`BezgelorWorld.Zone.ClientSideInteractions.refusal?/2`).
+  """
+  @spec givers_for(non_neg_integer()) :: [non_neg_integer()]
+  def givers_for(id) do
+    case for {@under_spell, @equal, _object, spell} <- conditions(id, @max_depth), spell > 0, do: spell do
+      [] -> []
+      asked -> for {giver, list} <- givers(), Enum.any?(list, &(elem(&1, 1) in asked)), do: giver
+    end
+  end
+
   defp build(creatures) do
     # {user creature, quest, spell}: a unit whose prerequisite names the quest and asks for UnderSpell(spell).
     asks =

@@ -50,17 +50,17 @@ SAFE = wl(39166)
 ALLEY = wl(39287)
 
 
-def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0):
+def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0, faction=None):
     c = wl(center) if isinstance(center, int) else center
     for cid, p in zip(kinds, ring(c, radius, len(kinds), start)):
-        b.add(phase, cid, p, facing(p, c), basis=basis, prov=prov)
+        b.add(phase, cid, p, facing(p, c), basis=basis, prov=prov, faction=faction)
 
 
 # Phase 0: Pilot Taboro, the judges, the golden skulls, the contestants in trouble.
 b.add(0, 48580, wl(38922), 0.0, basis='Objective 1821 "Speak to Pilot Taboro in the shuttle" (TargetGroup 6818 = Creature2 48580) at WorldLocation2 38922 (derived)', prov='derived')
 b.add(0, 48945, off(SAFE, -3.0, 0.0), 0.0, basis='Objective 1914 "Talk to Judge Kain before leaving the Gauntlet" (TargetGroup 6898 = Creature2 48945, completes the event) at WorldLocation2 39166 (derived)', prov='derived')
 b.add(0, 48950, off(SAFE, 3.0, 0.0), 0.0, basis='Objective 1915 "Talk to Agent Lex before leaving the Gauntlet" (TargetGroup 6899 = Creature2 48950, completes the event) at WorldLocation2 39166 (derived)', prov='derived')
-SKULLS = [39342, 39343, 39344, 39345, 39877, 39900, 39901, 39902, 39903, 38981]
+SKULLS = [39342, 39343, 39344, 39345, 39877, 39900, 39901, 39902, 39903, 38837]
 for a in SKULLS:
     b.add(0, 49375, wl(a), 0.0, basis='Objective 1957 "Jump to collect Golden Skulls hidden all over the ship" (10, optional, Creature2 49375 "Golden Skull") (derived); one on each of ten unreferenced anchors of the Chamber of Choices, Brawling Alley and the Proving Ground is a guess')
 for k, (cid, p) in enumerate(zip([49220, 49221, 49222], ring(ALLEY, 12.0, 3, 30.0))):
@@ -70,10 +70,10 @@ pack(0, ALLEY, [49212, 49214, 49213, 49209, 49399, 49209], 20.0, 'Objective 1951
 # Phase 1 (succeeded:1818, everyone in the shuttle's airlock): the Proving Ground (the group is taken there): the Bash Brothers.
 pack(1, PG, [48454, 48458], 10.0, 'Objective 1822 "Kill the Bash Brothers" (2) (derived); Creature2 48454 Exile Battlebot / 48458 Dominion Battlebot "Bash Brother" (faction 218, level 42: derived); two in the Proving Ground is a guess')
 # Phase 2 (active:1837): the electrified room's door locks.
-for k, (cid, a) in enumerate(zip([48682, 48683, 48684], [38911, 38913, 38914])):
-    b.add(2, cid, wl(a), 0.0, basis='Objective 1837 "Activate Switches to escape the electrified room" (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 "Door Lock") (derived); one on each of three of the five unreferenced Proving Ground anchors (38910-38914) is a guess')
+for k, (cid, a) in enumerate(zip([48682, 48683, 48684], [38977, 38980, 38981])):
+    b.add(2, cid, wl(a), 0.0, basis='Objective 1837 "Activate Switches to escape the electrified room" (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 "Door Lock") (derived); one at each of the two unreferenced anchors of the Generator Room (38977, 38980; zone 2618, a part of the Proving Ground; the map has a control panel at each) and at the one beside the gate out (38981, 4 m from it), in this order, is a guess (three anchors with neighboring ids, three locks)')
 # Phase 3 (active:1834): the Handler and his pets.
-pack(3, PG, [48516, 48518, 48519], 12.0, 'Objective 1834 "Kill The Handler and his pets" (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (faction 219, level 42: derived); in the Proving Ground is a guess')
+pack(3, PG, [48516, 48518, 48519], 12.0, 'Objective 1834 "Kill The Handler and his pets" (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (level 42: derived); in the Proving Ground is a guess. Designed: hostile (faction 218, as the mission\'s other foes; their rows have 219, which stands by until it is attacked), so that they come at the group as their step begins', faction=218)
 # Phase 4 (active:1854): the Swarm Pit: three waves of five Arena-Frenzied creatures, each led by one of the first three kinds.
 WAVES = [[48461, 48833, 48835, 48842, 48843], [48765, 48844, 48863, 48865, 48866], [48793, 48867, 48833, 48835, 48842]]
 for k, wave in enumerate(WAVES):
@@ -110,7 +110,7 @@ CREDIT = {
     1834: {'kill': [48516, 48518, 48519, 69302, 69303, 69304]},
     1854: {'kill': [48461, 48765, 48793, 69237, 69239, 69240]},
     1835: {'kill': [48689, 48695, 48697, 48721, 48723, 48728, 69286, 69287, 69288, 69289, 69290, 69291]},
-    1951: {'kill': [49212, 49214, 49213]},
+    1951: {'kill': [49212, 49214, 49213, 69273, 69275, 69276]},  # (with their veteran rows)
     1957: {'activate': [49375]},
     1914: {'interact': [48945]},
     1915: {'interact': [48950]},
@@ -146,6 +146,8 @@ b.notes = [
 
 b.extra['shiphand'] = {
     'teleports': {'1': 38910},
+    'phase_engages': {'3': {'at': 38925, 'range': 30.0}},
+    'phase_engages_basis': 'Phase 3 (The Handler and his pets, step 1834): they go for the nearest player in the Proving Ground (WorldLocation2 38925, radius 30: derived) as the step begins. By its own notice a creature leaves a player four levels above it alone, and the mission is open to every level from 41, so without this they would stand by for most groups (designed)',
     'provenance': 'guess',
     'basis': ('The Suspicious Shuttle (x 537, z -506) and the Proving Ground (x -1007, z 1184) are far apart in the map (derived: WorldLocation2 38838 and 38910); the 2014-07-31 patch notes say "Players are now teleported to the start of the gauntlet, instead being pushed there" (reference: '
               'http://web.archive.org/web/20150325043451/http://dulfy.net/2014/07/31/wildstar-drop-2-sabotage-patch-notes): speaking to Pilot Taboro (1821) and then gathering in the shuttle\'s airlock (1818) takes the group to WorldLocation2 38910 (phase 1)'),

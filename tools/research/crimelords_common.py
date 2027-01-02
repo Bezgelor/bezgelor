@@ -141,7 +141,7 @@ def cname(cid):
 # -- encounter blocks ------------------------------------------------------------------------------------------
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None, actions=None,
-       difficulty=None, veteran_spell=None, while_casting=False):
+       difficulty=None, veteran_spell=None, while_casting=False, at_most=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if phases:
         a['phases'] = phases
@@ -151,6 +151,8 @@ def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, h
         a['burst'] = burst
     if actions:
         a['actions'] = actions
+    if at_most:
+        a['at_most'] = at_most
     if difficulty:
         a['difficulty'] = difficulty
     if veteran_spell:
@@ -171,10 +173,14 @@ def ph(pid, below, label, basis, on_enter=None, difficulty=None):
     return p
 
 
+# A veteran page that was not archived for its zone, and the page of the same creature (same rank and level) in the other zone.
+SAME_CREATURE = {'hot-stuff-grazati-197-veteran': 'hot-stuff-grazati-35-veteran'}
+
+
 def jh_basis(slug_n, slug_v=None):
     """The citation of a boss's health: the normal and veteran Jabbithole pages."""
     out = []
-    for s in (slug_n, slug_v):
+    for s in (slug_n, SAME_CREATURE.get(slug_v, slug_v)):
         if s and s in JH:
             h = JH[s]
             out.append('%s (%s, Drop %s snapshot %s)' % (JHP % (h[6], s), 'health %s' % (('%d' % h[0]) if h[0] == h[1] else '%d-%d' % (h[0], h[1])), h[5].replace('Drop ', ''), h[6]))
@@ -184,6 +190,7 @@ def jh_basis(slug_n, slug_v=None):
 def health(slug_n, slug_v=None, fallback_ratio=None):
     """(normal, veteran, label) from the archived pages: the high end of a page's range (the boss's own row is the largest of its pooled rows)."""
     n = JH[slug_n][1]
+    slug_v = SAME_CREATURE.get(slug_v, slug_v)
     if slug_v and slug_v in JH:
         return n, JH[slug_v][1], 'reference'
     return n, int(n * (fallback_ratio or 1.9)), 'reference (normal) / guess (veteran: %.1f times normal, the ratio of the bosses whose both pages exist)' % (fallback_ratio or 1.9)

@@ -104,7 +104,8 @@ def spawns():
 def wanted():
     """({depot creature: {slot: radius}}, {depot creature: [the points its improvements go up at]})."""
     with open(os.path.join(DATA, 'path_mission_targets.json'), encoding='utf-8') as f:
-        gathered = {int(k) for k in json.load(f)['settler_resource_nodes']}
+        targets = json.load(f)
+    gathered = {int(k) for k in targets['settler_resource_nodes']}
     hubs, places = table('PathSettlerHub'), table('world_locations')
     slots, points = collections.defaultdict(dict), collections.defaultdict(list)
     for g in table('PathSettlerImprovementGroup').values():
@@ -118,10 +119,12 @@ def wanted():
             named = any(hub['worldLocation2IdMapResource0%dLoc0%d' % (i, k)] for k in range(4))
             if hub['item2IdResource0%d' % i] in gathered and not named:
                 slots[depot][i] = HUB
-    for p in table('PathSettlerInfrastructure').values():
-        for i in range(3):
-            if p['creature2IdResource0%d' % i]:
-                slots[p['creature2IdDepot']].setdefault(i, PROJECT)
+    # Use the same slots as Settler.project, including resources found through the project's spell.
+    projects = table('PathSettlerInfrastructure')
+    for key, project in targets['settler_project_resources'].items():
+        depot = projects[int(key)]['creature2IdDepot']
+        for slot in project['creatures']:
+            slots[depot].setdefault(int(slot), PROJECT)
     return slots, points
 
 

@@ -11,9 +11,9 @@ writes events 158, 165, 170, 171, 175 and 176 into `public_event_dungeons.json` 
 
 | Part | Level | What stops it there |
 |---|---|---|
-| Entry (`!instance enter 1393`, Sim Core 52541 in Whitevale), the way in at WorldLocation2 20275, no lockout, two exits | 1 | the start is an anchor east of the cavern (guess) |
-| The intro "The Short Straw" (events 170 / 171) | 2 | places are the objectives' anchors (derived); no briefing speech |
-| The war: 13 control points, guards, capture and recapture, two armies and their fight, the army level and the client's HUD | 2 | the places, the army numbers and what raises the level are guesses (#313, #314) |
+| Entry (`!instance enter 1393`, Sim Core 52541 in Whitevale), the way in at WorldLocation2 38048, no lockout, two exits | 1 | the start is the middle of a line of five places in the cavern (guess) |
+| The intro "The Short Straw" (events 170 / 171) | 2 | places are the objectives' anchors and the ends of their direction arrows (derived); the lines and the briefing are ours |
+| The war: 13 control points, guards, capture and recapture, two armies and their fight, the army level and the client's HUD | 2 | the points' order, the army numbers and what raises the level are guesses (#313, #314) |
 | Promotions (three huts, tier-2 and tier-3 units, the shrine upgrades 1 and 2) | 2 | the Promote spells are on no action bar (#314, #317) |
 | The five champions (ten classes in two skins) | 2 | heals and roaming are scripted guesses; some class spells not built (#315) |
 | Bosses: the three shrine bosses, the Chieftain (Dark Energy by level), the Giant Totems, the Queen | 2 | mechanics beyond the ability lists (#316) |
@@ -37,14 +37,15 @@ writes events 158, 165, 170, 171, 175 and 176 into `public_event_dungeons.json` 
 * [AW] the archive wiki (boss abilities, champions, the optional objectives, medals), [TTH] Ten Ton Hammer's guide (the 13 totems, the route, the optionals, the bosses'
   places), [OC] OwnedCore's veteran guide with the 2014-06-17 patch notes (medals with exact numbers, the timing and rules of the optionals), [JH] Jabbithole's event pages
   (objective strings, NPC lists). Cached outside the repository, cited by URL in the data.
-* Searched and not found: the control points' places, any page on the army's numbers or the level's rule, the Moodie waves, the champions' rotations in time.
+* The control points' places: Jabbithole's pages of the Energy Node, the Moodie Totem and the Skeech Totem carry them as map dots (found later, 2026-12-22).
+* Searched and not found: any page on the army's numbers or the level's rule, the Moodie waves, the champions' rotations in time.
 
 ## What the tables gave, and what they did not
 
 They gave the events and objectives (the intro's ten steps, the seven strategy objectives with their failure times, the three resource bars, Assist Your Ally, the three
 unnamed medal-like carriers), the creatures (control points, totems, huts, shrines, units and their disguises, champions, bosses) and the spells. **The HUD addon gave the
 state**, the **Dark Energy prerequisites gave the Chieftain's scaling by level**, and the **spell costs gave the promotions** (-5 and -10). The anchors gave the geography
-of the ends (the Skeech base, the Giant Moodie Totem, the three shrines, the intro). They did not give where the 13 control points are, how big an army is, what
+of the ends (the Skeech base, the Giant Moodie Totem, the three shrines, the intro). They did not give where the 13 control points are (Jabbithole's pages do), how big an army is, what
 raises the level, how the sides fight or any server behaviour (the retail server's "Ravel" signals, RavelSignal effects 81, are not in the tables).
 
 ## Design (every choice labelled; the list is in the designed values)
@@ -54,7 +55,7 @@ raises the level, how the sides fight or any server behaviour (the retail server
 * **Control points.** 13 Energy Nodes (the first the intro's retake point, the next six neutral, the last six the Moodies'), each with a Moodie Guardian (the basic minion
   plus aura 54647) and two minions but the first. The node's creature row is its state: Energy Node 25429 (neutral), Moodie Totem 26292, Skeech Totem 26291. A player
   activates it; with guards alive the capture is refused.
-* **Armies.** Squads of two spawn at every point a side holds (and at the base and the lair), march to the front (the first point the Skeech do not hold; the Skeech-held
+* **Armies.** Squads of two spawn at every point a side holds (and at the base and the lair), march by the roads (`tools/research/wotw_routes.py`: the ways on foot over the map's own floor) to the front (the first point the Skeech do not hold; the Skeech-held
   point nearest the lair for the Moodies) and fight there. The creature AI does not fight creatures, so the exchange is scripted (`Scripts.WarOfTheWilds.Army`, pure): every two
   seconds each unit hits the nearest enemy in range. Moodies standing 12 s at a Skeech point with nobody near take it back.
 * **Level and promotions.** Points from captures, holding, shrines and champion kills make the level (100 a level, ten levels) and the Chieftain's Dark Energy factor
@@ -103,7 +104,7 @@ Telemetry and game events: `encounter.mechanic` (`start`, `war`, `captured`, `re
 
 1. Does activating a control point, a hut or a shrine reach the server as `on_activate` through the creature rows' activation spells (31568 / 54657, 1817)? The promotion spells
    and Request Assistance have no action bar, so a player cannot cast them yet.
-2. Where are the control points, which way is the lair (east in [TTH]'s words, west in the anchors), and do the units cross walls?
+2. In which order were the control points taken, which way is the lair (east in [TTH]'s words, west in the anchors), and do the units cross walls?
 3. Do the HUD's events show as they should (the header appears at the first totem; the shrine icons; K:D)?
 4. How does the army fight look without projectiles (stop, face, hurts)? How does the pace feel?
 5. Are the champions' roaming and Request Assistance (they run to the pad) believable? Is the Chieftain's damage right at each level?
@@ -121,8 +122,8 @@ Client test: #319. Leftovers (enhancement): #313 the map (control points, lanes,
 mechanics, #317 rookie challenge / achievements / rewards / hub / ending / action bars, #318 Level 3. The registry lint (#242) finds no per-id objective references in the new
 scripts: the objectives are read from the adventure block (data).
 
-Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 38048, the middle of a
-five-row line 38046-38050 in the Coldburrow Cavern (zone 4361, about 4.6 units apart, one facing): a party's arrival formation by its
-look. Ours is 20275 (QuestDirectionEntry 1417, about 60 units east). It is not taken because our intro builds its energy node on
-38047, the second row of that line, with three Rootbrutes round it: arriving there would put the group in the intro's first fight.
-Moving the start means moving the intro's node too; a client check of where the group lands decides both.
+Entrance (adopted 2026-12-23): the group starts at WorldLocation2 38048, the middle of a five-row line 38046-38050 in the Coldburrow Cavern (zone 4361, 3 to 5 units
+apart, one facing): a party's arrival formation by its look, and where contributed world data (michaeln23) starts it. Before, it was 20275. The client's direction
+arrows settle what stands there: `QuestDirection` 702, of "Kill Rootbrutes guarding the mysterious energy source" (509, 543) and "Build a Skeech Totem" (510, 544),
+points at 20275 for a player in the cavern, and 701, of "Meet the professor in the Skeech cave" (508, 542), at 20262. So the rootbrutes and the first Energy Node stand
+at 20275 and the professor at 20262; before, the arrow led to an empty place 62 units from the professor. Not seen in a running client yet (#319).

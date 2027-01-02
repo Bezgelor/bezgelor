@@ -20,14 +20,26 @@ defmodule BezgelorProtocol.WorldZone do
   A client can claim only a zone it really is in or a subzone of it. An interior
   the map cannot show at all (a chamber below the terrain, whose cells the map gives
   to the zone above it) is taken when a marker of that zone stands within 10 m of
-  the player. A direct child of the interior the session already has the player in
-  (a room of it: the Prototype Recombination Wing inside Bio-Mech Complex AH47 Level
-  Two) is taken when a marker of the child stands within 20 m. Any other report that
+  the player, or when the player is under the terrain inside the circle of one: the
+  markers that name the parts of a cave have the cave's size as their radius
+  (`inside_circle?/3`). The client reports a zone once, when it changes, which can be
+  at the cave's mouth or on a ramp of Security Hub Sigma, far from its markers: a report
+  that is refused, or a reported zone the server moves the player out of, is kept in the
+  session (`:zone_waiting`) until the next report and taken as soon as the player is inside
+  such a circle or at a marker of it. A direct child of the
+  interior the session already has the player in (a room of it: the Prototype
+  Recombination Wing inside Bio-Mech Complex AH47 Level Two) is taken when a marker of
+  the child stands within 20 m. In a cave, more than 10 m
+  below the terrain, the map's zone is only that of the land above: there an interior is
+  taken, and kept, while a marker of it stands about level with the player within 100 m
+  (`cave_here?/4`), and one the client reported is kept within 200 m. Any other report that
   disagrees with the map is logged and ignored.
   While the player is in a reported subzone, moving within its parent zone keeps it,
   whatever interior the markers would guess there (the client reports every change of
-  its zone; the guess is for when no report came: world entry, a teleport); a reported
-  parent gives way to the map's zone at the next lookup. A report the client made while
+  its zone; the guess is for when no report came: world entry, a teleport). The same holds
+  for an interior beside the map's zone under every map zone the player has been under in it:
+  Security Hub Sigma (1310) below Olyssia (3030) has places over 40 m from its markers. A
+  reported parent gives way to the map's zone at the next lookup. A report the client made while
   a world was loading is checked the same way at the world entry (`arrived/2`).
 
   Without a zone file for the world (`ZoneMap.available?/1`) or with
@@ -45,7 +57,7 @@ defmodule BezgelorProtocol.WorldZone do
 
   require Logger
 
-  alias BezgelorData.{Store, ZoneMap}
+  alias BezgelorData.{Store, Terrain, ZoneMap}
   alias BezgelorProtocol.{PacketReader, TrustChecks}
 
   # Look the zone up again after moving this far (m) from the last lookup.
@@ -98,16 +110,34 @@ defmodule BezgelorProtocol.WorldZone do
         :none -> nil
       end
 
+    waiting = session[:zone_waiting]
+
     cond do
+      # The client's last report named a cave the player was not yet under the terrain in, or not yet near a
+      # marker of: now it is. (A neighbour's circle can hold the way in: Witchwake Cavern, 1369, has only small
+      # markers, and they lie in the circle of the Jagged Rock Mine, 2851.)
+      is_integer(waiting) and
+          (inside_circle?(session[:world_id], waiting, position) or
+             interior_here?(session[:world_id], waiting, position)) ->
+        Logger.info(
+          "[ZoneChange] #{who(session)}: a marker of zone #{waiting}, which the client " <>
+            "reported before, is here: taken"
+        )
+
+        take(state, waiting, :client_marker, zone_id)
+
       # An interior the client reported, while the map still puts the player under it (or beside it, with
       # its markers near): the client reports every change of its zone, so it is still there. The markers
       # are only the server's guess for when no report came (world entry, a teleport), and the nearest
       # marker can be a neighbouring interior's: Darkloam Hole's upper cave (1606) has a marker of its
       # deeper chamber (2399) 8 m from its own, among the graves of "Grave Robbery" (6662), and the guess
       # moved a player the client had in 1606 into 2399, so "Enter Darkloam Hole" never counted.
+      # Below the terrain the map's zone may be any the cave runs under, and a part of the cave may lie far from
+      # every marker (`still_here?/3`).
       session[:zone_reported] == true and is_integer(current) and current > 0 and
-          (zone_id in ancestors(current) or marker_here?(session[:world_id], current, position)) ->
-        state
+          (zone_id in ancestors(current) or still_here?(session[:world_id], current, position) or
+             inside_circle?(session[:world_id], current, position)) ->
+        seen_over(state, zone_id)
 
       interior != nil and current == interior ->
         state
@@ -123,25 +153,84 @@ defmodule BezgelorProtocol.WorldZone do
         state
 
       interior != nil ->
-        change(state, interior, :server_marker)
+        state |> keep_report() |> change(interior, :server_marker)
 
       current == zone_id ->
         state
 
-      # A subzone the client reported (an interior the map doesn't show) inside this zone.
-      is_integer(current) and current > 0 and zone_id in ancestors(current) ->
+      # A subzone (an interior the map doesn't show) inside this zone, which the client reported or the player came into
+      # the world in. One the server has only from its markers ends with them (the next clause): the client was never
+      # in it, or has said already that it is out, and reports nothing more.
+      is_integer(current) and current > 0 and zone_id in ancestors(current) and
+          not (session[:zone_interior] == true and session[:zone_reported] != true) ->
         state
 
       # An interior the client reported that is not under the map's zone but beside it (the Arboretum, 1477,
       # is a zone of Everstar Grove, the map says Elderoot Refuge, 1416, above it): kept while the
       # interior's markers still put the player in it, else the next step would put the map's zone back.
       session[:zone_interior] == true and is_integer(current) and current > 0 and
-          marker_here?(session[:world_id], current, position) ->
+          interior_here?(session[:world_id], current, position) ->
+        state
+
+      # So also where no marker is near, for an interior the client reported, under a map zone the player has been
+      # under in it: the client reports it when the player leaves. On the ramps of Security Hub Sigma (1310, below
+      # Olyssia, 3030) the map's zone took the player out of the hub, and the challenge "Construct Crusher" counted
+      # down to its failure (report 2503).
+      session[:zone_reported] == true and is_integer(current) and current > 0 and
+          zone_id in (session[:zone_reported_over] || []) ->
         state
 
       true ->
-        change(state, zone_id, :server)
+        state |> keep_report() |> change(zone_id, :server)
     end
+  end
+
+  # The server moves the player out of the zone the client reported, without a new report: that one stands. A
+  # report that waits already is the client's last word and stays.
+  defp keep_report(%{session_data: %{zone_waiting: waiting}} = state) when is_integer(waiting),
+    do: state
+
+  defp keep_report(%{session_data: %{zone_reported: true, zone_id: zone_id}} = state),
+    do: put_in(state.session_data[:zone_waiting], zone_id)
+
+  defp keep_report(state), do: state
+
+  # The map gives `map_zone` where the player is in the interior the client reported. `false`, after a report
+  # that was ignored (`compare/2`), stays until the next report that is taken (`take/4`).
+  defp seen_over(state, map_zone) do
+    case state.session_data[:zone_reported_over] do
+      false ->
+        state
+
+      over ->
+        over = over || []
+
+        if map_zone == nil or map_zone in over,
+          do: state,
+          else: put_in(state.session_data[:zone_reported_over], [map_zone | over])
+    end
+  end
+
+  @doc """
+  The server puts the player at `position` in the world it is in (`BezgelorProtocol.Teleport`), before the
+  position is applied: the interior the client reported where it stood is no longer its word, unless a marker of
+  that interior stands at the destination or its circle reaches there (`inside_circle?/3`): a move within it, for
+  which the client has no new zone to report.
+  Elsewhere the player stays in it only while its markers say so (`follow/3`).
+  """
+  @spec teleported(map(), {number(), number(), number()}) :: map()
+  def teleported(state, position) do
+    session = state.session_data
+
+    reported? =
+      session[:zone_reported] == true and
+        (marker_here?(session[:world_id], session[:zone_id], position) or
+           inside_circle?(session[:world_id], session[:zone_id], position))
+
+    update_in(
+      state.session_data,
+      &Map.merge(&1, %{zone_reported: reported?, zone_reported_over: []})
+    )
   end
 
   @doc """
@@ -152,7 +241,12 @@ defmodule BezgelorProtocol.WorldZone do
   @spec reported(map(), non_neg_integer(), non_neg_integer()) :: map()
   def reported(state, previous, new) do
     session = state.session_data
-    state = put_in(state.session_data[:previous_zone_id], previous)
+
+    state =
+      update_in(
+        state.session_data,
+        &Map.merge(&1, %{previous_zone_id: previous, zone_waiting: nil})
+      )
 
     if server?(session),
       do: compare(state, new),
@@ -188,7 +282,7 @@ defmodule BezgelorProtocol.WorldZone do
             "#{server_zone} (an interior the map doesn't show): taken"
         )
 
-        take(state, new, :client_subzone)
+        take(state, new, :client_subzone, server_zone)
 
       server_zone != nil and new in ancestors(server_zone) ->
         Logger.debug(
@@ -209,17 +303,21 @@ defmodule BezgelorProtocol.WorldZone do
             "#{session[:zone_id]} it is in: taken"
         )
 
-        take(state, new, :client_subzone)
+        take(state, new, :client_subzone, server_zone)
 
       # An interior the map can't show (a chamber below the terrain, Augmentation Chamber 376 under
-      # the map zone 4848 at its marker 26540): the player stands at one of its markers.
-      position != nil and marker_here?(session[:world_id], new, position) ->
+      # the map zone 4848 at its marker 26540): the player stands at one of its markers, or inside the
+      # circle of one, or farther from them in a cave (the second room of Tanglemore Den, 1818, reported
+      # 38 m from its nearest).
+      position != nil and
+          (interior_here?(session[:world_id], new, position) or
+             inside_circle?(session[:world_id], new, position)) ->
         Logger.info(
           "[ZoneChange] #{who(session)}: client reports zone #{new}, not on the map's branch of " <>
-            "the server's #{inspect(server_zone)}, but one of its markers stands here: taken"
+            "the server's #{inspect(server_zone)}, but its markers stand here: taken"
         )
 
-        take(state, new, :client_marker)
+        take(state, new, :client_marker, server_zone)
 
       true ->
         Logger.warning(
@@ -233,7 +331,12 @@ defmodule BezgelorProtocol.WorldZone do
           server: server_zone
         })
 
-        state
+        # The client is not where it last said: only the map and the markers speak for that zone now.
+        # Where it says it is now waits for `follow/3`.
+        update_in(
+          state.session_data,
+          &Map.merge(&1, %{zone_reported_over: false, zone_waiting: new})
+        )
     end
   end
 
@@ -340,6 +443,23 @@ defmodule BezgelorProtocol.WorldZone do
     end
   end
 
+  @doc """
+  A teleport within the world to a place that names its zone (`BezgelorProtocol.Teleport`): where the server
+  can't work the zone out, the player enters it now. The client reports the same zone, which is no change then, so
+  setting it without entering it lost the zone's auras and all that begins on entering: Farside's helmet and low
+  gravity, its objectives, challenges and path steps (#3754).
+  """
+  @spec named(map(), non_neg_integer() | nil) :: map()
+  def named(state, zone_id) when is_integer(zone_id) and zone_id > 0 do
+    session = state.session_data
+
+    if session[:zone_id] != zone_id and not server?(session),
+      do: change(state, zone_id, :teleport),
+      else: state
+  end
+
+  def named(state, _zone_id), do: state
+
   # The zone of ClientEnteredWorld, where the server can't work it out and the entry has not entered it.
   defp client_arrival(state, zone_id) when is_integer(zone_id) and zone_id > 0 do
     session = state.session_data
@@ -353,13 +473,22 @@ defmodule BezgelorProtocol.WorldZone do
 
   # A client report of an interior that is taken: entered when it is a change; when the server already
   # had the player there (from the markers) the zone is now the client's word all the same, which a
-  # later marker guess does not overrule (`follow/3`).
-  defp take(state, zone_id, source) do
-    if state.session_data[:zone_id] != zone_id do
-      change(state, zone_id, source)
-    else
-      update_in(state.session_data, &Map.merge(&1, %{zone_interior: true, zone_reported: true}))
-    end
+  # later marker guess does not overrule (`follow/3`). `map_zone` is what the map gives there.
+  defp take(state, zone_id, source, map_zone) do
+    state =
+      if state.session_data[:zone_id] != zone_id do
+        change(state, zone_id, source)
+      else
+        update_in(state.session_data, &Map.merge(&1, %{zone_interior: true, zone_reported: true}))
+      end
+
+    state =
+      update_in(
+        state.session_data,
+        &Map.merge(&1, %{zone_waiting: nil, zone_reported_over: []})
+      )
+
+    seen_over(state, map_zone)
   end
 
   defp change(state, zone_id, source) do
@@ -492,6 +621,148 @@ defmodule BezgelorProtocol.WorldZone do
 
   def marker_here?(_world_id, _zone_id, _position), do: false
 
+  # The widest marker that stands for a cave, and how far (m) under the terrain the player and the marker must
+  # be (`inside_circle?/3`; docs/design/designed-values.md).
+  @widest_circle 205.0
+  @under_terrain 5.0
+
+  @doc """
+  Is `position` in a cave below the terrain that a marker names interior `zone_id`?
+
+  The client's data marks the parts of a cave with a WorldLocation2 of the cave's size: Blackheart Hollow, whose
+  parts are the zones 1898 to 1900, has 27996 to 27998 and 51151, with radii of 158 to 160 m. The two reaches
+  above miss most of such a cave (three of the five staffs of "Summoning Lessons", 431), so the client's report
+  of it was ignored and the player stayed in the zone above. True when, all of these:
+
+    * the position is within the radius of a marker of that very zone, in three dimensions, and the radius is at
+      most #{trunc(@widest_circle)} m;
+    * the position and the marker are #{trunc(@under_terrain)} m or more under the terrain: such a circle also reaches
+      the ground above the cave;
+    * the map shows another zone at the marker: elsewhere the map knows better.
+
+  Without the terrain's heights it is never true. It is for the client's word only (`reported/3`, and keeping what
+  it reported); the server's own guess (`interior_at/3`) stays with the nearest marker.
+  """
+  @spec inside_circle?(term(), term(), term()) :: boolean()
+  def inside_circle?(world_id, zone_id, {px, py, pz} = position)
+      when is_integer(world_id) and is_integer(zone_id) do
+    around =
+      for {{x, y, z} = center, radius} <- Map.get(circles(world_id), zone_id, []),
+          (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= radius * radius,
+          do: center
+
+    around != [] and under_terrain?(world_id, position) and
+      Enum.any?(around, fn center ->
+        interior_marker?(world_id, center, zone_id) and under_terrain?(world_id, center)
+      end)
+  end
+
+  def inside_circle?(_world_id, _zone_id, _position), do: false
+
+  defp under_terrain?(world_id, {x, y, z}) do
+    case Terrain.height_at(world_id, x, z) do
+      ground when is_number(ground) -> y <= ground - @under_terrain
+      nil -> false
+    end
+  end
+
+  defp interior_marker?(world_id, center, marker_zone) do
+    case ZoneMap.zone_at(world_id, center) do
+      {:ok, map_zone} -> marker_zone != map_zone and marker_zone not in ancestors(map_zone)
+      _ -> false
+    end
+  end
+
+  # Can the player at `position` be in the interior `zone_id`: by its markers, or in a cave of it?
+  defp interior_here?(world_id, zone_id, position),
+    do: marker_here?(world_id, zone_id, position) or cave_here?(world_id, zone_id, position)
+
+  # From this depth (m) below the terrain a place is a cave's or a bunker's. Of the 2,701 markers of zones
+  # the map cannot show, 2,362 stand deeper than 10 m and 334 at the terrain or over it (buildings); 5
+  # stand between 3 and 10 m.
+  @cave_depth 10.0
+
+  # How near a marker of the interior must stand in a cave: within this many m, and about level with the player
+  # (a complex has its floors one over the other: Bio-Mech Complex AH47 Level One lies 95 m over Level Two). Of
+  # the captured units below `@cave_depth` with an interior's marker within 200 m, 94% have such a one.
+  @cave_reach 100.0
+  @cave_level 25.0
+
+  # The same for keeping an interior the client itself reported (`still_here?/3`): the client reports every change
+  # of its zone, so while no other report fits the place it is still in that cave. The lowest room of Tanglemore Den
+  # (1819) has no marker at all: the client's report of it is ignored, and the room before it (1818) is kept. The
+  # Munchking (33439) stands there 157 m from the nearest of the den's markers, the farthest unit about it 173 m.
+  @cave_keep_reach 200.0
+
+  # Can the player at `position` still be in the interior `zone_id` the client reported before?
+  defp still_here?(world_id, zone_id, position),
+    do:
+      marker_here?(world_id, zone_id, position) or
+        cave_here?(world_id, zone_id, position, @cave_keep_reach)
+
+  @doc """
+  Is the player at `position` in a cave that can be WorldZone `zone_id`: more than
+  #{trunc(@cave_depth)} m below the terrain of world `world_id`, with an interior's marker of the zone (or of a
+  zone inside it) within `reach` (#{trunc(@cave_reach)} m) and #{trunc(@cave_level)} m of height?
+
+  The map gives the zone of the terrain, and a cave runs on under its neighbours: Tanglemore Den (381, of
+  Tanglewood Grove, 307) under The Verdant Vale (301) and a zone without a name (1429), whose own markers
+  stand in it too. So down there the map's zone and the nearest marker say nothing against the interior the
+  client reports. False without the world's heights (`BezgelorData.Terrain`), and on the terrain.
+  """
+  @spec cave_here?(term(), term(), term(), float()) :: boolean()
+  def cave_here?(world_id, zone_id, position, reach \\ @cave_reach)
+
+  def cave_here?(world_id, zone_id, {px, py, pz}, reach)
+      when is_integer(world_id) and is_integer(zone_id) do
+    interior_marker? = fn {{x, y, z, zone, _map_zone, hidden}, _order} ->
+      hidden and abs(y - py) <= @cave_level and
+        (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= reach ** 2 and
+        (zone == zone_id or zone_id in ancestors(zone))
+    end
+
+    # (the markers first: they are in memory, the height is read from the world's file)
+    zoned_markers(world_id)
+    |> around(px, pz, ceil(reach / @nearest_marker_reach))
+    |> Enum.any?(interior_marker?) and below_terrain?(world_id, {px, py, pz})
+  end
+
+  def cave_here?(_world_id, _zone_id, _position, _reach), do: false
+
+  defp below_terrain?(world_id, {x, y, z}) do
+    case Terrain.height_at(world_id, x, z) do
+      height when is_float(height) -> height - y > @cave_depth
+      _ -> false
+    end
+  end
+
+  # The markers of the world wider than `@marker_reach` and no wider than `@widest_circle`, by their zone:
+  # once per world. A world with none is not kept (the data may not be loaded yet).
+  defp circles(world_id) do
+    key = {__MODULE__, :circles, world_id}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        circles =
+          for location <- Store.get_world_locations_for_world(world_id),
+              is_integer(location.worldZoneId) and location.worldZoneId > 0,
+              radius = location.radius || 0.0,
+              radius > @marker_reach and radius <= @widest_circle,
+              center = {location.position0, location.position1, location.position2},
+              reduce: %{} do
+            acc ->
+              circle = {center, radius}
+              Map.update(acc, location.worldZoneId, [circle], &[circle | &1])
+          end
+
+        if circles != %{}, do: :persistent_term.put(key, circles)
+        circles
+
+      circles ->
+        circles
+    end
+  end
+
   # How near (m, in three dimensions) a marker of a room of the player's interior must be for the
   # client's report of the room to be taken (`room_here?/3`): wider than `@marker_reach`, as the
   # report comes at the room's door (the wing's marker 25639 is 12.7 m from it).
@@ -603,7 +874,8 @@ defmodule BezgelorProtocol.WorldZone do
 
   # Markers ({x, y, z, ...}) by the square of `@nearest_marker_reach` they stand in on the ground plane,
   # each with its place in the data's order (the first of two equally near wins, as in a search of the
-  # list). A marker within the reach of a position stands in its square or one of the eight about it.
+  # list). A marker within the reach of a position stands in its square or one of the eight about it
+  # (`around/4` with `squares` 1; within `squares` times the reach for more).
   defp bucket(markers) do
     markers
     |> Enum.with_index()
@@ -613,11 +885,11 @@ defmodule BezgelorProtocol.WorldZone do
   defp square(x, z),
     do: {floor(x / @nearest_marker_reach), floor(z / @nearest_marker_reach)}
 
-  defp around(grid, x, z) do
+  defp around(grid, x, z, squares \\ 1) do
     {cx, cz} = square(x, z)
 
-    for dx <- -1..1,
-        dz <- -1..1,
+    for dx <- -squares..squares,
+        dz <- -squares..squares,
         entry <- Map.get(grid, {cx + dx, cz + dz}, []),
         do: entry
   end

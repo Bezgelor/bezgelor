@@ -17,7 +17,8 @@ defmodule BezgelorProtocol.Packets.World.ServerActionSet do
   ShortcutType None with location 300 and the slot index as BagIndex. Slots 0
   to 11 hold the Limited Action Set abilities (`spells`, Spell4Base ids);
   slots 12 to 47 the three action bars' item / macro / game command shortcuts
-  (`shortcuts`, `{shortcut_type, object_id}`).
+  (`shortcuts`, `{shortcut_type, object_id}`). The gadget's slot, 8, holds a game
+  command too (`BezgelorProtocol.AbilityPackets`).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

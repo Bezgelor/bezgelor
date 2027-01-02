@@ -120,6 +120,35 @@ defmodule BezgelorWorld.Zone.FlyerMeleeTest do
     CreatureViewers.remove(guid, conn)
   end
 
+  # Its leash (40 m) was measured in three dimensions from where it flew, so one that flew higher turned back on its way
+  # down, before it had reached the player (Shadowfall, GitHub #1222).
+  test "from 52 m up it comes all the way down and hits the player", %{zone: zone, world_id: w} do
+    conn = connection()
+    guid = mossbeak(w, {1000.0, 62.0, 1004.0})
+    CreatureViewers.add(guid, conn)
+    enter(zone, conn)
+    # (out of its own notice: an Artillerybot that flew up to it began the fight of the report)
+    Instance.creature_enter_combat(zone, guid, @player)
+
+    assert eventually(fn -> health(zone) < 600 end, 25_000), "it never reached the player"
+    assert CreatureManager.get_creature(guid).ai.state == :combat
+    CreatureViewers.remove(guid, conn)
+  end
+
+  test "over the ground its leash holds as any creature's", %{zone: zone, world_id: w} do
+    conn = connection()
+    guid = mossbeak(w, {1000.0, 22.0, 1004.0})
+    CreatureViewers.add(guid, conn)
+    enter(zone, conn)
+    assert eventually(fn -> CreatureManager.get_creature(guid).ai.state == :combat end)
+
+    # Its fight began 46 m from here.
+    far = &Map.put(&1, :leash_position, {1000.0, 22.0, 1050.0})
+    :ok = Instance.update_creature(zone, guid, far)
+    assert eventually(fn -> CreatureManager.get_creature(guid).ai.state == :evade end, 2_000)
+    CreatureViewers.remove(guid, conn)
+  end
+
   test "a flyer that cannot come down does not swing from above", %{zone: zone, world_id: w} do
     conn = connection()
     # 4 m straight above the player: inside the 3-D reach (5 m + hit radii) but not level.

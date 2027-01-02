@@ -92,11 +92,51 @@ everything except manage roles and the few super-admin switches.
   user and character pages, Economy, Duels, Chat, Zone Instances), and `:require_admin_page` checks it on the server before the
   page's handler runs; a hidden button is not the check. View-only events (a tab, a dialog) are `:open`, and an
   event a listed page does not declare is refused. A test keeps each list equal to the events the page handles.
-  Events sent to a LiveComponent go to the component, which checks its own key.
+  Events sent to a LiveComponent go to the component, which checks its own key. Whatever ends a
+  session also disconnects or ends its open pages.
+* **Actions on another staff account.** On an account's page the key is not enough: the staff member must also hold
+  every staff permission that account holds (`Authorization.may_act_on?/2`, asked by `AdminEvents` for each action),
+  or the page shows no buttons and says why. See "Who may act on whom" below.
 * **Open pages.** A page that checks its own actions reads the account's keys when it opens. An account that loses
   a role, or whose role loses a permission, has its open pages disconnected (`BezgelorPortal.SessionEnd`); they
   come back through the checks above with the keys it has now.
 * The tables name keys from the registry; a key that is not declared fails the compile.
+
+## Who may act on whom
+
+On an account's page a staff member may act only on an account that holds no staff permission they lack. With the
+built-in roles:
+
+| Role | May act on |
+|---|---|
+| Moderator | players, Moderators |
+| Game Master | players, Game Masters |
+| Senior GM | players, Game Masters, Senior GMs |
+| Admin | everyone but Super Admins |
+| Super Admin | everyone |
+
+The action still needs its own key: a Game Master holds none to ban or close an account. Roles made by hand follow the
+same rule, because it compares permissions and not names. Permissions that are no staff power (the Tester, Bot User and
+similar roles) protect nobody. A role that an account holds on another realm only protects it here too, since the
+account is the same there; it gives no power here.
+
+Lifting a ban and restoring an account follow the rule as well, so only a Super Admin can undo what was done to another
+Super Admin. If nobody is left who can, a ban is lifted in the server's shell:
+
+```elixir
+account = BezgelorDb.Accounts.get_by_email("you@example.com")
+account |> BezgelorDb.Accounts.get_active_suspension() |> BezgelorDb.Accounts.remove_suspension()
+```
+
+A lost authenticator and a closed account are undone there too:
+
+```elixir
+BezgelorDb.TwoFactor.admin_reset(account)
+BezgelorDb.Accounts.restore_account(account)
+```
+
+The rule covers the account's page. A kick, a mute and the actions on a character's page do not ask it: staff help and
+test on each other's characters.
 
 ## Testers
 

@@ -41,6 +41,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     * A victim under Vulnerability (CCState 9, Moment of Opportunity) takes
       50% more damage (the MoO spells' tooltip: "takes 50% extra damage"),
       and the combat log says so (`target_vulnerable`).
+    * An attacker under a Blind (CCState 15) is deflected that much more often, by
+      the amount of the Blind's own row (`BezgelorWorld.Spell.Blind`).
     * An effect that is a share of the target's health (parameter type 7, 19 or
       21, `health_share?/1`) pierces as much armor as its row's own armor pierce
       (`dataBits04`, a float: `row_pierce/1`). Retail footage of Protogames
@@ -53,7 +55,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Auras, PersonalSpellModifiers, ThreatControl}
+  alias BezgelorWorld.Spell.{Auras, Blind, PersonalSpellModifiers, ThreatControl}
 
   # SpellEffectType
   @transference 0x05
@@ -342,9 +344,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
     # (Blunder, on the attacker: `Spell.ForcedAction`)
     blunder = Map.get(attacker, :deflected_chance, 0.0)
+    # (`opts[:blinds]`: the attacker's Blinds at a tick, whose attacker is as it was at the cast)
+    blind = opts |> Keyword.get(:blinds, Map.get(attacker, :blinds, [])) |> Blind.hit_chance_lost(hit_time(opts))
 
     if not Keyword.get(opts, :no_deflect, false) and
-         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
+         (success?(max(deflect - strikethrough, 0.0) + blunder + blind, random) or extra_roll?(victim, :deflect, random)) do
       :deflect
     else
       base =
@@ -565,12 +569,14 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @doc """
   An ordinary creature's auto-attack on a player in the open world, times `swing_factor/1`. Its abilities, its hits on a
-  pet, group creatures, and creatures of instances stay as they are.
+  pet, group creatures, and creatures of instances stay as they are. So does the swing of a creature a world boss calls into his
+  fight (`Script.HeldHazards.helper?/1`): it has the full damage of its own rows and what the fight adds.
   """
   @spec swing_scaled(non_neg_integer(), unit(), unit(), map()) :: non_neg_integer()
   def swing_scaled(base, attacker, victim, effect) do
     if npc?(attacker) and not owned?(attacker) and not npc?(victim) and
          field(attacker, :level) > 5 and swing?(attacker, effect) and ordinary?(attacker) and
+         not BezgelorWorld.Script.HeldHazards.helper?(field(attacker, :creature_id)) and
          BezgelorWorld.Instances.Rules.kind(Map.get(victim, :world_id)) == :open,
        do: round(base * swing_factor(field(attacker, :level))),
        else: base
@@ -581,7 +587,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   def swing_factor(level), do: 1.0 + 0.1 * (level |> min(10) |> max(5) |> Kernel.-(5))
 
   defp swing?(%{creature_id: id} = attacker, effect) when is_integer(id),
-    do: field(effect, :spellId) in BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info))
+    do: field(effect, :spellId) in BezgelorWorld.Zone.CreatureCombat.swings(id, Map.get(attacker, :display_info))
 
   defp swing?(_attacker, _effect), do: false
 
@@ -920,7 +926,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     max(floor, dealt_multiplier) * held * (stat_part + typed)
   end
 
-  # The scale of a creature's attack that is held (`Spell.Unit`, `held_attacks`), which is no client rule; 1.0 for any other.
+  # The share a creature's single attack keeps (`Spell.Unit`, `held_attacks`), which is no client rule; 1.0 for any other.
   defp held(%{held_attacks: %{} = scales}, effect), do: Map.get(scales, Map.get(effect, :spellId), 1.0)
   defp held(_attacker, _effect), do: 1.0
 

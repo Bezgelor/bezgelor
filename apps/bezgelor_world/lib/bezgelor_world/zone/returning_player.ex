@@ -30,9 +30,9 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
   # The keys of a creature that can name a player, next to its AI and (for a unit of the player's own) its definition.
   @creature_keys [:busy_by, :fixate]
   @drop_keys [:owner, :members, :can_loot, :shown_to, :master, :rolls, :rollers]
-  @event_keys [:members, :participants, :virtual_items, :vote]
+  @event_keys [:members, :participants, :fighters, :virtual_items, :vote]
 
-  @doc "The player `guid` is leaving the zone: remember the id."
+  @doc "The player `guid` is leaving the zone: remember the id, and of which account and when (`left_accounts`)."
   @spec left(map(), non_neg_integer()) :: map()
   def left(state, guid) do
     case EntityId.character_id(guid) do
@@ -40,7 +40,27 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
         state
 
       character_id ->
-        Map.update(state, :left_ids, %{character_id => guid}, &Map.put(&1, character_id, guid))
+        state
+        |> Map.update(:left_ids, %{character_id => guid}, &Map.put(&1, character_id, guid))
+        |> left_account(guid, character_id)
+    end
+  end
+
+  # (an entry that is refused leaves without having been in the zone: what was noted before stays)
+  defp left_account(state, guid, character_id) do
+    case get_in(state, [:player_info, guid, :character]) do
+      %{account_id: account} when is_integer(account) ->
+        left = {account, System.monotonic_time()}
+
+        Map.update(
+          state,
+          :left_accounts,
+          %{character_id => left},
+          &Map.put(&1, character_id, left)
+        )
+
+      _ ->
+        state
     end
   end
 
@@ -122,6 +142,8 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
     creature = rename_part(creature, :auras, &rename_auras(&1, old, new))
     creature = rename_part(creature, :hit_at, &rename_stamp(&1, old, new))
     creature = rename_part(creature, :helped, &rename(&1, old, new))
+    creature = rename_part(creature, :fought_adds, &rename(&1, old, new))
+    creature = rename_part(creature, :taunted_by, &rename(&1, old, new))
     keys = if owned?(creature, old), do: [:spawn_def | @creature_keys], else: @creature_keys
 
     Enum.reduce(keys, creature, fn key, creature ->
@@ -143,7 +165,9 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
     do:
       is_map_key(threat, guid) or MapSet.member?(participants, guid) or
         is_map_key(Map.get(creature, :hit_at, %{}), guid) or
-        MapSet.member?(Map.get(creature, :helped, MapSet.new()), guid)
+        MapSet.member?(Map.get(creature, :helped, MapSet.new()), guid) or
+        MapSet.member?(Map.get(creature, :fought_adds, MapSet.new()), guid) or
+        MapSet.member?(Map.get(creature, :taunted_by, MapSet.new()), guid)
 
   defp fought?(_creature, _guid), do: false
 

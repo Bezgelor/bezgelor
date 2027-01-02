@@ -5,7 +5,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
   the bot walks, activates and builds in a real world, then the stored mission progress is read.
 
     * Cache (Scout 27): mission 2117, Galeras (episode 36), one node.
-    * Project (Infrastructure 21): mission 1980, collect and turn in; mission 1871, a row with no resources, a gap.
+    * Project (Infrastructure 21): mission 1980, collect and turn in; mission 1871, a row that names no resource.
     * Civil service (Mayor 25): mission 2140, Galeras, one build done and its task set.
     * Hub (Expansion 19): mission 651, Northern Wilds, gather and build until it completes; mission 334,
       Galeras, a hub that costs two items, one build done; mission 3318, Arcterra, a hub with no depot in the
@@ -180,15 +180,15 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Project: a project row with no resource creature is reported as a server gap", ctx do
-    # Mission 1871 (Galeras, Exile 15-22): creature2IdResource00-02 are all 0.
-    s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})
+  test "Project: a project whose row names no resource creature completes too, five parts at a time",
+       ctx do
+    # Mission 1871 (Galeras, Exile 15-22): creature2IdResource00-02 are all 0; the resource is 34421, by its
+    # activate condition. The builder (34420) stands at {4969.5, -902.5, -2302.6}.
+    s = bot_at(ctx.port, 51, {4969.5, -902.5, -2292.6})
     s = Bot.sweep_path_mission(s, 1871)
 
-    refute Bot.sweep_path_completed?(s, 1871)
-    assert %{result: :unsupported} = s.report.paths.missions[1871]
-    assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "no resource creature"
+    assert Bot.sweep_path_completed?(s, 1871), Enum.join(Enum.take(s.report.notes, -15), "\n")
+    assert Bot.sweep_path_flags(s, 1871) == 15
     Bot.sweep_close(s)
   end
 
@@ -212,7 +212,15 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     # 1.2.1. The hub needs five builds of 20 items each, about 20 minutes for one player, so this asks for
     # the first.
     hub = BezgelorData.Paths.row(:settler_hub, 21)
-    {:ok, plan} = SettlerPlan.hub_plan(hub, hub.missionCount, fn _ -> true end)
+
+    {:ok, plan} =
+      SettlerPlan.hub_plan(
+        hub,
+        hub.missionCount,
+        fn _ -> true end,
+        SettlerPlan.hub_room(hub, nil)
+      )
+
     assert [14_403, 14_404] == plan.costs |> Enum.map(&elem(&1, 0)) |> Enum.sort()
 
     s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})

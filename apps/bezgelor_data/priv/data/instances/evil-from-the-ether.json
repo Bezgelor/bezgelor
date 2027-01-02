@@ -241,7 +241,8 @@
    "faction1": 219,
    "faction2": 219,
    "basis": "NF world DB Evil from the Ether.sql: \"Spare Parts Crate - w3404 - pe781 - dws\" (entity_event phase 3)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "quest_checklist_idx": 0
   },
   {
    "id": "p3-2",
@@ -260,7 +261,8 @@
    "faction1": 219,
    "faction2": 219,
    "basis": "NF world DB Evil from the Ether.sql: \"Spare Parts Crate - w3404 - pe781 - dws\" (entity_event phase 3)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "quest_checklist_idx": 1
   },
   {
    "id": "p3-3",
@@ -279,7 +281,8 @@
    "faction1": 219,
    "faction2": 219,
    "basis": "NF world DB Evil from the Ether.sql: \"Spare Parts Crate - w3404 - pe781 - dws\" (entity_event phase 3)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "quest_checklist_idx": 2
   },
   {
    "id": "p4-1",

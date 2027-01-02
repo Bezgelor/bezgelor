@@ -90,7 +90,7 @@ Reference: "kill the centre of his bubble and dodge his slow effect" (the Gaisci
 | Mechanic | Spell4 | How | Label |
 |---|---|---|---|
 | Neutralize | 82967 -> 82929 | a 270 degree, 6 m cone round him (cast 1.75 s), magic damage, and Lethargic (a snare and less damage dealt); the pipeline's | derived |
-| Upheaval | 82950 | a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); the pipeline's; the jump that avoids them is #274 | derived |
+| Upheaval | 82950 | a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); the pipeline's; none of its rows asks for a jump, so a jump does not avoid them | derived |
 | Forlorn Rage / Isolation | 82939 -> 82940 -> 82941, 82944 | a 6 m circle follows a player for 2 s, an Isolation Barrier (71981) stands there for 7.1 s, then a knockdown | derived; the barrier unit is designed delivery |
 | Languid Spores | 82980 -> 82917 | a 10 m wide, 45 m long line of spores (cast 3.0 s) that burns for 30 s: magic damage every second (a zone) | derived values, designed delivery |
 | Contaminated Containment | 82916 -> 82938 | a 30 s cast; a Containment Vein (71976, 450,014 health) and a Barrier (71978) come out 30 m away toward a player; the bubble is 23 m for 30 s, magic damage every 2 s and Lethargic inside | derived; the place is designed |
@@ -99,7 +99,7 @@ Reference: "kill the centre of his bubble and dodge his slow effect" (the Gaisci
 | Cadences | | Neutralize 20 s, Upheaval 35 s, Forlorn Rage 45 s, Languid Spores 50 s, Contaminated Containment 120 s | guess |
 | Damage scale 0.4, leash 100 | | Kraggar's, not simulated (#278) | guess |
 
-Leftovers: #289. Not built: the pull into the bubble and the jump that avoids the rings (#274), the dash that sheds Lethargic, the Isolation achievement check (86781), a warning before instant casts (#273), the Data Cache summon (#181).
+Leftovers: #289. Not built: the pull into the bubble (#274), the dash that sheds Lethargic, the Isolation achievement check (86781), a warning before instant casts (#273), the Data Cache summon (#181).
 
 ## Open questions
 

@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @generator 53_102
   @battery 53_173
@@ -61,7 +61,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   @rocket_every 3_000
   @shield_radius 8.6
   @bomb_pct 0.10
-  @bomb_health 150_000
+  # The archived page's (reference), and the client's own.
+  @bomb_health 200_000
 
   @doc "Generator and battery positions around the anchor (guess)."
   def layout({ax, ay, az}) do
@@ -139,7 +140,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
     Logger.info("[Script] Phage Maw: the augmented shield has been destroyed", zone_id: ctx.world_id)
     mechanic(ctx, "augmented_shield", "destroyed")
 
-    nearest = Context.players_in_range(ctx, s.anchor, 120.0) |> Enum.min_by(&Context.distance(&1.position, s.anchor), fn -> nil end)
+    near = Context.within_reach(ctx, Context.players_in_range(ctx, s.anchor, 120.0))
+    nearest = Enum.min_by(near, &Context.distance(&1.position, s.anchor), fn -> nil end)
 
     engage = if nearest, do: [{:hurt, :self, 1, nearest.guid}], else: []
 
@@ -192,8 +194,11 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   end
 
   def on_timer(:bomb_setup, _data, ctx) do
-    for b <- Context.spawned(ctx, :bombs), %{alive?: true, max_health: m} <- [Context.creature(ctx, b)], m != @bomb_health, reduce: [] do
-      acc -> acc ++ [{:set_max_health, b, @bomb_health}, {:set_flags, b, %{passive: true, stationary: true}}, {:auto_attack, b, false}]
+    health = PlaceHealth.of(ctx, @bomb_health)
+
+    # (a bomb of an earlier wave has its health, and may have lost some of it)
+    for b <- Context.spawned(ctx, :bombs), %{alive?: true, max_health: m} <- [Context.creature(ctx, b)], reduce: [] do
+      acc -> acc ++ if(m == health, do: [], else: [{:set_max_health, b, health}]) ++ [{:set_flags, b, %{passive: true, stationary: true}}, {:auto_attack, b, false}]
     end
   end
 
@@ -298,7 +303,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
 
   defp pick_carrier(ctx) do
     tank = Context.tank(ctx)
-    players = Enum.filter(Context.players(ctx), &(&1.alive? and &1.guid != tank))
+    others = Enum.filter(Context.players(ctx), &(&1.alive? and &1.guid != tank))
+    players = Context.within_reach(ctx, others)
     healer = Enum.find(players, &(&1.class in [3, 4]))
 
     cond do

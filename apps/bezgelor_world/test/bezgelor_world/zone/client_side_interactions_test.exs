@@ -72,6 +72,37 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
     end
   end
 
+  describe "a unit's refusal of a player who lacks what its use takes" do
+    # The patients of "The Medical Station" 4760: the wounded (28131 treats, 44914 "... Fail" refuses) and the critical
+    # (28132, 44916). The dispenser and the paddles of the quest give the auras the treatments ask for.
+    test "is the \"... Fail\" spell of the four patients, and no other spell of any unit" do
+      refusals =
+        for creature <- Store.list(:creatures_full),
+            i <- 0..3,
+            spell = Map.get(creature, :"spell4IdActivate0#{i}") || 0,
+            spell > 0,
+            ClientSideInteractions.refusal?(creature, spell),
+            do: {Map.get(creature, :ID) || Map.get(creature, :id), spell}
+
+      assert Enum.sort(refusals) == [{17_589, 44_914}, {19_718, 44_916}, {56_190, 44_914}, {56_191, 44_916}]
+    end
+
+    test "is lifted by the unit that hands the tool over" do
+      tools = fn id -> id |> Store.get_creature_full() |> elem(1) |> ClientSideInteractions.tools() end
+      for wounded <- [17_589, 56_190], do: assert(tools.(wounded) == [17_478])
+      for critical <- [19_718, 56_191], do: assert(tools.(critical) == [17_602])
+      assert tools.(22_858) == []
+    end
+
+    test "marks the cast" do
+      zone = %{creatures: %{1 => %{entity: %{creature_id: 17_589}}, 2 => %{entity: %{creature_id: 22_858}}}}
+      assert %{activate_unit: 1, activate_refused: true} = ClientSideInteractions.request(44_914, 1, 5, zone)
+      refute Map.has_key?(ClientSideInteractions.request(28_131, 1, 5, zone), :activate_refused)
+      # The Teleport Pad Power Controls (5349): nothing gives the aura their counting slot asks for, so the use counts.
+      refute Map.has_key?(ClientSideInteractions.request(29_659, 2, 5, zone), :activate_refused)
+    end
+  end
+
   describe "a slot whose prerequisite cannot be decided" do
     # Prerequisite 13017 (Eldan Security Mine 33548, slot 00 38506) has types 69 and 160, which the
     # evaluator has no rule for: `met?/2` reads that as false, but the slot stays.

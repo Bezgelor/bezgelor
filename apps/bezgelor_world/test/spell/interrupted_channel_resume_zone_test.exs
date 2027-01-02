@@ -49,4 +49,18 @@ defmodule BezgelorWorld.Spell.InterruptedChannelResumeZoneTest do
       "stood idle after the interrupt"
     )
   end
+
+  test "a facing held for a cast that was taken away is let go, and the creature attacks", ctx do
+    guid = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 3.0), creature_id: @packleader, health: 5_000_000, level: 3)
+    Instance.creature_enter_combat(ctx.zone, guid, ctx.player)
+
+    # As after a force-removed cast: no cast bar, nothing left that reports going off.
+    :ok =
+      Instance.update_creature(ctx.zone, guid, fn c ->
+        c |> Map.merge(%{facing_held: 0.0, casting_until: nil}) |> Map.delete(:facing_release_at)
+      end)
+
+    swings = Map.get(creature(ctx.zone, guid), :swing, 0)
+    eventually(fn -> Map.get(creature(ctx.zone, guid), :swing, 0) > swings end, 12_000, "stood idle, its facing held")
+  end
 end

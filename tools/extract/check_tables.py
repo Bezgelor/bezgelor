@@ -63,22 +63,7 @@ def check(data_dir, checks=CHECKS):
         else:
             problems.append((name, '%s: %s, expected %s' % (what, found, expected), only))
             print('WRONG  %s: %s: %s, expected %s' % (name, what, found, expected))
-    for name in dict.fromkeys(c[0] for c in checks):
-        if hidden_by_cache(data_dir, name):
-            problems.append((name, 'an older copy in .cache would be used', None))
-            print('WRONG  %s: its parsed copy in .cache is from before it was copied here, and would be used' % name)
     return problems
-
-
-def hidden_by_cache(data_dir, name):
-    """The server reads .cache/<name>.etf instead of the file while that is not older than the file's time. A file copied
-    with its old time (rsync -a) is therefore not read. The time of the copy itself shows in ctime."""
-    try:
-        file = os.stat(os.path.join(data_dir, name))
-        cached = os.stat(os.path.join(data_dir, '.cache', os.path.splitext(name)[0] + '.etf'))
-    except OSError:
-        return False
-    return int(cached.st_mtime) >= int(file.st_mtime) and file.st_ctime > cached.st_mtime
 
 
 def main(argv):
@@ -90,11 +75,9 @@ def main(argv):
         print('\nAll tables are right. The release can start.')
         return 0
     print('\nDO NOT START THE RELEASE: %d problem%s.' % (len(problems), '' if len(problems) == 1 else 's'))
-    again = list(dict.fromkeys(only for _, _, only in problems if only))
-    if again:
-        print('Write these tables again with the extractor of this release and copy them here:')
-        print('  python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" --only ' + ' '.join(again))
-    print('After copying: touch ' + ' '.join(dict.fromkeys(name for name, _, _ in problems)))
+    again = list(dict.fromkeys(only for _, _, only in problems))
+    print('Write these tables again with the extractor of this release and copy them here:')
+    print('  python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" --only ' + ' '.join(again))
     return 1
 
 

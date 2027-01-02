@@ -24,8 +24,8 @@ defmodule BezgelorWorld.Handler.ItemDeleteHandler do
                {:ok, model} <- Inventory.delete(model, {from.location, from.bag_index}) do
             {:ok, model}
           else
-            {:error, :item_not_valid_for_slot} ->
-              {:error, %ServerItemError{item_guid: 0, error_code: :item_not_valid_for_slot}}
+            {:error, reason} when reason in [:player_busy, :item_not_valid_for_slot] ->
+              {:error, %ServerItemError{item_guid: 0, error_code: reason}}
 
             {:error, reason} ->
               {:ignore, reason}

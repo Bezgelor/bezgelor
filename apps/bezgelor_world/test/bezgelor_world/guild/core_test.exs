@@ -207,13 +207,32 @@ defmodule BezgelorWorld.Guild.CoreTest do
 
       assert guild_in(s).members[4].rank == 9
       assert 7 in Core.guild_ids(s, 4)
-      assert :invite_accepted in results(sent(effects, 2))
+      # Each member reads once that they joined, not the inviter alone; the one who joined reads their own line.
+      for member <- [1, 2, 3] do
+        assert [%P.Result{target_name: "Char4"}] =
+                 for(
+                   %P.Result{} = r <- sent(effects, member),
+                   :invite_accepted in results([r]),
+                   do: r
+                 )
+      end
+
       assert :you_joined in results(sent(effects, 4))
+      refute :invite_accepted in results(sent(effects, 4))
+      refute :invite_accepted in results(broadcast(effects))
       assert Enum.any?(broadcast(effects), &match?(%P.MemberChange{}, &1))
       assert {:member, 7, 4, %{rank: 9}} = Enum.find(ops(effects), &match?({:member, _, 4, _}, &1))
       assert [%{type: 3, character_id: 4}] = events(effects)
       assert s.affiliation[4] == 7
       assert s.invites == %{}
+    end
+
+    test "an inviter who left the guild since is told too" do
+      {s, _} = Core.invite(setup_state(), 2, 7, target(4), false, now())
+      {s, _} = Core.quit(s, 2, 7, now())
+      {_, effects} = Core.respond_invite(s, 4, true, now())
+      assert :invite_accepted in results(sent(effects, 2))
+      assert :invite_accepted in results(sent(effects, 3))
     end
 
     test "declining tells the inviter and joins nothing" do

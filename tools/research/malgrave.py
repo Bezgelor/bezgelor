@@ -60,7 +60,7 @@ def event_spawns():
                                 'an offset from the place where the caravan stopped (a road event; guess)' if e['relative']
                                 else "the objective's WorldLocation2 anchor or a point on a ring around one (guess)"))
                     out.append(spawn_entry('mg-%d-%d-%d-%d' % (eid, vi + 1, ui, k), ids(cid), nm, p, 0, basis, role=u['role'], phase=phase_of(eid, vi, u['stage']),
-                                           event=eid, variant=vi + 1))
+                                           event=eid, variant=vi + 1, **({} if u['entry'] is None else {'quest_checklist_idx': u['entry']})))
     return out
 
 
@@ -156,6 +156,8 @@ def event_definition(e):
          'idle_reset_ms': 3_600_000, 'provenance': 'guess',
          'basis': (BASIS_EV + ('offsets from the place where the caravan stopped on the road (guess)' if e['relative'] else "the objectives' WorldLocation2 anchors or points near them (guess)")
                    + '. The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. ' + e['notes'])}
+    if e['abilities']:
+        d['abilities'] = {str(k): v for k, v in sorted(e['abilities'].items())}
     if e['credit']:
         d['credit'] = {str(k): v for k, v in sorted(e['credit'].items())}
     if e['counts']:

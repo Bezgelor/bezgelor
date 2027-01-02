@@ -21,6 +21,7 @@ defmodule BezgelorWorld.EconomyEvents do
   | `:quest`, `:reward` | quest rewards; script rewards (public events, challenges) |
   | `:vendor_buy`, `:vendor_sell`, `:vendor_buyback`, `:vendor` | vendor (currency; items) |
   | `:repair` | vendor repairs |
+  | `:conversion` | a creature's Convert window (`ResourceConversion`); account currencies as `resource_conversion` |
   | `:taxi` | taxi flights |
   | `:respec`, `:ability` | AMP / ability tier costs (`Ability.Wallet`) |
   | `:bank_slot` | bank bag slots |

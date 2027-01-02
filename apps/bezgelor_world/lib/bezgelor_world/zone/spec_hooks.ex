@@ -203,13 +203,26 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   # -- casting ----------------------------------------------------------------------------------
 
-  @doc "The request with the tier its caster holds the ability at (the active set's)."
+  @doc "The request with the tier its caster holds the ability at (`tier/2`)."
   @spec with_tier(map(), map()) :: map()
-  def with_tier(%{spell4_base_id: base} = request, %{spec: spec}) do
-    if Map.get(request, :tier, 1) == 1, do: Map.put(request, :tier, Loadout.tier(spec, base)), else: request
+  def with_tier(%{spell4_base_id: base} = request, %{spec: _} = info) do
+    if Map.get(request, :tier, 1) == 1,
+      do: Map.put(request, :tier, tier(info, base)),
+      else: request
   end
 
   def with_tier(request, _info), do: request
+
+  @doc "The tier a player holds an ability at: a path ability's by the path level, else the active set's."
+  @spec tier(map(), non_neg_integer()) :: pos_integer()
+  def tier(info, base), do: Map.get(tiers(info), base, 1)
+
+  @doc "The tiers of a player's abilities above 1: the active set's and the path abilities'."
+  @spec tiers(map()) :: %{non_neg_integer() => pos_integer()}
+  def tiers(%{spec: %{sets: _} = spec} = info),
+    do: Map.merge(Loadout.active_set(spec).tiers, PlayerPaths.ability_tiers(info))
+
+  def tiers(info), do: PlayerPaths.ability_tiers(info)
 
   # -- the client's messages ----------------------------------------------------------------------
 
@@ -698,7 +711,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       new = live_admin_build(character, spec, saved, action)
       state = put_spec(state, guid, info, new)
       info = state.player_info[guid]
-      send_all(info, refresh_packets(character, info.spells.abilities, new, level))
+      send_all(info, refresh_packets(character, info, new, level))
       send_charges(state, guid)
       Logger.info("[Ability] admin change #{inspect(action)} on #{name(info)}", character_id: info.character.id)
       telemetry(:admin, %{}, state)
@@ -817,13 +830,19 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   defp admin_change(spec, _other), do: spec
 
   # Everything the client shows of a state, re-sent (an administrator's change).
-  defp refresh_packets(character, slots, spec, level) do
-    known = AbilityPackets.present(slots)
+  defp refresh_packets(character, info, spec, level) do
+    known = AbilityPackets.present(info.spells.abilities)
 
     for(index <- 0..(Abilities.max_specs() - 1), do: AbilityPackets.action_set_packet(spec, index, level)) ++
       for(index <- 0..(Abilities.max_specs() - 1), do: AbilityPackets.amp_list_packet(spec, index)) ++
       [
-        AbilityPackets.ability_book(known, spec, AbilityPackets.locked_abilities(character, known)),
+        AbilityPackets.ability_book(
+          known,
+          spec,
+          AbilityPackets.locked_abilities(character, known),
+          [],
+          PlayerPaths.ability_tiers(info)
+        ),
         AbilityPackets.ability_points_packet(spec, level),
         %ServerAmpPowerUpdate{bonus_power: spec.bonus_power},
         %ServerUnlockedAmps{amps: Enum.take(spec.unlocked_amps, 54)},

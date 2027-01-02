@@ -19,7 +19,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     * `:events` - the raw `Spell.Auras` events.
 
   Players have no base interrupt armor; theirs comes from ModifyInterruptArmor
-  auras (`BezgelorWorld.Spell.InterruptArmor`).
+  auras (`BezgelorWorld.Spell.InterruptArmor`). The client shows it only with a
+  maximum, which it is sent first (`armor_packets/2`).
   """
 
   import Bitwise
@@ -31,6 +32,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerEntityCCTetherUnit,
     ServerEntityStatUpdateInteger,
     ServerPlaneVisibility,
+    ServerUnitStatBonus,
     ServerUnitStealth
   }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
@@ -266,11 +268,12 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     packets = packets ++ for(event <- events, bar = action_bar_event(info, guid, event), do: bar)
     changes = changes(before, after_auras, events)
 
+    # The maximum too when an aura whose points are all spent ends: the value stays 0.
     armor =
-      case changes do
-        %{interrupt_armor: value} -> [armor_stat(guid, value)]
-        _ -> []
-      end
+      if Auras.interrupt_armor_max(before) != Auras.interrupt_armor_max(after_auras) or
+           is_map_key(changes, :interrupt_armor),
+         do: armor_packets(guid, after_auras),
+         else: []
 
     # The client sets a unit's stealth state only from this message (or the create flag): without it
     # the stealth aura is just a buff, and its own Stealth prerequisite (Analyze Weakness) fails.
@@ -679,6 +682,36 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
 
   defp put_if(map, true, key, value), do: Map.put(map, key, value)
   defp put_if(map, false, _key, _value), do: map
+
+  @doc """
+  A player's interrupt armor from `auras`, to everyone: the maximum the auras gave
+  (ServerUnitStatBonus), then what is left of it (Stat 21). The client clamps the second to the
+  first, which is 0 until it is told, and shows no armor without a maximum (GitHub #2783).
+  """
+  @spec armor_packets(non_neg_integer(), Auras.t()) :: [{:to_all, atom(), binary()}]
+  def armor_packets(guid, auras) do
+    {:ok, writer} =
+      ServerUnitStatBonus.write(
+        %ServerUnitStatBonus{
+          unit_id: guid,
+          stat: @stat_interrupt_armor,
+          value: Auras.interrupt_armor_max(auras)
+        },
+        PacketWriter.new()
+      )
+
+    [
+      {:to_all, ServerUnitStatBonus.opcode(), PacketWriter.to_binary(writer)},
+      armor_stat(guid, Auras.interrupt_armor(auras))
+    ]
+  end
+
+  @doc "The packets that show a player's interrupt armor to someone who sees it only now; [] without any."
+  @spec armor_shown(map(), non_neg_integer()) :: [{:to_all, atom(), binary()}]
+  def armor_shown(info, guid) do
+    auras = auras(info)
+    if Auras.interrupt_armor_max(auras) > 0, do: armor_packets(guid, auras), else: []
+  end
 
   @doc "Stat 21 (InterruptArmour) for a unit, to everyone."
   def armor_stat(guid, value) do

@@ -45,6 +45,16 @@ defmodule BezgelorWorld.Zone.SpellFinish do
   end
 
   @doc """
+  None of the traps that cast `cast_id` of the player `guid` placed waits any more (`Zone.Traps.waiting_casts/1`): its Finish,
+  which takes their circles off the ground, waits no longer for what the spell put on the player for the traps' time.
+  """
+  @spec traps_gone(map(), Caster.t(), non_neg_integer(), pos_integer()) :: {Caster.t(), [Caster.action()]}
+  def traps_gone(state, caster, guid, cast_id) do
+    left = &auras_left(state, List.delete(&1, guid), {guid, cast_id})
+    Caster.finish_due(caster, cast_id, left, System.monotonic_time(:millisecond))
+  end
+
+  @doc """
   The creature `guid` is due to leave (DespawnUnit): finish its casts whose own effects are over and of which only
   other creatures still hold an aura. Such an aura runs on without the cast, so it need not keep its caster in the
   world; a player's (its buff ends on the client with the Finish) and one on the unit itself still do.

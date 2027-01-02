@@ -53,14 +53,21 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # Wisp rings per Channeler death: {count (reference [BW]/[DU]), radius, speed} (radius and speed guess).
   @rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
   # The four Channeler posts (WorldLocation2 28625-28628, derived positions; their use is a guess).
-  @posts [{-70.09, -9.51, 118.23}, {-79.96, -9.4, 141.83}, {-104.06, -9.37, 132.8}, {-94.56, -9.26, 108.9}]
+  @posts [
+    {-70.09, -9.51, 118.23},
+    {-79.96, -9.4, 141.83},
+    {-104.06, -9.37, 132.8},
+    {-94.56, -9.26, 108.9}
+  ]
 
   @doc "The Channeler posts (WorldLocation2 28625-28628)."
   def posts, do: @posts
 
   @impl true
   def on_load(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{down: 0, strike: nil})} end)
+    Encounter.chain(super(ctx), ctx, fn ctx ->
+      {[], Map.merge(state(ctx), %{down: 0, strike: nil})}
+    end)
   end
 
   # A Lightning Strike cast by the rotation: its circle follows the player until the cast ends, then it is
@@ -94,7 +101,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     s = state(ctx)
 
     struck =
-      for c <- live_channelers(ctx), Context.distance(c.position, position) <= @strike_radius + 1.0, do: c.guid
+      for c <- live_channelers(ctx),
+          Context.distance(c.position, position) <= @strike_radius + 1.0,
+          do: c.guid
 
     cond do
       s.phase != 2 ->
@@ -104,8 +113,18 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
         [{:signal, :map, :strike_missed, nil}]
 
       true ->
-        Logger.info("[Script] Blade-Wind's Lightning Strike broke #{length(struck)} Channeler barrier(s)", zone_id: ctx.world_id)
-        Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Blade-Wind the Invoker", mechanic: "channeler_struck", outcome: "barrier_down"})
+        Logger.info(
+          "[Script] Blade-Wind's Lightning Strike broke #{length(struck)} Channeler barrier(s)",
+          zone_id: ctx.world_id
+        )
+
+        Bezgelor.Events.emit(:encounter_mechanic, %{
+          character_id: nil,
+          name: "Blade-Wind the Invoker",
+          mechanic: "channeler_struck",
+          outcome: "barrier_down"
+        })
+
         for guid <- struck, do: {:signal, {:creature, guid}, :struck, nil}
     end
   end
@@ -136,28 +155,42 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
 
   defp target_position(_ctx, _), do: nil
 
-  defp live_channelers(ctx), do: Enum.flat_map(@channelers, &Context.creatures(ctx, &1)) |> Enum.filter(& &1.alive?)
+  defp live_channelers(ctx),
+    do: Enum.flat_map(@channelers, &Context.creatures(ctx, &1)) |> Enum.filter(& &1.alive?)
 
   # Phase 2 with no Channeler left (a wipe after they all died is reset below, so
   # this is only a safety): straight to phase 3.
   @impl true
   def on_damaged(attacker, amount, ctx) do
     Encounter.chain(super(attacker, amount, ctx), ctx, fn ctx ->
-      if state(ctx).phase == 2 and live_channelers(ctx) == [] and state(ctx).down < 4, do: phase_three(ctx), else: :ok
+      if state(ctx).phase == 2 and live_channelers(ctx) == [] and state(ctx).down < 4,
+        do: phase_three(ctx),
+        else: :ok
     end)
   end
 
   # A Channeler that dies while he is not fighting (struck just before a wipe, killed after the reset,
   # or its death signal arriving after the reset): it does not count; its post is filled again.
   @impl true
-  def on_signal(:channeler_down, _guid, %{state: %{phase: nil}} = ctx), do: {respawn_missing(ctx), state(ctx)}
+  def on_signal(:channeler_down, _guid, %{state: %{phase: nil}} = ctx),
+    do: {respawn_missing(ctx), state(ctx)}
 
   def on_signal(:channeler_down, _guid, ctx) do
     s = state(ctx)
     down = s.down + 1
     {count, radius, speed} = Enum.at(@rings, min(down, length(@rings)) - 1)
-    Logger.info("[Script] Blade-Wind: Channeler #{down} of 4 down, #{count} Static Wisp(s)", zone_id: ctx.world_id)
-    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Blade-Wind the Invoker", mechanic: "channeler_down", outcome: "#{down}"})
+
+    Logger.info("[Script] Blade-Wind: Channeler #{down} of 4 down, #{count} Static Wisp(s)",
+      zone_id: ctx.world_id
+    )
+
+    Bezgelor.Events.emit(:encounter_mechanic, %{
+      character_id: nil,
+      name: "Blade-Wind the Invoker",
+      mechanic: "channeler_down",
+      outcome: "#{down}"
+    })
+
     wisps = [alive_counter(max(4 - down, 0)) | wisp_ring(ctx, down, count, radius, speed)]
     ctx = %{ctx | state: %{s | down: down}}
 
@@ -171,7 +204,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # so one cast at spawn is never seen).
   def on_signal("channel_phase", _data, ctx) do
     live = live_channelers(ctx)
-    [alive_counter(length(live)) | for(c <- live, do: {:signal, {:creature, c.guid}, :barrier_up, nil})]
+    his = for c <- live, do: {:set_flags, c.guid, %{fight_of: ctx.owner}}
+
+    [alive_counter(length(live)) | his] ++
+      for(c <- live, do: {:signal, {:creature, c.guid}, :barrier_up, nil})
   end
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
@@ -235,7 +271,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   # open for the rest of its 8.5 s); empty posts are filled.
   defp reset_room(ctx) do
     barriers = for c <- live_channelers(ctx), do: {:signal, {:creature, c.guid}, :reset, nil}
-    {despawn_wisps(ctx) ++ barriers ++ respawn_missing(ctx), Map.merge(state(ctx), %{down: 0, strike: nil})}
+
+    {despawn_wisps(ctx) ++ barriers ++ respawn_missing(ctx),
+     Map.merge(state(ctx), %{down: 0, strike: nil})}
   end
 
   # (The four that stand here from the start give their experience; one that fills a post again is his add and gives none.)
@@ -243,7 +281,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     live = live_channelers(ctx)
     id = @channeler[Encounter.difficulty(ctx)] || @channeler["normal"]
 
-    for post <- @posts, not Enum.any?(live, &(Context.distance(&1.position, post) < 3.0)),
+    for post <- @posts,
+        not Enum.any?(live, &(Context.distance(&1.position, post) < 3.0)),
         do: {:spawn, id, post, %{tag: :channelers}}
   end
 
@@ -282,44 +321,58 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Channeler do
 
   @impl true
   def on_load(ctx) do
-    health = for(%{creature_id: id} <- [owner(ctx)], h = @health[id], h != nil, do: {:set_max_health, :self, h})
-    {[{:set_flags, :self, %{invulnerable: true, stationary: true, passive: true}}, {:auto_attack, :self, false}] ++ health, %{}}
+    health =
+      for(
+        %{creature_id: id} <- [owner(ctx)],
+        h = @health[id],
+        h != nil,
+        do: {:set_max_health, :self, h}
+      )
+
+    {[
+       {:set_flags, :self, %{invulnerable: true, stationary: true, passive: true}},
+       {:auto_attack, :self, false}
+     ] ++ health, %{}}
   end
 
   @impl true
   def on_signal(:struck, _data, _ctx),
     do: [
-          {:set_flags, :self, %{invulnerable: false}},
-          {:remove_aura, :self, @sonic_barrier},
-          {:apply_aura, :self, @vulnerability},
-          {:timer, :barrier, @vulnerable_ms}
-        ]
+      {:set_flags, :self, %{invulnerable: false}},
+      {:remove_aura, :self, @sonic_barrier},
+      {:apply_aura, :self, @vulnerability},
+      {:timer, :barrier, @vulnerable_ms}
+    ]
 
   def on_signal(:barrier_up, _data, _ctx), do: [{:apply_aura, :self, @sonic_barrier}]
 
   # Blade-Wind reset (a wipe): the barrier is back at once, its aura with it, and the opening's goes.
   def on_signal(:reset, _data, _ctx),
     do: [
-          {:cancel_timer, :barrier},
-          {:set_flags, :self, %{invulnerable: true}},
-          {:remove_aura, :self, @vulnerability},
-          {:apply_aura, :self, @sonic_barrier}
-        ]
+      {:cancel_timer, :barrier},
+      {:set_flags, :self, %{invulnerable: true}},
+      {:remove_aura, :self, @vulnerability},
+      {:apply_aura, :self, @sonic_barrier}
+    ]
 
   def on_signal(_name, _data, _ctx), do: :ok
 
   @impl true
   def on_timer(:barrier, _data, ctx) do
     case owner(ctx) do
-      %{alive?: true} -> [{:set_flags, :self, %{invulnerable: true}}, {:apply_aura, :self, @sonic_barrier}]
-      _ -> :ok
+      %{alive?: true} ->
+        [{:set_flags, :self, %{invulnerable: true}}, {:apply_aura, :self, @sonic_barrier}]
+
+      _ ->
+        :ok
     end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
 
   @impl true
-  def on_death(_killer, ctx), do: for(id <- @blade_wind, do: {:signal, {:creature_id, id}, :channeler_down, ctx.owner})
+  def on_death(_killer, ctx),
+    do: for(id <- @blade_wind, do: {:signal, {:creature_id, id}, :channeler_down, ctx.owner})
 end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.StaticWisp do
@@ -332,20 +385,38 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.StaticWisp do
   """
   use BezgelorWorld.Script, creature: [36_598, 67_379], range: 3.5
 
+  alias BezgelorWorld.Script.{Context, Encounter}
+
   @jolt 39_916
   @per_player_ms 3_000
 
   @impl true
   def on_load(_ctx) do
-    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}], %{}}
+    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}],
+     %{}}
   end
 
   @impl true
   def on_enter_range(player, ctx) do
     s = state(ctx) || %{}
 
-    if player.alive? and now(ctx) - Map.get(s, player.guid, -@per_player_ms) >= @per_player_ms,
-      do: {[{:cast, :self, @jolt, player.guid}], Map.put(s, player.guid, now(ctx))},
-      else: :ok
+    veteran = Encounter.difficulty(ctx) == "veteran"
+    last = Map.get(s, player.guid, if(veteran, do: -@per_player_ms))
+
+    cond do
+      not player.alive? or (is_integer(last) and now(ctx) - last < @per_player_ms) ->
+        :ok
+
+      veteran ->
+        {[{:cast, :self, @jolt, player.guid}], Map.put(s, player.guid, now(ctx))}
+
+      Context.has_aura?(ctx, player.guid, 39_946) ->
+        :ok
+
+      true ->
+        # A moving unit already supplies the offset. Do not project four more
+        # circles 35 m away from the player that the wisp just touched.
+        {[{:cast, :self, @jolt, player.guid, direct: true}], Map.put(s, player.guid, now(ctx))}
+    end
   end
 end

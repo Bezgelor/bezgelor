@@ -48,6 +48,8 @@ defmodule BezgelorWorld.Spell.CreatureOnlyRowsTest do
   @housing_mobs [23_176, 34_264, 34_312]
   # The Repairbot.
   @bot 42_682
+  # The unseen unit that casts Mordechai's lasers.
+  @hazard 56_572
 
   # Every condition checked for the five attacks, and every row that names one of them.
   @conditions [23_680, 7_233, 18_225, 28_033, 38_311, 14_046]
@@ -273,6 +275,54 @@ defmodule BezgelorWorld.Spell.CreatureOnlyRowsTest do
     assert hits(cast(@ram_bomb, caster(@buster), pet()), pet()) == [hit_of(50_975, caster(@buster), pet())]
     # (its row for players, 104977, is for players alone)
     assert ticks(cast(@poison, caster(@growth), pet()), pet()) == []
+  end
+
+  # Attacks whose prerequisites are not on the list: `{spell, the row for a creature, that creature, a row for players}`.
+  for {name, row, creature_id, players_row} <- [
+        {"Molten Torrent (Mordechai's turrets)", 159_649, 26_236, nil},
+        {"Rupture (the Logic Essence)", 101_566, 31_170, 101_764},
+        {"Corruption Globule (the Web Spire)", 150_265, 56_113, 150_146},
+        {"Explode (the Jabbit)", 186_432, 62_595, 186_428},
+        {"Explode (the Rowsdower)", 189_211, 62_598, 186_428},
+        {"Incinerate (the tanks)", 197_590, 62_543, 187_529},
+        {"Pity Punt (the Medic)", 102_461, 21_553, 102_460}
+      ] do
+    test "#{name}: the creature's row is not a player's or a player's pet's" do
+      from = caster(@hazard, 978)
+      refute lands?(unquote(row), from, player())
+      refute lands?(unquote(row), from, pet())
+      assert lands?(unquote(row), from, creature(unquote(creature_id)))
+      if unquote(players_row), do: assert(lands?(unquote(players_row), from, player()))
+    end
+  end
+
+  # Row 86183 is a normal instance's (Prerequisite 14409), 159252 a veteran one's (14893); Molten Torrent proxies them.
+  for {difficulty, players_row} <- [{0, 86_183}, {1, 159_252}] do
+    test "Molten Torrent at difficulty #{difficulty}: a player takes the player's row and nothing more" do
+      from = @hazard |> caster(978) |> Map.put(:difficulty, unquote(difficulty))
+
+      landing =
+        for spell4_id <- [39_391, 39_394],
+            %{effectType: 8, id: id} <- Store.get_spell4_effects(spell4_id),
+            lands?(id, from, player()),
+            do: id
+
+      assert landing == [unquote(players_row)]
+      own = hit_of(unquote(players_row), from, player())
+      assert own > 0
+      assert Enum.uniq(hits(cast(39_394, from, player()), player())) == [own]
+      assert Enum.all?(hits(cast(39_391, from, player()), player()), &(&1 == own))
+    end
+  end
+
+  test "Molten Torrent takes twice the health of each of Mordechai's turrets" do
+    from = caster(@hazard, 978)
+    for id <- [26_236, 26_238], do: assert(Enum.uniq(hits(cast(39_391, from, creature(id)), creature(id))) == [2 * @health])
+  end
+
+  # Left out of the rule until the three hits Grund Smash has for players (39559) reach them.
+  test "Grund Smash still lands on a player" do
+    assert lands?(86_754, caster(@hazard, 978), player())
   end
 
   test "no other spell row names one of the conditions, on its target or its caster" do

@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       player's own sprint meter shows (the SprintMeter addon): to the player.
     * `regen/6`: Focus, Suit Power, Spell Power, Endurance and Dash refilling
       over time, and a Medic's Actuators out of combat (`regen_endurance/3`:
-      Endurance alone, which the zone refills every 100 ms). Maximums and rates are
+      Endurance alone, which the zone refills every 100 ms). A Warrior's Kinetic
+      Energy drains on a clock of its own (`drain_kinetic/3`). Maximums and rates are
       the player's properties with its aura modifiers
       (`effective_properties/1`: a Walatiki carrier's -200 Dash maximum), and
       `clamp/2` lowers a resource whose maximum dropped.
@@ -29,8 +30,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateFloat
-  alias BezgelorWorld.Ability.Loadout
   alias BezgelorWorld.Spell.{Charges, Vital}
+  alias BezgelorWorld.Zone.SpecHooks
 
   # Resource1, a class's builder (a Warrior's Kinetic Energy), and the Warrior's class id.
   @builder 6
@@ -74,15 +75,12 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     held = Map.get(Map.get(info, :caster) || %{}, :charges, %{})
 
     for base when is_integer(base) <- get_in(info, [:spells, :abilities]) || [],
-        {:ok, spell4} <- [Store.get_spell4_for_tier(base, tier(info, base))],
+        {:ok, spell4} <- [Store.get_spell4_for_tier(base, SpecHooks.tier(info, base))],
         Charges.max(spell4) > 0 do
       {:to_caster, opcode, bin} = Charges.packet(spell4, Charges.count(held, spell4))
       {:to_player, opcode, bin}
     end
   end
-
-  defp tier(%{spec: %{sets: _} = spec}, base), do: Loadout.tier(spec, base)
-  defp tier(_info, _base), do: 1
 
   @doc "Change a vital (class-specific vitals resolve through the player's class)."
   @spec modify_vital(map(), non_neg_integer(), non_neg_integer(), number(), non_neg_integer() | nil) ::
@@ -105,6 +103,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   end
 
   defp modify_vital(info, guid, vital, delta, class_id, properties) do
+    info = note_kinetic_gain(info, vital, delta)
+
     case Vital.modify(info.vitals, properties, vital, delta, class_id) do
       {:changed, vitals, stat, value} ->
         info = note_builder_gain(info, vitals)
@@ -115,24 +115,32 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     end
   end
 
-  # Restart the class's decay clock only when the stored Resource1 goes up after clamping.
+  # Every Kinetic Energy gain restarts a Warrior's drain clock, one at the maximum too, which changes nothing else.
+  # What is no gain (a cost, the drain, a lowered maximum) has no positive delta, and nothing regenerates it.
+  defp note_kinetic_gain(info, vital, delta) when delta > 0 do
+    if player_class(info) == @warrior and Vital.canonical(vital, @warrior) == {:ok, @builder},
+      do: info |> Map.put(:kinetic_gain_at, now()) |> Map.delete(:kinetic_drain_at),
+      else: info
+  end
+
+  defp note_kinetic_gain(info, _vital, _delta), do: info
+
+  # Restart the other builders' decay clock only when the stored Resource1 goes up after clamping.
   defp note_builder_gain(info, vitals) do
-    if Map.get(vitals, @builder, 0.0) > Map.get(info.vitals, @builder, 0.0) do
-      case player_class(info) do
-        @warrior -> info |> Map.put(:kinetic_gain_at, now()) |> Map.delete(:kinetic_drain_at)
-        class when class in @out_of_combat_builders -> Map.put(info, :resource_gained_at, now())
-        _ -> info
-      end
-    else
-      info
-    end
+    if player_class(info) in @out_of_combat_builders and
+         Map.get(vitals, @builder, 0.0) > Map.get(info.vitals, @builder, 0.0),
+       do: Map.put(info, :resource_gained_at, now()),
+       else: info
   end
 
   # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
   # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left, times
   # UnitProperty2 117 (SpellMechanicEnergyRegenOrDecayMultiplier, the Energy Decay AMPs).
+  # Read from retail combat logs (docs/research/2026-12-29-kinetic-energy-decay.md).
+  # A loss does not restart the clock: our choice, the logs do not settle it.
   # Not under Overdrive (42908; 76495 in the Levian Bay adventure): "Kinetic Energy does
-  # not decay during Overdrive" (its tooltip).
+  # not decay during Overdrive" (its tooltip). The clock runs on, so the drain goes on with
+  # the next step when Overdrive ends.
   @no_decay_auras [42_908, 76_495]
   @decay_multiplier_property 117
   @kinetic_drain_delay_ms 1_500
@@ -141,40 +149,64 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @kinetic_drain_high_step 40
   @kinetic_drain_step 30
 
-  defp kinetic_drain(info, now) do
-    current = Map.get(info.vitals, @builder, 0.0)
-    gain_at = Map.get(info, :kinetic_gain_at)
+  @doc """
+  When a Warrior's Kinetic Energy takes its next drain step (monotonic ms), or nil without any to drain.
+  Without a gain seen yet the drain waits from `now`.
+  """
+  @spec kinetic_due(map(), integer()) :: {map(), integer() | nil}
+  def kinetic_due(info, now) do
+    if player_class(info) == @warrior and Map.get(info.vitals, @builder, 0.0) > 0 do
+      info = Map.put_new(info, :kinetic_gain_at, now)
+      {info, kinetic_drained_to(info) + @kinetic_drain_tick_ms}
+    else
+      {info, nil}
+    end
+  end
 
-    cond do
-      player_class(info) != @warrior or current <= 0 ->
+  # The time the drain has been worked out up to: one step before the first is due, then the last step.
+  defp kinetic_drained_to(info),
+    do: Map.get(info, :kinetic_drain_at) || info.kinetic_gain_at + @kinetic_drain_delay_ms - @kinetic_drain_tick_ms
+
+  @doc "The drain steps due by `now`: one when called on time (`kinetic_due/2`), the missed ones too when late."
+  @spec drain_kinetic(map(), non_neg_integer(), integer()) :: {map(), outbound()}
+  def drain_kinetic(info, guid, now) do
+    case kinetic_due(info, now) do
+      {info, due} when is_integer(due) and due <= now ->
+        ticks = div(now - due, @kinetic_drain_tick_ms) + 1
+        info = Map.put(info, :kinetic_drain_at, due + (ticks - 1) * @kinetic_drain_tick_ms)
+        if decay_prevented?(info), do: {info, []}, else: drain_steps(info, guid, ticks)
+
+      {info, _due} ->
         {info, []}
+    end
+  end
 
-      # Held, the drain waits again.
-      decay_prevented?(info) ->
-        {info |> Map.put(:kinetic_gain_at, now) |> Map.delete(:kinetic_drain_at), []}
+  defp drain_steps(info, guid, ticks) do
+    properties = effective_properties(info)
+    scale = max(Map.get(properties, @decay_multiplier_property, 1.0) || 1.0, 0.0)
+    current = info.vitals[@builder]
 
-      # No gain seen yet (a player entering with energy): the drain waits from now.
-      gain_at == nil ->
-        {Map.put(info, :kinetic_gain_at, now), []}
+    left =
+      Enum.reduce(1..ticks, current, fn _, value ->
+        step = if value >= @kinetic_drain_high, do: @kinetic_drain_high_step, else: @kinetic_drain_step
+        max(value - step * scale, 0.0)
+      end)
 
-      true ->
-        start = gain_at + @kinetic_drain_delay_ms
-        last = Map.get(info, :kinetic_drain_at) || start - @kinetic_drain_tick_ms
-        ticks = if now >= start, do: div(now - last, @kinetic_drain_tick_ms), else: 0
+    modify_vital(info, guid, @builder, left - current, nil, properties)
+  end
 
-        if ticks <= 0 do
-          {info, []}
-        else
-          scale = max(Map.get(effective_properties(info), @decay_multiplier_property, 1.0) || 1.0, 0.0)
-
-          left =
-            Enum.reduce(1..ticks, current, fn _, value ->
-              step = if value >= @kinetic_drain_high, do: @kinetic_drain_high_step, else: @kinetic_drain_step
-              max(value - step * scale, 0.0)
-            end)
-
-          {Map.put(info, :kinetic_drain_at, last + ticks * @kinetic_drain_tick_ms), [{@builder, left - current}]}
-        end
+  @doc """
+  A Warrior died: its Kinetic Energy is gone and its next drain step is off (the armed `:kinetic_step` message finds
+  no mark and does nothing). Retail logs: docs/research/2026-12-29-kinetic-energy-decay.md.
+  """
+  @spec empty_kinetic(map(), non_neg_integer()) :: {map(), outbound()}
+  def empty_kinetic(info, guid) do
+    if player_class(info) == @warrior do
+      info
+      |> Map.drop([:kinetic_step, :kinetic_gain_at, :kinetic_drain_at])
+      |> modify_vital(guid, @builder, -Map.get(info.vitals, @builder, 0.0), @warrior)
+    else
+      {info, []}
     end
   end
 
@@ -230,7 +262,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
   @doc """
   Regenerate over `ms` at monotonic time `now`. Out of combat, Volatility and
-  Psi drain after the later of the last gain and combat exit (`Vital.decay/5`).
+  Psi drain after the later of the last gain and combat exit (`Vital.decay/5`);
+  Kinetic Energy has its own steps (`drain_kinetic/3`).
   Only changed resources are sent. The vitals in `skip` are left alone: the zone
   refills Endurance on its own shorter step (`regen_endurance/3`).
   """
@@ -243,11 +276,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     regen_properties =
       effective_properties(Map.update(info, :properties, %{}, &Vital.regen_base/1))
 
-    {info, kinetic} = kinetic_drain(info, now)
-
     decay =
-      if in_combat? or class == @warrior,
-        do: kinetic,
+      if in_combat?,
+        do: [],
         else: Vital.decay(info.vitals, properties, class, now - calm_since(info, now), ms)
 
     info.vitals

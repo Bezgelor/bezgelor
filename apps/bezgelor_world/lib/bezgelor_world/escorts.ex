@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Escorts do
   quest's own rows that stand for none of its steps, come at its walker in small groups at points
   along the route (`attacker_group/1`, `attacker_nodes/1`), and its `truffles`, the collect step's
   units, are dug up by the walker at points along the route for the escorting player alone
-  (`truffles/1`). Both come from `tools/escort_routes/generate.py`: the creatures derived, the counts
+  (`truffles/1`), and it walks again when a walk ended short of them (`ready?/2`). Both come from `tools/escort_routes/generate.py`: the creatures derived, the counts
   and the points designed. A group enters the fight on the escorting player (a fixate on them; the
   nearest player is only how it first joins) and takes a share of its walker's health a second while
   any of it stands: a creature's own AI fights players only, so the escort deals the group's attacks
@@ -52,6 +52,7 @@ defmodule BezgelorWorld.Escorts do
           copies: [non_neg_integer()],
           points: [{float(), float(), float()}],
           destination: {number(), number(), number()},
+          marker: {float(), float(), float()} | nil,
           destination_yaw: float(),
           speed: float(),
           events: %{non_neg_integer() => map()},
@@ -60,6 +61,7 @@ defmodule BezgelorWorld.Escorts do
           attacker_nodes: [{non_neg_integer(), tuple()}],
           truffles: [{non_neg_integer(), tuple()}],
           truffle_creature_id: non_neg_integer() | nil,
+          truffle_objective_id: non_neg_integer() | nil,
           lines: %{optional(atom()) => pos_integer() | String.t()},
           challenge_id: pos_integer() | nil,
           starts_on_use: boolean(),
@@ -267,6 +269,8 @@ defmodule BezgelorWorld.Escorts do
          copies: record[:copies] || [],
          points: points,
          destination: List.to_tuple(record[:destination] || Tuple.to_list(List.last(points))),
+         # The objective's own marker, where the walk ends short of it (a pad leads from the one to the other).
+         marker: marker(record),
          destination_yaw: (record[:destination_yaw] || 0.0) / 1,
          speed: (record[:speed] || 3.0) / 1,
          events: Map.new(record[:events] || [], &{&1.node, &1}),
@@ -275,6 +279,7 @@ defmodule BezgelorWorld.Escorts do
          attacker_nodes: nodes_of(get_in(record, [:attackers, :nodes]), points),
          truffles: nodes_of(get_in(record, [:truffles, :nodes]), points),
          truffle_creature_id: get_in(record, [:truffles, :creature_id]),
+         truffle_objective_id: get_in(record, [:truffles, :objective_id]),
          # What the unit says, as text ids: the world's own one to a player whose step before the walk is open
          # (`call`), and the player's own when it sets out (`start`), with four fifths of its points behind it (`near`),
          # when it has arrived (`end`), to a player who falls behind (`far`) and to one it has lost (`lost`).
@@ -343,6 +348,9 @@ defmodule BezgelorWorld.Escorts do
 
   defp points(_record), do: :error
 
+  defp marker(%{marker: [x, y, z]}), do: {x / 1, y / 1, z / 1}
+  defp marker(_record), do: nil
+
   @doc """
   The creature the player's unit is made of: the route's, else the first of its `copies` (the NPC's
   other copies for the steps of its story) whose visibility prerequisite (Creature2
@@ -379,11 +387,29 @@ defmodule BezgelorWorld.Escorts do
   and not waiting on a sequential step (`QuestLog.objective_active?/3`); a required (not optional)
   escort also waits for the required objectives before it ("Clear the Sticky Honey" before "Escort the
   Exile Tank", 5101, whose escort row is not marked sequential: designed).
+
+  A route whose unit digs up what another step collects (`truffles/1`) is walked again while the walk is done and that
+  step is not: nothing else brings those units, so the quest could not be finished any more (5064: designed).
   """
   @spec ready?(QuestLog.t() | nil, route()) :: boolean()
   def ready?(nil, _route), do: false
 
-  def ready?(log, %{quest_id: quest_id, index: index}) do
+  def ready?(log, route), do: step_ready?(log, route) or digs_on?(log, route)
+
+  defp digs_on?(log, %{quest_id: quest_id, index: index, truffle_objective_id: id})
+       when is_integer(id) do
+    with true <- QuestLog.objective_complete?(log, quest_id, index),
+         {:ok, info} <- Info.get(quest_id),
+         collect when is_integer(collect) <- Enum.find_index(info.objectives, &(&1.id == id)) do
+      QuestLog.objective_active?(log, quest_id, collect)
+    else
+      _ -> false
+    end
+  end
+
+  defp digs_on?(_log, _route), do: false
+
+  defp step_ready?(log, %{quest_id: quest_id, index: index}) do
     with true <- QuestLog.objective_active?(log, quest_id, index),
          {:ok, info} <- Info.get(quest_id) do
       objective = Enum.at(info.objectives, index)

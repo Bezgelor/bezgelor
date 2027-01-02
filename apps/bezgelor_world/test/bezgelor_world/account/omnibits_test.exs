@@ -15,21 +15,28 @@ defmodule BezgelorWorld.Account.OmniBitsTest do
 
   # The result of `fun` and the database queries it made.
   defp queries(fun) do
-    me = self()
-    id = "omnibits-queries-#{System.unique_integer()}"
-    :telemetry.attach(id, [:bezgelor_db, :repo, :query], fn _, _, _, _ -> send(me, :query) end, nil)
+    # Repo telemetry runs in the caller, including for unrelated tasks using the same database.
+    id = make_ref()
+
+    :ok =
+      :telemetry.attach(
+        id,
+        [:bezgelor_db, :repo, :query],
+        fn _, _, _, {caller, ref} -> if self() == caller, do: send(caller, {:query, ref}) end,
+        {self(), id}
+      )
 
     try do
       result = fun.()
-      {result, count_queries(0)}
+      {result, count_queries(id, 0)}
     after
       :telemetry.detach(id)
     end
   end
 
-  defp count_queries(n) do
+  defp count_queries(id, n) do
     receive do
-      :query -> count_queries(n + 1)
+      {:query, ^id} -> count_queries(id, n + 1)
     after
       0 -> n
     end

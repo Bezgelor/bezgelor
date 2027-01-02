@@ -89,7 +89,7 @@ defmodule BezgelorWorld.DayOne.ScenarioKitTest do
       item(2, 1, 10, race: 3, power: 40),
       item(3, 1, 10, faction: 166, power: 30),
       item(4, 1, 0, power: 20),
-      item(5, 1, 10, class: 7, power: 5)
+      item(5, 1, 10, class: 64, power: 5)
     ]
 
     assert chosen(ScenarioKit.select(7, 10, items), 0) == 5

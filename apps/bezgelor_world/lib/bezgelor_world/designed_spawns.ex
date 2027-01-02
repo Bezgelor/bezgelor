@@ -130,7 +130,8 @@ defmodule BezgelorWorld.DesignedSpawns do
       patrol_mode: e["patrol_mode"],
       patrol_speed: e["patrol_speed"],
       stat_overrides:
-        [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
+        [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++
+          health(e["health"]) ++ stand_state(e["stand_state"]) ++ stats(e["stat_overrides"]),
       designed: true,
       quest_id: e["quest_id"],
       # The WorldLocation2 row the entry's place came from, when it says (a live event's unit is
@@ -144,10 +145,12 @@ defmodule BezgelorWorld.DesignedSpawns do
       stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
+    |> put_gone_with(e["gone_with"])
     |> put_keep_height(e["role"], e["keep_height"])
     |> put_free_mode()
     |> put_mode(e["mode"])
     |> put_switch(e["switch"])
+    |> put_shown_after(e["quest_id"], e["shown_after_step"])
     |> put_unpaid(e["role"], e["respawn_time_ms"] || 0)
   end
 
@@ -194,6 +197,13 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_mode(spawn_def, mode) when is_integer(mode), do: Map.put(spawn_def, :mode, mode)
   defp put_mode(spawn_def, _mode), do: spawn_def
 
+  # The unit is there for who has done that step of its quest (0-based), and stays for them after the hand-in
+  # (`Zone.VisibilityGates.unit_index/1`).
+  defp put_shown_after(spawn_def, quest_id, step) when is_integer(quest_id) and is_integer(step),
+    do: Map.put(spawn_def, :shown_after, {quest_id, step})
+
+  defp put_shown_after(spawn_def, _quest_id, _step), do: spawn_def
+
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do
       {:ok, switch} ->
@@ -219,6 +229,20 @@ defmodule BezgelorWorld.DesignedSpawns do
   # harvest node without one is drawn dead on the ground (a Wurm Tunnel's nodes, 24518 at 1540).
   defp health(health) when is_number(health) and health > 0, do: [%{stat_id: 0, value: health * 1.0}]
   defp health(_health), do: []
+
+  # An entry may give other stats as a captured spawn does (`stat_overrides`): Sheathed (15) 1 is a weapon or tool on the
+  # back in place of in the hand.
+  defp stats(stats) when is_list(stats),
+    do: Enum.map(stats, &%{stat_id: &1["stat_id"], value: &1["value"]})
+
+  defp stats(_stats), do: []
+
+  # An entry may name the Prerequisite (of quest conditions) with which the unit goes from a player's view
+  # (`BezgelorWorld.Zone.VisibilityGates.checklist_index/1`): units of one creature that go one after another.
+  defp put_gone_with(spawn_def, id) when is_integer(id) and id > 0,
+    do: Map.put(spawn_def, :gone_with, id)
+
+  defp put_gone_with(spawn_def, _id), do: spawn_def
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the

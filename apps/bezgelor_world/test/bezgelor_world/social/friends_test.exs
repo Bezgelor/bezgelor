@@ -9,8 +9,9 @@ defmodule BezgelorWorld.Social.FriendsTest do
   import BezgelorWorld.SocialCase
 
   alias BezgelorDb.Friendships
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.Friendship, as: F
+  alias BezgelorWorld.Handler.BugReportHandler
   alias BezgelorWorld.Social.{Friends, Presence}
 
   @moduletag :database
@@ -395,6 +396,51 @@ defmodule BezgelorWorld.Social.FriendsTest do
       refute :server_friendship_location_update in opcodes
     end
 
+  end
+
+  # The client's Report Player window with its box "ignore this player" (#252): the client says "added to your ignore
+  # list" by itself and sends no other message for it.
+  describe "the Report Player window's ignore box" do
+    defp report(from, id, name, ignore) do
+      payload =
+        PacketWriter.new()
+        |> PacketWriter.write_bits(if(id == 0, do: 0, else: 1), 14)
+        |> PacketWriter.write_bits(id, 64)
+        |> PacketWriter.write_bits(0, 3)
+        |> PacketWriter.write_bits(0, 4)
+        |> PacketWriter.write_wide_string(name)
+        |> PacketWriter.write_bits(0, 64)
+        |> PacketWriter.write_bits(0, 32)
+        |> PacketWriter.write_bits(ignore, 1)
+        |> PacketWriter.to_binary()
+
+      session = %{character_id: from.id, account_id: from.account_id}
+      assert {:ok, _} = BugReportHandler.incident(payload, %{session_data: session})
+      settle()
+    end
+
+    test "ticked, the reported player is ignored, by identity", %{a: a, b: b} do
+      report(a, b.id, b.name, 1)
+      assert Friends.ignores?(a.id, b.id)
+      assert %{type: 1, id: id} = Friendships.get_pair(a.id, b.id)
+
+      assert expect(:a, :server_friendship_add) ==
+               encode(%F.Add{friend: %{id: id, identity: identity(b), note: nil, type: 1}})
+
+      refute Friends.ignores?(b.id, a.id)
+    end
+
+    test "ticked, a name typed into the window is enough", %{a: a, b: b} do
+      report(a, 0, b.name, 1)
+      assert Friends.ignores?(a.id, b.id)
+    end
+
+    test "not ticked, or with nobody named, nobody is ignored", %{a: a, b: b} do
+      report(a, b.id, b.name, 0)
+      report(a, 0, "", 1)
+      assert Friendships.get_pair(a.id, b.id) == nil
+      refute received?(:a, :server_friendship_result)
+    end
   end
 
   describe "notes" do

@@ -31,7 +31,18 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
   end
 
   defp login_as(account),
-    do: Phoenix.ConnTest.build_conn() |> init_test_session(%{current_account_id: account.id})
+    do:
+      Phoenix.ConnTest.build_conn()
+      |> init_test_session(%{
+        current_account_id: account.id,
+        session_epoch: BezgelorPortal.Auth.session_epoch(account)
+      })
+
+  # The backup codes a page shows, each the whole text of its element. The page around them has random text too: a
+  # form's CSRF token looks like a code one time in about 770.
+  defp shown_codes(html) do
+    for [_, code] <- Regex.scan(~r/>\s*([A-Z2-9]{5}-[A-Z2-9]{5})\s*</, html), do: code
+  end
 
   describe "enrolment" do
     test "scan, enter a code, see backup codes; the account has 2FA" do
@@ -42,13 +53,21 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
       [_, b32] = Regex.run(~r/select-all">([A-Z2-7]+)</, html)
       secret = Base.decode32!(b32, padding: false)
 
-      html =
-        render_submit(view, "verify_code", %{
-          "verify" => %{"code" => Totp.code(secret, System.os_time(:second))}
-        })
+      render_submit(view, "verify_code", %{
+        "verify" => %{
+          "password" => "password",
+          "code" => Totp.code(secret, System.os_time(:second))
+        }
+      })
 
+      # The page signs this browser in again (turning it on ends the sessions) and comes back.
+      conn = follow_trigger_action(form(view, "#enabled-callback"), login_as(account))
+      assert redirected_to(conn) == ~p"/settings/totp/setup"
+      {:ok, _view, html} = live(recycle(conn), ~p"/settings/totp/setup")
+
+      # Each code is the whole text of its element (a form's CSRF token can look like one).
       assert html =~ "Save Your Backup Codes"
-      assert Regex.scan(~r/[A-Z2-9]{5}-[A-Z2-9]{5}/, html) |> length() == Totp.backup_code_count()
+      assert length(shown_codes(html)) == Totp.backup_code_count()
 
       account = Repo.get!(Account, account.id)
       assert TwoFactor.enabled?(account)
@@ -60,9 +79,48 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
       {account, _, _} = player()
       {:ok, view, _} = live(login_as(account), ~p"/settings/totp/setup")
 
-      assert render_submit(view, "verify_code", %{"verify" => %{"code" => "000000"}}) =~
-               "Invalid code"
+      verify = %{"password" => "password", "code" => "000000"}
+      assert render_submit(view, "verify_code", %{"verify" => verify}) =~ "Invalid code"
 
+      refute TwoFactor.enabled?(Repo.get!(Account, account.id))
+    end
+  end
+
+  # A session alone, a browser left signed in for one, does not put an authenticator on the account.
+  describe "enrolment asks for the account's password" do
+    defp setup_page(account) do
+      {:ok, view, _} = live(login_as(account), ~p"/settings/totp/setup")
+      html = render_click(view, "toggle_secret", %{})
+      [_, b32] = Regex.run(~r/select-all">([A-Z2-7]+)</, html)
+      {view, Base.decode32!(b32, padding: false)}
+    end
+
+    defp verify({view, secret}, password) do
+      code = Totp.code(secret, System.os_time(:second))
+      render_submit(view, "verify_code", %{"verify" => %{"password" => password, "code" => code}})
+    end
+
+    test "a right code with a wrong password, or none, doesn't enable it; the right password then does" do
+      {account, _, _} = player()
+      {view, _} = page = setup_page(account)
+      assert has_element?(view, ~s(input[type="password"][name="verify[password]"]))
+
+      for wrong <- ["not the password", ""] do
+        assert verify(page, wrong) =~ "Invalid password."
+        refute TwoFactor.enabled?(Repo.get!(Account, account.id))
+        assert Repo.get!(Account, account.id).web_sessions_revoked_at == nil
+      end
+
+      verify(page, "password")
+      assert TwoFactor.enabled?(Repo.get!(Account, account.id))
+    end
+
+    test "after too many wrong passwords the right one waits too" do
+      {account, _, _} = player()
+      page = setup_page(account)
+
+      assert Enum.any?(1..30, fn _ -> verify(page, "wrong") =~ "Too many wrong passwords" end)
+      assert verify(page, "password") =~ "Too many wrong passwords"
       refute TwoFactor.enabled?(Repo.get!(Account, account.id))
     end
   end
@@ -71,12 +129,7 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
     test "five wrong codes lock it; the right code is then refused" do
       {account, secret, _} = player(two_factor: true)
 
-      token =
-        Phoenix.Token.sign(
-          BezgelorPortalWeb.Endpoint,
-          "totp_pending",
-          {account.id, System.system_time(:second)}
-        )
+      token = BezgelorPortal.Auth.totp_pending_token(account)
 
       {:ok, view, _} = live(Phoenix.ConnTest.build_conn(), ~p"/auth/totp-verify?pending=#{token}")
 
@@ -96,12 +149,7 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
     test "a backup code logs in once" do
       {account, _secret, [code | _]} = player(two_factor: true)
 
-      token =
-        Phoenix.Token.sign(
-          BezgelorPortalWeb.Endpoint,
-          "totp_pending",
-          {account.id, System.system_time(:second)}
-        )
+      token = BezgelorPortal.Auth.totp_pending_token(account)
 
       {:ok, view, _} = live(Phoenix.ConnTest.build_conn(), ~p"/auth/totp-verify?pending=#{token}")
 
@@ -115,6 +163,22 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
       conn = follow_trigger_action(form(view, "#totp-callback"), Phoenix.ConnTest.build_conn())
       assert redirected_to(conn) == ~p"/dashboard"
       assert get_session(conn, :current_account_id) == account.id
+    end
+  end
+
+  describe "turning it off" do
+    test "takes a backup code, and the field has room for one" do
+      {account, _secret, [code | _]} = player(two_factor: true)
+      {:ok, view, _html} = live(login_as(account), ~p"/settings/totp/disable")
+
+      field = view |> element("input[name='disable[code]']") |> render()
+      [_, room] = Regex.run(~r/maxlength="(\d+)"/, field)
+      assert String.to_integer(room) >= String.length(code)
+      refute field =~ "pattern="
+
+      form = form(view, "form[phx-submit=disable]", disable: %{password: "password", code: code})
+      assert {:error, {:live_redirect, %{to: "/settings"}}} = render_submit(form)
+      refute TwoFactor.enabled?(Repo.get!(Account, account.id))
     end
   end
 
@@ -148,7 +212,7 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
         })
 
       assert html =~ "won&#39;t be shown again"
-      assert Regex.scan(~r/[A-Z2-9]{5}-[A-Z2-9]{5}/, html) |> length() == Totp.backup_code_count()
+      assert length(shown_codes(html)) == Totp.backup_code_count()
     end
 
     test "no game-login section without 2FA" do

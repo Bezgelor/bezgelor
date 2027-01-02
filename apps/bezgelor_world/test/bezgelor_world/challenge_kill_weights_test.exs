@@ -45,7 +45,11 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
 
   # A creature of the challenge's target group dies to the player.
   defp slay(s, id, cid),
-    do: kill(s, cid, [Challenge.info(id).target], PlayerChallenges.kill_weight(cid, nil))
+    do:
+      Challenge.event(s, {:kill, cid, [Challenge.info(id).target]}, 1_000, %{
+        kill_weight: PlayerChallenges.kill_weight(cid, nil),
+        cluster_weight: PlayerChallenges.cluster_weight(cid)
+      })
 
   # `{tiers achieved, percent of the next medal as the client draws it}` after each kill.
   defp hud(id, creatures) do
@@ -92,6 +96,18 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     assert PlayerChallenges.kill_weight(@barbtail, 20) == 1.75
   end
 
+  test "a rank's cluster contribution is its own number" do
+    # Fodder, Minion, Challenger, Superior; none for the difficulty 0 and an unknown creature.
+    weights =
+      for cid <- [46_443, 46_454, 46_444, 62_236], do: PlayerChallenges.cluster_weight(cid)
+
+    for {got, want} <- Enum.zip(weights, [0.2, 0.3, 0.8, 1.25]),
+        do: assert_in_delta(got, want, 1.0e-6)
+
+    assert PlayerChallenges.cluster_weight(258) == nil
+    assert PlayerChallenges.cluster_weight(999_999_999) == nil
+  end
+
   test "a creature with an XpMultiplier of its own weighs that: Vishal-Dagh Alpha, a Superior" do
     assert_in_delta PlayerChallenges.kill_weight(@alpha, 22), 0.4, 1.0e-6
   end
@@ -136,6 +152,34 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     test "Grinding Up Gronyx: three Challengers are not yet bronze" do
       # The recording shows 25, 51 and 76.
       assert [{0, 24}, {0, 50}, {0, 77}, {1, _}] = hud(77, List.duplicate(@slammer, 4))
+    end
+
+    test "Get Off My Ship!: goals of its own, and the ranks' cluster contributions" do
+      # The goals of 693 are 0 in the client's table; these are the recording's. Starblight Pest
+      # (Fodder), three Skulkers (Minions), a Triturator and three Corruptors (Challengers), two Writhing Warriors
+      # (Superiors). The recording shows 28 at the second and 18 of gold at the ninth.
+      creatures =
+        [46_443, 46_454, 46_454, 46_454, 46_470] ++
+          List.duplicate(46_444, 3) ++ List.duplicate(62_236, 2)
+
+      drawn = [
+        {0, 11},
+        {0, 29},
+        {0, 46},
+        {0, 63},
+        {1, 6},
+        {1, 35},
+        {1, 64},
+        {1, 93},
+        {2, 20},
+        {2, 42}
+      ]
+
+      assert Challenge.info(693).tiers == [5, 13, 29]
+      assert hud(693, creatures) == drawn
+      # The Exiles' twin has the same.
+      assert Challenge.info(969).tiers == [5, 13, 29]
+      assert hud(969, creatures) == drawn
     end
 
     test "Buzz Off: a Superior, then a Grunt for bronze" do

@@ -47,23 +47,53 @@ defmodule BezgelorWorld.Zone.WoundedUnitsTest do
     for guard <- @guards, do: assert(WoundedUnits.threshold(guard) == 100, "creature #{guard}")
   end
 
-  test "an Injured Radiant Guard spawns wounded, at half its health" do
+  test "an Injured Radiant Guard spawns wounded, as the captured soldiers of Helping Hand" do
     for guard <- @guards do
       {guid, cs} = spawn_guard(guard)
       %{entity: %{health: health, max_health: max}} = Creatures.get(cs, guid, now())
       assert max > 0
       assert health < max, "creature #{guard}: #{health} of #{max}"
-      assert health == div(max, 2)
+      assert health == trunc(max * 281 / 1880)
     end
   end
 
-  test "a heal credits the player but leaves the guard wounded for the next one" do
+  test "a heal raises the guard's health, and it is wounded again for the next player" do
     {guid, cs} = spawn_guard(30_616)
     %{entity: %{health: wounded, max_health: max}} = Creatures.get(cs, guid, now())
 
-    {health, cs} = Creatures.heal(cs, guid, max)
-    assert health == wounded
-    assert Creatures.get(cs, guid, now()).entity.health < max
+    {health, cs} = Creatures.heal(cs, guid, 150)
+    assert health == wounded + 150
+    {^max, cs} = Creatures.heal(cs, guid, max)
+
+    # The first heal's message comes too early: the guard was healed again since.
+    again = WoundedUnits.again_ms() + 1_000
+    assert_receive {:wounded_again, ^guid, first}, again
+    assert_receive {:wounded_again, ^guid, last}, again
+    cs = Creatures.wounded_again(cs, guid, first)
+    assert Creatures.get(cs, guid, now()).entity.health == max
+    cs = Creatures.wounded_again(cs, guid, last)
+    assert Creatures.get(cs, guid, now()).entity.health == wounded
+  end
+
+  test "a Wounded Exile Soldier has the health it was captured with, and can be healed" do
+    {{:ok, guid}, cs} =
+      Creatures.spawn_dynamic(Creatures.new(51), %{
+        creature_id: 18_721,
+        position: [4773.2, -879.7, -2211.9],
+        stat_overrides: [%{stat_id: 0, value: 281.0}, %{stat_id: 10, value: 14.0}]
+      })
+
+    %{entity: %{health: 281, max_health: max}} = Creatures.get(cs, guid, now())
+    # Its own health (Creature2OverrideProperties), not the 4116 its kind has at level 14.
+    assert max == 1880
+    assert {531, _cs} = Creatures.heal(cs, guid, 250)
+  end
+
+  test "the two treatments: a channel of heals and nothing else" do
+    assert WoundedUnits.treatment?(34_519)
+    assert WoundedUnits.treatment?(54_204)
+    # A 2 s cast with an Activate row (Wounded Farmer, 4663), and the Medic's own heals.
+    for spell <- [39_299, 2_767, 2_768], do: refute(WoundedUnits.treatment?(spell), "#{spell}")
   end
 
   test "it respawns wounded" do

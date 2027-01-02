@@ -144,13 +144,17 @@ defmodule BezgelorWorld.Script.SiegeZoneTest do
   end
 
   describe "the mechanics that need more than a cast" do
-    test "the Esper's Face in the Crowd brings three projections of her, gone when she is" do
+    test "the Esper's Face in the Crowd brings one projection with her health, the next in its place, gone when she is" do
       for {boss, clone} <- [{"sg-dominion-esper", 22_289}, {"sg-exile-esper", 22_288}] do
         id = creature_id(boss)
-        sp = spec(id, abilities: ["Face in the Crowd"], first: 150)
+        sp = spec(id, abilities: ["Face in the Crowd"], first: 150, every: 4_000)
         {zone, player, guid} = fight(id, sp, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-        assert eventually(fn -> length(creatures_of(zone, clone, {0.0, 0.0, 0.0}, 40.0)) >= 3 end, 6_000), "#{boss}: the projections"
+        clones = fn -> creatures_of(zone, clone, {0.0, 0.0, 0.0}, 40.0) end
+        assert eventually(fn -> length(clones.()) == 1 end, 6_000), "#{boss}: the projection"
         assert 29_317 in casts(zone)
+        [first] = clones.()
+        assert eventually(fn -> match?([%{entity: %{max_health: 371_600}}], clones.()) end, 2_000), "#{boss}: with her health"
+        assert eventually(fn -> match?([%{entity: %{guid: g}}] when g != first.entity.guid, clones.()) end, 8_000), "#{boss}: the next in place of the last"
         {:ok, _, _} = damage(zone, guid, player, @sturdy)
         assert eventually(fn -> creatures_of(zone, clone, {0.0, 0.0, 0.0}, 40.0) == [] end, 4_000)
       end

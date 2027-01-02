@@ -11,6 +11,11 @@ defmodule BezgelorWorld.Zone.TrialOfCourageTest do
   docs/design/designed-values.md, Quests). The poison step is an activation of one of the three potions
   (28199, 40316, 40317; each has an activate spell with an Activate effect). This drives the whole tail of the
   quest through the normal path: position updates and a cast activation.
+
+  What a potion does to the drinker has no time limit in the client's data (Spell4 32826, 42002 and 42005: no
+  duration on the spell or its effects). The Antidote of Cowardice (28206) beside the potions ends it: its
+  activate spell 69686 names the three in SpellForceRemove rows (player report 2899: the Brew of Apathy's slow
+  never wore off).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,16 +25,23 @@ defmodule BezgelorWorld.Zone.TrialOfCourageTest do
   @quest 6339
   @cazalon_id 28_198
   @bewilderment_id 28_199
+  @brew_id 40_316
+  @antidote_id 28_206
+  @apathy 42_002
 
   # designed_spawns.json (Varonia) and creature_spawns.json (the Potion of Bewilderment), world 22.
   @cazalon {1339.588, -724.96, -1943.985}
   @bewilderment {1326.817, -723.9854, -1938.523}
+  @brew {1329.296, -723.8913, -1945.462}
+  @antidote {1330.942, -724.9596, -1941.887}
   # Where reports 2397 and 1836 were filed.
   @report_spot {1337.8, -724.8, -1943.0}
   # 15 m east of Varonia, the way in.
   @way_in {1355.0, -724.5, -1944.0}
   # Beside the Potion of Bewilderment, within its 3 m activation range.
   @at_potion {1328.3, -724.0, -1938.8}
+  # Between the Brew of Apathy and the antidote, within 3 m of both.
+  @at_brew {1330.6, -724.5, -1943.7}
 
   setup do
     id = 70_000 + System.unique_integer([:positive])
@@ -128,4 +140,32 @@ defmodule BezgelorWorld.Zone.TrialOfCourageTest do
     walk(zone, guid, @at_potion, @report_spot)
     assert objectives(id) == [1, 1, 1, 1], "coming back to Varonia Cazalon did not count"
   end
+
+  test "the Brew of Apathy slows until the drinker takes the Antidote of Cowardice beside it", %{
+    id: id,
+    zone: zone
+  } do
+    [brew] = creatures_of(zone, @brew_id, @brew, 1.0)
+    [antidote] = creatures_of(zone, @antidote_id, @antidote, 1.0)
+
+    guid = enter_player(zone, id)
+    walk(zone, guid, @way_in, @report_spot)
+    walk(zone, guid, @report_spot, @at_brew)
+
+    Instance.activate_unit(zone, guid, brew.entity.guid, :cast, 301)
+    assert eventually(fn -> objectives(id) == [1, 1, 1, 0] end, 5_000)
+    assert %{remaining_ms: nil} = aura(zone, guid, @apathy)
+
+    Instance.activate_unit(zone, guid, antidote.entity.guid, :cast, 302)
+
+    assert eventually(fn -> aura(zone, guid, @apathy) == nil end, 5_000),
+           "the antidote did not end the slow"
+  end
+
+  defp aura(zone, guid, spell4_id),
+    do:
+      Enum.find(
+        (Instance.spell_state(zone, guid) || %{})[:auras] || [],
+        &(&1.spell4_id == spell4_id)
+      )
 end

@@ -505,8 +505,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     end
   end
 
-  # The players a creature looks at are found by the cells it is filed under; one on a way with bends is filed by the
-  # way's two ends, one on a curved path under no cell.
+  # The players a creature looks at are found by the cells it is filed under; one on a way with bends is filed in
+  # every cell its way goes through (three here, 100 m), one on a curved path under no cell.
   test "a creature on a way with bends or on a curved path notices the player beside it, as the walk does" do
     now = System.monotonic_time(:millisecond)
     {cs, _players, guid} = one_pair(0.0)
@@ -541,7 +541,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       2 => player({3003.0, 0.0, 3102.0}, %{level: 1})
     }
 
-    for {name, change, filed} <- [{"bent", bent, 1}, {"curved", curved, :mobile}] do
+    for {name, change, filed} <- [{"bent", bent, 3}, {"curved", curved, :mobile}] do
       cs = Creatures.update(cs, guid, &change.(%{&1 | entity: %{&1.entity | creature_id: @snowstalker}}))
       assert if(filed == :mobile, do: cs.grid_cells[guid] == :mobile, else: length(cs.grid_cells[guid]) == filed)
 

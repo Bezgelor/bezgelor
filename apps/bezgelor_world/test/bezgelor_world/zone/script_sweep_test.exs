@@ -26,18 +26,33 @@ defmodule BezgelorWorld.Zone.ScriptSweepTest.Ticked do
   end
 end
 
+defmodule BezgelorWorld.Zone.ScriptSweepTest.Gated do
+  @moduledoc false
+  # A unit that is only there for the players who run challenge 494.
+  use BezgelorWorld.Script, creature: [1], range: 2.0, sweep: true, challenges: [494]
+
+  def on_enter_range(player, _ctx), do: note(:enter, player.guid)
+  def on_exit_range(player, _ctx), do: note(:exit, player.guid)
+
+  defp note(hook, guid) do
+    Process.put(:hook_log, Process.get(:hook_log, []) ++ [{hook, guid}])
+    :ok
+  end
+end
+
 defmodule BezgelorWorld.Zone.ScriptSweepTest do
   @moduledoc """
   A creature script's `range_height:` (the range's centre above the unit) and `sweep: true` (a player who
   passes through the range between two position updates enters it): `ScriptHooks.player_moved/5` and the
   creature tick (`ScriptHooks.creatures_ticked/4`). The Whirlwind's crystals use both
-  (`BezgelorWorld.Scripts.Housing.AirInfusedCrystal`).
+  (`BezgelorWorld.Scripts.Housing.AirInfusedCrystal`). `challenges:` keeps both to the players who run one
+  of these challenges (`BezgelorWorld.Scripts.ChallengePassThrough`).
   """
   use ExUnit.Case, async: true
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorWorld.Zone.{Creatures, ScriptHooks, Scripts}
-  alias BezgelorWorld.Zone.ScriptSweepTest.{Swept, Ticked}
+  alias BezgelorWorld.Zone.ScriptSweepTest.{Gated, Swept, Ticked}
 
   @unit 100
   @player 7
@@ -148,5 +163,45 @@ defmodule BezgelorWorld.Zone.ScriptSweepTest do
     state = move(state, {0.0, 0.0, 0.0}, {0.0, 4.0, 0.0})
     _ = tick(state)
     assert log() == [{:enter, @player}]
+  end
+
+  # The player runs the challenges `ids` and no other.
+  defp running(state, ids) do
+    active = Map.new(ids, &{&1, %{count: 0, tier: 0, deadline: 1}})
+    Map.put(state, :player_challenges, %{@player => %{challenges: %{active: active}}})
+  end
+
+  test "a range kept to a challenge is nobody's who does not run it" do
+    for ids <- [[], [410]] do
+      state = Gated |> state({-5.0, 0.0, 0.0}) |> running(ids)
+      state = move(state, {-5.0, 0.0, 0.0}, {5.0, 0.0, 0.0})
+      state = move(state, {5.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+      _ = tick(state)
+      assert log() == []
+    end
+  end
+
+  test "a player who runs it passes through, and one already inside enters as it starts and leaves as it ends" do
+    state = Gated |> state({-5.0, 0.0, 0.0}) |> running([494])
+    state = move(state, {-5.0, 0.0, 0.0}, {5.0, 0.0, 0.0})
+    assert log() == [{:enter, @player}]
+    state = tick(state)
+    assert log() == [{:enter, @player}, {:exit, @player}]
+
+    Process.put(:hook_log, [])
+    state = state |> running([]) |> move({5.0, 0.0, 0.0}, {0.0, 0.0, 0.0}) |> tick()
+    assert log() == []
+    state = state |> running([494]) |> tick()
+    assert log() == [{:enter, @player}]
+    _ = state |> running([]) |> tick()
+    assert log() == [{:enter, @player}, {:exit, @player}]
+  end
+
+  test "a removed instance is swept by nobody" do
+    key = {:creature, @unit, Gated}
+    state = Gated |> state({-5.0, 0.0, 0.0}) |> running([494])
+    assert Scripts.challenge_sweep_keys(state.scripts, [494]) == [key]
+    assert Scripts.sweep_keys(state.scripts) == MapSet.new()
+    assert Scripts.challenge_sweep_keys(Scripts.remove(state.scripts, key), [494]) == []
   end
 end

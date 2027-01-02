@@ -204,8 +204,12 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
     collect_until_chat(client, deadline)
   end
 
+  # The time the client itself takes to check what came (a teleport brings hundreds of packets) is not the server's:
+  # the deadline moves by it, or the reply lies unread behind them when it has passed.
   defp collect_until_chat(client, deadline) do
+    started = System.monotonic_time(:millisecond)
     {client, packets} = TestClient.collect(client, 300)
+    deadline = deadline + max(0, System.monotonic_time(:millisecond) - started - 300)
 
     cond do
       Enum.any?(packets, &match?({:server_chat, _}, &1)) -> TestClient.collect(client, 400)
@@ -332,10 +336,10 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
     refute Quests.has_completed?(c.id, 3915)
     assert Quests.get_quest(c.id, 3915) == nil
 
-    # A second click inside three seconds says nothing; one after them says it again.
-    {client, lines, _} = accept(client, 3915, 500)
-    assert lines == []
+    # A click after three seconds says it again, and a second one right behind it says nothing. (Both are sent before
+    # anything is read: how long the client takes over what came is not part of the three seconds.)
     Process.sleep(3_200)
+    client = TestClient.send_packet(client, :client_quest_accept, Wire.quest_accept(3915))
     {client, lines, _} = accept(client, 3915)
 
     assert lines == [
@@ -475,7 +479,7 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
              "You have no trace of 'Up, Up, and Away' (quest 3769) to reset.",
              "Raising your level to 8 (it is never lowered).",
              "Gave you 'Up, Up, and Away' (quest 3769).",
-             "To Mercenary Grimdred (Algoroc, The Crystal Shards), who gives 'Up, Up, and Away'"
+             "To Mercenary Grimdred (Algoroc, Tremor Ridge), who gives 'Up, Up, and Away'"
            ]
 
     assert Quests.get_quest(c.id, 3769)

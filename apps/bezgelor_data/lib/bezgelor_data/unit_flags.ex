@@ -46,9 +46,33 @@ defmodule BezgelorData.UnitFlags do
   # Designed likewise (docs/design/designed-values.md, "The Assault on Kel Voreth"): the Chain Base (Creature2 30803) of
   # "Destroy the Chain Bases" (public event objective 683) loses flags bit 0, as the mound does: its row flags are 0x4011,
   # so the client refuses a cast on it whatever its faction. Its uiFlags (0x2F) have no 0x80: the mouse picks it.
+  #
+  # Designed likewise (docs/design/designed-values.md, "Special Delivery: the supplies have a name overhead"): the
+  # three supplies of the Whitevale daily Special Delivery (Creature2 26429, 26667, 26668) lose uiFlags 0x80 and
+  # 0x20. Their rows are tied to the Exile quest (questAnimStateId 5837), so for a player with the Dominion quest
+  # 9105 the client offers no activation, does not let the mouse pick them and draws no name: nothing told
+  # them from the town's other barrels (#1197). They are picked up by walking up to them
+  # (`ObjectiveRules.stand_in_pickup?/1`); without the two bits they can be selected and bear their name.
+  #
+  # Designed likewise (docs/design/designed-values.md, "The Malgrave Trail", the hostages of Nelly's Fill-'Em-Up): the
+  # Hostages (Creature2 19735, 19736) lose uiFlags 0x80 only. Their row (uiFlags 0xA0, no AnimState prerequisite) makes
+  # the client leave them out before it reads the event objective that names them (0x140479560 through 0x14046c6a0), so
+  # none of the ten could be freed. Their own activation spell, Free Hostage (28135), still opens by its prerequisite
+  # alone (12421: objective 58 is active).
+  #
+  # Designed likewise (docs/design/designed-values.md, "Anti-Primal Antics"): the Anti-Primal Custodial Suit Charger
+  # (Creature2 70437) loses uiFlags 0x80. With it the client gives a unit its activate spell only while the unit's
+  # AnimState prerequisite or quest state holds (0x140479560 returns none unless 0x14046c4d0 found one that does), and
+  # its row has neither: questAnimObjectiveIndex says every step (0xFFFFFFFF), but questAnimStateId is 0.
   @designed %{
     24_352 => [0, 1, 0, 0x80],
     17_195 => [0, 0, 0, 0x80],
+    19_735 => [0, 0, 0, 0x80],
+    19_736 => [0, 0, 0, 0x80],
+    26_429 => [0, 0, 0, 0xA0],
+    26_667 => [0, 0, 0, 0xA0],
+    26_668 => [0, 0, 0, 0xA0],
+    70_437 => [0, 0, 0, 0x80],
     30_803 => [0, 1, 0, 0],
     32_882 => [0, 0, 0x20, 0],
     33_385 => [0, 0, 0, 0],

@@ -36,6 +36,13 @@ defmodule BezgelorCore.LogFormatterTest do
   describe "JSON format" do
     defp decode(iodata), do: iodata |> IO.iodata_to_binary() |> String.trim_trailing("\n") |> Jason.decode!()
 
+    test "the request of a crash is left out, with the code of a mailed link in its path" do
+      iodata = JSON.format(:error, "crashed", @ts, conn: %{request_path: "/a-mailed-link/code-7"}, request_id: "r1")
+
+      assert %{"message" => "crashed", "request_id" => "r1"} = decode(iodata)
+      refute IO.iodata_to_binary(iodata) =~ "code-7"
+    end
+
     test "one object per line with the feature tag and every metadata key" do
       iodata =
         JSON.format(:info, "[Mail] sent 2 items", @ts,

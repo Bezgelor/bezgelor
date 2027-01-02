@@ -376,6 +376,14 @@ defmodule BezgelorWorld.Zone.AppearanceTest do
       assert PetCustomisations.flairs(character.id) == [5]
     end
 
+    test "UnlockPetFlair tells the client of both sides of a side flair, and of no third", %{zone: zone, character: character} do
+      owner = enter(zone, connection(:owner), character)
+      for _ <- 1..2, do: Instance.appearance_effect(zone, owner, :unlock_pet_flair, 10)
+      told = Enum.count(collect_for(:owner, 1_000), &match?({:server_unlock_pet_flair, _}, &1))
+      assert told == 2
+      assert PetCustomisations.flairs(character.id) == [10]
+    end
+
     test "LearnDyeColor unlocks the dye for the account", %{zone: zone, character: character, account: account} do
       owner = enter(zone, connection(:owner), character)
       # A dye spell: its LearnDyeColor effect names GenericUnlockEntry dataBits00.

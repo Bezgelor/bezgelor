@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Why.Item do
   item's binding, since binding is no reason an item cannot be used.
   """
 
+  alias BezgelorCore.ItemClass
   alias BezgelorData.Store
   alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.Why.Prereq
@@ -62,7 +63,7 @@ defmodule BezgelorWorld.Why.Item do
 
       [
         if(Map.get(item, :required_level, 0) > level, do: "needs level #{item.required_level} (you are level #{level})"),
-        if(req(item, :class_required) not in [0, class], do: "#{Prereq.class_name(item.class_required)} only"),
+        if(not ItemClass.allows?(req(item, :class_required), class), do: class_only(req(item, :class_required))),
         if(req(item, :race_required) not in [0, race], do: "#{Prereq.race_name(item.race_required)} only"),
         if(req(item, :faction_required) not in [0, faction], do: "#{Prereq.faction_name(item.faction_required)} only")
       ]
@@ -72,4 +73,11 @@ defmodule BezgelorWorld.Why.Item do
   end
 
   defp req(item, key), do: Map.get(item, key, 0)
+
+  defp class_only(mask) do
+    case ItemClass.classes(mask) do
+      [] -> "another class only"
+      ids -> Enum.map_join(ids, " or ", &Prereq.class_name/1) <> " only"
+    end
+  end
 end

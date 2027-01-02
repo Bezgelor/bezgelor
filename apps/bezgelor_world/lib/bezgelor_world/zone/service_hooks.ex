@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Zone.ServiceHooks do
   alias BezgelorWorld.{Durability, Recall}
   alias BezgelorWorld.Durability.{Service, Wear}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
+  alias BezgelorWorld.Zone.Stored
 
   require Logger
 
@@ -122,36 +123,45 @@ defmodule BezgelorWorld.Zone.ServiceHooks do
   The Recall spell's Teleport effect ran for player `guid`: teleport it to its
   bind point (the connection does the map change, like any spell teleport) and
   start the persisted cooldown. Without a usable bind point the player stays
-  and is told.
+  and is told; `{:error, :unavailable}` when it could not be read (`Zone.Stored`).
   """
-  @spec recall(map(), non_neg_integer()) :: map()
+  @spec recall(map(), non_neg_integer()) :: :ok | {:error, atom()}
   def recall(state, guid) do
     with %{character: %{id: character_id}, connection: connection} = info <-
            state.player_info[guid] do
-      case if(info[:ghost], do: {:error, :dead}, else: Recall.destination(character_id)) do
+      case if(info[:ghost], do: {:error, :dead}, else: destination(character_id)) do
         {:ok, location} ->
           Logger.info(
             "[Recall] character #{character_id} recalls to #{inspect(location.position)}"
           )
 
-          Recall.cooldown_started(character_id)
+          started = DateTime.utc_now()
+          Stored.write("recall cooldown", character_id, fn -> Recall.cooldown_started(character_id, started) end)
 
           :telemetry.execute([:bezgelor, :recall, :cast], %{count: 1}, %{
             character_id: character_id
           })
 
           send(connection, {:teleport_to, Map.put(location, :source, :recall)})
+          :ok
 
-        {:error, reason} ->
+        {:error, reason} = error ->
           Logger.warning("[Recall] character #{character_id}: recall refused (#{reason})")
           send_packets(connection, [ServerChat.system(recall_refusal(reason))])
+          error
       end
+    else
+      _ -> {:error, :not_here}
     end
+  end
 
-    state
+  defp destination(character_id) do
+    with {:ok, destination} <- Stored.read("bind point", character_id, fn -> Recall.destination(character_id) end),
+         do: destination
   end
 
   defp recall_refusal(:dead), do: "You can't recall while dead."
+  defp recall_refusal(:unavailable), do: "You cannot recall right now. Try again in a moment."
   defp recall_refusal(_), do: "You have no place to recall to."
 
   # -- plumbing ---------------------------------------------------------------------

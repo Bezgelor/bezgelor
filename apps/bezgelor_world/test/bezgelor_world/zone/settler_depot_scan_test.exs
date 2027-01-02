@@ -40,6 +40,7 @@ defmodule BezgelorWorld.Zone.SettlerDepotScanTest do
       fun.()
     after
       :erlang.trace(pid, false, [:call])
+      :erlang.trace_pattern({Enum, :group_by, 3}, false, [:global])
     end
 
     send(collector, :stop)

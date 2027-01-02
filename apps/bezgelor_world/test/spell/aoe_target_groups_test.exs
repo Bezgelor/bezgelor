@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Spell.AoeTargetGroupsTest do
     {83_380, @players, []},
     # Snow Ball Barrage (Snow Man's Land).
     {84_032, @players, [73_132]},
+    # The Medical Grenade (the Malgrave Trail): the people of both sides, through a group of groups.
+    {35_834, [170, 171], [19_195, 33_173]},
     # Plushie Cannon (Creative Marketing): the Ascendancy's factions, as before.
     {31_757, [819, 820, 821, 881], []}
   ]

@@ -204,13 +204,14 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   end
 
   # Party: the other members of the player's group (NexusForever ChatChannel of
-  # type Party; BezgelorWorld.Group.Core.party_chat/5).
-  defp deliver(%ClientChat{channel_type: @party_channel} = chat, _formats, player, state) do
+  # type Party; BezgelorWorld.Group.Core.party_chat/6).
+  defp deliver(%ClientChat{channel_type: @party_channel} = chat, formats, player, state) do
     BezgelorWorld.Group.Manager.request(:party_chat, [
       player.character_id,
       player.name,
       player.guid || 0,
-      chat.message
+      chat.message,
+      formats
     ])
 
     Moderation.log(%{channel_type: @party_channel, sender: player, text: chat.message})

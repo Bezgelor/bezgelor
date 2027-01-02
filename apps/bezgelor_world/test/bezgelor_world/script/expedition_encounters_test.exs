@@ -484,7 +484,10 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       far = join(zone, id: 7_702, position: {30.0, 0.0, 0.0})
       spawn_boss(zone, @kondovich, {0.0, 0.0, 0.0})
       guid = boss_guid(zone, @kondovich, {0.0, 0.0, 0.0})
-      {:ok, :damaged, _} = damage(zone, guid, near, 1)
+      {:ok, :damaged, _} = damage(zone, guid, near, 100)
+      # (the far one is in the fight too: out of combat they would heal half a percent of this health every quarter second,
+      # and a hit on them would not be seen)
+      {:ok, :damaged, _} = damage(zone, guid, far, 1)
 
       assert_action(zone, {:cast, :self, 87_229, _, _}, 15_000)
       assert eventually(fn -> player_health(zone, near) < @sturdy end, 30_000), "the near player was not hit"

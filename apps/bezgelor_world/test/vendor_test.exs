@@ -11,7 +11,7 @@ defmodule BezgelorWorld.VendorTest do
     ServerVendorItemsUpdated
   }
 
-  alias BezgelorWorld.{Inventory, Vendor}
+  alias BezgelorWorld.{Inventory, Runecrafting, Vendor}
   alias BezgelorWorld.Trade.Rules
 
   # Supply Officer Mazzu (NexusForever world DB entity 263029)
@@ -311,6 +311,18 @@ defmodule BezgelorWorld.VendorTest do
     # The chest binds when worn, not when picked up: only its row says that it is bound.
     refute Rules.soulbound?(@chest)
     assert Rules.soulbound?(@chest, row.bound)
+  end
+
+  test "an item without runes keeps its rune slots through a sale and a buyback" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    %{slots: [_ | _] = slots} = Runecrafting.state(%{id: 5, item_id: @chest}, nil)
+
+    assert {:ok, _, _, [%ServerBuybackItemUpdated{item: entry}]} =
+             Vendor.sell(model([{5, @chest, 2, 1}]), %{location: 1, bag_index: 2}, 1)
+
+    assert {:ok, bought, _, _} = Vendor.buyback(model(), %{1 => 1_000_000}, entry.unique_id)
+    assert [{:insert, row}] = Inventory.changes(bought)
+    assert row.runes == %{"slots" => slots, "installed" => List.duplicate(0, length(slots))}
   end
 
   # Issue 914: a sale that pays nothing (here a worn-down item at 0%) left the buyback record with no

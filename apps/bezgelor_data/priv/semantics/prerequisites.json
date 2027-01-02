@@ -2306,7 +2306,10 @@
    ]
   },
   "135": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -2316,7 +2319,7 @@
     {
      "address": "0x1404a2100",
      "kind": "client-decompile",
-     "note": "calls the manager's vtable 0x5d8 -> 0x1404a0d60",
+     "note": "calls the manager's vtable 0x5d8 -> 0x1404a0d60: the context item's field +0x144 against objectId, Equal (1) or NotEqual (2) only",
      "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
@@ -2331,20 +2334,23 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "high",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 135"
+      "Achievement.tbl type 35: 24 Cooking achievements (2550 'Cook 100 Meat Meals') name a condition of this type as their objective, and its objectId is the Item2Type of that name (285 'Meat Meal')",
+      "FUN_1404a0d60 compares one integer of the item with the condition's"
      ],
-     "statement": "The condition tests what the failure text names ('Item requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The Item2Type of the item in context equals (1) or differs from (2) objectId"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Item requirement not met'.",
+   "meaning": "The item in context: its Item2Type compared with the condition.",
    "name": "Item135",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "None needed for the achievements; the seven other conditions of this type are named by no table.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/tradeskills/tradeskill_achievements_test.exs"
+   ]
   },
   "136": {
    "consumers": [],
@@ -6818,6 +6824,15 @@
    "special_cases": [
     {
      "ids": [
+      542
+     ],
+     "issue": "#329",
+     "match": "@other_phase",
+     "reason": "Prerequisite 542 requires phase 1, the Realm of the Dead in Laveka's fight. Nobody meets it while only phase 0 is available. This keeps the attacks from hitting players in both realms. Replace this rule when the realms are implemented.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
       36548
      ],
      "issue": "#374",
@@ -7960,9 +7975,9 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads five of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; and 7863 as the residences' world (1229).",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads seven of them: four as a WorldZone, 8222 and 8457 as the one the same rows name beside them (2194 and 2554), 8011 as 1405, and 5467 as 1242, the Blasted Fields, which is a guess; 7863 and 7546 as the residences' world (1229); and 8154 as the area of WorldLocation2 49957.",
    "name": "InTriggerVolume",
-   "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
+   "next_experiment": "Extract the trigger volumes from the map files; until then only the volumes of `@volume_zones`, `@volume_worlds` and `@volume_places` are evaluated (the client's own manager answers 0 for the condition, so it only has meaning on a server).",
    "special_cases": [
     {
      "ids": [
@@ -7992,12 +8007,31 @@
      "match": "@volume_worlds",
      "reason": "The Containment Field of the housing challenge The Price of Clean Energy (1114): two rows name it (35630, 35816), for the Jet Boost of the challenge's suit, with no zone beside it. It is read as the residences' world (1229), since the challenge's script takes the suit off a player who leaves the field.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      30022
+     ],
+     "issue": "#1620",
+     "match": "@checked_in_volume",
+     "reason": "Both rows of Experiment X-89's Repugnant Spew (47350) require volume 7445 and exclude the player thrown by the Strain Bomb. Until the volume is mapped, everyone counts as inside it so the throw condition still applies.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      8154
+     ],
+     "issue": "#3872",
+     "match": "@volume_places",
+     "reason": "The Containment Field of Anti-Primal Antics (10014): two rows name it (37497, 37498), for the Jet Boost of the quest's suit, with no zone beside it. It is read as the area of WorldLocation2 49957, the marker of the step done in the field: its radius (98.7 m) is that of the field's model (99 m).",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
    "tests": [
     "apps/bezgelor_world/test/housing/power_generator_challenge_test.exs",
     "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs",
+    "apps/bezgelor_world/test/quest/anti_primal_antics_test.exs",
     "apps/bezgelor_world/test/quest/crafty_critter_test.exs"
    ]
   },
@@ -8064,15 +8098,27 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 1, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "38992 (Equal) is the target prerequisite of five rows and of nothing else: the Proxy rows of Target Acquisition's damage at displayed Tiers 4 to 8 (54801-54805) that cast 83008, 'Landing a Multi-Hit deals an additional ... technology damage' (text 491671). No row names 39864 (NotEqual)",
+     "source": "Spell4Effects.tbl 201918-201921, 130550"
+    },
+    {
+     "kind": "observation",
+     "note": "36 characters with the tier: the extra damage in 247 of 247 landings on a lone foe with a Multi-Hit, and in none of 160 without one",
+     "source": "wildstarlogs.com, 78 fights (docs/design/designed-values.md)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown271",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The execution the check is for has landed a Multi-Hit on the unit (Equal) or has not (NotEqual); objectId and value are 0 on both rows. The client always fails it: a server-side condition.",
+   "name": "MultiHitLanded",
+   "next_experiment": "An Engineer with Target Acquisition at Tier 4 on one target: the small extra number appears with each Multi-Hit and never without one.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/target_acquisition_multi_hit_test.exs"
+   ]
   },
   "272": {
    "consumers": [],
@@ -9415,6 +9461,15 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisites 23680 (53457), 7233 (21642 or 22062), 18225 (any unit but 21642), 28033 (21633 or 30746), 38311 (71213 or 68101) and 14046 (23176, 34264 or 34312) are checked: they gate the rows of five creatures' attacks that are meant for one to three kinds of creature, Gorge 57676 (138596), Battering Ram Bomb 29248 (50976), Time Bomb 29218 (50922, 163630, and 50921 for anyone but the Generator), Kinetic Lance 82212 (216258) and Agitated Fungal Poison 45194 (104979); unchecked, they landed on players too. Else only 216259 (RavelSignal, Kinetic Lance) and 87505 (38371, the twin of 45194, which nothing casts) name them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      13215
+     ],
+     "issue": "#3177",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisite 13215 (any unit but creature 28559, the summoned Warden) is checked: it is the target condition of the Esper's Warden on all nine tiers, an ability aimed at its caster, so every player meets it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
@@ -9803,7 +9858,17 @@
    "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
    "name": "Unknown47",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      13855
+     ],
+     "issue": "#2726",
+     "match": "condition_met?({47, @not_equal, _object_id, 13_855}",
+     "reason": "The 28 prerequisites that name id 13855 all ask that it is not set, for a Settler's carry spell. No table says what sets it and the server never does, so it reads as not set. The type's other conditions stay unhandled.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "unknown",
    "tests": []
   },
@@ -9981,11 +10046,16 @@
    "special_cases": [
     {
      "ids": [
+      29937,
+      29938,
+      29939,
+      29940,
+      29941,
       40089
      ],
      "issue": "#2911",
      "match": "@checked_under_spell_by_other",
-     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Other rows using type 50 still ignore the caster.",
+     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Devastator Probes rank checks 29937–29941 select the same caster as group check 29942 (#486). Other rows using type 50 still ignore the caster.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
@@ -11470,7 +11540,9 @@
    "tests": []
   },
   "86": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11480,8 +11552,20 @@
     {
      "address": "0x1404a2100",
      "kind": "client-decompile",
-     "note": "evaluated inline in the switch",
+     "note": "case 0x56, inline in the switch: reads bit 0x40 of the unit's dword at +0x1070 (the movement state flags); comparison 1 holds when set, 2 when clear, any other fails; objectId and value are not read",
      "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
+    },
+    {
+     "address": "0x1403a25c0",
+     "kind": "client-decompile",
+     "note": "the movement update builds the flags: 0x40 while the jump's field is on, which the take-off impulse sets; 0x100 on the ground, 0x4 and 0x8 in a fall, 0x80 swimming or free",
+     "source": "WildStar64.exe 1.7.8.16042"
+    },
+    {
+     "address": "0x1403a0670",
+     "kind": "client-decompile",
+     "note": "the launch of ForcedMove kinds 11 to 15 (jump table 0x1405d7760, called from 0x1405d6c10: pads, trampolines, throws) clears the jump's field (+0xa0) and sets the airborne one (+0x88)",
+     "source": "WildStar64.exe 1.7.8.16042"
     },
     {
      "kind": "nf",
@@ -11491,24 +11575,45 @@
      "kind": "data-correlation",
      "note": "22 conditions; comparisons {1: 11, 2: 11}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "nf",
+     "source": "NexusForever StateFlags (Jump 0x40), sent by the client in SetState (EntityCommand 24)"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "high",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 86"
+      "case 0x56 of FUN_1404a2100",
+      "0x1403a25c0 sets the bit from the jump's field",
+      "0x1403a0670 clears the field when the unit is launched"
      ],
-     "statement": "The condition tests what the failure text names ('Jump requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The bit means the unit is in a jump of its own; a fall, a lift or a throw does not set it"
+    },
+    {
+     "confidence": "medium",
+     "counter_evidence": [
+      "the code that clears the field on landing was not found"
+     ],
+     "evidence": [
+      "the flags are built from the same movement state as 0x100 (on the ground)"
+     ],
+     "statement": "The bit is cleared by the landing"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Jump requirement not met'.",
+   "meaning": "The unit is in a jump (comparison 1) or is not (2). Rows of attacks that a jump avoids ask 2 on their target (Prerequisite 12848). The server counts one jump for 2 s at most and 125 ms past the reported landing (designed, BezgelorWorld.Zone.Jump), asks a row that lands later than its cast when it lands, and asks a push row its target prerequisite, and a creature's spell its prerequisiteIdTargetCast, only when it names this type.",
    "name": "Jump",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Record the SetState commands of a client that jumps, glides, rides a hoverboard and lands in water: when 0x40 comes and goes.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/combat/jump_avoids_hits_test.exs",
+    "apps/bezgelor_world/test/spell/late_row_asks_jump_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_jump_test.exs",
+    "apps/bezgelor_world/test/zone/jump_test.exs"
+   ]
   },
   "87": {
    "consumers": [

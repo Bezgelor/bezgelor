@@ -1,3 +1,12 @@
+defmodule BezgelorWorld.DeathZoneTest.Actor do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:act, actions, _ctx), do: actions
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.DeathZoneTest do
   @moduledoc """
   The death flow in real zone instances (`BezgelorWorld.Zone.DeathHooks`, GitHub #100):
@@ -19,6 +28,8 @@ defmodule BezgelorWorld.DeathZoneTest do
 
   @northern_wilds 426
   @protogames_academy 3173
+  @kel_voreth 1336
+  @crimelords 1323
   # Expedition without a Holo-Crypt or a defined start.
   @instance_test_world 37
   @walatiki 797
@@ -106,6 +117,66 @@ defmodule BezgelorWorld.DeathZoneTest do
         }
       end)
     end)
+  end
+
+  # The status of a public event's objective as a dead player's Holo-Crypt reads it (2 succeeded), or nil.
+  defp objective(zone, guid, id) do
+    state = :sys.get_state(zone_server(zone))
+    BezgelorWorld.Zone.PublicEvents.unit_view(state, guid).public_event_objectives[id]
+  end
+
+  defp checkpoint_zone(world, kind) do
+    start_zone(
+      world_id: world,
+      instance_id: 800_000 + System.unique_integer([:positive]),
+      scripts: [{:map, :all, __MODULE__.Actor, nil}],
+      instance: %{kind: kind, difficulty: 0, owner: {:solo, 1}}
+    )
+  end
+
+  # With enough health for what stands near; the kill takes all of it.
+  defp enter_unhurt(zone, id, position),
+    do:
+      enter(zone, connection(),
+        id: id,
+        position: position,
+        health: 100_000_000,
+        character: [level: 25]
+      )
+
+  # Where "Wake at Holo-Crypt" leads.
+  defp wake_at(zone, guid) do
+    die(zone, guid)
+    Instance.resurrect(zone, guid, Death.flag(:holocrypt))
+    {world, _} = zone
+
+    assert_receive {:teleport_to, %{source: :holocrypt, world_id: ^world, position: position}},
+                   5_000
+
+    position
+  end
+
+  # Runs the event with one objective done, and ends it.
+  defp finish_event(zone, guid, event, objective) do
+    act = fn actions -> Instance.scripts(zone, {:signal_maps, :act, actions}) end
+    act.([{:public_event, :start, event}])
+    assert eventually(fn -> is_integer(objective(zone, guid, objective)) end, 5_000)
+
+    act.([
+      {:public_event, :activate, event, objective},
+      {:public_event, :succeed, event, objective},
+      {:public_event, :complete, event, :success}
+    ])
+
+    finished = fn ->
+      :sys.get_state(zone_server(zone))
+      |> BezgelorWorld.Zone.PublicEvents.summaries()
+      |> Map.get(event)
+    end
+
+    assert eventually(fn -> finished.().status == :success end, 5_000)
+    assert Enum.find(finished.().objective_states, &(&1.id == objective)).status == :succeeded
+    assert objective(zone, guid, objective) == nil, "the event is over"
   end
 
   defp zone_server({world, instance}), do: Instance.via_tuple(world, instance)
@@ -196,6 +267,68 @@ defmodule BezgelorWorld.DeathZoneTest do
       Instance.resurrect(zone, guid, Death.flag(:holocrypt))
       assert_receive {:teleport_to, %{source: :holocrypt, world_id: @northern_wilds, world_change: true} = location}, 2_000
       refute BezgelorProtocol.Teleport.in_world?(%{world_id: @northern_wilds, entity_guid: guid, instance_id: 1}, location)
+    end
+
+    # Farside (1421): the Holo-Crypts stand in the client's map alone, no capture has one. The wake is at the nearest one
+    # of the player's side, in the zone, never in the faction's starting zone.
+    test "a Holo-Crypt wake in Farside is at the nearest Holo-Crypt of its map" do
+      rules(:gentle, %{countdown_ms: 0})
+      zone = start_zone(world_id: 1421, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      guid =
+        enter(zone, connection(),
+          character: [level: 30],
+          position: {4500.0, -713.0, -5600.0}
+        )
+
+      collect_packets(200)
+
+      die(zone, guid)
+      Instance.resurrect(zone, guid, Death.flag(:holocrypt))
+
+      assert_receive {:teleport_to, %{source: :holocrypt, world_id: 1421, position: position}},
+                     2_000
+
+      # The Exiles' (prop 4696035); the Dominion's is farther (4696037).
+      assert position == {4320.39, -714.4, -5708.05}
+    end
+
+    # Palaver Point (3519) has one in the client's map alone too (prop 7300397); `/c stuck` leads out of the place
+    # (`BezgelorWorld.StuckTest`).
+    for {name, faction} <- [{"an Exile", 167}, {"a Dominion player", 166}] do
+      test "Palaver Point: #{name} who chooses the Holo-Crypt wakes there" do
+        {zone, guid} = die_in_palaver_point(unquote(faction), %{countdown_ms: 0})
+        Instance.resurrect(zone, guid, Death.flag(:holocrypt))
+        assert_woke_at_the_crypt()
+      end
+
+      test "Palaver Point: the auto-release wakes #{name} at the Holo-Crypt" do
+        die_in_palaver_point(unquote(faction), %{countdown_ms: 0, force_rez_ms: 300})
+        assert_woke_at_the_crypt()
+      end
+    end
+
+    # Beside the marker of Captain Ollo'nais (WorldLocation2 53097).
+    defp die_in_palaver_point(faction, overrides) do
+      rules(:gentle, overrides)
+      zone = start_zone(world_id: 3519, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      guid =
+        enter(zone, connection(),
+          character: [level: 50, faction_id: faction],
+          position: {660.0, -6.3, -790.0}
+        )
+
+      collect_packets(200)
+      die(zone, guid)
+      {zone, guid}
+    end
+
+    defp assert_woke_at_the_crypt do
+      assert_receive {:teleport_to, %{source: :holocrypt, world_id: 3519, position: position}},
+                     3_000
+
+      assert position == {698.51, -1.59, -920.69}
     end
 
     test "Wake Here raises low Focus to half but does not reduce higher Focus" do
@@ -703,6 +836,54 @@ defmodule BezgelorWorld.DeathZoneTest do
 
       Instance.resurrect(zone, guid, Death.flag(:holocrypt))
       assert_receive {:teleport_to, %{source: :holocrypt, world_id: @protogames_academy}}, 2_000
+    end
+
+    # GitHub #3124: a death near Trogun led back to the start of the dungeon.
+    test "after Slavemaster Drokk is defeated the Holo-Crypt is his room, before that the start (Ruins of Kel Voreth)" do
+      rules(:gentle, %{countdown_ms: 0})
+      [event, drokk] = [161, 446]
+
+      zone = checkpoint_zone(@kel_voreth, :dungeon)
+      act = fn actions -> Instance.scripts(zone, {:signal_maps, :act, actions}) end
+      # The forges' entrance, nearer to Drokk's room (214 m) than to the start (825 m).
+      arrive = &enter_unhurt(zone, &1, {457.0, -858.9, 815.0})
+
+      first = arrive.(9_460_001)
+      act.([{:public_event, :start, event}])
+      assert eventually(fn -> is_integer(objective(zone, first, drokk)) end, 5_000)
+      assert wake_at(zone, first) == {116.54, -873.84, 64.87}
+
+      second = arrive.(9_460_002)
+
+      act.([
+        {:public_event, :activate, event, drokk},
+        {:public_event, :advance, event, drokk, 1}
+      ])
+
+      assert eventually(fn -> objective(zone, second, drokk) == 2 end, 5_000)
+      assert wake_at(zone, second) == {596.36, -882.84, 976.53}
+    end
+
+    # The dungeon's event is over with Trogun, who falls 812 m from the start.
+    test "after the last boss the defeated bosses still count (Ruins of Kel Voreth)" do
+      rules(:gentle, %{countdown_ms: 0})
+      [event, trogun] = [161, 449]
+      zone = checkpoint_zone(@kel_voreth, :dungeon)
+      guid = enter_unhurt(zone, 9_460_003, {-20.0, -736.4, 980.0})
+
+      finish_event(zone, guid, event, trogun)
+      assert wake_at(zone, guid) == {-24.77, -736.46, 990.32}
+    end
+
+    # An adventure is a chain of events: the places of one that is over do not count in the next.
+    test "in an adventure a finished event's bosses do not count (Crimelords of Whitevale)" do
+      rules(:gentle, %{countdown_ms: 0})
+      [event, bragg] = [289, 1376]
+      zone = checkpoint_zone(@crimelords, :adventure)
+      guid = enter_unhurt(zone, 9_460_004, {4_185.0, -942.3, -845.0})
+
+      finish_event(zone, guid, event, bragg)
+      assert wake_at(zone, guid) == {4_710.06, -938.72, -187.98}
     end
 
     test "the Holo-Crypt restores Focus only after the same-instance group fight ends" do

@@ -686,6 +686,24 @@
    ]
   },
   {
+   "quest_id": 9063,
+   "objective_id": 16356,
+   "spell4_id": 56427,
+   "provenance": "derived",
+   "basis": "Spell4 56427 is tagged Q9063, has a player tooltip, is granted by no table and has no cast group; the Activate effect of its telegraph is for its AoE group, TargetGroup 8007, the group ActivateTargetGroup objective 16356 names",
+   "radius": 10.0,
+   "radius_basis": "Spell4 56427 targetMaxRange"
+  },
+  {
+   "quest_id": 9122,
+   "objective_id": 16479,
+   "spell4_id": 60935,
+   "provenance": "derived",
+   "basis": "Spell4 60935 is tagged Q9122, has a player tooltip, is granted by no table and has no cast group; the Activate effect of its telegraph is for its AoE group, TargetGroup 8374, the group ActivateTargetGroup objective 16479 names",
+   "radius": 10.0,
+   "radius_basis": "Spell4 60935 targetMaxRange"
+  },
+  {
    "quest_id": 9376,
    "objective_id": 17912,
    "spell4_id": 65242,

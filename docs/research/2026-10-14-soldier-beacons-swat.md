@@ -138,6 +138,11 @@ server refuses the attack. Issue #389.
    does pressing it cast (the server expects ClientCastObjectiveAbility; if
    nothing happens, the dev log shows what the client sent)?
 3. Did retail count only spiderbots hit by the EMP? Here any kill counts.
+   (2026-12-30: not answered for 3181. Recordings of other SWAT missions, all from the 2014 beta, show the count
+   move with the tool and not with a kill: 3187 "Serum for the Soul!", whose targets live
+   (https://www.youtube.com/watch?v=cSa5NMVEUPU&t=33), 1333 (https://www.youtube.com/watch?v=awIx49kWsW0&t=27) and 1711
+   (https://www.youtube.com/watch?v=xxmGd8y-ACY&t=19), one for each use. Only 2424, whose targets cannot be killed, counts
+   that way here: docs/design/designed-values.md, "Soldier beacons and SWAT tools".)
 4. The Striker: does it stand on the transmitter now, and can it be targeted?
    Does it look like a hologram (it has no hologram material in the data)?
 

@@ -116,6 +116,16 @@ defmodule BezgelorWorld.Account.Currencies do
     [grant_packet(currency_id, balance)]
   end
 
+  @doc """
+  `credited/5` for a debit: a change that takes its price in its own transaction
+  (`BezgelorDb.AccountCurrencies.subtract/5`) tells the client and the events after it.
+  """
+  @spec debited(integer(), integer(), pos_integer(), non_neg_integer(), String.t()) :: [struct()]
+  def debited(account_id, currency_id, amount, balance, reason) do
+    changed(account_id, currency_id, -amount, balance, reason)
+    [grant_packet(currency_id, balance)]
+  end
+
   @doc "Can the account pay this much?"
   @spec can_afford?(integer(), integer(), non_neg_integer()) :: boolean()
   def can_afford?(account_id, currency_id, amount), do: Db.balance(account_id, currency_id) >= amount

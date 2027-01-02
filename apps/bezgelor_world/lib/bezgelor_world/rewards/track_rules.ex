@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Rewards.TrackRules do
           parent: non_neg_integer(),
           costs: [pos_integer()],
           prerequisite_id: non_neg_integer(),
+          world_id: pos_integer() | nil,
           rows: %{non_neg_integer() => [row()]}
         }
 
@@ -78,6 +79,8 @@ defmodule BezgelorWorld.Rewards.TrackRules do
       |> Enum.map(&row/1)
       |> Enum.group_by(& &1.track_id)
 
+    worlds = worlds()
+
     tracks =
       for t <- Store.list(:reward_tracks), into: %{} do
         costs = for i <- 0..9, c = Map.get(t, :"rewardPointCost0#{i}", 0), c > 0, do: c
@@ -90,6 +93,7 @@ defmodule BezgelorWorld.Rewards.TrackRules do
            parent: t.rewardTrackIdParent,
            costs: costs,
            prerequisite_id: t.prerequisiteId,
+           world_id: Map.get(worlds, t.id),
            rows:
              rows
              |> Map.get(t.id, [])
@@ -100,6 +104,20 @@ defmodule BezgelorWorld.Rewards.TrackRules do
 
     :persistent_term.put(@key, tracks)
     tracks
+  end
+
+  # The world of each Challenge track whose challenges are all in one: `%{track_id => world_id}`.
+  defp worlds do
+    by_track =
+      for c <- Store.list(:challenges),
+          id <- [c.worldLocation2IdStartLocation, c.worldLocation2IdIndicator],
+          {:ok, %{worldId: world_id}} <- [Store.get_world_location(id)],
+          do: {c.rewardTrackId, world_id}
+
+    for {track_id, worlds} <- Enum.group_by(by_track, &elem(&1, 0), &elem(&1, 1)),
+        [world_id] <- [Enum.uniq(worlds)],
+        into: %{},
+        do: {track_id, world_id}
   end
 
   @doc "A track by id."
@@ -158,6 +176,10 @@ defmodule BezgelorWorld.Rewards.TrackRules do
     |> Enum.with_index()
     |> Enum.reduce(0, fn {cost, i}, mask -> if points >= cost, do: mask ||| 1 <<< i, else: mask end)
   end
+
+  @doc "Bit mask of the claims of `rows` (bit i = the reward of the i-th cost)."
+  @spec claims_mask([row()]) :: non_neg_integer()
+  def claims_mask(rows), do: Enum.reduce(rows, 0, &(&2 ||| 1 <<< &1.index))
 
   @doc """
   The row a character is offered for each cost: `[row]` in cost order. `met?` is called

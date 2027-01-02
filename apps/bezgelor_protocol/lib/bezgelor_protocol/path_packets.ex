@@ -60,11 +60,27 @@ defmodule BezgelorProtocol.PathPackets do
   """
   @spec ability_spells(map()) :: [non_neg_integer()]
   def ability_spells(character) do
+    case active_level(character) do
+      {path, level} -> PathData.ability_spells(path, level)
+      nil -> []
+    end
+  end
+
+  @doc "The tier of each of the character's path abilities, by Spell4Base id (`Paths.ability_tiers/2`)."
+  @spec ability_tiers(map()) :: %{non_neg_integer() => pos_integer()}
+  def ability_tiers(character) do
+    case active_level(character) do
+      {path, level} -> PathData.ability_tiers(path, level)
+      nil -> %{}
+    end
+  end
+
+  defp active_level(character) do
     active = active_path(character)
 
     case entries(character, active) do
-      %{^active => %{total_xp: xp}} -> PathData.ability_spells(active, PathData.level_for_xp(active, xp))
-      _ -> []
+      %{^active => %{total_xp: xp}} -> {active, PathData.level_for_xp(active, xp)}
+      _ -> nil
     end
   end
 

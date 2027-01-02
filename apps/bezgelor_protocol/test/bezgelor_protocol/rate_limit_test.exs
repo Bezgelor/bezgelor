@@ -121,6 +121,45 @@ defmodule BezgelorProtocol.RateLimitTest do
     assert log =~ "disconnecting (packet flood)"
   end
 
+  describe "the line of the disconnect" do
+    defp disconnect_line(schedule) do
+      log = capture_log(fn -> assert {_, %{disconnect: 1}} = feed(state(), schedule) end)
+
+      assert [line] =
+               log |> String.split("\n") |> Enum.filter(&(&1 =~ "disconnecting (packet flood)"))
+
+      line
+    end
+
+    test "names the two messages dropped most, with their counts" do
+      mode(:reject, families: %{other: {30, 100}})
+
+      # The burst of 100 is used up by a third message; at one instant nothing comes back.
+      burst = for _ <- 1..100, do: {0, :client_statistics_watchdog}
+      once = [{0, :client_statistics_watchdog}]
+      few = for _ <- 1..49, do: {0, :client_item_move}
+      many = for _ <- 1..150, do: {0, :client_item_split}
+
+      line = disconnect_line(burst ++ once ++ few ++ many)
+
+      assert line =~
+               "200 other messages dropped within 10000 ms (:client_item_split 150, :client_item_move 49);"
+
+      refute line =~ "watchdog"
+    end
+
+    test "names one when there was only one, and counts the last window alone" do
+      mode(:reject, families: %{other: {30, 100}})
+
+      # An earlier window with another message, too few to end the connection.
+      earlier = for _ <- 1..250, do: {0, :client_item_move}
+      later = for _ <- 1..300, do: {60_000, :client_item_split}
+
+      assert disconnect_line(earlier ++ later) =~
+               "dropped within 10000 ms (:client_item_split 200);"
+    end
+  end
+
   describe "through a connection" do
     setup do
       {:ok, _} =

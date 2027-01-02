@@ -77,7 +77,10 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   @held_by_name %{
     # The Yeti Snowstalker of the Landing Site: Freeze Breath, of the staged fights the recordings show it in ("[Flavor]").
     # Its cast bar runs 3 s, and it has no telegraph and hurts no player. Its Ice Breath (55635) is the breath of a fight.
-    51_126 => [47_146]
+    51_126 => [47_146],
+    # The Mobius Physics Constructor of Avatus's yellow room: the Explorer Phase Laser Grid covers the whole floor for eight
+    # seconds. The room it is made for, with its platforms, is not built: he stands among the raid at Avatus's side.
+    46_267 => [45_321]
   }
 
   # NpcExecutionDelay: a wait, not a hit.

@@ -17,17 +17,18 @@ defmodule BezgelorWorld.Scripts.KingPlush do
     * **Whirlwind Uppercut** (82467: the tank buster), **Foul Weather** (82456: a lightning strike under a player,
       three five seconds apart, from a hazard unit) and the autos are the pipeline's too.
     * **King Crusher** (82499): a 14 s cast; when the bar runs out (`on_cast_completed`) the Ground Slam hits
-      everyone it did not already hit. The Gaiscioch line reads it as the "air attack" the players jump; the
-      server cannot tell a jump (#274), so nobody avoids it (**designed**: 5.0 x assault power, physical).
+      everyone it did not already hit (**designed**: 5.0 x assault power, physical). The Gaiscioch line reads it as
+      the "air attack" the players jump, and its rows ask for it (damage 217149 and push 217150, target prerequisite
+      12848): neither they nor the slam land on a player in a jump (`Zone.Jump`).
 
-  Not built: the jump over King Crusher and the pushes (ForcedMove, #274), a warning before instant casts (#273),
+  Not built: the pushes on players (ForcedMove, #274), a warning before instant casts (#273),
   the Dust Devil that carries players up (no creature, spawn or script for it in the data), a simulator run (#278).
   """
   use BezgelorWorld.Script.Encounter
 
   require Logger
 
-  alias BezgelorWorld.Script.Encounter
+  alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorWorld.Scripts.BossKit
 
   @windbreak 82_568
@@ -63,12 +64,15 @@ defmodule BezgelorWorld.Scripts.KingPlush do
     {[], %{s | windbreaks: s.windbreaks + 1}}
   end
 
-  # King Crusher landed: everyone it did not already hit takes the slam.
+  # King Crusher landed: everyone it did not already hit takes the slam, but for the players in a jump.
   def on_cast_completed(@king_crusher, hit, ctx) do
+    hit = hit ++ for(%{guid: guid} <- Context.players(ctx), Context.jumping?(ctx, guid), do: guid)
     s = state(ctx)
     Logger.info("[Script] King Plush's King Crusher lands", zone_id: ctx.world_id)
     BossKit.mechanic(@boss_name, "king_crusher", "landed")
-    {BossKit.hurt_all(ctx, @crusher_power, BossKit.physical(), hit), %{s | crushes: s.crushes + 1}}
+
+    {BossKit.hurt_all(ctx, @king_crusher, @crusher_power, BossKit.physical(), hit),
+     %{s | crushes: s.crushes + 1}}
   end
 
   def on_cast_completed(_spell, _hit, _ctx), do: :ok

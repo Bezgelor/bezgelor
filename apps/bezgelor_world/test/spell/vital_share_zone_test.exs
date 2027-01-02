@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Spell.VitalShareZoneTest do
   alias BezgelorData.{Amps, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Ability.Persistence
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{Instance, PlayerResources}
 
   @moduletag timeout: 120_000
@@ -270,6 +271,40 @@ defmodule BezgelorWorld.Spell.VitalShareZoneTest do
       enter_combat(ctx)
       assert suit_power_after_changes(ctx) == [ctx.max, ctx.max, ctx.max]
       assert in_combat?(ctx)
+    end
+
+    # 59312 is the AMP Follow Up: each passive proxies its Suit Power over time (60868) when it goes on
+    # (Prerequisite 28773). Its only row is the ticking VitalModifier, and the client shows a buff only
+    # when the cast's Go names its holder with a time (report #2533).
+    test "shows the buff of the AMP Follow Up on a change of stance", ctx do
+      {world_id, instance} = ctx.zone
+      pid = GenServer.whereis(Instance.via_tuple(world_id, instance))
+      send(pid, {:spec_auras, ctx.guid, [], [59_312]})
+      eventually(fn -> aura?(ctx.zone, ctx.guid, 59_312) end, 3_000, "59312 never went on")
+
+      flush_sent()
+      Instance.spec_request(ctx.zone, ctx.guid, {:set_stance, 1})
+      eventually(fn -> aura?(ctx.zone, ctx.guid, 60_868) end, 3_000, "60868 never went on")
+      packets = collect(500, 81)
+
+      assert [cast_id] =
+               for(
+                 {:server_spell_start, data} <- packets,
+                 %{spell4_id: 60_868, server_unique_id: id} <- [SpellPacketDecode.start(data)],
+                 do: id
+               )
+
+      assert [go] =
+               for(
+                 {:server_spell_go, data} <- packets,
+                 %{server_unique_id: ^cast_id} = go <- [SpellPacketDecode.go(data)],
+                 do: go
+               )
+
+      guid = ctx.guid
+
+      assert [%{unit_id: ^guid, effects: [%{spell4_effect_id: 147_617, time_remaining: 6_000}]}] =
+               go.targets
     end
   end
 

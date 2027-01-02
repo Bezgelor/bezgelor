@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Script.RenhakulTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{Renhakul, WorldBoss}
 
   @boss 70_445
@@ -35,8 +35,8 @@ defmodule BezgelorWorld.Script.RenhakulTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [80_234, 82_355, 81_697]
     assert [%{spell4_id: 81_697, first_ms: 3_600_000}] = Enum.filter(boss.encounter.abilities, &(&1.spell4_id == 81_697))
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{Renhakul, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 3335)
 
@@ -193,7 +193,7 @@ defmodule BezgelorWorld.Script.RenhakulTest do
   end
 
   test "Multiple Flash Freeze: Ice Sheets under random players (three, six at most) give Ice Encrusted to whoever stands in them" do
-    {zone, boss, guid, [p1, p2]} = fight([{0.0, -6.0}, {0.0, 60.0}])
+    {zone, boss, guid, [p1, p2]} = fight([{0.0, -6.0}, {0.0, 30.0}])
     fire(zone, guid, {:ability, index_of(boss, 82_355)})
     assert_action(zone, {:cast, :self, 82_355, _})
     sheets = encounter_state(zone, guid).zones
@@ -202,7 +202,7 @@ defmodule BezgelorWorld.Script.RenhakulTest do
     assert Enum.all?(Map.values(sheets), &(&1.kind == :ice_sheet and &1.aura == @ice_encrusted and &1.ends_at - &1.starts_at == 60_000))
 
     [{id, sheet} | _] = Enum.filter(sheets, fn {_, z} -> z.position != nil end)
-    # the player under the first sheet is held; the sheet of the one 60 m away does not reach him
+    # the player under the first sheet is held; the sheet of the one 30 m away does not reach him
     Instance.player_moved(zone, p1, sheet.position, {0.0, 0.0, 0.0})
     fire(zone, guid, {:zone, id})
     assert eventually(fn -> aura?(zone, p1, @ice_encrusted) end, 3_000)
@@ -212,13 +212,43 @@ defmodule BezgelorWorld.Script.RenhakulTest do
     assert map_size(encounter_state(zone, guid).zones) <= 6
   end
 
+  test "Multiple Flash Freeze: no Ice Sheet under a player in Void Slip's Void while another is there (GitHub #1039)" do
+    # (both inside the 40 m of the spell's own circle)
+    {zone, boss, guid, [p1, p2]} = fight([{0.0, -6.0}, {0.0, 35.0}])
+    in_the_void? = slip_into_void(zone, p1)
+    fire(zone, guid, {:ability, index_of(boss, 82_355)})
+    assert [%{position: {x, _, z}}] = Map.values(encounter_state(zone, guid).zones)
+    {:ok, %{position: {ox, _, oz}}} = Instance.get_entity(zone, p2)
+    assert abs(x - ox) < 1.0 and abs(z - oz) < 1.0
+    assert in_the_void?.()
+  end
+
+  test "an Ice Sheet does not count a player in Void Slip's Void as held: it takes them once they are back (GitHub #1039)" do
+    {zone, boss, guid, [p1, p2]} = fight([{0.0, -6.0}, {0.0, 20.0}])
+
+    # The one sheet lies under the other player; the one in the Void steps into it.
+    in_the_void? = slip_into_void(zone, p1)
+    fire(zone, guid, {:ability, index_of(boss, 82_355)})
+    [{id, sheet}] = Map.to_list(encounter_state(zone, guid).zones)
+    Instance.player_moved(zone, p1, sheet.position, {0.0, 0.0, 0.0})
+    fire(zone, guid, {:zone, id})
+    held = Map.keys(encounter_state(zone, guid).zones[id].applied)
+    assert in_the_void?.()
+    assert held == [p2]
+    refute aura?(zone, p1, @ice_encrusted)
+
+    assert eventually(fn -> not in_the_void?.() end, 6_000)
+    fire(zone, guid, {:zone, id})
+    assert eventually(fn -> aura?(zone, p1, @ice_encrusted) end, 3_000)
+  end
+
   test "a wipe: the crystal, the elementals, the sheets and the wall go with the reset" do
     {zone, boss, guid, [p1]} = fight([{0.0, -8.0}])
     fire(zone, guid, :machines)
     fire(zone, guid, :elemental)
     assert eventually(fn -> length(near(zone, @crystal, boss)) == 1 and length(near(zone, @elemental, boss)) == 1 end, 3_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
     assert eventually(fn -> near(zone, @crystal, boss) == [] and near(zone, @elemental, boss) == [] end, 3_000)
   end
 

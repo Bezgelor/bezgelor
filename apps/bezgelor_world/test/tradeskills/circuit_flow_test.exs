@@ -93,6 +93,9 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     <<charged::little-32>> = <<1.0625::float-little-32>>
     assert add.microchips == [charged, one, one, one, one]
     assert add.core_item_id == 13_940
+    # the level its stats go by is the core's, a Quartz Power Core's
+    assert {:ok, %{power_level: 12}} = BezgelorData.Store.get(:items, 13_940)
+    assert add.effective_item_level == 12
 
     assert count(cid, 81_281) == 1
     assert count(cid, 81_821) == 0
@@ -232,5 +235,101 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     assert {:ok, _} = Crafting.complete(ctx, :circuit, request())
     assert count(cid, 81_821) == 1
     assert count(cid, 81_866) == 0
+  end
+
+  describe "a start with materials the talents save" do
+    # Weaponsmith 305, Material Efficiency (type 6): one basic material less of the types 521 (wiring) and 540
+    @efficiency 305
+
+    setup %{cid: cid} do
+      assert [521, 540] ==
+               for(%{bonus_id: @efficiency, type: 6} = m <- efficiency(), do: m.material_type_id)
+               |> Enum.sort()
+
+      Inventory.load(cid) |> Inventory.remove_count(81_866, 1, :admin) |> Inventory.commit()
+      assert count(cid, 81_866) == 1
+      :ok
+    end
+
+    defp efficiency, do: BezgelorWorld.Tradeskills.Modifiers.entries([@efficiency])
+
+    test "one wiring is enough with the talent, for the start and the whole craft", %{
+      character: c,
+      cid: cid
+    } do
+      ctx = ctx(c, %{modifiers: efficiency()})
+
+      assert {:ok, [%P.ServerCraftingCurrentCraft{schematic_id: 5599, glyph_data: glyph}]} =
+               TradeskillHandler.run(ctx, :client_crafting_craft_item_auto_craft, start_request())
+
+      assert [@fire | _] = Circuit.groups_from_glyph_data(glyph)
+
+      assert {:ok, packets} =
+               TradeskillHandler.run(ctx, :client_crafting_complex_craft, request())
+
+      assert %P.ServerCraftingFinish{pass: true, item_id: 81_281} = List.last(packets)
+      assert Enum.map([81_821, 81_866, 81_281], &count(cid, &1)) == [0, 0, 1]
+    end
+
+    test "without the talent it is not", %{character: c, cid: cid} do
+      assert refused_start(ctx(c, %{modifiers: []})) ==
+               {0, "You don't have all the materials for this."}
+
+      assert Enum.map([81_821, 81_866, 81_281], &count(cid, &1)) == [4, 1, 0]
+    end
+  end
+
+  describe "a refused start of a circuit craft clears the client's craft and says why" do
+    test "materials", %{character: c, cid: cid} do
+      Inventory.load(cid) |> Inventory.remove_count(81_821, 1, :admin) |> Inventory.commit()
+      assert refused_start(ctx(c)) == {0, "You don't have all the materials for this."}
+      assert Db.crafting_state(cid).current_craft == nil
+    end
+
+    test "the station", %{character: c} do
+      far = ctx(c, %{station_check: fn _, _, _ -> false end})
+      assert refused_start(far) == {0, "You need to be at a crafting station to make this."}
+    end
+
+    test "a schematic the character does not know", %{character: c} do
+      # 5623: an Apprentice schematic, a tier above
+      assert refused_start(ctx(c), 5623) == {0, "You don't know this schematic."}
+    end
+
+    test "with a craft in progress the client gets that one back, with its groups", %{
+      character: c,
+      cid: cid
+    } do
+      {:ok, [%P.ServerCraftingCurrentCraft{glyph_data: glyph}]} = start(ctx(c))
+
+      assert {:ok,
+              [
+                %P.ServerCraftingCurrentCraft{schematic_id: 5599, glyph_data: ^glyph},
+                %ServerChat{}
+              ]} =
+               TradeskillHandler.run(
+                 ctx(c),
+                 :client_crafting_craft_item_auto_craft,
+                 start_request(5623)
+               )
+
+      assert Db.crafting_state(cid).current_craft["schematic_id"] == 5599
+    end
+  end
+
+  defp start_request(schematic_id \\ 5599),
+    do: %{spellcast_id: 0, schematic_id: schematic_id, station_unit_id: 1, count: 1}
+
+  # {the schematic of the craft the client is left with, the chat line}
+  defp refused_start(ctx, schematic_id \\ 5599) do
+    assert {:ok, [%P.ServerCraftingCurrentCraft{} = craft, %ServerChat{text: text}] = packets} =
+             TradeskillHandler.run(
+               ctx,
+               :client_crafting_craft_item_auto_craft,
+               start_request(schematic_id)
+             )
+
+    encodes!(packets)
+    {craft.schematic_id, text}
   end
 end

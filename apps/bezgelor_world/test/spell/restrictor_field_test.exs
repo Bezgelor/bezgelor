@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
   @ally 0x2000_0002
   @foe 0x4000_0001
 
-  # The Medic faces yaw 0 (-z). The field is 30 m wide and 12 m deep, 1 m ahead of where the Medic stood:
-  # x 85 to 115, z 93 to 105.
+  # The Medic faces yaw 0 (-z). The field is 15 m wide and 6 m deep, its middle 1 m ahead of where the Medic stood:
+  # x 92.5 to 107.5, z 96 to 102.
   @start {100.0, 0.0, 100.0}
   @in_field {100.0, 0.0, 96.0}
   @outside {100.0, 0.0, 70.0}
@@ -285,8 +285,8 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
   end
 
   test "the field keeps its facing when the Medic turns" do
-    # 12 m to the side: in the field as laid (15 m to each side), out of it turned a quarter (7 m).
-    log = play(@restrictor, still([foe({112.0, 0.0, 99.0})]), turns_to: :math.pi() / 2)
+    # 7 m to the side: in the field as laid (7.5 m to each side), out of it turned a quarter (4 m).
+    log = play(@restrictor, still([foe({107.0, 0.0, 99.0})]), turns_to: :math.pi() / 2)
     assert snared(log, @foe) == Enum.to_list(0..3_500//500)
   end
 

@@ -159,9 +159,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBTest do
   # -- the quests, played ------------------------------------------------------------------
 
   describe "the units are placed" do
-    test "every unit a step relies on stands in a capital while the event is on" do
-      LiveEvents.override("winterfest", :on)
+    setup do
+      previous = Map.get(LiveEvents.overrides(), "winterfest", :auto)
+      on_exit(fn -> LiveEvents.override("winterfest", previous) end)
+      :ok = LiveEvents.override("winterfest", :on)
+    end
 
+    test "every unit a step relies on stands in a capital while the event is on" do
       placed =
         for world <- [@illium, @thayd],
             def <- LiveEvents.spawn_defs(world),
@@ -175,8 +179,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBTest do
     end
 
     test "every giver and receiver stands in its capital while the event is on" do
-      LiveEvents.override("winterfest", :on)
-
       placed =
         for world <- [@illium, @thayd],
             def <- LiveEvents.spawn_defs(world),

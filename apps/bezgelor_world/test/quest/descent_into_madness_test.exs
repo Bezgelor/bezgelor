@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
   @portal 59_947
   @centre {2539.015, -1194.991, -8822.056}
   @near {2539.015, -1194.991, -8812.056}
+  # (inside the middle circle of Afflicted Soil, 4 m round her)
+  @feet {2539.015, -1194.991, -8820.056}
   # WorldLocation2 41266, where the pad from the Transfusion Chamber arrives.
   @arrival {2539.044, -1177.847, -8573.819}
   @chamber 2867
@@ -184,6 +186,35 @@ defmodule BezgelorWorld.Quest.DescentIntoMadnessTest do
       {:ok, :damaged, _} = damage(zone, boss, player, 1)
       assert eventually(fn -> health(zone, player) < @sturdy end, 16_000)
       assert (@sturdy - health(zone, player)) in 7_000..14_000
+    end
+  end
+
+  describe "what heals her" do
+    test "Afflicted Soil gives her the health its ticks take from a player" do
+      {zone, player, boss} =
+        chamber(spec: %{spec() | auto_attack: false}, player: [position: @feet, luck: false])
+
+      {:ok, :damaged, _} = damage(zone, boss, player, trunc(max_health(zone, boss) * 0.4))
+      hurt = creature(zone, boss).entity.health
+
+      assert eventually(fn -> creature(zone, boss).entity.health > hurt end, 10_000),
+             "her casts: #{inspect(casts_in_order(zone))}"
+
+      assert hd(casts_in_order(zone)) == 44_303
+      # (her health is read first: a tick between the two readings takes more from the player)
+      healed = creature(zone, boss).entity.health - hurt
+      assert healed in 1..(@sturdy - health(zone, player))
+      assert script_errors(zone) == []
+    end
+
+    test "her own circles spare her and hit the player at her feet" do
+      {zone, player, boss} =
+        chamber(spec: %{spec() | auto_attack: false}, player: [position: @feet, luck: false])
+
+      {:ok, :damaged, _} = damage(zone, boss, player, 1)
+      assert eventually(fn -> length(hazard_casts(zone)) >= 5 end, 20_000)
+      assert eventually(fn -> health(zone, player) < @sturdy end, 5_000)
+      assert creature(zone, boss).entity.health == max_health(zone, boss) - 1
     end
   end
 

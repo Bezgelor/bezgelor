@@ -75,7 +75,9 @@ defmodule BezgelorWorld.Spell.PlayersLateRowsTest do
         1, 10_000 -> 9_999
         low, _high -> low
       end,
-      effect_id: fn -> System.unique_integer([:positive]) end
+      effect_id: fn -> System.unique_integer([:positive]) end,
+      # All of one party: Extricate is for party members.
+      same_group?: fn _one, _other -> true end
     }
   end
 

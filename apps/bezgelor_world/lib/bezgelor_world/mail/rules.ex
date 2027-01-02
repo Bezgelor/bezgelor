@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Mail.Rules do
   import Bitwise
 
   alias BezgelorData.Store
+  alias BezgelorDb.ItemNumber
   alias BezgelorDb.Schema.{Character, Mail}
   alias BezgelorProtocol.Packets.World.NetworkItem
 
@@ -387,6 +388,20 @@ defmodule BezgelorWorld.Mail.Rules do
   defp attachment_wire(a) do
     %{item_id: a.item_id, stack_count: a.quantity, charges: a.charges || 0}
     |> Map.merge(NetworkItem.state_fields(a))
+  end
+
+  @doc """
+  An attachment as the mail log keeps it: the item, how many, and its number (`BezgelorDb.ItemNumber`), so that one a
+  game master restores has the random stats it had.
+  """
+  @spec logged(map()) :: %{String.t() => integer()}
+  def logged(attachment) do
+    item = %{"item_id" => attachment.item_id, "quantity" => attachment.quantity}
+
+    case ItemNumber.kept(attachment) do
+      nil -> item
+      number -> Map.put(item, "random_seed", number)
+    end
   end
 
   @doc "Days until a mail expires (negative once expired; 0 when it never does)."

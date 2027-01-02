@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Zone.UndergroundDoorsTest do
     * the Keyuri Catacomb (Buried Shinies 8778, whose giver stands inside);
     * the Main Holds of the Dustrunner, one for each faction (Element of Surprise 6179, 6471);
     * Grimbone Tomb (Corrupted Reconnaissance 7616);
+    * the Rusted Vent out of the laboratory under Alizar (Operations: Lingering Night, GitHub #4335);
     * the cellar of Lightreach's church, whose doors the client offers no press for (they are walked into).
 
   Each world is loaded once: every door of it is used by a player of its own.
@@ -44,7 +45,8 @@ defmodule BezgelorWorld.Zone.UndergroundDoorsTest do
     ],
     51 => [
       {37_377, {4246.1, -847.7, -3202.5}, 7616, 29_496},
-      {37_392, {4376.4, -1227.8, -3195.2}, 7616, 29_508}
+      {37_392, {4376.4, -1227.8, -3195.2}, 7616, 29_508},
+      {51_343, {3796.6, -947.3, -2561.5}, nil, 29_603}
     ]
   }
 

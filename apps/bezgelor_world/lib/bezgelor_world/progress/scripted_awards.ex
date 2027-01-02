@@ -107,8 +107,26 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   # of that creature casts on the player
   @emote_spells %{
     # /kneel before the Thayd cheese: Cheesy Goodness, which advances "The Big Cheese" (4245)
-    20 => [{52_687, 55_422}]
+    20 => [{52_687, 55_422}],
+    # "You found the famous Exiles in Thayd and interacted with them" (Celebrity Stalker, 4783) and the
+    # same in Illium (4792). Each spell is named "You Emoted Near ..." and advances the achievement
+    # whose text names the emote. The two others of these lists are achievements of type 104.
+    # /wave at Dorian Walker: Waving at Walker (4778)
+    23 => [{53_930, 61_177}, {53_439, 61_177}],
+    # /cheer for Queen Myala: Royal Appreciation (4780); for Mondo Zax: Zeal for the Zax (4791)
+    28 => [{47_562, 61_184}, {54_796, 61_243}, {52_054, 61_243}],
+    # /salute Deadeye Brightland: The Deadeye Salute (4779); Toric Antevian: Tracking Down Toric (4787)
+    30 => [{54_065, 61_181}, {45_495, 61_224}],
+    # /bow before Judge Kain: Sign of Respect (4781)
+    27 => [{47_561, 61_193}],
+    # /sigh at Corrigan Doon's jokes: Jovial Jokester (4784)
+    1 => [{54_438, 61_211}],
+    # /sleep in Malvolio Portius' house: Sleepover at the Mayor's (4790)
+    32 => [{40_636, 61_238}]
   }
+  # Any emote: "You watched a vidfeed of Artemis Zin" (4785) names none, and its spell is "You Emoted Near Artemis Zin".
+  # Her hologram stands in the Illium spaceport.
+  @any_emote_spells [{40_628, 61_213}]
 
   # {quest id, objective index} => achievements a character holding that quest step done has; index
   # nil: holding the quest (Accepted or Achieved).
@@ -142,7 +160,7 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   within the spell's `max_range` of a unit of that creature has the spell cast on them.
   """
   @spec for_emote(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
-  def for_emote(emote_id), do: Map.get(@emote_spells, emote_id, [])
+  def for_emote(emote_id), do: Map.get(@emote_spells, emote_id, []) ++ @any_emote_spells
 
   @doc "The achievement ids a character with quest log `log` holds by the steps it shows done."
   @spec for_quest_log(QuestLog.t()) :: [non_neg_integer()]

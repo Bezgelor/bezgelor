@@ -11,9 +11,10 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
     * arriving in a room counts as entering its WorldZone (the one of the
       nearest WorldLocation2 of the map): the EnterZone objectives of the
       quests;
-    * M.A.C. (`BezgelorWorld.Scripts.CombatTrainingRoom.Healing`) stands hurt;
-      when he is healed to full, everybody in the room gets credit for the
-      healing objectives and he is hurt again;
+    * the four M.A.C.s (`BezgelorWorld.Scripts.CombatTrainingRoom.Healing`) stand
+      hurt; when one is healed to full, everybody in the room gets credit for the
+      healing objectives, and he stays healed until somebody comes for whom he
+      has not counted yet (GitHub #1331);
     * the Holo-Assailants (`...Tanking`) never die: the first hit or threat of
       a player on one credits the taunt objectives, and it forgets its
       attackers 2.5 s later so that it can be taunted again.
@@ -110,14 +111,19 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
   `creature_id` (ActivateEntity with a TargetGroup holding it).
   """
   @spec objective_ids(non_neg_integer()) :: [non_neg_integer()]
-  def objective_ids(creature_id) do
+  def objective_ids(creature_id),
+    do: for({_quest_id, _index, o} <- steps(creature_id), do: o.id)
+
+  @doc "The objectives of `objective_ids/1`, each with its quest and its index in it."
+  @spec steps(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer(), map()}]
+  def steps(creature_id) do
     groups = Relations.target_groups(creature_id)
 
     for quest_id <- quests(),
         {:ok, info} <- [Info.get(quest_id)],
-        o <- info.objectives,
+        {o, index} <- Enum.with_index(info.objectives),
         o.type == @activate_entity and o.target_group in groups and in_room?(o.locations),
-        do: o.id
+        do: {quest_id, index, o}
   end
 
   @doc """
@@ -138,13 +144,20 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
   @doc "Credit actions for `players` (unit ids) on the objectives about `creature_id`."
   def credit(players, creature_id) do
     ids = objective_ids(creature_id)
+    advance(for(guid <- players, id <- ids, do: {guid, id}), creature_id)
+  end
+
+  @doc "Credit actions for `{player, objective}` pairs, for creature `creature_id`."
+  def advance(pairs, creature_id) do
+    players = pairs |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
 
     if players != [] do
+      ids = pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
       Logger.info("[Instance] Combat Training Room: #{length(players)} player(s) credited for creature #{creature_id} (objectives #{inspect(ids)})")
       :telemetry.execute([:bezgelor, :training_room, :credit], %{count: length(players)}, %{creature_id: creature_id})
     end
 
-    for guid <- players, id <- ids, do: {:advance_objective, guid, id, 1}
+    for {guid, id} <- pairs, do: {:advance_objective, guid, id, 1}
   end
 
   @impl true
@@ -160,44 +173,87 @@ end
 
 defmodule BezgelorWorld.Scripts.CombatTrainingRoom.Healing do
   @moduledoc """
-  M.A.C. of the Healing rooms (Creature2 70967 Exile, 70966 Dominion): hurt to
-  #{25}% of his health, checked every second; healed to full, the players within 80 units get the
-  healing objectives and he is hurt again.
+  M.A.C. of the Healing rooms (Creature2 70967 Exile, 70966 Dominion), four in each: hurt to
+  #{25}% of his health, checked every second. Healed to full, he counts for the players within 80 units who are on a
+  healing objective, once for each of them, and stays healed: the four units are the objective's count of four
+  (GitHub #1331; one was hurt again after each heal and could be healed four times).
+
+  He is hurt again when a player within 80 units is on the objective and he has not counted for them: one who came into
+  the room after he was healed, or who took the quest again. What he counts for is kept as the progress it brought the
+  player to, so a player whose progress is lower than that (the quest taken again) needs him anew, and a player who
+  is done needs nobody. For the others in the room he does not count a second time.
   """
   use BezgelorWorld.Script, creature: [70_966, 70_967]
 
+  alias BezgelorWorld.Quest.Info
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.CombatTrainingRoom
 
+  @accepted 1
   @hurt_pct 25
   @check_ms 1_000
   @room_range 80.0
 
   @impl true
   def on_add_to_map(_ctx) do
-    [
-      {:set_flags, :self, %{passive: true, stationary: true}},
-      {:set_health, :self, {:pct, @hurt_pct}},
-      {:timer, :check, @check_ms}
-    ]
+    {[
+       {:set_flags, :self, %{passive: true, stationary: true}},
+       {:set_health, :self, {:pct, @hurt_pct}},
+       {:timer, :check, @check_ms}
+     ], %{healed?: false, counted: %{}}}
   end
 
   @impl true
   def on_timer(:check, _data, ctx) do
-    case Context.owner(ctx) do
-      %{alive?: true, health_pct: pct, position: position, creature_id: creature_id}
-      when pct >= 99.5 ->
-        players = for p <- Context.players_in_range(ctx, position, @room_range), do: p.guid
+    {actions, state} =
+      case Context.owner(ctx) do
+        %{alive?: true} = mac -> check(mac, Context.state(ctx), ctx)
+        _ -> {[], Context.state(ctx)}
+      end
 
-        CombatTrainingRoom.credit(players, creature_id) ++
-          [{:set_health, :self, {:pct, @hurt_pct}}, {:timer, :check, @check_ms}]
-
-      _ ->
-        [{:timer, :check, @check_ms}]
-    end
+    {actions ++ [{:timer, :check, @check_ms}], state}
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # `counted`: `%{{player, quest, index} => the progress he brought them to}`.
+  defp check(mac, state, ctx) do
+    counted =
+      Map.filter(state.counted, fn {step, brought_to} -> still?(ctx, step, brought_to) end)
+
+    wanted = Enum.reject(wanted(mac, ctx), fn {step, _, _} -> Map.has_key?(counted, step) end)
+
+    cond do
+      state.healed? and wanted != [] ->
+        {[{:set_health, :self, {:pct, @hurt_pct}}], %{healed?: false, counted: counted}}
+
+      not state.healed? and mac.health_pct >= 99.5 ->
+        pairs = for {{guid, _, _}, objective, _} <- wanted, do: {guid, objective}
+        now = for {step, _, progress} <- wanted, into: counted, do: {step, progress + 1}
+        {CombatTrainingRoom.advance(pairs, mac.creature_id), %{healed?: true, counted: now}}
+
+      true ->
+        {[], %{state | counted: counted}}
+    end
+  end
+
+  # The healing objectives still open of the players in the room: `[{step, objective id, progress}]`.
+  defp wanted(mac, ctx) do
+    for %{guid: guid} <- Context.players_in_range(ctx, mac.position, @room_range),
+        {quest_id, index, o} <- CombatTrainingRoom.steps(mac.creature_id),
+        progress = progress(ctx, {guid, quest_id, index}),
+        progress != nil and progress < Info.max_progress(o),
+        do: {{guid, quest_id, index}, o.id, progress}
+  end
+
+  # A player who has left the room keeps what he counted for.
+  defp still?(ctx, {guid, _, _} = step, brought_to),
+    do: Context.quest_log(ctx, guid) == nil or (progress(ctx, step) || 0) >= brought_to
+
+  defp progress(ctx, {guid, quest_id, index}) do
+    if Context.quest_state(ctx, guid, quest_id) == @accepted,
+      do: Enum.at(Context.quest_objectives(ctx, guid, quest_id) || [], index, 0)
+  end
 end
 
 defmodule BezgelorWorld.Scripts.CombatTrainingRoom.Tanking do

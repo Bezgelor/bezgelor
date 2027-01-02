@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Fight do
   """
   def hazard(tag, creature, position, spell, opts \\ []) do
     [
-      {:spawn, creature, position, [tag: tag, count: 1, level: 50, faction: Keyword.get(opts, :faction, 1209)]},
+      {:spawn, creature, position, [tag: tag, count: 1, level: 50, faction: Keyword.get(opts, :faction, 1209), inherit_stats: true]},
       {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
       {:auto_attack, {:spawned, tag}, false},
       {:cast, {:spawned, tag}, spell, {:spawned, tag}}

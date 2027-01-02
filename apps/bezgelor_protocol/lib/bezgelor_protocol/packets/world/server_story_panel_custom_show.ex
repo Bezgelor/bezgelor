@@ -9,11 +9,12 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
 
     * a StoryMessage: `text_id` uint32 (a LocalizedText id), `random_text_line_id` uint32, the actor
       count (8 bits) and the actors. A `$(creature=id)` token names its creature itself; a named token
-      (`$(Beacon_Target.name)`) takes the actor of that token name (`:actors`). Two kinds are written, each after its
+      (`$(Beacon_Target.name)`) takes the actor of that token name (`:actors`). Three kinds are written, each after its
       StoryTextSourceType (3 bits) and before its TokenReplacementValue uint32 and TokenName string:
       `player_actor/2`, NexusForever's PlayerActor (3; the client's Struct_140080d70): unit id uint32, name wstring,
-      level uint32, gender 2, race 5, class 5, faction 14, path 3, title 14 bits; and `unit_actor/2`, NexusForever's
-      CreatureUnitActor (4; Struct_140080e80): unit id uint32, Creature2 id 18 bits.
+      level uint32, gender 2, race 5, class 5, faction 14, path 3, title 14 bits; `unit_actor/2`, NexusForever's
+      CreatureUnitActor (4; Struct_140080e80): unit id uint32, Creature2 id 18 bits; and `number/2`, for a token that is a
+      count (`$c(count)`), its CreatureActor (0) without a creature: Creature2 id 18 bits.
     * `sound_context_event_id` uint32, `panel_type` uint32 (StoryPanelType, as StoryPanel's
       `windowTypeId`: 1 Default, 2 Low, 3 Center, 4 FullScreen, 5 Whiteout, 6 Urgent,
       7 FullScreenBlackNoFlash, 8 Informational), `duration_ms` uint32, `style` uint32
@@ -78,6 +79,13 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
   end
 
   @doc """
+  A number for the token `token` (`$c(count)`: "Dataset Loading in 3."): an actor that names nobody, with the number as
+  its TokenReplacementValue.
+  """
+  @spec number(String.t(), non_neg_integer()) :: map()
+  def number(token, n), do: %{number: n, token: token}
+
+  @doc """
   An actor for the token `token` that is a unit of the world, from a script's view of it (its guid and Creature2 id). The
   client names the unit, and the creature when it does not have the unit.
   """
@@ -124,6 +132,15 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
   def write_actors(writer, actors) do
     writer = PacketWriter.write_bits(writer, length(actors), 8)
     Enum.reduce(actors, writer, &write_actor(&2, &1))
+  end
+
+  # (the union's case 0, a Creature2 id: none)
+  defp write_actor(writer, %{number: n, token: token}) do
+    writer
+    |> PacketWriter.write_bits(0, 3)
+    |> PacketWriter.write_bits(0, 18)
+    |> PacketWriter.write_bits(n, 32)
+    |> PacketWriter.write_string(token)
   end
 
   defp write_actor(writer, %{creature_id: creature_id} = a) do

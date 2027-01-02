@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       spells =
         for e <- Enum.filter(doc()["encounters"], & &1["script"]) ++ doc()["units"] ++ doc()["trash"], a <- e["script"]["encounter"]["abilities"], a["spell4_id"], do: a["spell4_id"]
 
-      module_spells = [83_944, 75_120, 85_586, 85_642, 85_578, 85_585, 75_591, 75_595, 87_789, 75_728, 87_547, 83_783, 84_153, 85_645, 85_550]
+      module_spells = [83_944, 75_120, 85_586, 85_642, 85_578, 75_591, 75_595, 87_789, 75_728, 87_547, 83_783, 84_153, 85_645, 85_550]
 
       for id <- Enum.uniq(spells ++ module_spells), do: assert({:ok, _} = BezgelorData.Store.get(:spells, id), "Spell4 #{id}")
     end
@@ -136,34 +136,32 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       assert 4605 in d.enter and 4619 in d.enter
     end
 
-    # The seven bosses' health was set by the encounter simulator (20 bots, 5 to 8 minutes a kill; #331,
-    # docs/design/designed-values.md "Redmoon Terror"); the minibosses and the trash keep the formula x 0.45.
-    @simulated %{
-      "swabbie_skili" => 15_000_000,
-      "robomination" => 6_000_000,
-      "engineers" => 10_000_000,
-      "mordechai_redmoon" => 5_000_000,
-      "star_eater" => 11_000_000,
-      "starmap" => 8_000_000,
-      "laveka" => 7_000_000
+    # The original game's health: the client-table formula (docs/design/designed-values.md "Redmoon Terror").
+    @original %{
+      "swabbie_skili" => 43_660_000,
+      "robomination" => 80_000_000,
+      "engineers" => 38_000_000,
+      "mordechai_redmoon" => 75_000_000,
+      "star_eater" => 126_000_000,
+      "starmap" => 150_000_000,
+      "laveka" => 160_000_000
     }
 
-    test "the tuning holds for both keys of the raid's one difficulty; the bosses' health is the simulator's, a miniboss's the client-table formula times the raid factor" do
+    test "the tuning holds for both keys of the raid's one difficulty; a boss's and a miniboss's health is the client-table formula" do
       for e <- Enum.filter(doc()["encounters"], & &1["script"]) do
         t = e["script"]["encounter"]["tuning"]
         assert t["normal"] == t["veteran"], e["id"]
         assert is_integer(t["normal"]["health"]), e["id"]
       end
 
-      for {id, health} <- @simulated do
+      for {id, health} <- @original do
         boss = Enum.find(doc()["encounters"], &(&1["id"] == id))
         assert boss["script"]["encounter"]["tuning"]["normal"]["health"] == health, id
-        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 0.1, id
+        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 1.0, id
       end
 
       miniboss = Enum.find(doc()["encounters"], &(&1["id"] == "tiny"))
-      # (Tiny: 75,000,000 at the formula, x 0.45)
-      assert miniboss["script"]["encounter"]["tuning"]["normal"]["health"] == 33_750_000
+      assert miniboss["script"]["encounter"]["tuning"]["normal"]["health"] == 75_000_000
     end
   end
 
@@ -299,16 +297,17 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
   defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
   defp position_of(zone, guid), do: Instance.get_entity(zone, guid) |> elem(1) |> Map.get(:position)
 
-  defp drain_packets do
+  # Every packet was one the client accepts: until none came for 0.1 s, or for 5 s where a fight never falls silent.
+  defp drain_packets(until \\ System.monotonic_time(:millisecond) + 5_000) do
     receive do
       {:sent, op, _data, verdict} ->
         assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
-        drain_packets()
+        drain_packets(until)
 
       {:connection_message, _} ->
-        drain_packets()
+        drain_packets(until)
     after
-      100 -> :ok
+      if(System.monotonic_time(:millisecond) < until, do: 100, else: 0) -> :ok
     end
   end
 
@@ -323,7 +322,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
     test "spawns the bosses (tuned), the trash, the turrets, the consoles and the exit; Lockjaw is sealed" do
       zone = raid_zone()
       swabbie = unit(zone, @swabbie, @swabbie_at)
-      assert Instance.get_creature(zone, swabbie).entity.max_health == 15_000_000
+      assert Instance.get_creature(zone, swabbie).entity.max_health == 43_660_000
       assert unit(zone, @robomination, @robo_at)
       assert unit(zone, @wilbargh, @wilbargh_at)
       assert unit(zone, @orvulgh, @orvulgh_at)
@@ -414,6 +413,10 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       fire(zone, Raid, nil, :on_signal, ["boss_engaged", %{"boss" => "robomination"}])
       fire(zone, Robomination, robo, :on_timer, [{:ability, 4}, nil])
       assert eventually(fn -> creatures_of(zone, 66_083, @robo_at, 60.0) != [] and creatures_of(zone, 66_084, @robo_at, 60.0) != [] end, 3_000), "both arms"
+
+      # the next pair waits until both are down
+      fire(zone, Robomination, robo, :on_timer, [{:ability, 4}, nil])
+      refute eventually(fn -> length(creatures_of(zone, 66_083, @robo_at, 60.0) ++ creatures_of(zone, 66_084, @robo_at, 60.0)) > 2 end, 1_000), "no second pair"
       fire(zone, Raid, nil, :on_unit_death, [%{type: :creature, creature_id: 66_084, guid: 5}, nil])
       assert eventually(fn -> status_of(zone, 5349) == :failed end, 3_000), "a Cannon Arm died while a Flailing Arm lived"
 
@@ -441,6 +444,22 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
 
       # (a second activation changes nothing)
       assert :ok = fire(zone, Raid, nil, :on_activate, [%{guid: player, name: "Scripted"}, %{creature_id: 73_622}, :interact])
+      drain_packets()
+    end
+
+    # Its spell, Engage Simulation (85595), takes the panel away at once: the zone found no panel to tell the script of, and
+    # no player could start the simulation.
+    test "a player who uses the Navigation Core starts the simulation" do
+      zone = raid_zone(defeated: ~w(chief_warden_lockjaw swabbie_skili robomination engineers mordechai_redmoon star_eater))
+      {x, y, z} = @starmap_at
+      player = join(zone, {x + 4.0, y, z})
+      panel = unit(zone, 73_622, @starmap_at)
+      # (the client offers it while one of these is active: its prerequisite 44010)
+      assert eventually(fn -> :active in [status_of(zone, 4619), status_of(zone, 4620)] end, 5_000)
+      Instance.activate_unit(zone, player, panel, :cast, 1)
+      assert eventually(fn -> creatures_of(zone, @sun, @starmap_at, 10.0) != [] end, 8_000), "Alpha Cassus"
+      assert map_state(zone).simulation
+      assert script_errors(zone) == []
       drain_packets()
     end
 
@@ -479,7 +498,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       assert eventually(fn -> length(creatures_of(zone, 69_110, @swabbie_at, 60.0)) >= 4 end, 3_000), "wave 1: Cadets"
       assert eventually(fn -> creatures_of(zone, 69_111, @swabbie_at, 60.0) != [] end, 3_000), "wave 1: Grunts"
       cadet = hd(creatures_of(zone, 69_110, @swabbie_at, 60.0)).entity.guid
-      assert eventually(fn -> Instance.get_creature(zone, cadet).entity.max_health == round(1_000_000 * 0.45) end, 3_000), "the adds are tuned"
+      assert eventually(fn -> Instance.get_creature(zone, cadet).entity.max_health == 1_000_000 end, 3_000), "the adds have their own"
 
       fire(zone, Swabbie, boss, :on_timer, [:walk, %{progress: 0.70}])
       assert sstate(zone, Swabbie, boss).wave == 3, "waves 2 and 3 at 45 and 66 %"
@@ -589,7 +608,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       fire(zone, Robomination, boss, :on_timer, [{:ability, 4}, nil])
       assert eventually(fn -> creatures_of(zone, 66_084, @robo_at, 60.0) != [] end, 3_000), "a Cannon Arm"
       arm = hd(creatures_of(zone, 66_084, @robo_at, 60.0)).entity.guid
-      assert eventually(fn -> Instance.get_creature(zone, arm).entity.max_health == 217_500 end, 3_000), "tuned"
+      assert eventually(fn -> Instance.get_creature(zone, arm).entity.max_health == 2_900_000 end, 3_000), "its own health"
       drain_packets()
     end
   end
@@ -630,11 +649,62 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
 
       fire(zone, Engineers, orv, :on_signal, ["partner_down", %{}])
       assert 84_153 in casts(zone), "Supercharger"
-      assert_action(zone, {:set_damage_scale, :self, 0.2})
+      assert_action(zone, {:set_damage_scale, :self, 2.0})
 
       fire(zone, Engineers, wil, :on_timer, [:heat, %{heat: 599.9}])
       assert sstate(zone, Engineers, wil).melted
       assert eventually(fn -> not alive?(zone, tank) end, 3_000), "the meltdown"
+      drain_packets()
+    end
+
+    test "supercharged by his partner's fall, an Engineer has his own damage again after a wipe" do
+      zone = raid_zone()
+      tank = join(zone, {290.0, -212.7, -830.0})
+      orv = unit(zone, @orvulgh, @orvulgh_at, 40.0)
+      # (his damage-dealt multipliers; none of his own is 1.0)
+      multipliers = fn ->
+        own = Map.get(Instance.get_creature(zone, orv).entity, :properties) || %{}
+        Map.new([141, 142, 143], &{&1, own[&1] || 1.0})
+      end
+
+      before = multipliers.()
+
+      pull(zone, Engineers, orv, tank)
+      fire(zone, Engineers, orv, :on_signal, ["partner_down", %{}])
+      assert multipliers.() != before
+      {:ok, _} = Instance.leave(zone, tank)
+      assert eventually(fn -> sstate(zone, Engineers, orv).phase == nil end, 10_000), "the wipe"
+      assert multipliers.() == before
+      drain_packets()
+    end
+  end
+
+  describe "the Redmoon Engineers after a wipe" do
+    test "one whose partner died before it is supercharged at the pull; with both standing neither is" do
+      zone = raid_zone()
+      # (between the two, inside the leash of both)
+      tank = join(zone, {290.0, -212.7, -915.0})
+      wil = unit(zone, @wilbargh, @wilbargh_at, 40.0)
+      orv = unit(zone, @orvulgh, @orvulgh_at, 40.0)
+      pull(zone, Engineers, orv, tank)
+      refute sstate(zone, Engineers, orv).partner_down
+
+      {:ok, :killed, _} =
+        damage(zone, wil, tank, Instance.get_creature(zone, wil).entity.health + 1)
+
+      assert eventually(fn -> sstate(zone, Engineers, orv).partner_down end, 3_000)
+
+      fire(zone, Engineers, orv, :on_evade, [])
+      refute sstate(zone, Engineers, orv).partner_down
+
+      refute match?(
+               %{entity: %{health: health}} when health > 0,
+               Instance.get_creature(zone, wil)
+             )
+
+      fire(zone, Engineers, orv, :on_enter_combat, [tank])
+      assert sstate(zone, Engineers, orv).partner_down
+      assert script_errors(zone) == []
       drain_packets()
     end
   end
@@ -684,9 +754,19 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       assert eventually(fn -> length(creatures_of(zone, 73_611, @star_eater_at, 60.0)) == 1 end, 3_000), "one orb the first time"
       assert 85_578 in casts(zone)
       assert eventually(fn -> sstate(zone, StarEater, boss).phase == 2 end, 2_000)
+      # The orb goes, and who stands beside it keeps their health, as everybody does.
+      %{entity: %{position: {ox, oy, oz}}} = hd(creatures_of(zone, 73_611, @star_eater_at, 60.0))
+      near = join(zone, {ox + 3.0, oy, oz}, 7_703)
+      far = join(zone, {ox + 40.0, oy, oz}, 7_704)
+      join_fight(zone, boss, [near, far])
+      share = fn guid -> {:ok, e} = Instance.get_entity(zone, guid); e.health / e.max_health end
       fire(zone, StarEater, boss, :on_timer, [:orbs_end, nil])
-      assert 85_585 in casts(zone), "Chaos Nova"
       assert eventually(fn -> creatures_of(zone, 73_611, @star_eater_at, 60.0) == [] end, 3_000)
+      assert share.(near) == 1.0
+      assert share.(far) == 1.0
+      refute 85_585 in casts(zone), "the Chaos Nova, which reaches the whole deck"
+      # He fights on.
+      assert Instance.get_creature(zone, boss).ai.state == :combat
 
       health_pct(zone, boss, tank, 64)
       assert eventually(fn -> sstate(zone, StarEater, boss).nova != nil end, 2_000), "the Supernova at 65 %"
@@ -779,7 +859,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       assert eventually(fn -> Map.get(Instance.get_creature(zone, boss), :script_flags, %{})[:invulnerable] end, 2_000)
       assert {:error, :invulnerable} = damage(zone, boss, tank, 10)
       one = hd(creatures_of(zone, 65_998, @laveka_at, 40.0)).entity.guid
-      assert eventually(fn -> Instance.get_creature(zone, one).entity.max_health == 360_000 end, 3_000), "tuned"
+      assert eventually(fn -> Instance.get_creature(zone, one).entity.max_health == 800_000 end, 3_000), "its own health"
 
       fire(zone, Laveka, boss, :on_timer, [:ghost_check, nil])
       assert sstate(zone, Laveka, boss).barrier != nil, "they live"

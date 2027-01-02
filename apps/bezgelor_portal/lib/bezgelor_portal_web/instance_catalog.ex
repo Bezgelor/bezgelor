@@ -27,7 +27,7 @@ defmodule BezgelorPortalWeb.InstanceCatalog do
   @adventures [
     {"hycrest-insurrection", "2", "An Exile adventure with an intro vote, branch votes and a stage restart."},
     {"siege-of-tempest-refuge", "2", "Troop placement, divisions, turrets and bombs, with a version for each faction."},
-    {"crimelords-of-whitevale", "2", "Six rounds against the gangs of Whitevale, with votes and a finale."},
+    {"crimelords-of-whitevale", "2", "Six rounds against the gangs of Whitevale, with votes and a finale. It is not in the group finder for now."},
     {"malgrave-trail", "2", "A caravan with water, feed and crew, and route votes."},
     {"war-of-the-wilds", "2", "Capture control points, level up your army and break the enemy's shrines."},
     {"bay-of-betrayal", "2", "A race through Levian Bay against rival acolytes, using Eldan technology, to face Calidor Antevian."}

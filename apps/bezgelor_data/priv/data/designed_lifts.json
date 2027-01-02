@@ -375,6 +375,58 @@
    "reach": 2.5,
    "provenance": "guess",
    "basis": "The client's Spline2 12032 (world 1061) starts on the lower floor of the Corrupted Installation (1427.21 -936.76 -1486.13), rises 52.4 m in 7.1 s to the ledge at 1431.87 -884.40 -1500.32, 32 m from the Corrupted Generator (Creature2 38488, Cutting the Power 7898 and 8042) at 1440.9 -884.2 -1530.9, and waits 3 s. Each of the 16 generators has one such spline and no other spline of the world goes there. No capture has a unit on it. The unit is our choice: 43196 ('Eldan Elevator - Grimvault T2E1'), the Platform unit the capture has 18 times in this world; its display is the one of the other Eldan elevators. The yaw is the spline's first travelled facing. What makes it move and how long it waits is not in any data; chosen as for the Arboretum lift. GitHub #2600."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33250,
+   "name": "Ellevar, facility AH47: the platform of ASSASSINATION: MAU 9000",
+   "entity_type": 11,
+   "area_id": 405,
+   "display_info": 25552,
+   "position": [-2937.4971, -858.6168, -2526.7849],
+   "rotation": [0.0, 0.0, 0.0],
+   "spline": 9835,
+   "controls": [33261],
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "Creature2 33250 ('M1790 - Platform - Ellevar - T2- ALT') is a Platform unit of the Soldier mission 'ASSASSINATION: MAU 9000' (1790) that no capture has; the Facility Platform Panel of the same mission (33261, captured at -2957.9 -858.6 -2531.9) stands on the facility's lower floor, and the mission's target, MAU 9000 (32807), on the upper one (y -837.5). The client's Spline2 9835 (world 22) starts on the lower floor 21 m from the panel, waits 5 s, rises 22.0 m to the upper floor (y -836.6) in 7.3 s and waits 5 s; no other spline of the world goes there, and no table names the platform's spline. Its facing is the identity. Chosen: the Elder Vault platform's rules: it rests at the start of the spline, using the panel sends it to the other end, and a player standing on it or at its landing for 1.5 s calls it as well (the 4 s wait, the return after 15 s). GitHub #4363."
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41719,
+   "name": "Phagelab Level 3: the shaft's west lift",
+   "entity_type": 11,
+   "area_id": 2349,
+   "display_info": 25111,
+   "position": [-1154.685, -1035.951, -5257.738],
+   "rotation": [2.68994, 0.0, 0.0],
+   "spline": 12498,
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "The client's Spline2 12498 (world 1061) goes down the shaft of Phagelab Level 3 (WorldZone 2349) from its top (-1154.69 -1035.95 -5257.74) to its floor (-1155.70 -1072.79 -5255.73), 36.8 m in 12.3 s. At the foot stands the pod to Vorion's Sanctuary (WorldLocation2 33443, \"Face the Phage Lord\" 8159). No capture has a unit on it. The unit is our reading of a name: 41719 (\"Platform - Grimvault - T2E2 - JBN\") is the only Platform unit the client names for the Phagelabs' part of Grimvault (T2E2, as the Caretaker and the creatures there), and its display group is that of the Arboretum's lift (36162). The yaw is the spline's first travelled facing. What makes it move and how long it waits is not in any data; chosen as for the Arboretum lift. Its start is the top, so it rests there and a player at the foot calls it down."
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41719,
+   "name": "Phagelab Level 3: the shaft's east lift",
+   "entity_type": 11,
+   "area_id": 2349,
+   "display_info": 25111,
+   "position": [-1125.53, -1072.178, -5255.44],
+   "rotation": [-2.74719, 0.0, 0.0],
+   "spline": 12499,
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "The client's Spline2 12499 (world 1061) goes up the shaft of Phagelab Level 3 (WorldZone 2349) from its floor (-1125.53 -1072.18 -5255.44) to its top (-1126.87 -1035.95 -5258.25), 36.2 m in 12.1 s, with a wait of 5 s at each end. QuestDirection 797, the way out after Vorion (8159), sends a player at the foot to WorldLocation2 35482 above. No capture has a unit on it. The unit is our reading of a name: 41719 (\"Platform - Grimvault - T2E2 - JBN\") is the only Platform unit the client names for the Phagelabs' part of Grimvault (T2E2, as the Caretaker and the creatures there), and its display group is that of the Arboretum's lift (36162). The yaw is the spline's first travelled facing. What makes it move and how long it waits is not in any data; chosen as for the Arboretum lift. It rests at the foot."
   }
  ]
 }

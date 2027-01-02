@@ -141,14 +141,17 @@ defmodule BezgelorWorld.Crafting.QuestMaterials do
   defp materials(schematic_id, count),
     do: schematic_id |> Data.schematic() |> Data.materials() |> Materials.needs(count)
 
-  # What a craft can spend: the bags and the supply satchel, not the bank
+  # What a craft can spend: the bags, the supply satchel and the bank
   defp held(character_id, needs) do
     model = Inventory.load(character_id)
     satchel = SupplySatchel.load(character_id)
 
     for item <- needs |> Enum.flat_map(&Map.keys/1) |> Enum.uniq(),
         into: %{},
-        do: {item, Inventory.item_count(model, item) + SupplySatchel.count(satchel, item)}
+        do:
+          {item,
+           Inventory.item_count(model, item) + Inventory.bank_count(model, item) +
+             SupplySatchel.count(satchel, item)}
   end
 
   defp enough?(held, spent), do: Enum.all?(spent, fn {item, n} -> held[item] >= n end)

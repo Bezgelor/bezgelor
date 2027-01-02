@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.SpeedPads
 
   @pad %{
@@ -201,6 +202,24 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert SpeedPads.cooldown(85_483) == 1_000
     end
 
+    test "Skyblazing refreshes jump and gravity on a second marker" do
+      {:ok, spell} = BezgelorData.get_spell(47_899)
+
+      for active <- [[], [spell.id]] do
+        player = %{guid: 1, auras: active, position: p(0, 0, 0), rotation: p(0, 0, 0)}
+        targets = [%{flags: 1, unit: player, effects: []}]
+
+        properties =
+          for row <- Store.get_spell4_effects(spell.id),
+              row.effectType == 11,
+              {_, actions, _} = Caster.run_effect(row, spell, player, {targets, [], []}),
+              {:apply_aura, 1, %{duration: 10_000, modifier: mod}} <- actions,
+              do: mod.property
+
+        assert Enum.sort(properties) == [100, 129, 130, 191]
+      end
+    end
+
     test "the touch pickups: the Speed Boost critter and the Explorer trail markers" do
       # The burning figures: Speed Boost 72259, MoveSpeedMultiplier x2.0 for 5 s, on anyone who
       # touches one; the critter walks its patrol and leaves after a boost.
@@ -223,6 +242,15 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         refute Map.get(SpeedPads.record(creature), :despawn, false)
         assert Enum.any?(modifiers(spell), &(&1.property == 100))
       end
+
+      # The Trailblazing flags' script gives their buff (`Scripts.ExplorerTrailblazing`), so a crossing
+      # casts nothing and tells the script; it reaches as far as the script looks.
+      assert SpeedPads.record(47_945).given_by_script
+
+      assert SpeedPads.radius(47_945) ==
+               BezgelorWorld.Scripts.ExplorerTrailblazing.trigger_range()
+
+      refute Enum.any?([49_872, 60_274, 54_101], &Map.get(SpeedPads.record(&1), :given_by_script))
     end
   end
 

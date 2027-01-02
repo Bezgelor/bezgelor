@@ -11,22 +11,31 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   One list, `quest => {reason, objective}`, with the QuestObjective that cannot be done:
 
     * `:uncounted`: nothing counts the step. Its client row names no unit, group or place (an ActivateEntity with
-      `data` 0, or a unit of another instance), so only its text says what it wants: take part in a battleground,
-      finish a Prime expedition. 6252's is of type 31, a draw from set 41, whose rows the client's tables do not
+      `data` 0), so only its text says what it wants: take part in a battleground. 6252's is of type 31, a draw from set 41, whose rows the client's tables do not
       show (`Tradeskills.WorkOrders`). The ten veteran adventures
       (9865-9872, 10011, 10012) are counted by the adventure's end now (`Quest.ContentSteps`), so a holder can finish;
       whether to hand them out again is still open;
     * `:no_units`: the units of the step stand nowhere, most in Arcterra and the Halon Ring;
-    * `:no_receiver`: nobody stands to hand it in to, and it has no hand-in by communicator.
+    * `:no_receiver`: nobody stands to hand it in to, and it has no hand-in by communicator;
+    * `:no_use`: the units of the step stand, but a player can do nothing with them: they have no activate spell.
 
-  A second list (`stories/0`, refused with `:quest_not_served`) is for story quests that are a dead end no rule sees. It is
-  empty: Arcterra's (10029, 10031, 10421, 10422 and the ones after them) are refused by `Quest.UncountedSteps`, which asks
-  what stands there.
+  A second list (`stories/0`, refused with `:quest_not_served`) is for story quests that are a dead end no rule sees:
+
+    * `:no_use`: "Following the Elder Voices" (5119, GitHub #3182), whose singing voice has to lead the player to
+      Thermock Lake and stands still. The client still shows such a quest at its giver, from its own tables; taking it
+      is answered with the reason.
+    * `:no_way_in`: the step is a portal into a world we have not built. The Lone Guardian (9088, 9090) follows
+      "Power by Proxy" and plays in the Terminus Complex (world 2988). Nobody has to be repaired once it is built: the
+      client rings Drusera's call by itself (CommunicatorMessages 5427, 5428) for whoever has done the chapter before
+      and is level 45, as often as it checks, whether an earlier answer was refused or not.
+
+  Arcterra's (10029, 10031, 10421, 10422 and the ones after them) are refused by `Quest.UncountedSteps`, which asks what
+  stands there.
 
   `unserved_dailies_test.exs` fails for a quest whose reason no longer holds: take it out of the list then.
   """
 
-  @type reason :: :uncounted | :no_units | :no_receiver
+  @type reason :: :uncounted | :no_units | :no_receiver | :no_use | :no_way_in
 
   @quests %{
     # Graylight's Golden Rule
@@ -63,14 +72,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     9871 => {:uncounted, 18_847},
     # Adventure: Veteran The Malgrave Trail (Dominion)
     9872 => {:uncounted, 18_848},
-    # Expedition: Prime Outpost M-13 (Exile)
-    9915 => {:uncounted, 18_932},
-    # Expedition: Prime Outpost M-13 (Dominion)
-    9916 => {:uncounted, 18_933},
-    # Expedition: Prime Rage Logic (Exile)
-    9919 => {:uncounted, 18_936},
-    # Expedition: Prime Rage Logic (Dominion)
-    9920 => {:uncounted, 18_937},
     # Adventure: Veteran Bay of Betrayal (Exile)
     10_011 => {:uncounted, 19_089},
     # Adventure: Veteran Bay of Betrayal (Dominion)
@@ -129,14 +130,6 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     9681 => {:no_units, 18_547},
     # Halon Hustle: Dead Drops
     9682 => {:no_units, 18_561},
-    # [DAILY] Big Wings, Big Feet (Exile)
-    10_046 => {:no_units, 19_145},
-    # [DAILY] Big Wings, Big Feet (Dominion)
-    10_047 => {:no_units, 19_146},
-    # [DAILY] Frozen Bones (Exile)
-    10_050 => {:no_units, 19_149},
-    # [DAILY] Frozen Bones (Dominion)
-    10_051 => {:no_units, 19_150},
     # [DAILY] Soulfrost Reaper (Exile)
     10_063 => {:no_units, 19_165},
     # [DAILY] Soulfrost Reaper (Dominion)
@@ -169,7 +162,14 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
     9689 => {:no_receiver, nil}
   }
 
-  @stories %{}
+  @stories %{
+    # Following the Elder Voices: "Find the musical voice of the Wise One"
+    5119 => {:no_use, 7342},
+    # The Lone Guardian (Exile)
+    9088 => {:no_way_in, 16_422},
+    # The Lone Guardian (Dominion)
+    9090 => {:no_way_in, 16_428}
+  }
 
   @doc "Whether `quest_id` is a rotating daily that cannot be finished here."
   @spec unserved?(non_neg_integer()) :: boolean()

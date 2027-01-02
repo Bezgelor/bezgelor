@@ -20,13 +20,10 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
 
   alias BezgelorDb.{Accounts, Authorization, Characters, TwoFactor}
   alias BezgelorPortal.GameData
+  alias BezgelorPortalWeb.AdminEvents
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    admin = socket.assigns.current_account
-    permissions = Authorization.get_account_permissions(admin)
-    permission_keys = Enum.map(permissions, & &1.key)
-
     case load_user(id) do
       {:ok, user} ->
         {:ok,
@@ -38,11 +35,11 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
            user_roles: Authorization.get_account_roles(user),
            active_suspension: Accounts.get_active_suspension(user),
            trusted_ips: TwoFactor.list_trusted_ips(user.id),
-           permissions: permission_keys,
            show_ban_modal: false,
            show_role_modal: false,
            ban_form: %{"reason" => "", "duration" => "7", "permanent" => false}
-         ),
+         )
+         |> assign_permissions(),
          layout: {BezgelorPortalWeb.Layouts, :admin}}
 
       {:error, :not_found} ->
@@ -135,6 +132,9 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
         <div class="card bg-base-100 shadow">
           <div class="card-body">
             <h2 class="card-title">Actions</h2>
+            <p :if={@holds_more} class="text-sm text-warning mt-4" id="account-holds-more">
+              {AdminEvents.holds_more_message()}
+            </p>
             <div class="flex flex-wrap gap-2 mt-4">
               <button
                 :if={"users.reset_password" in @permissions}
@@ -271,6 +271,7 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
         account={@user}
         admin={@current_account}
         permissions={@permissions}
+        locked={@holds_more}
         viewer={:admin}
       />
 
@@ -715,7 +716,8 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
           {:noreply,
            socket
            |> put_flash(:info, "Role '#{role.name}' removed")
-           |> assign(user_roles: Authorization.get_account_roles(user))}
+           |> assign(user_roles: Authorization.get_account_roles(user))
+           |> assign_permissions()}
         else
           # A role with any staff permission (BezgelorDb.Authorization.Registry) needs 2FA.
           staff_keys = BezgelorDb.Authorization.Registry.staff_keys()
@@ -733,7 +735,8 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
                 {:noreply,
                  socket
                  |> put_flash(:info, "Role '#{role.name}' assigned")
-                 |> assign(user_roles: Authorization.get_account_roles(user))}
+                 |> assign(user_roles: Authorization.get_account_roles(user))
+                 |> assign_permissions()}
 
               {:error, :already_assigned} ->
                 {:noreply, put_flash(socket, :info, "Role already assigned")}
@@ -750,6 +753,19 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
   end
 
   # Helpers
+
+  # What the staff member may do on this page: their keys, or none when the account holds staff
+  # permissions they lack. This only hides buttons (and closes the account layer below); each action
+  # is checked in BezgelorPortalWeb.AdminEvents.
+  defp assign_permissions(socket) do
+    %{current_account: admin, user: user} = socket.assigns
+    holds_more = not Authorization.may_act_on?(admin, user)
+
+    permissions =
+      if holds_more, do: [], else: admin |> Authorization.get_account_permissions() |> Enum.map(& &1.key)
+
+    assign(socket, holds_more: holds_more, permissions: permissions)
+  end
 
   defp load_user(id) do
     case Integer.parse(id) do

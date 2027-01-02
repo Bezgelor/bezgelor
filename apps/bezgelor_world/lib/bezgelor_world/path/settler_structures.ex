@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   Where the client names none (a display spell with no effect, or a structure of several units),
   `priv/data/settler_structures.json` does, each entry with its basis and provenance: by display
-  spell the bank box (40755) and the mailbox (40752) of every hub, by group the Exile Mortar Strike
-  Team, the Militia Outpost, the Aurin War Council. A group's entry goes first, then the rule above,
-  then the spell's.
+  spell the bank box (40755) and the mailbox (40752) of every hub, and the Grimvault's Bomber Probe
+  Dispenser (48041) and Pell (53503), whose own spell gives a bar with the display spell on it; by
+  group the Exile Mortar Strike Team, the Militia Outpost, the Aurin War Council. A group's
+  entry goes first, then the rule above, then the spell's.
 
   **Reference**: the vendors, banks, mailboxes, taxis and guards of the other tiers the client names
   nothing for (their display spells, "Merchant - Settler Improvemnt - JGP - Tier 1" 40746 and its kin,
@@ -23,7 +24,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   `priv/data/settler_structure_sightings.json`, written by
   `tools/ground_truth/jabbithole_settler_structures.py` (Quartermaster Dorne 35745 beside the Pikefall
   Expedition depot in Algoroc). Each unit stands at its sighting, on the terrain where that is within
-  2 units of the sighting's height. A tier the file has no units for at this depot puts up the unit
+  2 units of the sighting's height; a Platform stands at its sighting's own height, and a unit seen on its deck stands on
+  the deck (`on_deck?/2`). A tier the file has no units for at this depot puts up the unit
   every sighted tier of its display spell was, where they all agree (the file's `display_spells`: the
   Settler Digital Bank Box 18838 of all 41 sighted banks, display spell 40755), on the ring below; else
   nothing.
@@ -41,6 +43,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   alias BezgelorData.{Store, Terrain}
 
+  # The effect type that puts up an ActionBarShortcutSet (`dataBits00`).
+  @action_bar_set 23
   @radius 7.0
   @display_point_apart 3.0
   @key {__MODULE__, :index}
@@ -48,6 +52,18 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @same_depot 5.0
   # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
   @ground_snap 2.0
+  # The deck of each sighted Platform: how far over its origin a player stands, and half its width. From the client's
+  # collision mesh of Creature2DisplayInfo 23789 (4.9 and 8.3) at the scale of the Creature2.
+  @decks %{
+    34_500 => {4.9, 8.3},
+    49_885 => {4.9, 8.3},
+    49_886 => {4.9, 8.3},
+    56_743 => {4.9, 8.3},
+    53_626 => {3.67, 6.2},
+    56_413 => {3.67, 6.2}
+  }
+  # Sightings are in whole units: every unit seen on a deck is within this of it (ten of ten, 0.1 to 0.9).
+  @sighting_error 1.0
   # A structure on the ring round its depot takes the terrain up to this many units above or below the
   # depot's height (a slope 7 units away), else the depot's height (`ring_ground/5`).
   @ring_snap 6.0
@@ -103,9 +119,37 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   buffs of one stack group (383: health, shield, evasion, resistance) take each other's place, so that cast on
   everyone near the depot they changed places every 30 s, and a selector took the bar again from a player who had
   just chosen (report 3305). False for a tier with no such unit: an "Aura Buff" (27380, 31165) reaches who is near.
+
+  It is also when it is a button of the bar its structure gives: the Bomber Probe Dispenser's 48041 is a bomb the
+  player throws where they aim, and the Pell's Life Drain 53503 an attack on their target. Cast on everyone near the
+  depot, it put the bomb at their own feet.
   """
   @spec cast_by_use?(map(), non_neg_integer()) :: boolean()
-  def cast_by_use?(group, tier), do: Map.has_key?(index(), display_spell(group, tier))
+  def cast_by_use?(group, tier) do
+    spell = display_spell(group, tier)
+
+    Map.has_key?(index(), spell) or
+      Enum.any?(derived(group, tier, nil), fn {id, _, _} -> gives_button?(id, spell) end)
+  end
+
+  # Does the creature's activation spell put up a bar with `spell` on it (shortcut types 6, 7 and 10 name a Spell4)?
+  defp gives_button?(creature_id, spell) do
+    with {:ok, %{spell4IdActivate00: activation}} when is_integer(activation) and activation > 0 <-
+           Store.get(:creatures_full, creature_id) do
+      for(
+        %{effectType: @action_bar_set, dataBits00: set} <- Store.get_spell4_effects(activation),
+        do: set
+      )
+      |> Enum.any?(fn set ->
+        Enum.any?(
+          0..11,
+          &match?({type, ^spell} when type in [6, 7, 10], Store.action_bar_shortcut(set, &1))
+        )
+      end)
+    else
+      _ -> false
+    end
+  end
 
   @doc """
   Where each unit of the structure stands: `[{creature_id, {x, y, z}, yaw}]`, from the depot's
@@ -155,12 +199,38 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         end
 
       units ->
-        for {creature, {x, y, z}} <- units do
-          {creature, {x * 1.0, ground(world_id, x, y, z) * 1.0, z * 1.0},
+        for {creature, {x, _y, z}} = unit <- units do
+          {creature, {x * 1.0, sighted_height(world_id, unit, units) * 1.0, z * 1.0},
            :math.atan2(dx - x, dz - z)}
         end
     end
   end
+
+  # (a Platform hangs over the terrain, or its foot is in it)
+  defp sighted_height(world_id, {creature, {x, y, z}} = unit, units) do
+    if is_map_key(@decks, creature), do: y, else: deck_under(unit, units) || ground(world_id, x, y, z)
+  end
+
+  # The height of the deck a sighted unit was seen on, or nil.
+  defp deck_under({creature, {x, y, z}}, units) do
+    Enum.find_value(units, fn {platform, {px, py, pz}} ->
+      with {over, half} <- not is_map_key(@decks, creature) && @decks[platform],
+           true <- abs(py + over - y) <= @sighting_error,
+           true <- distance({px, 0.0, pz}, {x, 0.0, z}) <= half + @sighting_error do
+        py + over
+      else
+        _ -> nil
+      end
+    end)
+  end
+
+  @doc """
+  Does this unit of `stand/6` stand on the deck of a Platform of the same structure? It keeps its height there: the client
+  would set it down on the terrain.
+  """
+  @spec on_deck?({pos_integer(), {float(), float(), float()}, float()}, [tuple()]) :: boolean()
+  def on_deck?({creature, position, _yaw}, structure),
+    do: deck_under({creature, position}, for({c, at, _} <- structure, do: {c, at})) != nil
 
   @doc """
   The units Jabbithole's users saw for a group's `tier` beside the depot at `depot_pos` in

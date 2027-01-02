@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. given_by_script: a creature script gives the boost (Scripts.ExplorerTrailblazing), so the crossing tells the script and casts nothing. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -17,6 +17,7 @@
     {"creature_id": 72048, "spell4_id": 82711, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72048 (HA15 Jump, Double, Apex 200) and Spell4 82711: as 71793.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
     {"creature_id": 72049, "spell4_id": 82711, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72049 (HA15 Jump, Triple, Apex 200) and Spell4 82711: as 71793.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
     {"creature_id": 75869, "spell4_id": 88619, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 75869 (Q10611 Jump, Double, Apex 15, Lifty) and Spell4 88619 (Lifty Q10611/Q10613 Hoverboard Jump, 15 Apex): the same tag.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
+    {"creature_id": 71910, "spell4_id": 82857, "kind": "jump_pad", "jump_target_id": 71911, "jumps": [{"x": -4472.2, "z": -1427.8, "to": [-4449.8, -796.3, -1507.6]}], "provenance": "derived", "basis": "Creature2 71910 (HA15 - Q10116 - Hoverboard Jump (Triple) (Knock To) - Falkren Dam Jump) and Spell4 82857 (HA15 - Q10116 - Hoverboard Jump - Knock to Target - Falkren Dam Jump): the same tag. The spell may be cast at one creature only (its base's cast TargetGroup = 71911, the jump's own target), and its ForcedMove (kind 9, 3 s, arc 10 m) flies its caster to that target: 83 m ahead of the pad and 148 m above it.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
     {"creature_id": 34306, "spell4_id": 82854, "kind": "waterspout", "on_foot": true, "activates": true, "provenance": "guess", "basis": "Creature2 34306, 'Big Waterspout - Celestion T3 (Utility) Q6666 Q7028', under Godsbreath Terrace. Spell4 82854 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1, cast on the rider as a pad casts it) arcs 100 m (dataBits06 = 100.0). The 100 m height is a design pick, not a retail value: it puts the apex at -698.7 m, above the four floating islands of Surf's Way Up 7028 (WorldLocation2 26717 to 26720, surfaces -709 to -726 m), from the spout's ground at -798.7 m. The spout's own trampoline 38247 (96 m) cannot be used: its telegraph flags exclude the caster, so a self-cast never reaches the rider.", "trigger": {"radius": 5.0, "center_height": 0.0, "provenance": "derived", "basis": "Spell4Telegraph 31369 gives 38247 the telegraph TelegraphDamage 10838, a circle of radius 5.0 (param00). Centred on the spawn point on the ground."}},
     {"creature_id": 33102, "spell4_id": 82854, "kind": "waterspout", "on_foot": true, "provenance": "guess", "basis": "Creature2 33102, 'Waterspout - Celestion T3 (Utility) Q6666 Q7028', the smaller spout, on the floor of The Pools of Vitara (-923 m) and on the terrace above it (-851 to -865 m). Spell4 82854 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1) arcs 100 m (dataBits06 = 100.0), the smallest existing pad arc at or above the 64 m of the spout's own trampoline 36349 (whose telegraph flags exclude the caster). The next lower one, 50 m (82554), tops out at -873 m from the pool floor, under the terrace of Auger Enhancements 6978 (its Primal Siphoning Drills, Creature2 52860, stand at -848 to -859 m). Which arc the client gives a self-cast row is not checked in a client, so the pairing is a guess.", "trigger": {"radius": 5.0, "center_height": 0.0, "provenance": "derived", "basis": "As 34306 (the telegraph radius of 31368 is 5.0)."}},
     {
@@ -33,10 +34,12 @@
       "creature_id": 47945,
       "spell4_id": 46279,
       "kind": "trailblazing",
+      "given_by_script": true,
       "on_foot": true,
       "path": "explorer",
       "provenance": "derived",
-      "basis": "Creature2 47945 and Spell4 46279: the same internal name, tagged as the Explorer path's (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by that tag (the spell carries no path requirement of its own)."
+      "basis": "Creature2 47945 and Spell4 46279: the same internal name, tagged as the Explorer path's (1,161 spawns; MoveSpeedMultiplier 100 and MountSpeedMultiplier 191 modifiers for 10000 ms on the caster). For an Explorer: the Explorer path's trail, by that tag (the spell carries no path requirement of its own).",
+      "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "guess", "basis": "The range of the flag's script (Scripts.ExplorerTrailblazing), so that a run past it counts as standing by it does."}
     },
     {
       "creature_id": 49872,
@@ -113,6 +116,21 @@
         "center_height": 3.0,
         "provenance": "derived",
         "basis": "Spell4 63126, the ring's aura: a telegraph box 10 m wide, 10 m high and 5 m deep. A sphere of 6 m round a point 3 m up covers 10.4 m of the ground."
+      }
+    },
+    {
+      "creature_id": 72374,
+      "spell4_id": 83358,
+      "kind": "holoring",
+      "on_foot": true,
+      "prerequisite_id": 39526,
+      "provenance": "derived",
+      "basis": "Creature2 72374 'Ch1134/Q10446/Q10449 - Holoring' and Spell4 83358 'Ch1134/Q10446/Q10449 - Speed Boost': the same tag in their internal names, the race Diabolic Drift Dash (challenge 1134) of Arcterra. The boost is MoveSpeedMultiplier x1.4 for 4 s, as Resonance Runner's. Prerequisite 39526 is 'challenge 1134 running'; the client shows the rings by 39523 (running, or the race's quest step reached). A retail recording shows a racer on foot boosted by each ring crossed.",
+      "trigger": {
+        "radius": 6.0,
+        "center_height": 3.0,
+        "provenance": "derived",
+        "basis": "As Resonance Runner's rings (56509): the same model, scale and display."
       }
     },
     {

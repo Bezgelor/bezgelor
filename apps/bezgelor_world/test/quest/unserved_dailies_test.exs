@@ -55,6 +55,12 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
     assert %{active: [%{quest_id: @unserved}]} = QuestLog.init_packet(log)
   end
 
+  test "Following the Elder Voices (GitHub #3182) is not offered once the two quests before it are done" do
+    assert UnservedDailies.unserved_story?(5119)
+    {:ok, info} = Info.get(5119)
+    assert Enum.sort(info.prerequisite_quests) == [5117, 5118]
+  end
+
   test "a story quest that is a dead end is refused, and stays with who has it" do
     for {id, {_reason, step}} <- UnservedDailies.stories() do
       {:ok, info} = Info.get(id)
@@ -128,6 +134,60 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
 
       assert Why.QuestRefusal.text(:accept, :step_not_counted, quest, snap) ==
                "This quest is not offered yet: one of its steps cannot be done on this server."
+    end
+
+    # GitHub #2436. Its portal leads to a world we have not built (`:no_way_in`).
+    for {quest, before, call, faction} <- [{9088, 9086, 5427, 167}, {9090, 9089, 5428, 166}] do
+      test "#{call} for The Lone Guardian (#{quest}): refused for that one reason, and it rings again" do
+        {quest, before, call} = {unquote(quest), unquote(before), unquote(call)}
+        assert [%{id: ^call} = row] = Communicator.delivering(quest)
+        # The client's to ring, not the server's.
+        assert Bitwise.band(Map.get(row, :flags) || 0, 1) == 0
+
+        character = %{
+          id: 7_000_000 + quest,
+          level: 45,
+          race: 1,
+          class: 1,
+          faction_id: unquote(faction)
+        }
+
+        info = %{character: character, quests: QuestLog.new([held(before, 3)])}
+
+        rings? = fn log, level ->
+          Communicator.offers?(quest, %{
+            level: level,
+            race: 1,
+            class: 1,
+            faction: unquote(faction),
+            log: log
+          })
+        end
+
+        assert rings?.(info.quests, 45)
+        refute rings?.(info.quests, 44)
+        refute rings?.(QuestLog.new(), 45)
+
+        {info, _} = PlayerQuests.communicator_action(info, quest, true)
+
+        {info, out} =
+          PlayerQuests.accept(info, quest, PlayerQuests.no_item(), %{visible_creatures: []})
+
+        refute QuestLog.quest_state(info.quests, quest) in [1, 2]
+        assert [{:player, :server_chat, _}] = out
+
+        # Nothing else stands in the way, and the call is there for them still: whoever has done the chapter before gets
+        # the quest by the call as soon as it is off the list.
+        snap =
+          WhyFixtures.snap(%{
+            level: 45,
+            character: %{faction_id: unquote(faction)},
+            log: info.quests
+          })
+
+        assert {:ok, [%{text: "it is not offered yet" <> _}]} = Why.Quest.blockers(quest, snap)
+        assert rings?.(info.quests, 45)
+      end
     end
 
     test "7632 for Clues in the Ice: who answers has the quest" do
@@ -356,6 +416,34 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       end
     end
 
+    test "the units of the step have no activate spell" do
+      # (a unit that has one, the teleportation panel of the Elder Vault)
+      assert activate_spells(26_670) == [35_764]
+
+      for {id, {:no_use, step}} <- Map.merge(UnservedDailies.all(), UnservedDailies.stories()) do
+        {:ok, info} = Info.get(id)
+        objective = Enum.find(info.objectives, &(&1.id == step))
+        named = Enum.reject(units(objective), &(&1 in [0, nil]))
+        assert named != [], "quest #{id}"
+        refute ObjectiveRules.location_objective?(objective), served(id)
+
+        for unit <- named, do: assert(activate_spells(unit) == [], served(id))
+      end
+    end
+
+    test "the step's portal leads nowhere we know" do
+      teleports =
+        :code.priv_dir(:bezgelor_data)
+        |> Path.join("data/objective_teleports.json")
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("teleports")
+
+      for {id, {:no_way_in, step}} <- UnservedDailies.stories() do
+        assert [%{"to" => nil}] = Enum.filter(teleports, &(&1["objective"] == step)), served(id)
+      end
+    end
+
     test "no receiver stands, and there is no hand-in by communicator" do
       standing = standing_creatures()
 
@@ -365,6 +453,20 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
         refute Info.communicator_received?(info) or Info.call_turn_in?(info), served(id)
       end
     end
+  end
+
+  defp activate_spells(unit) do
+    {:ok, row} = Store.get_creature_full(unit)
+
+    for key <- [
+          :spell4IdActivate00,
+          :spell4IdActivate01,
+          :spell4IdActivate02,
+          :spell4IdActivate03
+        ],
+        spell = Map.get(row, key, 0),
+        spell not in [0, nil],
+        do: spell
   end
 
   defp served(id), do: "quest #{id} can be finished now: take it out of Quest.UnservedDailies"

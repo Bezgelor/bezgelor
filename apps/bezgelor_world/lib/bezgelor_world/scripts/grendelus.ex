@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Scripts.Grendelus do
   @summon_probe 63_484
   @probe 56_993
   @scorching_beam 63_478
+  # Its range (Spell4 `max_range`).
+  @beam_range 120.0
   @probe_ms 30_000
 
   @empower_tower 63_556
@@ -71,7 +73,7 @@ defmodule BezgelorWorld.Scripts.Grendelus do
 
   @boss_faction 302
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(33_734)
 
   @boss_name "Grendelus"
@@ -140,7 +142,7 @@ defmodule BezgelorWorld.Scripts.Grendelus do
       :ok
     else
       probes = Enum.filter(Context.spawned(ctx, :probes), &((Context.creature(ctx, &1) || %{alive?: false}).alive?))
-      players = Enum.shuffle(Context.players(ctx) |> Enum.filter(& &1.alive?))
+      players = Enum.shuffle(Context.within_reach(ctx, BossKit.group_within(ctx, @beam_range)))
 
       for {probe, i} <- Enum.with_index(probes), players != [] do
         {:cast, probe, @scorching_beam, Enum.at(players, rem(i, length(players))).guid}

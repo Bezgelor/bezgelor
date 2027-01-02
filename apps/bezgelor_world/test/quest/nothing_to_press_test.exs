@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
 
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, ObjectiveRules, QuestLog, ZoneAbilities}
 
@@ -304,6 +305,36 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
              inspect(objectives(id, 8896))
 
       assert script_errors(zone) == []
+    end
+  end
+
+  describe "Bomb Threat (8896), away from the explosives" do
+    @line "The scan finds nothing here: search near the middle of the marked area."
+
+    # The line as the client gets it.
+    defp chat(text) do
+      {:ok, writer} = ServerChat.write(ServerChat.system(text), PacketWriter.new())
+      PacketWriter.to_binary(writer)
+    end
+
+    test "a scan with none in reach says where to look" do
+      id = hold(8896, [0])
+      {world_id, _} = zone = start_zone()
+      {x, y, z} = at = {100.0, 0.0, 100.0}
+      spawn_creature(world_id, at, creature_id: @hidden_explosive, faction: 219, entity_type: 10)
+      from = {x - 72.0, y, z + 72.0}
+      guid = enter(zone, connection(), id: id, position: from, character: [level: 35])
+
+      collect_packets(200)
+      press(zone, guid, @bomb_beacon, 7)
+      assert await_packet(:server_chat) == chat(@line)
+      assert objectives(id, 8896) == [0]
+      assert script_errors(zone) == []
+    end
+
+    test "no such line for another spell" do
+      assert ZoneAbilities.hint(@bomb_beacon) == @line
+      assert ZoneAbilities.hint(@rally) == nil
     end
   end
 

@@ -185,15 +185,15 @@ defmodule BezgelorWorld.Quest.StationOptimizationTest do
   end
 
   test "a new bay is marked again for every Scientist who had the old one in view" do
-    bots = %{
-      1 => %{marked: MapSet.new([{@bay, {:creature_info, 771}}, {7, {:creature_info, 771}}])},
-      2 => %{marked: MapSet.new([{@bay, {:creature_info, 771}}])}
+    marked = %{
+      1 => MapSet.new([{@bay, {:creature_info, 771}}, {7, {:creature_info, 771}}]),
+      2 => MapSet.new([{@bay, {:creature_info, 771}}])
     }
 
-    state = %{path_hooks: Map.put(PathHooks.new(), :scanbots, bots)}
-    again = PathHooks.respawned(state, @bay).path_hooks.scanbots
-    assert again[1].marked == MapSet.new([{7, {:creature_info, 771}}])
-    assert again[2].marked == MapSet.new()
+    state = %{path_hooks: Map.put(PathHooks.new(), :marked, marked)}
+    again = PathHooks.respawned(state, @bay).path_hooks.marked
+    assert again[1] == MapSet.new([{7, {:creature_info, 771}}])
+    assert again[2] == MapSet.new()
     assert PathHooks.respawned(state, 8) == state
   end
 

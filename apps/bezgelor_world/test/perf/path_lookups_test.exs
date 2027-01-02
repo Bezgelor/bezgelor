@@ -56,6 +56,7 @@ defmodule BezgelorWorld.Perf.PathLookupsTest do
                 d.worldZoneId == zone,
                 Map.get(d, :datacubeTypeEnum, 0) == 0,
                 MapSet.member?(held, d.id),
+                d.id not in Scientist.datacubes_without_place(),
                 do: d.id
               )
               |> Enum.sort()

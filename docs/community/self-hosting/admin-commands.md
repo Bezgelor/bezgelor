@@ -54,6 +54,10 @@ version reaches the right roles by itself.
 The built-in roles cannot be deleted and their rules cannot be changed on the website: the server sets them at
 every start.
 
+Staff can change another staff account (ban it, delete it, reset its 2-Step Verification) only when they hold every
+staff permission that account holds. A Moderator can ban players and other Moderators, but not an Admin; only a Super
+Admin can change a Super Admin.
+
 ### Giving someone a role
 
 * **Your first administrator** has to be made from the server's shell, because nobody can open the admin pages

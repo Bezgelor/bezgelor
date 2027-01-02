@@ -19,12 +19,15 @@ defmodule BezgelorWorld.Harvest.Tools do
       one (channel time 10 s against 6.5 s). Without a tool there is no
       gathering spell to cast.
 
-  Breaking a node needs no tool: any damage breaks it
-  (`BezgelorWorld.Zone.Harvest`), and the tool's gathering spell is one way of
-  doing it. Pressing F on a node (the gathering cast) does need one: a node of a
+  A tool gathers nodes up to its tier, by a press and by attacking alike (GitHub #2990). Any damage breaks a
+  node (`BezgelorWorld.Zone.Harvest`), and the tool's gathering spell is one way of doing it; without a tool
+  for the tradeskill only nodes of tier 1 can be broken, as with the Novice one (`hit_check/2`).
+  Pressing F on a node does need one: a node of a
   tradeskill that has tools (Mining, Survivalist, Relic Hunter; farming has none)
   is gathered that way only with a matching tool equipped, and a tool gathers
   nodes up to its tier (its power level / 10; the Multi-Tool tier 5; `check/2`).
+  The press casts the tool's own channel on the node (`gathering_spell/2`), as retail did (GitHub #3226; the
+  tools' tooltip: "Equip in your tool slot and right-click a mining node to use").
   A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
   takes a share of health that rises with the tool's tier (15, 18, 20, 22,
   25%). The share is of the node kind's base health at its level
@@ -43,6 +46,9 @@ defmodule BezgelorWorld.Harvest.Tools do
   @tool_slot 6
   @multi_tool 538
   @types %{13 => 201, 15 => 272, 18 => 273}
+  # The Multi-Tool's activate spell (82517) only proxies one channel for each tradeskill, by the node's kind
+  # (its three Proxy rows: "MTX - Quantum Laser Pickaxe", "- Quantum Laser Chainsaw", "- Quantum Relic Blaster").
+  @multi_tool_channels %{13 => 82_522, 15 => 82_520, 18 => 82_526}
 
   @doc "The EquippedItem slot of the tool (6)."
   def slot, do: @tool_slot
@@ -67,19 +73,38 @@ defmodule BezgelorWorld.Harvest.Tools do
   """
   @spec node_pulse?(map(), map(), non_neg_integer()) :: boolean()
   def node_pulse?(%{entity_type: 5, creature_id: creature_id}, %{type: :player, character_id: cid}, spell4_id) do
-    read = fn -> BezgelorDb.Inventory.get_items(cid, :equipped) end
+    read = fn -> BezgelorDb.WornCache.equipped(cid) end
 
     with %{tradeskill_id: tradeskill} <- BezgelorWorld.Zone.Harvest.gathering_node(creature_id),
          {:ok, equipped} <- BezgelorWorld.Zone.Harvest.stored(cid, read),
          tool when is_integer(tool) <- equipped_tool(equipped),
          true <- matches?(tool, tradeskill) do
-      match?(%{spell4IdOnActivate: ^spell4_id}, Store.get_item_special(tool))
+      spell4_id == gathering_spell(tool, tradeskill) or
+        match?(%{spell4IdOnActivate: ^spell4_id}, Store.get_item_special(tool))
     else
       _ -> false
     end
   end
 
   def node_pulse?(_victim, _attacker, _spell4_id), do: false
+
+  @doc """
+  The channel (Spell4) the tool `item_id` gathers a node of the tradeskill with: its activate spell, or for the
+  Multi-Tool the one that spell proxies for the tradeskill. Nil for no tool, or a tool of another tradeskill.
+  """
+  @spec gathering_spell(non_neg_integer() | nil, non_neg_integer() | nil) :: pos_integer() | nil
+  def gathering_spell(item_id, tradeskill_id) do
+    with true <-
+           needs_tool?(tradeskill_id) and is_integer(item_id) and matches?(item_id, tradeskill_id),
+         {:ok, %{type_id: type}} when type != @multi_tool <- Store.get(:items, item_id),
+         %{spell4IdOnActivate: spell} when is_integer(spell) and spell > 0 <-
+           Store.get_item_special(item_id) do
+      spell
+    else
+      {:ok, %{type_id: @multi_tool}} -> Map.fetch!(@multi_tool_channels, tradeskill_id)
+      _ -> nil
+    end
+  end
 
   @doc """
   The health a tool's pulse takes its share of: the node kind's BaseHealth row
@@ -113,7 +138,8 @@ defmodule BezgelorWorld.Harvest.Tools do
 
   @doc """
   Is this Spell4 a gathering tool's activate spell (the ItemSpecial spell4IdOnActivate of an item of
-  a tool's Item2Type: the pickaxes', chainsaws', relic blasters' and the Multi-Tool's channels)?
+  a tool's Item2Type: the pickaxes', chainsaws', relic blasters' and the Multi-Tool's), or one of the
+  Multi-Tool's channels?
   """
   @spec tool_spell?(non_neg_integer()) :: boolean()
   def tool_spell?(spell4_id), do: MapSet.member?(tool_spells(), spell4_id)
@@ -133,7 +159,7 @@ defmodule BezgelorWorld.Harvest.Tools do
               tool_type?(Map.get(item, :type_id)),
               %{spell4IdOnActivate: spell} <- [Store.get_item_special(item.id)],
               is_integer(spell) and spell > 0,
-              into: MapSet.new(),
+              into: MapSet.new(Map.values(@multi_tool_channels)),
               do: spell
 
         if MapSet.size(spells) > 0, do: :persistent_term.put({__MODULE__, :tool_spells}, spells)
@@ -183,6 +209,22 @@ defmodule BezgelorWorld.Harvest.Tools do
     end
   end
 
+  @doc """
+  May a character break a node (`%{tradeskill_id, tier}`) by attacking it with the tool in `tool_item_id` (nil:
+  none for the tradeskill)? A node of tier 1 breaks with anything; one above it asks for what a press does
+  (`check/2`), so that taking the tool off is no way round it (docs/design/designed-values.md, "Gathering tools
+  and group harvest").
+  """
+  @spec hit_check(map() | nil, non_neg_integer() | nil) :: :ok | {:error, :no_tool | :tool_tier}
+  def hit_check(info, tool), do: if(tiered?(info), do: check(info, tool), else: :ok)
+
+  @doc "Does breaking this node depend on the tool: a node of a tradeskill with tools, above tier 1?"
+  @spec tiered?(map() | nil) :: boolean()
+  def tiered?(%{tradeskill_id: ts, tier: tier}) when is_integer(tier) and tier > 1,
+    do: needs_tool?(ts)
+
+  def tiered?(_info), do: false
+
   # The Tool slot is EquippedItem 6; slot 7 is also looked at for a tool (ItemSlot 7, WeaponTool).
   @tool_slots [@tool_slot, 7]
 
@@ -200,4 +242,12 @@ defmodule BezgelorWorld.Harvest.Tools do
       if i.slot in @tool_slots and matches?(i.item_id, tradeskill_id), do: i.item_id
     end)
   end
+
+  @doc """
+  `equipped_tool/2` of what the character wears now. Every hit on a node asks for it, twice for each node an attack
+  reaches, so it comes from `BezgelorDb.WornCache`, which a change of equipment empties, not from the database.
+  """
+  @spec worn_tool(integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def worn_tool(character_id, tradeskill_id),
+    do: character_id |> BezgelorDb.WornCache.equipped() |> equipped_tool(tradeskill_id)
 end

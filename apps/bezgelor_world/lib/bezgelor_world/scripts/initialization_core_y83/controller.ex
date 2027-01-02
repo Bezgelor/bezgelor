@@ -513,7 +513,8 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Controller do
         centre = src.position
         yaw = Fight.yaw_to(centre, {1268.0, centre |> elem(1), 876.0})
         until = now(ctx) + @maze_ms
-        pulled = alive_players(ctx)
+        # (Not one in the Void: a push has no caster and would reach them there.)
+        pulled = Context.reached(ctx, alive_players(ctx))
         Logger.info("[Script] Operants: Transmission #{n} from #{unit} at #{level} %", zone_id: ctx.world_id)
         Fight.mechanic(ctx, @name, "transmission", "begun_#{n}")
 
@@ -608,8 +609,11 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Controller do
   defp bath_target(ctx) do
     tanks = for o <- Context.creatures(ctx, @operant), into: MapSet.new(), do: Context.tank(ctx, o.guid)
 
-    case Enum.reject(alive_players(ctx), &MapSet.member?(tanks, &1.guid)) do
-      [] -> List.first(alive_players(ctx))
+    # (One in the Void only when nobody else is there, not even a tank.)
+    players = Context.within_reach(ctx, alive_players(ctx))
+
+    case Enum.reject(players, &MapSet.member?(tanks, &1.guid)) do
+      [] -> List.first(players)
       candidates -> Enum.random(candidates)
     end
   end

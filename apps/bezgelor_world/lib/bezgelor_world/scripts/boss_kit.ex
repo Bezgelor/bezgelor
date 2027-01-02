@@ -20,9 +20,17 @@ defmodule BezgelorWorld.Scripts.BossKit do
   `damage_scale` lives) x GameFormula 1266, before the player's armor of that
   school, the same rule the damage calculator applies to a creature's Damage
   row; it has no variance and cannot crit (designed). A power may name the spell
-  it stands for, `{spell4_id, power}`: an attack of the boss that is held at an
-  old damage scale is lowered here (`Script.HeldHazards`), as the damage
+  it stands for, `{spell4_id, power}`: an attack that keeps a share of the
+  full damage (`Script.HeldHazards`, `limits`) is lowered here, as the damage
   calculator lowers a cast's.
+
+  **Who a group-wide hit is for** (`group/2`): the players in the fight (`Context.in_fight/1`: whoever would have
+  something of the kill) as far as the spell's own circle round the boss reaches (the client's Spell4AoeTargetConstraints), and
+  whoever else is within 40 m of him. Nobody on a taxi in flight, who could do nothing about it, takes this or any
+  other damage this module deals, and no zone's aura (`Context.on_foot/2`). An open world is
+  one zone instance with every player of the continent in it, so `Context.players/1` is not the group there (it is in
+  an instance, whose bosses do not use `group/2`). Whatever a world boss does to "everyone" or to a player picked at
+  random goes through `group/2` or a range of its own.
 
   A zone is a map in the module's `zones` state:
 
@@ -48,6 +56,13 @@ defmodule BezgelorWorld.Scripts.BossKit do
   # Assault power (physical, tech) and support power (magic): the creature's rating properties.
   @assault_rating 35
   @support_rating 36
+  # How far from a world boss his group-wide hits reach a player who is not in the fight. Ours (designed): close to
+  # him. The client's own circles, which hold for the players in the fight, are 200 m for King Crusher, Sting of the
+  # Swarm and Rending Tremor, 150 m for Thunderclap and 40 m for Multiple Flash Freeze.
+  @bystander_range 40.0
+  # The circle for what has none of its own round the boss (the reach of Dreamspore's vegetable): the widest of the
+  # client's.
+  @widest_circle 200.0
   # Damage-dealt multipliers per school (the encounter's damage scale sets these).
   @dealt %{@physical => 141, @tech => 142, @magic => 143}
 
@@ -102,18 +117,53 @@ defmodule BezgelorWorld.Scripts.BossKit do
     end
   end
 
-  @doc "`{:hurt, ...}` actions for each of `players`: `power` x assault power, after each one's armor."
+  @doc """
+  `{:hurt, ...}` actions for each of `players` but those on a taxi in flight: `power` x assault power, after each one's
+  armor.
+  """
   def hurt_list(ctx, players, power, school \\ @physical) do
     raw = raw_damage(ctx, power, school)
-    for p <- players, raw > 0, do: {:hurt, p.guid, max(mitigated(ctx, p, raw, school), 1), :self}
+    for p <- Context.on_foot(ctx, players), raw > 0, do: {:hurt, p.guid, max(mitigated(ctx, p, raw, school), 1), :self}
   end
 
   @doc """
-Every live player takes the hit, except those in `except` (unit ids): a raid-wide cast whose own spell already
-hit some of them (`on_cast_completed`'s `hit` list).
-"""
-  def hurt_all(ctx, power, school \\ @physical, except \\ []) do
-    players = for p <- Context.players(ctx), p.alive?, p.guid not in except, do: p
+  Whom a world boss's group-wide hit is for (see the moduledoc): the live players in the fight inside the circle of
+  `spell4_id` round him (without a spell, or for one without a circle, 200 m), and the others in it who are within
+  40 m of him. A player on a taxi in flight is left out, in the fight or not. [] without a boss.
+  """
+  def group(ctx, spell4_id \\ nil), do: group_within(ctx, circle(spell4_id))
+
+  @doc "`group/2` with a circle of `metres`: the range of a spell or a script instead of a spell's own circle."
+  def group_within(ctx, metres) do
+    case Context.owner(ctx) do
+      %{position: position} ->
+        fighting = MapSet.new(Context.in_fight(ctx))
+
+        for p <- Context.on_foot(ctx, Context.players_in_range(ctx, position, metres)),
+            MapSet.member?(fighting, p.guid) or
+              Context.distance(p.position, position) <= @bystander_range,
+            do: p
+
+      _ ->
+        []
+    end
+  end
+
+  defp circle(nil), do: @widest_circle
+
+  defp circle(spell4_id) do
+    case Store.spell4_aoe_target_constraints(spell4_id) do
+      %{maxRange: range} when is_number(range) and range > 0 -> range / 1
+      _ -> @widest_circle
+    end
+  end
+
+  @doc """
+  The group in the circle of `spell4_id` (`group/2`) takes the hit, except those in `except` (unit ids): a raid-wide
+  cast whose own spell already hit some of them (`on_cast_completed`'s `hit` list).
+  """
+  def hurt_all(ctx, spell4_id, power, school \\ @physical, except \\ []) do
+    players = for p <- group(ctx, spell4_id), p.guid not in except, do: p
     hurt_list(ctx, players, power, school)
   end
 
@@ -147,11 +197,14 @@ hit some of them (`on_cast_completed`'s `hit` list).
     for id <- List.wrap(ids), {:ok, td} <- [Store.get(:telegraph_damage, id)], do: td
   end
 
-  @doc "The live players inside any of the TelegraphDamage `shapes` placed at `position` facing `yaw`."
+  @doc """
+  The live players inside any of the TelegraphDamage `shapes` placed at `position` facing `yaw`, but those on a taxi in
+  flight; for a creature's script not those in the Void either, whom it does not reach (`Context.reached/2`).
+  """
   def players_inside(ctx, shapes, position, yaw) do
     placed = for td <- shapes, do: Telegraph.new(td, position, yaw, caster_is_player: false)
 
-    for p <- Context.players(ctx),
+    for p <- Context.reached(ctx, Context.on_foot(ctx, Context.players(ctx))),
         p.alive?,
         Enum.any?(placed, &Telegraph.inside?(&1, p.position, 1.0)),
         do: p
@@ -306,7 +359,7 @@ hit some of them (`on_cast_completed`'s `hit` list).
 
   @doc """
   An encounter's end (a wipe, a kill): the module's own clean-up actions go **before** the generic runner's,
-  because a wipe despawns the boss (`despawn_on_reset`) and a despawned boss's script can no longer reach what
+  because a wipe can despawn the boss (`despawn_on_reset`) and a despawned boss's script can no longer reach what
   it spawned. `result` is what the runner's hook returned; `reset` rewrites the state it left.
   """
   def cleanup_first(result, cleanup, ctx, reset) do

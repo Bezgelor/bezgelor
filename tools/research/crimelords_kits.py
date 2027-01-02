@@ -1,4 +1,5 @@
 """Spell metadata from the client tables and kits built from archived Jabbithole ability lists (Crimelords of Whitevale)."""
+import math
 import os
 import sys
 
@@ -51,6 +52,52 @@ def ground_target(sid):
     return False
 
 
+def first_hit_ms(sid, depth=2):
+    """When the spell first deals damage, in ms after the cast begins, by a row of its own or of a spell it proxies; None when it deals none. A spell
+    in phases (SpellPhase) runs a row in the phases its phaseFlags name, each phaseDelay after the one before; any other at the end of its cast."""
+    s = row('Spell4', sid) if _sp else None
+    if not s:
+        return None
+    # (T['SpellPhase'], not get: a table cache from before extract.py read it would give hits that are too early)
+    # Only a Multiphase spell (Spell4Base castMethod 8) runs in phases, as in Spell.CastMethod.
+    base = row('Spell4Base', s['spell4BaseIdBaseSpell'])
+    phases = sorted((p for p in T['SpellPhase'] if p['spell4IdOwner'] == sid), key=lambda p: p['orderIndex']) if base and base['castMethod'] == 8 else []
+    times = []
+    for e in _sp.EFF_BY_SPELL.get(sid, []):
+        proxied = e['dataBits00'] if e['effectType'] == 26 else 0
+        after = 0 if e['effectType'] == 8 else (first_hit_ms(proxied, depth - 1) if proxied and proxied != sid and depth else None)
+        if after is None:
+            continue
+        at = 0 if phases else s['castTime']
+        for p in phases:
+            at += p['phaseDelay']
+            if e['phaseFlags'] >> p['orderIndex'] & 1:
+                break
+        else:
+            if phases:
+                continue
+        times.append(at + e['delayTime'] + after)
+    return min(times, default=None)
+
+
+def lingers(sid, at_least=0):
+    """How long the unit that throws a spell stays: at least half a second after the first hit, or it is gone before it hits."""
+    return max(at_least, math.ceil(((first_hit_ms(sid) or 0) + 500) / 100) * 100)
+
+
+# What the bodies of the creature and of the one it fights add to a circle round it, between their centres: it swings from up to
+# 6.65 m, and stops anywhere below that, so a 4 m circle counted from centre to centre would miss the one it fights.
+BODIES_M = 2.7
+
+
+def round_caster_m(sid):
+    """A spell that draws no area but takes every foe round its caster (Spell4AoeTargetConstraints, a full circle): the circle's radius and the
+    bodies' part, else None."""
+    s = row('Spell4', sid)
+    c = row('Spell4AoeTargetConstraints', s['spell4AoeTargetConstraintsId']) if s and s['spell4AoeTargetConstraintsId'] else None
+    return round(c['maxRange'] + BODIES_M, 1) if c and c['maxRange'] > 0 and c['angle'] == 360 else None
+
+
 def kit_abilities(slug_n, slug_v=None, drop=(), prefer=None, first=5000, every=16000, step=3500, armor=None, label_extra='', targets=None, everies=None, while_casting=()):
     """(auto_attack ids, [ability]) from the Jabbithole ability lists of the normal and veteran page.
 
@@ -76,7 +123,10 @@ def kit_abilities(slug_n, slug_v=None, drop=(), prefer=None, first=5000, every=1
         if is_aa(sid):
             continue
         m = spell_meta(sid)
-        gt = ground_target(sid)
+        # (a spell that draws no area is the creature's own cast: a unit that casts it at itself hurts nobody)
+        drawn = bool(m['tel'])
+        gt = ground_target(sid) and drawn
+        around = round_caster_m(sid) if ground_target(sid) and not drawn else None
         busy = (m['cast'] + m['chan']) / 1000.0
         ev = max(every + 2000 * i, int(busy * 1000) + 6000, m['cd'] + 4000)
         target = 'random_player' if (gt or m['rng'] >= 20) else ('self' if (m['tel'] and m['tel'][0][0] in ('circle', 'ring') and m['tel'][0][2] == (0.0, 0.0) and m['rng'] == 0) else 'target')
@@ -87,8 +137,12 @@ def kit_abilities(slug_n, slug_v=None, drop=(), prefer=None, first=5000, every=1
                'Spell4 %d "%s"; ability lists: ' % (sid, m['desc'][:80]) + JHP % (JH[slug_n][6] if slug_n in JH else '2016', slug_n) + label_extra,
                jitter=1500)
         if gt and not (targets or {}).get(name):
-            a['hazard'] = hazard(linger=int(max(busy, 1.5) * 1000) + 800)
+            a['hazard'] = hazard(linger=lingers(sid, int(max(busy, 1.5) * 1000) + 800))
             a['target'] = 'random_player'
+        if around and not (targets or {}).get(name):
+            a['target'] = 'self'
+            a['around_m'] = around
+            a['label'] += '; it draws no area: it hits every foe round the creature, %g m by its Spell4AoeTargetConstraints and %g m for the two bodies' % (around - BODIES_M, BODIES_M)
         if veteran_only:
             a['difficulty'] = 'veteran'
         if name in while_casting:

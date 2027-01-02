@@ -89,6 +89,39 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
     assert_in_delta count, 1.75 / 0.52, 1.0e-5
   end
 
+  # {challenge, WorldZone in its area, a creature placed there}. Tanglemore Terminator's (510) Gobbler
+  # stands just outside of Tanglemore Den, where none of its faction is placed.
+  @by_faction [
+    {74, 974, 17_099},
+    {449, 1585, 30_400},
+    {450, 1573, 57_148},
+    {468, 396, 30_464},
+    {510, 1817, 32_912},
+    {646, 2114, 37_962},
+    {1008, 2889, 52_020},
+    {1021, 1709, 23_885},
+    {1093, 4203, 57_168},
+    {1102, 4154, 54_996},
+    {1118, 2686, 37_963}
+  ]
+
+  test "each named Combat challenge with a faction target starts on a kill of that faction and counts it" do
+    for {id, area, creature_id} <- @by_faction do
+      %{type: 0, target: target} = Challenge.info(id)
+      assert {:ok, %{type: 3}} = BezgelorData.Store.get(:target_groups, target)
+
+      # Only this challenge is unlocked: an area can have a second Combat challenge, and one runs at a time.
+      {only, _} = Challenge.unlock(%Challenge{}, id, 0)
+      state = in_world_zone(area)
+      assert id in Challenge.summary(PlayerChallenges.get(state, @guid).challenges, 0).unlocked
+
+      state = put_in(state.player_challenges[@guid].challenges, only) |> kill(creature_id)
+
+      assert %{^id => %{count: count}} = PlayerChallenges.get(state, @guid).challenges.active
+      assert count > 0, "challenge #{id}"
+    end
+  end
+
   test "a creature of another faction does not count" do
     # Scorched Tangleroot (30437), faction 498, in the same area.
     state = in_emberwood() |> kill(30_437)

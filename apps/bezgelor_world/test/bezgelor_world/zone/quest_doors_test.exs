@@ -250,7 +250,13 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
         {"the Secret Door on Mount Tempest, for a player without the quest", [], 20_386,
          {5249.4, -771.1, -2406.2}, {5294.15, -861.32, -2417.19}},
         {"the Secret Door in Tempest Refuge back up to the peak", [], 20_385,
-         {5294.1, -861.3, -2417.2}, {5249.93, -771.06, -2406.69}}
+         {5294.1, -861.3, -2417.2}, {5249.93, -771.06, -2406.69}},
+        # The windmill of the vista "Windmill Fun" (path mission 786, GitHub #1452): the same spell, and WorldLocation2
+        # 15703 and 15702, one beside each door.
+        {"the Windmill Door at the foot of Galeras' windmill up to the vista", [], 21_213,
+         {4691.0, -831.0, -2042.6}, {4699.92, -817.31, -2048.88}},
+        {"the Windmill Door at the top back down", [], 21_223, {4699.9, -817.3, -2048.9},
+         {4691.02, -831.04, -2042.59}}
       ] do
     test "#{name} moves the player", %{id: id} do
       for {quest, state, objectives} <- unquote(Macro.escape(quests)) do
@@ -366,6 +372,8 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
 
     landed = state |> PlayerChallenges.by_door(1, @race) |> PlayerChallenges.door_landed(1)
     refute Challenge.active?(landed.player_challenges[1].challenges, @race)
+    # (the player did not give it up: walking in starts it as before)
+    refute Challenge.tried?(landed.player_challenges[1].challenges, @race)
     assert_receive {:"$gen_cast", {:send_packet, :server_challenge_result, _}}
   end
 

@@ -134,6 +134,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (19313, 19318: Alpha Sanctum Expedition's last chamber, in place of the portal's marker in the city.)
       # (16621, 17645, 17874, 17877: the Exanite Resonance Tower of The Game's Afoot and Endgame, #2742.)
       # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
+      # (16181: Face the Phage Lord's way out of the Phagelabs, whose `data` is a WorldZone.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
       # (18471: the pad back to the Water Temple's main room, The Sunken Temple.)
@@ -163,6 +164,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  15016,
                  15096,
                  15120,
+                 16181,
                  16393,
                  16550,
                  16551,

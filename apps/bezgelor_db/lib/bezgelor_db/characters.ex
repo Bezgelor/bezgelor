@@ -24,6 +24,7 @@ defmodule BezgelorDb.Characters do
   """
 
   import Ecto.Query
+  require Logger
   alias BezgelorDb.{Inventory, Repo}
   alias BezgelorDb.Schema.{Character, CharacterAppearance, CharacterCurrency}
 
@@ -77,6 +78,76 @@ defmodule BezgelorDb.Characters do
     |> preload(:appearance)
     |> order_by([c], desc: c.last_online)
     |> Repo.all()
+  end
+
+  @doc "The characters of an account with the realm of each: `[{id, realm_id}]`. Deleted ones are left out."
+  @spec ids_and_realms(integer()) :: [{integer(), integer()}]
+  def ids_and_realms(account_id) do
+    Character
+    |> where([c], c.account_id == ^account_id and is_nil(c.deleted_at))
+    |> select([c], {c.id, c.realm_id})
+    |> Repo.all()
+  end
+
+  # How often `await_rows/2` looks, in milliseconds.
+  @await_rows_ms 20
+
+  @doc """
+  Wait, `timeout` milliseconds at most, until no transaction is at work on the character, its items or its money. One
+  that has just been sent to the database is stored, or not, by then. (A row that is added for the character holds the
+  character's own row by its foreign key.)
+
+  It looks again and again and holds nothing while it waits, so it keeps no writer waiting in turn.
+  """
+  @spec await_rows(integer(), pos_integer()) :: :ok | {:error, :timeout}
+  def await_rows(character_id, timeout) when is_integer(character_id) and is_integer(timeout),
+    do: await_rows_until(character_id, System.monotonic_time(:millisecond) + timeout)
+
+  defp await_rows_until(character_id, until) do
+    left = until - System.monotonic_time(:millisecond)
+
+    cond do
+      left <= 0 ->
+        Logger.warning("Character #{character_id}: its rows are still held")
+        {:error, :timeout}
+
+      rows_held?(character_id, left) ->
+        Process.sleep(min(@await_rows_ms, left))
+        await_rows_until(character_id, until)
+
+      true ->
+        :ok
+    end
+  rescue
+    error in [DBConnection.ConnectionError, Postgrex.Error] ->
+      Logger.warning(
+        "Character #{character_id}: its rows could not be looked at: #{Exception.message(error)}"
+      )
+
+      {:error, :timeout}
+  end
+
+  # The rows that can be locked at once are fewer than there are: another transaction has one.
+  defp rows_held?(character_id, timeout) do
+    Enum.any?(
+      [
+        {"characters", "id"},
+        {"inventory_items", "character_id"},
+        {"character_currencies", "character_id"}
+      ],
+      fn {table, column} ->
+        %{rows: [[held]]} =
+          Repo.query!(
+            "SELECT (SELECT count(*) FROM #{table} WHERE #{column} = $1) <> " <>
+              "(SELECT count(*) FROM " <>
+              "(SELECT 1 FROM #{table} WHERE #{column} = $1 FOR UPDATE SKIP LOCKED) free)",
+            [character_id],
+            timeout: timeout
+          )
+
+        held
+      end
+    )
   end
 
   @doc """
@@ -143,7 +214,7 @@ defmodule BezgelorDb.Characters do
   ## Options
 
   Character attributes:
-  - `:name` - Character name (required, 3-29 chars)
+  - `:name` - Character name (required, 3-30 chars)
   - `:sex` - 0 (male) or 1 (female)
   - `:race` - Race ID
   - `:class` - Class ID
@@ -250,6 +321,15 @@ defmodule BezgelorDb.Characters do
     |> Repo.exists?()
   end
 
+  @doc "Is `name` the name of a character of another account than `account_id`?"
+  @spec name_of_another?(String.t(), integer()) :: boolean()
+  def name_of_another?(name, account_id) when is_binary(name) do
+    Character
+    |> where([c], fragment("lower(?)", c.name) == ^String.downcase(name))
+    |> where([c], is_nil(c.deleted_at) and c.account_id != ^account_id)
+    |> Repo.exists?()
+  end
+
   @doc """
   Update character's last online timestamp.
   """
@@ -260,6 +340,31 @@ defmodule BezgelorDb.Characters do
     character
     |> Ecto.Changeset.change(last_online: now)
     |> Repo.update()
+  end
+
+  @doc """
+  Replace the CharacterFlag bits of `mask` by `flags` in one atomic update; the
+  other bits stay. Returns all the new flags.
+  """
+  @spec set_flags(integer(), non_neg_integer(), non_neg_integer()) ::
+          {:ok, integer()} | {:error, :not_found}
+  def set_flags(character_id, mask, flags) when is_integer(mask) and is_integer(flags) do
+    query =
+      from(c in Character,
+        where: c.id == ^character_id,
+        update: [
+          set: [
+            flags:
+              fragment("(coalesce(?, 0) & ~(?::integer)) | ?::integer", c.flags, ^mask, ^flags)
+          ]
+        ],
+        select: c.flags
+      )
+
+    case Repo.update_all(query, []) do
+      {1, [all]} -> {:ok, all}
+      _ -> {:error, :not_found}
+    end
   end
 
   @doc """

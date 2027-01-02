@@ -62,6 +62,39 @@ defmodule BezgelorWorld.FloorsFixture do
     ])
   end
 
+  # One area of the map (grid gx, gz) whose 16 x 16 cells all have heights `fun.(x, z)`
+  # at world coordinates (the layout of BezgelorData.Terrain).
+  def write_map(dir, map, gx, gz, fun) do
+    File.mkdir_p!(dir)
+    grid_at = 8 + 128 * 128 * 4
+    cells_at = grid_at + 256 * 4
+    cell_bytes = 17 * 17 * 2
+
+    grid_index =
+      for i <- 0..(128 * 128 - 1),
+          into: <<>>,
+          do: <<if(i == gz * 128 + gx, do: grid_at, else: 0)::little-32>>
+
+    cell_index = for i <- 0..255, into: <<>>, do: <<cells_at + i * cell_bytes::little-32>>
+
+    cells =
+      for cz <- 0..15, cx <- 0..15, into: <<>> do
+        for vz <- 0..16, vx <- 0..16, into: <<>> do
+          x = (gx - 64) * 512 + cx * 32 + vx * 2
+          z = (gz - 64) * 512 + cz * 32 + vz * 2
+          <<round((fun.(x, z) + 2048) * 8)::little-16>>
+        end
+      end
+
+    File.write!(Path.join(dir, map <> ".bzt"), [
+      "BZTR",
+      <<1::little-32>>,
+      grid_index,
+      cell_index,
+      cells
+    ])
+  end
+
   defp offsets(number, count, at) do
     for i <- 0..(count - 1), into: <<>>, do: <<if(i == number, do: at, else: 0)::little-32>>
   end

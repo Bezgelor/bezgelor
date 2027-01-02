@@ -49,7 +49,7 @@ It runs these producers in order, into `--out`:
 
 1. `tools/tbl_extractor/language_extractor.py` writes `texts.json`. It runs first because two table
    joins look English names up in it.
-2. `tools/tbl_extractor/extract_game_data.py` writes the 173 transformed tables and the 28 raw
+2. `tools/tbl_extractor/extract_game_data.py` writes the 175 transformed tables and the 28 raw
    dumps (Creature2 and Spline2Node are split into four parts each, as the server expects).
 3. `tools/tbl_extractor/item_special.py` writes `ItemSpecial.json` and `item_specials.json`.
    With `--client-dir`, `tools/tbl_extractor/model_events.py` then writes `ModelEvents.json`: the time
@@ -172,6 +172,28 @@ python3 -I tools/tbl_extractor/extract_game_data.py --only PositionalRequirement
 
 A server reads it at its next start; copy it to a server's data directory as in
 [docs/deploy/README.md](../../docs/deploy/README.md#game-data).
+
+### Upgrading to 1.2.14
+
+Before starting the new release, add three tables to each server's extracted data directory.
+The server can start without them. Without `ItemRandomStat.json`, dropped gear lacks secondary
+stats. Without either `ResourceConversion.json` or `ResourceConversionGroup.json`, the Convert
+button cannot complete exchanges.
+
+From the 1.2.14 checkout, set `DB` to your unpacked client's DB directory and `DATA` to the
+extracted data directory. Put both paths before `--only`, which consumes all following table names.
+
+```bash
+python3 -I tools/tbl_extractor/extract_game_data.py "$DB" "$DATA" \
+    --only ItemRandomStat.tbl ResourceConversion.tbl ResourceConversionGroup.tbl
+```
+
+Check for `3 succeeded, 0 failed`. For client build 16042, the three JSON files contain 52, 90
+and 64 rows respectively. Verify that the server account can read them in the directory it uses
+at startup. After restarting, check the log for any of these names followed by
+`is missing or empty`.
+
+### Earlier changes
 
 `Spell4Casting.json` of an extraction made before 2026-12-24 lacks 297 spells whose only mark is that their buff goes
 with the player through a change of world. Without them such a buff ends at every change of world, and the server logs

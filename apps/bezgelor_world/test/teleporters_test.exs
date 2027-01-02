@@ -286,6 +286,28 @@ defmodule BezgelorWorld.TeleportersTest do
       assert abs(rx - ax) < abs(rx - wx)
     end
 
+    # Report 1617 ("Organic Dismemberment", 5905): the door into the Main Augmentation Area put the player inside the
+    # pad and the ooze at its edge, 3.4 m under its top (WorldLocation2 20223, the zone's exit marker). The client's
+    # pad markers come in pairs, one id apart; the door's is 24941, so the pad inside is 24942, on the pad's top.
+    test "the door into Exo-Lab A37's Main Augmentation Area lands on the pad, not under its edge" do
+      assert [door] =
+               Enum.filter(all(), &(&1.from_marker == 24_941 and &1.to.world_zone == 1352))
+
+      assert door.to_marker == 24_942
+      {:ok, pad} = BezgelorProtocol.Teleport.world_location(24_942)
+      assert close?(door.to.position, pad.position, 0.01)
+      refute close?(door.to.position, {-5102.361, -1220.112, 362.009}, 8.0)
+
+      # the way out starts on the same pad: arriving does not send the player back, stepping on again does
+      pads = Teleporters.for_world(22)
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      assert {nil, state} = Teleporters.step(pads, offset(door.to.position, 0.5), state)
+      assert {nil, state} = Teleporters.step(pads, offset(door.to.position, 20.0), state)
+
+      assert {%{from_marker: 24_942, to_marker: 24_941}, _} =
+               Teleporters.step(pads, door.to.position, state)
+    end
+
     # The rule behind it: every end with a map marker lands on that marker (sideways), whatever unit the trigger is.
     test "every teleporter whose far end has a map marker lands on that marker" do
       for t <- all(), is_integer(Map.get(t, :to_marker)) and t.to_marker > 0 do
@@ -714,12 +736,12 @@ defmodule BezgelorWorld.TeleportersTest do
 
   describe "the return pads of Exo-Lab A37's Augmentation Chamber (reports 1099, 1708, 2394)" do
     # WorldLocation2 24939 and 24940 (zone 1478) at the two ends of the chamber; the way back to the main floor is the
-    # arrival pad, WorldLocation2 20223 (zone 1352), which players already land on.
+    # teleporter pad, WorldLocation2 24942 (zone 1352), which players coming in by the door land on.
     @chamber_pads [
       {"a37-chamber-east:return", {-5028.1, -1211.0, 576.7}},
       {"a37-chamber-west:return", {-5177.6, -1211.0, 576.7}}
     ]
-    @main_floor_pad {-5102.361, -1220.112, 362.009}
+    @main_floor_pad {-5102.885, -1216.702, 370.127}
 
     test "stepping onto either pad carries the player to the main floor's arrival pad" do
       pads = Teleporters.for_world(22)
@@ -740,7 +762,7 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "a37-chamber-east:return"}, _} = Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
     end
 
-    test "they lead one way, are a guess, and name the likelier retail target" do
+    test "they lead one way, are a guess, and name their target" do
       for {id, _} <- @chamber_pads do
         t = Teleporters.get(id)
         assert t.rule == "designed"

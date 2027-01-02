@@ -59,6 +59,10 @@ defmodule BezgelorWorld.WarmupStepsTest do
     assert {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0} in Warmup.steps()
   end
 
+  test "the first boss of a veteran dungeon finds the dungeons' item lists built at start-up" do
+    assert {:dungeon_loot, &BezgelorData.DungeonLoot.warm/0} in Warmup.steps()
+  end
+
   test "the activate spells and the step forms come before every other step" do
     assert [:activate_spells, :step_forms | _] = Enum.map(Warmup.steps(), &elem(&1, 0))
   end

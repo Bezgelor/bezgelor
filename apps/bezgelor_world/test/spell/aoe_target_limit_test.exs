@@ -94,11 +94,11 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     actions
   end
 
-  defp run(spell4_id, caster, units, target) do
+  defp run(spell4_id, caster, units, target, extra \\ %{}) do
     request = %{spell4_id: spell4_id, client_cast_id: 7, target_id: target || caster.guid}
     {state, actions} = Caster.cast(Caster.new(), request, caster, 1_000)
     cast_id = hd(for {:schedule, _, id} <- actions, do: id)
-    Caster.execute(state, cast_id, caster, 1_000, world([caster | units]))
+    Caster.execute(state, cast_id, caster, 1_000, Map.merge(world([caster | units]), extra))
   end
 
   # Cast `spell4_id` and run every execution it schedules (a channel's pulses), up to 5: all their actions.
@@ -123,8 +123,8 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
 
   # The units that auras of `aura_spell4_id` land on when the casts the execution of `spell4_id`
   # proxied run (Mending Probes: its HoT, cast at the medic and at each unit it took).
-  defp auras_of_proxied(spell4_id, aura_spell4_id, caster, units) do
-    {state, actions} = run(spell4_id, caster, units, nil)
+  defp auras_of_proxied(spell4_id, aura_spell4_id, caster, units, extra \\ %{}) do
+    {state, actions} = run(spell4_id, caster, units, nil, extra)
 
     for({:schedule, ms, id} <- actions, do: {ms, id})
     |> Enum.flat_map(fn {ms, id} ->
@@ -132,6 +132,18 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
       for {:apply_aura, guid, %{spell4_id: ^aura_spell4_id}} <- actions, do: guid
     end)
     |> Enum.uniq()
+  end
+
+  test "Empowering Probes buffs the Medic and party members, skipping a mining bot and an ungrouped player" do
+    medic = player(0x2000_0001, 4, @pos)
+    member = player(0x2000_0002, 4, at(4.0))
+    stranger = player(0x2000_0003, 4, at(2.0))
+    bot = %{creature(0x4000_0001, at(1.0), 219) | creature_id: 53_180}
+    units = [bot, stranger, member]
+    group = %{same_group?: fn a, b -> a == medic.guid and b == member.guid end}
+
+    assert Enum.sort(auras_of_proxied(41_533, 41_534, medic, units, group)) == [medic.guid, member.guid]
+    assert auras_of_proxied(41_533, 41_534, medic, units) == [medic.guid]
   end
 
   describe "the data" do
@@ -262,6 +274,18 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     assert Enum.sort(damaged) == Enum.sort([primary.guid, near_a.guid, near_b.guid])
   end
 
+  # Crush's hit is aimed at its primary target and its area (targetFlags 0x6), and its 4 foes are the others: retail
+  # logs have five foes in one Crush, though the tables say 4.
+  test "Esper Crush (32812) hits the primary foe and the 4 closest of the five others within 4 m of it" do
+    esper = player(0x2000_0001, 3, @pos)
+    primary = creature(0x4000_0011, at(5.0, 0.0), @hostile)
+    others = for i <- 1..5, do: creature(0x4000_0011 + i, at(5.0 + i * 0.5, 0.0), @hostile)
+
+    damaged = damage_of_delayed_proxies(32_812, esper, Enum.reverse([primary | others]), primary.guid)
+
+    assert Enum.sort(damaged) == Enum.map([primary | Enum.take(others, 4)], & &1.guid)
+  end
+
   # SWAT: Fire in the Hole (path mission 1028, issue 992): the Soldier's Burrow Buster Grenade (28564)
   # has no Spell4Telegraph row and its damage (effect 50106) aims at telegraph targets only (0x4), with
   # AoE constraints of 10 targets within 10 m. The player throws it at a burrow it has targeted: with no
@@ -279,6 +303,17 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
           do: guid
 
     assert Enum.sort(hit) == Enum.sort([burrow.guid, near.guid])
+  end
+
+  # Its rows are aimed at the area alone (0x4), so the unit it is thrown at is one of its 10.
+  test "the Burrow Buster Grenade (28564) takes 10 units, the one it is thrown at among them" do
+    soldier = player(0x2000_0001, 1, @pos)
+    foes = for i <- 0..11, do: creature(0x4000_0021 + i, at(8.0 + i * 0.5, 0.0), @hostile)
+
+    hit =
+      for {:impact, _ms, guid, _landed, _blocked} <- channel(28_564, soldier, foes, hd(foes).guid), do: guid
+
+    assert Enum.sort(hit) == foes |> Enum.take(10) |> Enum.map(& &1.guid)
   end
 
   test "a Stalker Soldier's delayed Burrow Buster hit closes a Canimid Burrow" do
@@ -334,6 +369,53 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
           do: Decode.go(bin)
 
     for foe <- foes, do: assert(foe.guid in go.target_ids)
+  end
+
+  # The powers of world 2967 ("Power by Proxy", issue #2436): their base's `targetGroupIdAoeGroup` names the
+  # creatures they are for, plain objects their ally mechanics would leave out.
+  describe "a spell for the creatures of its AoE TargetGroup" do
+    @grow_plants 57_636
+    @pod_group 8099
+
+    test "Grow Plants (57636) takes a pod and a seedling, not the player, a villager or a foe beside them" do
+      player = player(0x2000_0001, 1, @pos)
+      {:ok, %{data0: a, data1: b}} = Store.get_target_group(@pod_group)
+      members = AoeTargets.aoe_creatures(@grow_plants)
+      assert a in members and b in members
+      assert AoeTargets.disposition(%{id: @grow_plants}) == {:group, [], members}
+
+      units =
+        for {id, faction, n} <- [
+              {a, 219, 1},
+              {b, 219, 2},
+              {70_967, 171, 3},
+              {70_967, @hostile, 4}
+            ],
+            do: %{creature(0x4000_0010 + n, at(5.0 + n * 0.2), faction) | creature_id: id}
+
+      request = %{
+        spell4_id: @grow_plants,
+        client_cast_id: 7,
+        target_id: 0,
+        ground_position: at(5.5)
+      }
+
+      {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
+      done = follow(state, actions, player, units, 1_000, 3)
+      [go | _] = for {_, :server_spell_go, bin} <- done, do: Decode.go(bin)
+
+      # (its limit is the nearest one; which of the two is not this test's matter)
+      assert [_ | _] = taken = go.target_ids -- [player.guid]
+      assert Enum.all?(taken, &(&1 in [0x4000_0011, 0x4000_0012]))
+    end
+
+    test "every other spell is for whom it was for" do
+      for id <- [@mending_probes, @crisis_wave, @atomic_surge, @nullifier, 31_757, 28_564] do
+        assert AoeTargets.aoe_creatures(id) == []
+        {:ok, spell} = Store.get(:spells, id)
+        refute match?({:group, _, [_ | _]}, AoeTargets.disposition(spell))
+      end
+    end
   end
 
   describe "the selection rules (Spell.CodeEnumAOESelectionType)" do
@@ -396,7 +478,8 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
         encounter |> Enum.flat_map(&with_proxies/1) |> Enum.uniq() |> Enum.filter(&limited?/1)
 
       # (267 with Fragment Zero's security beam, Spell4 78327: Spell4AoeTargetConstraints 357, at most 20 units;
-      # 269 with All Aboard's Orbital Strikes 49944 and 49969)
+      # 269 with All Aboard's Orbital Strikes 49944 and 49969; Volatile Death, Spell4 79027, is one of them:
+      # Fragment Zero's Striker casts it no more, #4055, its X-825 Exploder does)
       assert length(spells) == 269
       for id <- spells, do: assert_limit_applied(id)
     end
@@ -469,6 +552,9 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
         :foes -> {&creature(&1, &2, @hostile), &player(&1, 4, &2)}
         :allies -> {&player(&1, 4, &2), &creature(&1, &2, @hostile)}
         :any -> {&creature(&1, &2, @hostile), nil}
+
+        {:group, _, [id | _]} ->
+          {&Map.put(creature(&1, &2, @hostile), :creature_id, id), &creature(&1, &2, @hostile)}
       end
 
     for_it =

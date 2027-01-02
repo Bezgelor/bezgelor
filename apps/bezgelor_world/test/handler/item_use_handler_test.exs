@@ -270,6 +270,151 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     assert Inventory.get_item(character.id, last.id) == nil
   end
 
+  test "a second item of a pet flair the character has is refused and stays in the bag", ctx do
+    %{state: state, character: character} = ctx
+
+    # Item 44849: Spell4 72272 "Mount Customization - Ground - Phageform - Side", PetFlair 10; no prerequisite asks for it.
+    [first, second] =
+      for slot <- [4, 5] do
+        {:ok, item} =
+          %InventoryItem{}
+          |> InventoryItem.changeset(%{
+            character_id: character.id,
+            item_id: 44_849,
+            container_type: :bag,
+            bag_index: 0,
+            slot: slot,
+            quantity: 1,
+            max_stack: 1
+          })
+          |> Repo.insert()
+
+        item
+      end
+
+    assert [] = use_item(state, 611, 4)
+    for _ <- 1..2, do: assert_receive({:sent, :server_unlock_pet_flair, _}, 4_000)
+    assert Inventory.get_item(character.id, first.id) == nil
+
+    assert [:server_generic_error, :server_chat, :server_spell_cast_result] = use_item(state, 612, 5)
+    refute_receive {:sent, :server_unlock_pet_flair, _}, 1_000
+    assert %{quantity: 1} = Inventory.get_item(character.id, second.id)
+  end
+
+  test "an item is refused only when all it gives is known: a title, and a hoverboard with its flairs", ctx do
+    %{character: %{id: id}} = ctx
+    alias BezgelorWorld.ItemUse.Known
+    spell = &BezgelorData.Store.get_item_special(&1).spell4IdOnActivate
+
+    # "Title: The Bojo" (CharacterTitle 368), had, taken away and had again.
+    bojo = spell.(81_279)
+    assert Known.refusal(id, bojo) == nil
+    :ok = BezgelorDb.Titles.save(id, %{title_id: 368})
+    assert Known.refusal(id, bojo) =~ "this title"
+    :ok = BezgelorDb.Titles.save(id, %{title_id: 368, revoked: true})
+    assert Known.refusal(id, bojo) == nil
+
+    # The Blue Steel Hoverboard's package also gives flairs 190 to 192, which three other items give one by one.
+    for flair <- 190..192, do: BezgelorDb.PetCustomisations.unlock_flair(id, flair)
+    assert Known.refusal(id, spell.(86_715)) =~ "this customization"
+    assert Known.refusal(id, spell.(86_714)) == nil
+    assert Known.refusal(id, spell.(@food)) == nil
+  end
+
+  test "a recipe, a mount or a vanity pet the character has is refused, one it has not is taken",
+       ctx do
+    %{character: %{id: id}} = ctx
+    alias BezgelorDb.{Collections, Tradeskills}
+    alias BezgelorWorld.ItemUse.Known
+    spell = &BezgelorData.Store.get_item_special(&1).spell4IdOnActivate
+
+    gives = fn item ->
+      for e <- BezgelorData.Store.get_spell4_effects(spell.(item)), do: e.dataBits00
+    end
+
+    # A recipe that is learned is refused; a variant found on the grid is not.
+    [one] = gives.(13_025)
+    assert Known.refusal(id, spell.(13_025)) == nil
+    Tradeskills.ensure_discovery(id, one, 1, {0.0, 0.0})
+    assert Known.refusal(id, spell.(13_025)) == nil
+    Tradeskills.learn_schematic(id, one, 1)
+    assert Known.refusal(id, spell.(13_025)) =~ "already know this recipe"
+
+    for {item, unlock, word} <- [
+          {34_025, &Collections.unlock_character_mount/3, "this mount"},
+          {53_824, &Collections.unlock_character_pet/3, "this pet"}
+        ] do
+      [given] = gives.(item)
+      assert Known.refusal(id, spell.(item)) == nil
+      {:ok, _} = unlock.(id, given, "spell")
+      assert Known.refusal(id, spell.(item)) =~ word
+    end
+  end
+
+  # Item 13025 has one charge; item 28280 has none and no stack. Each is one GiveSchematic row.
+  # The client's TradeskillSchematic2 has no row for what these teach: nothing could be learned.
+  test "a recipe that can teach nothing is refused", %{character: %{id: id}} do
+    alias BezgelorData.{Store, Tradeskills}
+    alias BezgelorWorld.ItemUse.Known
+
+    spells =
+      for %{id: item} <- Store.list(:items),
+          %{spell4IdOnActivate: spell} <- [Store.get_item_special(item)],
+          do: spell
+
+    {empty, full} =
+      spells
+      |> Enum.filter(&match?([%{effectType: 0x26} | _], Store.get_spell4_effects(&1)))
+      |> Enum.split_with(fn spell ->
+        spell
+        |> Store.get_spell4_effects()
+        |> Enum.all?(&(Tradeskills.schematic(&1.dataBits00) == nil))
+      end)
+
+    # Item rows, by what their spell teaches.
+    assert {length(empty), length(full)} == {709, 285}
+
+    for spell <- Enum.uniq(empty),
+        do: assert(Known.refusal(id, spell) =~ "nothing to teach", "spell #{spell}")
+
+    for spell <- Enum.uniq(full), do: assert(Known.refusal(id, spell) == nil, "spell #{spell}")
+  end
+
+  for {item_id, charges} <- [{13_025, "one charge"}, {28_280, "no charge"}] do
+    test "a recipe with #{charges} is used up when it is learned; a second one stays in the bag, and the chat says why",
+         ctx do
+      %{state: state, character: character} = ctx
+      item_id = unquote(item_id)
+
+      [first, second] =
+        for slot <- [4, 5] do
+          {:ok, item} =
+            %InventoryItem{}
+            |> InventoryItem.changeset(%{
+              character_id: character.id,
+              item_id: item_id,
+              container_type: :bag,
+              bag_index: 0,
+              slot: slot,
+              quantity: 1,
+              max_stack: 1
+            })
+            |> Repo.insert()
+
+          item
+        end
+
+      assert [] = use_item(state, 621, 4)
+      assert_receive {:sent, :server_schematic_add_learned, _}, 6_000
+      assert Inventory.get_item(character.id, first.id) == nil
+
+      assert [:server_generic_error, :server_chat, :server_spell_cast_result] =
+               use_item(state, 622, 5)
+
+      assert %{quantity: 1} = Inventory.get_item(character.id, second.id)
+    end
+  end
+
   test "the client is sent an unstored charge count as the item's MaxCharges, never 0" do
     assert BezgelorProtocol.Packets.World.NetworkItem.default_charges(@explosive) == 3
 
@@ -414,6 +559,34 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
 
     {:ok, 0, reader} = BezgelorProtocol.PacketReader.read_uint32(reader)
     assert {:ok, 1, _} = BezgelorProtocol.PacketReader.read_uint32(reader)
+  end
+
+  # The Personal Runecrafting Station (81275): the row that puts it aims at the primary target, and the client names no
+  # target, or the one the player happens to have.
+  for {name, target} <- [none: 0, "a unit out of reach": 4_000_000_001] do
+    test "a personal station is put up whatever the player has targeted (#{name})", ctx do
+      {:ok, _} =
+        %InventoryItem{}
+        |> InventoryItem.changeset(%{
+          character_id: ctx.character.id,
+          item_id: 81_275,
+          container_type: :bag,
+          bag_index: 0,
+          slot: 6,
+          quantity: 1,
+          max_stack: 99
+        })
+        |> Repo.insert()
+
+      assert {:ok, _} = ItemUseHandler.handle(use_packet(811, 6, unquote(target)), ctx.state)
+      # (a cast of 3 s)
+      assert_receive {:sent, :server_spell_go, _}, 6_000
+
+      {world_id, instance_id} = ctx.zone
+      pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+      owner = ctx.guid
+      assert [%{owner: ^owner, creature_id: 71_681}] = Map.values(:sys.get_state(pid).summons)
+    end
   end
 
   test "an empty slot is answered with a refused cast", ctx do

@@ -8,7 +8,9 @@ defmodule BezgelorWorld.Script.ZoeticTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  import BezgelorWorld.CombatCase, only: [cast: 4]
+
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{WorldBoss, Zoetic}
 
   @boss 43_506
@@ -18,6 +20,10 @@ defmodule BezgelorWorld.Script.ZoeticTest do
   @guardian 59_029
   @basin 82_700
   @natural_might 69_490
+  @raging_storms 69_713
+  @moment 82_753
+  # the Warrior's Kick (Spell4Base), an interrupt
+  @kick 38_017
 
   test "the data: public event 491, his anchor, five abilities, the helper creatures, no health phases" do
     boss = Map.fetch!(Registry.world_bosses(), @slug)
@@ -30,8 +36,8 @@ defmodule BezgelorWorld.Script.ZoeticTest do
     assert boss.encounter.auto_attack == [69_613]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [48_128, 69_713, 82_518, 82_551, 82_684]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{Zoetic, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
     adds = BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"])
@@ -157,6 +163,53 @@ defmodule BezgelorWorld.Script.ZoeticTest do
     assert eventually(fn -> health(zone, p1) < before end, 2_000)
   end
 
+  # Warriors 2.5 m from him, facing him.
+  defp fight_close(count) do
+    {ox, _, oz} = BezgelorWorld.CombatCase.ahead({0.0, 0.0, 0.0}, 0.0, 2.5)
+    {zone, boss, guid, players} = fight(for _ <- 1..count, do: {-ox, -oz})
+    {bx, by, bz} = Instance.get_creature(zone, guid).entity.position
+    for p <- players, do: Instance.player_moved(zone, p, {bx - ox, by, bz - oz}, {0.0, 0.0, 0.0})
+    {zone, boss, guid, players}
+  end
+
+  defp armor(zone, guid), do: Instance.get_creature(zone, guid).interrupt_armor
+
+  defp storms_begin(zone, boss, guid) do
+    assert armor(zone, guid) == -1
+    fire(zone, guid, {:ability, index_of(boss, @raging_storms)})
+    assert_action(zone, {:cast, :self, @raging_storms, _})
+    assert eventually(fn -> armor(zone, guid) == Zoetic.armor(:raging_storms) end, 1_000)
+    Process.sleep(300)
+  end
+
+  test "Raging Storms, interrupted by a group within its 3 s cast: no storm, no tornados, his Moment of Opportunity" do
+    {zone, boss, guid, players} = fight_close(Zoetic.armor(:raging_storms) + 1)
+    storms_begin(zone, boss, guid)
+    before = Enum.map(players, &health(zone, &1))
+    for p <- players, do: cast(zone, p, @kick, guid)
+
+    assert eventually(fn -> not encounter_state(zone, guid).storms end, 1_500)
+    assert eventually(fn -> boss_aura?(zone, guid, @moment) end, 1_500)
+    assert armor(zone, guid) == -1
+    refute Enum.any?(timers(zone, guid), &(match?({:tornado, _}, &1) or &1 == :armor_off))
+    # Past the end of the cast the storm would strike everyone once a second.
+    Process.sleep(4_500)
+    assert Enum.map(players, &health(zone, &1)) == before
+  end
+
+  test "Raging Storms, one player's interrupt is not enough: the armor goes back up and the storm strikes" do
+    {zone, boss, guid, [p1]} = fight_close(1)
+    storms_begin(zone, boss, guid)
+    before = health(zone, p1)
+    cast(zone, p1, @kick, guid)
+    assert eventually(fn -> armor(zone, guid) == Zoetic.armor(:raging_storms) - 1 end, 1_000)
+
+    assert eventually(fn -> armor(zone, guid) == -1 end, 4_000)
+    refute boss_aura?(zone, guid, @moment)
+    assert {:tornado, 5} in timers(zone, guid)
+    assert eventually(fn -> health(zone, p1) < before end, 3_000)
+  end
+
   test "Conduction: a Conductive Basin forms under the player after the 4 s cast and holds whoever enters (stun, burn)" do
     {zone, boss, guid, [p1, p2]} = fight([{0.0, -10.0}, {0.0, 60.0}])
     fire(zone, guid, {:ability, index_of(boss, 82_551)})
@@ -218,7 +271,7 @@ defmodule BezgelorWorld.Script.ZoeticTest do
     assert eventually(fn -> length(creatures_of(zone, @guardian, boss.position, 200.0)) == 2 end, 3_000)
     assert eventually(fn -> length(creatures_of(zone, @tornado, boss.position, 200.0)) == 1 end, 3_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
 
     assert eventually(
              fn -> creatures_of(zone, @guardian, boss.position, 200.0) == [] and creatures_of(zone, @tornado, boss.position, 200.0) == [] end,

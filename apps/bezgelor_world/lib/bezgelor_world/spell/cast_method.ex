@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Spell.CastMethod do
       (Quick Draw 0, 366, 566, 766, 1000 ms, which sums to its cast time), with
       the phase index in ServerSpellGo; an effect runs in the phases its
       phaseFlags bits select (0xFFFFFFFF: every phase, so Shred's single
-      damage row hits three times, as its tooltip says).
+      damage row hits three times, as its tooltip says; a row that
+      strikes its primary target once per cast runs in the first phase only,
+      `runs_in_phase?/3`: Whiplash's two slashes).
 
   Channels and multiphase casts end with ServerSpellFinish (the client's
   0x14053e1b0 finishes the cast and shows a channel's cooldown). When it may
@@ -118,6 +120,41 @@ defmodule BezgelorWorld.Spell.CastMethod do
     (Map.get(row, :telegraphTimeEndMs, 0) || 0) == 0 and
       Bitwise.band(Map.get(row, :displayFlags, 0) || 0, @telegraph_drawn) != 0 and
       Bitwise.band(Map.get(row, :telegraphDamageFlags, 0) || 0, @telegraph_stays) != 0
+  end
+
+  @ends_with_channel 0x20
+
+  @doc """
+  Does this row of a ChanneledField end with the field, whatever time it has left (Spell4Effects flags 0x20)?
+
+  Of the crowd control such fields put on, only Restraint's roots have the flag. On WildStar Logs the 27 that were still
+  on at the field's end were off 3,991 to 4,083 ms after the cast, most of them put on anew at 3 s for 3 s. Read from those (inferred: the bit is not
+  traced in the client).
+  """
+  @spec ends_with_channel?(map()) :: boolean()
+  def ends_with_channel?(row), do: Bitwise.band(Map.get(row, :flags) || 0, @ends_with_channel) != 0
+
+  @doc "Is it a ChanneledField that pulses more than once?"
+  @spec pulsing_field?(map()) :: boolean()
+  def pulsing_field?(spell4), do: of(spell4) == @channeled_field and pulse_count(spell4) > 1
+
+  @pulse_grace_ms 40
+
+  @doc "How much longer than its row a state is kept that ends as its field's next pulse comes (`lasts_to_pulse/3`)."
+  def pulse_grace_ms, do: @pulse_grace_ms
+
+  @doc """
+  `ms`, the time of a crowd control the pulse `index` of the field `spell4` puts on, with a little more when it would run
+  out in the very moment of a later pulse (Restraint's 3 s, Tether Mine's 1 s): the pulse comes a few ms late, and the
+  zone's sweep in between would free the unit and take the icon away.
+  """
+  @spec lasts_to_pulse(integer(), map(), non_neg_integer()) :: integer()
+  def lasts_to_pulse(ms, spell4, index) do
+    pulse = Map.get(spell4, :channel_pulse_time, 0) || 0
+
+    if pulsing_field?(spell4) and ms > 0 and rem(ms, pulse) == 0 and index + div(ms, pulse) < pulse_count(spell4),
+      do: ms + @pulse_grace_ms,
+      else: ms
   end
 
   @doc "Is the cast interrupted when the caster moves (propertyFlags 0x200, the \"Stationary\" label)?"
@@ -284,6 +321,55 @@ defmodule BezgelorWorld.Spell.CastMethod do
     case Map.get(effect, :phaseFlags, 0) do
       @all_phases -> true
       flags -> Bitwise.band(flags, Bitwise.bsl(1, phase)) != 0
+    end
+  end
+
+  @effect_damage 0x08
+  @target_primary 0x02
+
+  @doc """
+  Does a cast of `spell4_id` run `effect` in `phase`? As `in_phase?/2`, except that a row which strikes
+  its primary target once per cast (`once_on_primary?/2`) runs in the cast's first phase only.
+  """
+  @spec runs_in_phase?(non_neg_integer(), map(), integer()) :: boolean()
+  def runs_in_phase?(_spell4_id, _effect, phase) when phase < 0, do: true
+
+  def runs_in_phase?(spell4_id, effect, phase) do
+    in_phase?(effect, phase) and
+      (not once_on_primary?(spell4_id, effect) or phase == first_phase(spell4_id))
+  end
+
+  @doc """
+  Is `effect` a row of an area's sweep over one foe, which that foe takes once however many phases the sweep has?
+
+  Such a row is aimed at the primary target alone (targetFlags 0x2) in every phase (phaseFlags 0xFFFFFFFF), in a
+  spell that has a telegraph of its own and a Damage row of the same kind. In client 16042 these are the slashes of
+  Whiplash and nothing else: 39167 and 39169 with their tiers, and the copies of two adventures (45191 and 45192,
+  76502 and 76503). Each slash has three phases within 0.07 s. The copies 45191 and 45192 draw them, two further
+  arcs in the second and third phase, so the phases are the blade's way through the cone. The parent spell casts a
+  slash at each foe it took, and the tooltip says "physical damage twice": once a slash.
+
+  An every-phase row aimed at the telegraph targets (0x4) is a hit per phase: Shred and Razor Storm, "3 times".
+  Inferred from the rows, the tooltips and the retail logs (docs/design/designed-values.md); not traced in the client.
+  """
+  @spec once_on_primary?(non_neg_integer(), map()) :: boolean()
+  def once_on_primary?(spell4_id, effect) do
+    every_phase_on_primary?(effect) and Store.get_spell4_telegraphs(spell4_id) != [] and
+      Enum.any?(
+        Store.get_spell4_effects(spell4_id),
+        &(Map.get(&1, :effectType) == @effect_damage and every_phase_on_primary?(&1))
+      )
+  end
+
+  defp every_phase_on_primary?(effect),
+    do:
+      Map.get(effect, :targetFlags) == @target_primary and
+        Map.get(effect, :phaseFlags) == @all_phases
+
+  defp first_phase(spell4_id) do
+    case Store.get_spell_phases(spell4_id) do
+      [row | _] -> Map.get(row, :orderIndex, 0) || 0
+      [] -> 0
     end
   end
 

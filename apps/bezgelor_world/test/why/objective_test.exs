@@ -11,7 +11,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   import Bitwise
   import BezgelorWorld.WhyFixtures
 
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorData.Store
+  alias BezgelorWorld.Quest.{Info, QuestLog, StepPlaces}
   alias BezgelorWorld.Why.Objective
 
   @kill_creature 2
@@ -75,6 +76,14 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the quiz of The Intern, whose script owns the step, says to talk to the host and pick an answer" do
+    {:ok, result} = Objective.explain(5832, 1, snap(%{log: in_progress(5832)}))
+
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Game Show Host and pick an answer"
+    refute counts =~ "I can't tell"
+  end
+
   test "the ride of On to Sylvan Glade, whose script owns the step, says to answer the dealer yes" do
     {:ok, result} = Objective.explain(7006, 0, snap(%{log: in_progress(7006)}))
     counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
@@ -118,6 +127,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     assert result.answer == :nothing_wrong
     counts = inspect(first_step(result), printable_limit: :infinity)
     assert counts =~ "Darkspur Microphone"
+    refute counts =~ "I can't tell"
+  end
+
+  test "the colours of Data Mining, whose script owns both steps, say what to use and what a hit is" do
+    panel_used = [%{id: 7027, state: 1, flags: 0, objectives: [1, 0, 0], reset: nil}]
+    {:ok, result} = Objective.explain(7027, 1, snap(%{log: QuestLog.new(panel_used)}))
+    assert result.answer == :nothing_wrong
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "Use the Datapad Interface"
+    assert counts =~ "thirty hits"
     refute counts =~ "I can't tell"
   end
 
@@ -215,6 +234,10 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert counts =~ "Talking to Assistant Jr. Field Marketing Agent starts them" == (holdout.quest_id == 7166),
              holdout.name
 
+      # (standing beside the Mineralogist starts nothing: the text names who does)
+      assert counts =~ "Talking to Chief Mineralogist starts them" == (holdout.quest_id == 7426),
+             holdout.name
+
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles, and nothing for "Terminated!")
       place =
         case holdout.objective_id do
@@ -228,6 +251,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           id when id in [13_973, 14_619] -> "at Luring Flare."
           id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
           id when id in [15_320, 16_210] -> "at Platform Control Panel."
+          # (none of the three nodes is marked)
+          id when id in [12_780, 12_961, 12_965] -> "at Godwood Node."
           _ -> "at the place marked on your map."
         end
 
@@ -392,6 +417,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       refute step.blocked
     end
 
+    test "a reading of the Progress Panel that is ahead names the reagent it waits for" do
+      # "Synthesis" 8996: one reading, no reagent yet (`ObjectiveRules.waits_for_step/3`).
+      quest = %{id: 8996, state: 1, flags: 0, objectives: [1, 1, 1, 1, 0, 0], reset: nil}
+
+      {:ok, r} = Objective.explain(8996, 3, snap(%{log: QuestLog.new([quest])}), opts(1, []))
+      assert [wait] = first_step(r).waiting
+      assert wait =~ "First do step 5 once more"
+      refute first_step(r).blocked
+    end
+
     test "every visible step when no step is named; a step the quest does not have is an error" do
       {id, _title, info} = kill_quest()
       {:ok, r} = Objective.explain(id, nil, snap(%{log: in_progress(id)}), opts(1, []))
@@ -536,5 +571,69 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   test "QuestLog's view of the fixture agrees: the step is active" do
     {id, _title, _info} = kill_quest()
     assert QuestLog.objective_active?(in_progress(id), id, 0)
+  end
+
+  # Four steps in a row name the journal 63334, and each is done by the one at its own place (#3708).
+  describe "a step that one unit out of several does (A Rose Forgotten 9614)" do
+    @rose 9614
+    @journal 63_334
+
+    setup do
+      {:ok, info} = Info.get(@rose)
+
+      place = fn index ->
+        {:ok, at} =
+          info.objectives
+          |> Enum.at(index)
+          |> Map.fetch!(:id)
+          |> StepPlaces.place()
+          |> Store.get_world_location()
+
+        {at.position0, at.position1, at.position2}
+      end
+
+      {:ok, first: place.(0), second: place.(1)}
+    end
+
+    defp rose(position, journals) do
+      quest = %{id: @rose, state: 1, flags: 2, objectives: [1, 0, 0, 0, 0, 0], reset: nil}
+
+      nearby =
+        for {at, n} <- Enum.with_index(journals),
+            do: %{
+              guid: 900 + n,
+              creature_id: @journal,
+              name: "Journal",
+              position: at,
+              distance: away(position, at)
+            }
+
+      snap =
+        snap(%{
+          world_id: 1061,
+          position: position,
+          log: QuestLog.new([quest]),
+          nearby: Enum.sort_by(nearby, & &1.distance),
+          counts: %{@journal => %{alive: 4, dead: 0, nearest: 1.0}}
+        })
+
+      {:ok, result} = Objective.explain(@rose, 1, snap, opts(@journal, [1061]))
+      Enum.flat_map(result.objectives, & &1.units)
+    end
+
+    defp away({x1, y1, z1}, {x2, y2, z2}),
+      do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+    test "beside the finished journal, the second step names the next one's distance", ctx do
+      assert [%{creature_id: @journal, status: "here", text: text}] = rose(ctx.first, [ctx.first])
+      assert text =~ "the one of this step is #{round(away(ctx.first, ctx.second))} m away"
+    end
+
+    test "the step's own journal in sight is the one that is near, however close another is",
+         ctx do
+      {x, y, z} = ctx.second
+      here = {x + 30.0, y, z}
+      assert [%{status: "near", distance: 30.0}] = rose(here, [{x + 32.0, y, z}, ctx.second])
+    end
   end
 end

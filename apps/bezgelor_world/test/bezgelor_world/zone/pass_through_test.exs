@@ -148,6 +148,12 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       assert PassThrough.touch_trigger(47_687) == nil
     end
 
+    test "a Golden Skull of The Gauntlet is taken like a plushie: by touch, only while credited" do
+      assert PassThrough.taken_by_touch?(49_375)
+      assert PassThrough.gated?(49_375)
+      assert {:sphere, 2.0} = PassThrough.touch_trigger(49_375)
+    end
+
     test "a unit spawned after the zone loaded is indexed, one with no touch trigger is not" do
       state = PassThrough.index_spawned(%{inert_units: []}, 7, 68_341, {1.0, 2.0, 3.0})
       assert [{{1.0, 2.0, 3.0}, {7, 68_341, {:sphere, _}}}] = state.inert_units

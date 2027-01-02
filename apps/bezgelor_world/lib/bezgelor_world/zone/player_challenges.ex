@@ -28,14 +28,27 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
+  alias BezgelorWorld.Zone.{Creatures, HousingPlugs, ScriptHooks}
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
   @xp_multiplier 131
 
   defp players(state), do: Map.get(state, :player_challenges) || %{}
-  defp put_players(state, players), do: Map.put(state, :player_challenges, players)
+
+  # The zone looks again at which units it shows a player whose challenges began or ended, where it has any that show it.
+  defp put_players(state, players) do
+    if map_size(Map.get(state, :challenge_gates) || %{}) > 0 do
+      for {guid, entry} <- players,
+          running(entry) != running(players(state)[guid]),
+          do: GenServer.cast(self(), {:challenges_changed, guid})
+    end
+
+    Map.put(state, :player_challenges, players)
+  end
+
+  defp running(%{challenges: %{active: active}}), do: Map.keys(active)
+  defp running(_entry), do: []
 
   @doc "A player's challenge state (nil when not in this zone)."
   def get(state, guid), do: players(state)[guid]
@@ -81,8 +94,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc """
   The player arrived where they were moved to (see `by_door/3`). The challenge stays in `inside` until the next check.
   A group member's open offer of it ends here: an accepted offer has no start-place check, and the door may land beside
-  the finish. So does a run of it begun while the move waited (`BezgelorProtocol.Teleport.wait_ms/1`), as given up: the
-  door carries nobody while it runs.
+  the finish. So does a run of it begun while the move waited (`BezgelorProtocol.Teleport.wait_ms/1`), as given up but
+  no try of it (`Challenge.take_back/3`): the door carries nobody while it runs.
   """
   def door_landed(state, guid) do
     case get(state, guid) do
@@ -90,7 +103,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         # (nil: no check has run yet, and the first one only records)
         s = if s.inside, do: %{s | inside: MapSet.put(s.inside, id)}, else: s
         {offer, shares} = Map.pop(s.shares, id)
-        {s, given_up} = Challenge.abandon(%{s | shares: shares}, id, now())
+        {s, given_up} = Challenge.take_back(%{s | shares: shares}, id, now())
         entry = %{Map.delete(entry, :door) | challenges: s}
         state = put_players(state, Map.put(players(state), guid, entry))
         state = apply_out(state, guid, given_up, nil)
@@ -111,10 +124,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     with %{character: character} <- state.player_info[guid] do
       character_id = Map.get(character, :id)
       records = load_records(character_id)
-      s = Challenge.load(records)
+      # (The login packet says what is on cooldown now: nothing more to tell of the older ones.)
+      {s, _told} = records |> Challenge.load() |> Challenge.cooldowns_over(now())
       entry = %{challenges: s, character_id: character_id, zones: nil}
       state = put_players(state, Map.put(players(state), guid, entry))
-      state = apply_out(state, guid, [{:send, Challenge.login_packet(s, now())}], effect)
+      # A race ends when its racer leaves the zone, and no race runs yet in this one: its spell comes off.
+      left = for spell <- Challenge.race_spells(), do: {:race_spell, spell, false}
+      login = {:send, Challenge.login_packet(s, now())}
+      state = apply_out(state, guid, [login | left], effect)
 
       case Map.get(character, :world_zone_id) do
         z when is_integer(z) and z > 0 -> zone_entered(state, guid, z, effect)
@@ -169,15 +186,23 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   @doc """
   ClientChallengeChoice. A housing plug's challenge that begins this way has its plot's units told
-  (`HousingPlugs.challenge_started/4`): their scripts bring its minigame.
+  (`HousingPlugs.challenge_started/4`): their scripts bring its minigame. One that a map script plays
+  (`Challenge.played_by_script?/1`) is told to the zone's map scripts, with the same signal.
   """
   def choice(state, guid, %{challenge_id: id} = msg, effect) do
     ran? = running(state, guid, id) != nil
     state = chosen(state, guid, msg, effect)
 
-    if not ran? and running(state, guid, id) != nil,
-      do: HousingPlugs.challenge_started(state, guid, id, effect),
-      else: state
+    cond do
+      ran? or running(state, guid, id) == nil ->
+        state
+
+      Challenge.played_by_script?(id) ->
+        ScriptHooks.signal_maps(state, :challenge_started, %{player: guid, challenge: id}, effect)
+
+      true ->
+        HousingPlugs.challenge_started(state, guid, id, effect)
+    end
   end
 
   defp chosen(state, guid, %{challenge_id: id, choice: choice}, effect) do
@@ -275,7 +300,25 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
+  @doc """
+  The cluster contribution of a creature's rank (Creature2Difficulty.clusterContributionValueDifficulty: Fodder 0.2,
+  Minion 0.3, Grunt 0.5, Challenger 0.8, Superior 1.25, Prime 1.8), nil without a rank. A recorded run of Get Off My
+  Ship! 693 follows it and not the XpMultiplier (`Challenge`, `step/4`).
+  """
+  @spec cluster_weight(non_neg_integer()) :: float() | nil
+  def cluster_weight(creature_id) do
+    with {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
+           BezgelorData.Store.get(:creatures, creature_id),
+         weight when weight > 0 <- BezgelorWorld.Loot.Profile.weight(d) do
+      weight
+    else
+      _ -> nil
+    end
+  end
+
   defp credit_kill(state, guids, cid, weight, effect) do
+    cluster = cluster_weight(cid)
+
     groups =
       Enum.uniq(
         Relations.target_groups(cid) ++
@@ -284,7 +327,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
     Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
-        ctx = state |> ctx(guid, p) |> Map.put(:kill_weight, weight)
+        ctx =
+          state |> ctx(guid, p) |> Map.merge(%{kill_weight: weight, cluster_weight: cluster})
+
         {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx, ctx.elsewhere)
         {%{p | challenges: s}, out}
       end)
@@ -294,13 +339,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc """
   A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge
   objects. The challenges in `except` are not advanced: the unit already counted for them for
-  this player (`Zone.Instance`, one count per unit).
+  this player (`Zone.Instance`, one count per unit). With `:not_offered` among them the client does not offer
+  the unit to the player, and it starts no challenge (`Challenge.starters/1`).
   """
   def activated(state, guid, creature_id, effect, except \\ [])
 
   def activated(state, guid, creature_id, effect, except) when is_integer(creature_id) do
     update(state, guid, effect, fn p, now ->
-      ctx = ctx(state, guid, p)
+      ctx = state |> ctx(guid, p) |> Map.put(:offered?, :not_offered not in except)
       except = ctx.elsewhere ++ except
       {s, out} = Challenge.event(p.challenges, activation(creature_id), now, ctx, except)
 
@@ -345,10 +391,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  defp activation(creature_id),
-    do:
-      {:activate, creature_id,
-       Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))}
+  defp activation(creature_id), do: {:activate, creature_id, groups(creature_id)}
+
+  defp groups(creature_id),
+    do: Enum.uniq(Relations.target_groups(creature_id) ++ Challenge.creature_groups(creature_id))
 
   @doc """
   Is `spell4_id` the spell of one of the player's running Ability challenges? The challenge tracker's
@@ -378,12 +424,26 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
-  @doc "A player's spell executed (Ability, General) on the units `hit_guids`."
+  @doc """
+  A player's spell executed (Ability, General) on the units `hit_guids`. Each of them is an event of its own for a
+  running challenge that counts the units hit (`Challenge.counts_hits?/2`).
+  """
   def cast(state, guid, spell4_id, hit_guids, effect) do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
       update(state, guid, effect, fn p, now ->
         ctx = state |> ctx(guid, p) |> Map.put(:hit, Creatures.creature_ids(state.zone_creatures, hit_guids))
-        {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx, ctx.elsewhere)
+
+        hits =
+          if Challenge.counts_hits?(p.challenges, spell4_id),
+            do: for(id <- ctx.hit, do: {:spell_hit, spell4_id, id, groups(id)}),
+            else: []
+
+        {s, out} =
+          Enum.reduce([{:cast, spell4_id} | hits], {p.challenges, []}, fn what, {s, out} ->
+            {s, more} = Challenge.event(s, what, now, ctx, ctx.elsewhere)
+            {s, out ++ more}
+          end)
+
         {%{p | challenges: s}, out}
       end)
     else
@@ -400,7 +460,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   end
 
   @doc """
-  Once a second: challenges whose start place a player walked into start (`Challenge.arrived/3`),
+  Once a second: cooldowns that ran out are told (`Challenge.cooldowns_over/2`), challenges whose
+  start place a player walked into start (`Challenge.arrived/3`),
   then timers, areas and share offers of players with something active.
   """
   def tick(state, effect) do
@@ -409,8 +470,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         update(state, guid, effect, fn p, now ->
           ctx = ctx(state, guid, p)
           {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
+          {s, ready} = Challenge.cooldowns_over(s, now)
           {s, out} = Challenge.arrived(s, now, ctx)
-          {%{p | challenges: s}, unlocked ++ out}
+          {%{p | challenges: s}, unlocked ++ ready ++ out}
         end)
       end)
 
@@ -440,8 +502,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   A script's `{:challenge, player, op, challenge_id}` (a housing plug's minigame,
   `BezgelorWorld.Scripts.Housing`): `:start` starts it as the client's Activate would, on its area's
   terms (unlocked there first: the player may act before the next tick unlocks it), with its cooldown
-  and its completion limit; `{:advance, n}` adds `n` to a running one; `:fail` ends a running one as
-  failed (Result Abandon, no cooldown). Nothing for a player without challenges here.
+  and its completion limit; `:offer` does so too, but never in place of another running challenge of its type
+  (`Challenge.offer/4`); `:give` unlocks and starts one the player does not know yet, as the use of a
+  giver does (`Challenge.given/4`); `{:advance, n}` adds `n` to a running one; `:restart` begins its row again
+  (`Challenge.restart/3`); `:fail` ends a running one as failed (Result Abandon, no cooldown). Nothing for a
+  player without challenges here.
   """
   def scripted(state, guid, op, id, effect) do
     if Challenge.info(id) == nil do
@@ -454,11 +519,21 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
           case op do
             :start ->
               {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
-              {s, started} = Challenge.activate(s, id, now, Map.put(ctx, :auto, true))
+              # (One that stays locked until its unit is used is unlocked with the start.)
+              {s, started} = Challenge.start_scripted(s, id, now, ctx)
               {s, unlocked ++ started}
+
+            :offer ->
+              Challenge.offer(p.challenges, id, now, Map.put(ctx, :auto, true))
+
+            :give ->
+              Challenge.given(p.challenges, id, now, ctx)
 
             {:advance, n} when is_integer(n) and n > 0 ->
               Challenge.progress(p.challenges, id, n, now)
+
+            :restart ->
+              Challenge.restart(p.challenges, id, now)
 
             :fail ->
               Challenge.abandon(p.challenges, id, now)
@@ -498,6 +573,25 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       %{plots: %{^id => began}} when is_integer(began) -> began == plot
       _ -> true
     end
+  end
+
+  @doc "The ids of the challenges the player runs."
+  @spec running_ids(map(), non_neg_integer()) :: [non_neg_integer()]
+  def running_ids(state, guid) do
+    case players(state)[guid] do
+      %{challenges: %{active: active}} -> Map.keys(active)
+      _ -> []
+    end
+  end
+
+  @doc "The players who run one of the challenges `ids`, as `player_info` has them (guid => info)."
+  @spec runners(map(), [non_neg_integer()]) :: map()
+  def runners(state, ids) do
+    for {guid, %{challenges: %{active: active}}} when map_size(active) > 0 <- players(state),
+        Enum.any?(ids, &Map.has_key?(active, &1)),
+        %{} = info <- [state.player_info[guid]],
+        into: %{},
+        do: {guid, info}
   end
 
   # -- GM and portal --------------------------------------------------------------------------------
@@ -554,6 +648,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       p ->
         {p, out} = fun.(p, now())
         {p, out} = sync_ability_shortcuts(p, out)
+        {p, out} = sync_race_spells(p, out)
         state = put_players(state, Map.put(players(state), guid, settle(state, guid, p)))
         apply_out(state, guid, out, effect)
     end
@@ -579,6 +674,21 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         wanted |> MapSet.difference(shown) |> Enum.sort() |> Enum.map(&shortcut(&1, true))
 
       {Map.put(p, :shortcuts, wanted), removals ++ out ++ additions}
+    end
+  end
+
+  # A race's own spell goes on the racer when the race starts and comes off when it ends, however it ends
+  # (`Challenge.race_spells/1`).
+  defp sync_race_spells(p, out) do
+    worn = Map.get(p, :race_spells) || MapSet.new()
+    wanted = Challenge.race_spells(p.challenges)
+
+    if MapSet.equal?(worn, wanted) do
+      {p, out}
+    else
+      off = for spell <- MapSet.difference(worn, wanted), do: {:race_spell, spell, false}
+      on = for spell <- MapSet.difference(wanted, worn), do: {:race_spell, spell, true}
+      {Map.put(p, :race_spells, wanted), out ++ off ++ on}
     end
   end
 
@@ -682,6 +792,16 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end)
   end
 
+  defp apply_item(state, guid, {:race_spell, spell4_id, true}, effect),
+    do:
+      effect.(
+        state,
+        {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}}
+      )
+
+  defp apply_item(state, guid, {:race_spell, spell4_id, false}, effect),
+    do: effect.(state, {:remove_aura, guid, spell4_id})
+
   defp apply_item(state, guid, {:share, id}, effect), do: share(state, guid, id, effect)
 
   defp apply_item(state, guid, {:log, level, message}, _effect) do
@@ -771,6 +891,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       position: position,
       zones: p.zones,
       world_id: state.zone_id,
+      # (Some challenges are started by a unit that only one faction is offered: `Challenge.starters/2`.)
+      faction: faction(state.player_info[guid]),
       # The Spell4 ids the player is under: some challenges forbid one (`Challenge`, `@barred_by`).
       spells:
         for(
@@ -783,6 +905,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       elsewhere: elsewhere
     }
   end
+
+  defp faction(%{character: %{faction_id: faction}}), do: faction
+  defp faction(_info), do: nil
 
   defp zone_and_parents(zone_id, depth \\ 0)
   defp zone_and_parents(0, _), do: []

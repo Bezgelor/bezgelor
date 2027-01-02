@@ -137,6 +137,17 @@ defmodule BezgelorWorld.Zone.CrashedShipPodsTest do
     end
   end
 
+  test "a pod of an open quest stays before the player who used it, and goes once out of range" do
+    {zone, guid, _} = widowmaker([0, 0])
+    pod = upright(zone)
+    unit = pod.entity.guid
+    Instance.player_relocated(zone, guid, pod.entity.position, nil)
+    Instance.activate_unit(zone, guid, unit)
+    # Gone at once, the closed prop of the map would show in its place.
+    assert_receive {:connection_message, {:hide_creature_later, ^unit}}, 10_000
+    refute_received {:connection_message, {:hide_creature, ^unit}}
+  end
+
   test "the last pod stays open before the player too, and its line comes over the Datachron" do
     # (The kills are done: the use of the fifteenth pod achieves the quest before the script hears of it.)
     {zone, guid, id} = widowmaker([14, 1000])
@@ -149,10 +160,11 @@ defmodule BezgelorWorld.Zone.CrashedShipPodsTest do
 
     # (ChatChannelType 23 is the packet's first 14 bits.)
     <<23, 0, _::binary>> = await_packet(:server_chat, 10_000)
-    # Gone at once, the closed prop of the map would show in its place.
-    assert_receive {:connection_message, {:hide_creature_later, ^unit}}, 10_000
     assert eventually(fn -> MemoryStore.dump(id).quests[8097].state == 2 end, 5_000)
     assert eventually(fn -> length(out.()) == 1 end, 8_000)
+    # The quest is achieved: the client draws the pod open by its own row, so it is not taken from the view at all.
+    refute_received {:connection_message, {:hide_creature, ^unit}}
+    refute MapSet.member?(Instance.hidden_units(zone, guid), unit)
   end
 
   test "everybody who can come out, and every line, is in the client's tables" do
@@ -184,9 +196,11 @@ defmodule BezgelorWorld.Zone.CrashedShipPodsTest do
       enter(zone, connection(),
         id: id,
         position: @hall,
-        character: [level: 48, faction_id: 167, race: 1],
-        health: 5_000_000
+        character: [level: 48, faction_id: 167, race: 1]
       )
+
+    # (the entry sets the health of the level, which those who come out of the pods take in a few blows)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 5_000_000, max_health: 5_000_000})
 
     {guid, id}
   end

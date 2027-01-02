@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Spell.MissileProxyTest do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Caster, HitTiming}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @mortar_strike 41_543
   @mortar_blast 41_457
@@ -114,6 +115,33 @@ defmodule BezgelorWorld.Spell.MissileProxyTest do
 
   defp delays(actions, proxied),
     do: for({:delayed_cast, ms, %{spell4_id: ^proxied}} <- actions, do: ms)
+
+  test "spaced Concentrated Blades each show the wait for their own hit on the target" do
+    for {spell, row, child} <- [{44_641, 103_004, 44_642}, {52_028, 122_901, 52_037}] do
+      esper = %{@player | class: 3, level: 50}
+      request = %{spell4_id: spell, target_id: @foe, user_initiated: false}
+      world = world([foe(10.0)])
+
+      {_, timers} =
+        Enum.reduce([0, 1_000], {Caster.new(), []}, fn now, {caster, timers} ->
+          {caster, actions} = Caster.cast(caster, request, esper, now)
+          {:schedule, delay, id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+          {caster, actions} = Caster.execute(caster, id, esper, now + delay, world)
+          assert [3_000] = delays(actions, child)
+
+          entries =
+            for {_, :server_spell_go, bytes} <- actions,
+                %{server_unique_id: ^id, targets: targets} <- [SpellPacketDecode.go(bytes)],
+                %{unit_id: @foe, effects: effects} <- targets,
+                do: effects
+
+          assert [[%{spell4_effect_id: ^row, time_remaining: 3_000, delay_time: 0}]] = entries
+          {caster, timers ++ [id]}
+        end)
+
+      assert length(Enum.uniq(timers)) == 2
+    end
+  end
 
   test "Mortar Strike's blast comes as the shell does: 0.67 s after the shot at 20 m" do
     assert [ms] = delays(executed(@mortar_strike, [foe(20.0)]), @mortar_blast)

@@ -11,15 +11,16 @@ defmodule BezgelorWorld.Group.ZoneHooks do
   credited, as before. Each of them also brings the members of their group who
   are in the same zone instance, alive, and within 100 units of the
   creature. Every credited player gets quest kill credit and the full kill
-  experience - there is no split, so grouping is never worse than fighting the
-  same creature ungrouped (which already credits every attacker in full).
+  experience - there is no split, as every attacker is credited in full
+  ungrouped too. The one exception is a member beside whom somebody ten or more
+  levels above them fought (`BezgelorWorld.Zone.GroupExperience`): no experience.
   Loot is shared by the group's own rules (`BezgelorWorld.Zone.Loot`, which
   reads each group's loot rules and leader from `Group.Manager.loot_settings/1`).
   """
 
-  alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorCore.{AI, Entity, EntityId}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Zone.PlayerResources
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerResources}
 
   @credit_range 100.0
 
@@ -37,6 +38,20 @@ defmodule BezgelorWorld.Group.ZoneHooks do
 
     :ok
   end
+
+  @doc "Are the players `guid` and `other` (guids, `other` may be nil) in the same group?"
+  @spec mates?(map(), non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def mates?(state, guid, other) when is_integer(other) do
+    case state.player_info[guid] do
+      %{character: %{id: cid}} when is_integer(cid) ->
+        Enum.any?(Manager.members(cid), &(EntityId.player(&1) == other))
+
+      _ ->
+        false
+    end
+  end
+
+  def mates?(_state, _guid, _other), do: false
 
   @doc "A player left the world (logout or disconnect; not a teleport)."
   def left(character) do
@@ -119,6 +134,60 @@ defmodule BezgelorWorld.Group.ZoneHooks do
     else
       credited
     end
+  end
+
+  @doc """
+  The players in the fight with creature `guid` at `now`: whoever would have something of its kill, and those grouped
+  with them near it. They are the ones
+  who took part since the fight began (hit it, healed or shielded one who fights it, fought what it called; the owner
+  for a pet or a summoned creature), those it went for, and the group members `credited/3` adds to them, alive and
+  within `credit_range/0` of it. Empty for a creature that is not there.
+
+  It holds everyone a world boss's reward goes to (`CreatureCombat.took_part_with_adds?/2`) and everyone the kill's
+  experience and quest credit go to, which are not the same players. A world boss's group-wide hits ask it
+  (`BezgelorWorld.Scripts.BossKit.group/2`).
+  """
+  @spec in_fight(map(), non_neg_integer(), integer()) :: [non_neg_integer()]
+  def in_fight(state, guid, now) do
+    case Creatures.get(state.zone_creatures, guid, now) do
+      %{ai: ai, entity: entity} = creature ->
+        state
+        |> credited(
+          Enum.uniq(took_part(state.zone_creatures, ai) ++ fought(state, creature)),
+          entity
+        )
+        |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+      nil ->
+        []
+    end
+  end
+
+  # Its combat participants (who hit it, or whom it went for) and its threat list (a healer is only there), and the
+  # owners of the pets and summoned creatures among them.
+  defp took_part(%Creatures{creatures: creatures}, ai) do
+    guids = AI.get_combat_participants(ai) ++ Map.keys(ai.threat_table)
+
+    owners =
+      for guid <- guids,
+          spawn_def = get_in(creatures, [guid, :spawn_def]) || %{},
+          owner = get_in(spawn_def, [:pet, :owner]) || Map.get(spawn_def, :summon),
+          do: owner
+
+    Enum.uniq(guids ++ owners)
+  end
+
+  # The players it remembers from this fight, who can be on neither list any more: a healer who died and came back, the
+  # owner of a pet that is gone, who fights only what it called.
+  defp fought(state, %{ai: ai} = creature) do
+    if AI.in_combat?(ai),
+      do:
+        for(
+          {guid, _info} <- state.player_info,
+          CreatureCombat.took_part_with_adds?(creature, guid),
+          do: guid
+        ),
+      else: []
   end
 
   # An instance (a dungeon, adventure, expedition or other run): `zone_data.instance` is set.

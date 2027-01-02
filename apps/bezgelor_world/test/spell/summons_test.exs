@@ -6,6 +6,8 @@ defmodule BezgelorWorld.Spell.SummonsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.Faction
   alias BezgelorWorld.Spell.Summons
   alias BezgelorWorld.Zone.Creatures
   alias BezgelorWorld.Zone.Summons, as: ZoneSummons
@@ -172,6 +174,76 @@ defmodule BezgelorWorld.Spell.SummonsTest do
 
     assert ZoneSummons.left(state, 7).summons == %{}
     assert ZoneSummons.left(state, 8).summons |> Map.has_key?(guid)
+  end
+
+  # Report 3577: another player could not use a Settler's Campfire. It stood on the Settler's side, and the other
+  # side's client shows such a unit as hostile, with no use of it.
+  test "an object players use keeps its own faction: neither side sees it as hostile, whoever put it" do
+    # (the Settler's Campfire's three tiers, a Soldier's rations, a Scientist's elixir, a boom-box)
+    for creature_id <- [28_142, 28_161, 28_162, 53_915, 54_088, 70_317], side <- [166, 167] do
+      assert ZoneSummons.shared_object?(creature_id)
+
+      summon =
+        Summons.summon(
+          %{dataBits00: creature_id, durationTime: 3_600_000},
+          %{position: {0.0, 0.0, 0.0}},
+          %{},
+          %{id: 1}
+        )
+
+      state = %{zone_creatures: Creatures.new(1), summons: %{}}
+
+      {state, [guid]} =
+        ZoneSummons.summon(state, 7, summon, now: 0, faction: side, level: 31, passive: true)
+
+      {faction, faction2} =
+        ServerEntityCreate.creature_factions(state.zone_creatures.creatures[guid])
+
+      {:ok, %{factionId: own}} = Store.get_creature_full(creature_id)
+      assert {faction, faction2} == {own, own}
+
+      for viewer <- [166, 167],
+          do:
+            refute(
+              Faction.client_disposition(viewer, faction) == :hostile,
+              "#{creature_id} of #{side} for #{viewer}"
+            )
+    end
+  end
+
+  # The portal to Deradune (53894, "Player" 165) asks only for "not in combat" (prerequisite 390), nothing about a
+  # side; the one to Algoroc (53883) has 390 too, and the Exiles only in its animation state's prerequisite (19).
+  test "a portal stands on its summoner's side: the other side sees it as hostile" do
+    # (Algoroc, Deradune, Illium, Thayd, the Explorer's and the Settler's of each side)
+    for creature_id <- [53_883, 53_894, 53_899, 53_902, 54_036, 54_049, 54_075, 54_078] do
+      refute ZoneSummons.shared_object?(creature_id), "#{creature_id}"
+    end
+
+    summon =
+      Summons.summon(
+        %{dataBits00: 53_894, durationTime: 60_000},
+        %{position: {0.0, 0.0, 0.0}},
+        %{},
+        %{id: 1}
+      )
+
+    state = %{zone_creatures: Creatures.new(1), summons: %{}}
+
+    # Dominion (166) puts it down.
+    {state, [guid]} =
+      ZoneSummons.summon(state, 7, summon, now: 0, faction: 166, level: 31, passive: true)
+
+    {faction, _} = ServerEntityCreate.creature_factions(state.zone_creatures.creatures[guid])
+    refute Faction.client_disposition(166, faction) == :hostile
+    # (the row between the two sides is the Dominion's; a client takes one from either side)
+    assert Faction.client_disposition(faction, 167) == :hostile
+  end
+
+  test "a creature that fights, or that the tables give to one side, stands on its summoner's side" do
+    # (the Moodie Fear Fetish; the raid key's Lava Mine, an NPC with an activate spell; the test beacons of each side; the
+    # passcode of quest 6931 and a prison's spotlight target, whose own factions are hostile to players)
+    for creature_id <- [@fetish, 59_549, 59_565, 59_566, 33_064, 62_450],
+        do: refute(ZoneSummons.shared_object?(creature_id))
   end
 
   test "a creature's adds join its fight and go when that fight ends (it evades, resets or dies); others don't" do

@@ -268,6 +268,10 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
       assert Caster.target_info_flags(self_or_ally, 1, false) == 7
     end
 
+    test "a primary target the cast's telegraph did not take keeps its own flags (#1622)" do
+      assert Caster.target_info_flags(%{flags: 2, unit: %{guid: 7}, not_hit: true}, 1, false) == 2
+    end
+
     test "a caster primary only because the press named it plays no hit reactions (reports 27, 28)" do
       # The client names its own guid on a Discharge or Charged Shot at a mob; the
       # primary flag selects the caster's rows but stays off the wire.

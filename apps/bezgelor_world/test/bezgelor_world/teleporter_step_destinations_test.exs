@@ -17,7 +17,9 @@ defmodule BezgelorWorld.TeleporterStepDestinationsTest do
     50_431 => {2189, 38_927},
     50_439 => {2189, 38_927},
     50_853 => {2352, 39_878},
-    50_854 => {2352, 39_878}
+    50_854 => {2352, 39_878},
+    56_259 => {2967, 41_310},
+    56_258 => {2967, 41_310}
   }
 
   # {step's WorldLocation2, far WorldLocation2}

@@ -90,6 +90,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.FieldKit,
       # Login notices: sends the active notices a few seconds after a login (docs/design/login-notices.md)
       BezgelorWorld.Notices,
+      # A planned restart, told to everybody online as the time runs down
+      BezgelorWorld.RestartNotice,
       # When each character may use /c stuck again (an ETS table that outlives zone changes)
       BezgelorWorld.Stuck.Cooldowns,
       # Group loot that stays tradable to the group for a while (an ETS table that outlives zone changes)

@@ -5,13 +5,14 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
   its stations. Research: `docs/raids/datascape.md` ("2. Maelstrom Authority").
 
     * **Platforms and Shatter** (45503, cast 8 s, circle r70; reference: the fight
-      starts with it, "JUMP", Sky Hook / Grapply Hook): six platforms 100 m apart
+      starts with it, "JUMP", Sky Hook / Grapply Hook): eight platforms 100 m apart
       along +x from the boss's anchor (guess: "105 anchors in zone 1607 to
       classify"); every 75 s (guess) the boss casts Shatter, and when it lands the
       platform is gone and the boss and the raid are on the next. The players'
       Sky Hook (45519) is an action-bar spell that is not built, so the server
-      moves everyone within 75 m of the old platform (designed). A seventh Shatter,
-      with no platform left, is the soft enrage: the raid falls.
+      moves everyone within 75 m of the old platform (designed). The Shatter that
+      takes the last platform, the eighth, is the soft enrage: the raid falls at
+      8:56.
     * **The weather cycle** (reference, RaidCore Maelstrom.lua): Activate Weather
       Cycle (45104, cast 3 s) at 10 s and at the end of every 60 s cycle (designed
       length: Typhoon comes at 30/60/90 % of "the cycle bar", objective 1619), then
@@ -21,8 +22,8 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
       the Grapply Hook pulls them back).
     * **Weather Stations** (45451 Galeforce, 45453 Blizzard, 45452 Voltage; reference:
       25 s after the start, 13 s after each cycle): the station casts Accelerate
-      Weather (65240, cast 8 s); an interrupt, or killing it (2,000,000 health,
-      designed), stops it; completed it moves the cycle bar on by 20 % and loses
+      Weather (65240, cast 8 s); an interrupt, or killing it (400,000 health,
+      derived), stops it; completed it moves the cycle bar on by 20 % and loses
       "75, Sunny, Blue Skies" (2504).
 
   Script state for the simulator: `weather`, `platform`, `meter`, `stations`.
@@ -31,7 +32,7 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 157
   @meter_objective 1619
@@ -42,7 +43,8 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
   @station_ids %{air: 45_451, ice: 45_453, lightning: 45_452}
   @weathers [:air, :ice, :lightning]
 
-  @platforms 6
+  # Eight, so that the last goes at 8:56: "A limit of ours asks for 60,000 damage a second at most" (docs/design/designed-values.md).
+  @platforms 8
   @platform_gap 100.0
   @platform_radius 75.0
   @shatter_first 3_000
@@ -52,7 +54,7 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
   @meter_step 3_000
   @station_first 25_000
   @station_after_cycle 13_000
-  @station_health 2_000_000
+  @station_health 400_000
   @accelerate_pct 20
   @typhoon_marks [30, 60, 90]
   @typhoon_victims 5
@@ -190,16 +192,17 @@ defmodule BezgelorWorld.Scripts.Datascape.MaelstromAuthority do
     end
   end
 
-  def on_timer({:station_flags, n}, _data, _ctx) do
+  def on_timer({:station_flags, n}, _data, ctx) do
     tag = {:station, n}
-    [{:set_flags, {:spawned, tag}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, tag}, false}, {:set_max_health, {:spawned, tag}, @station_health}]
+    [{:set_flags, {:spawned, tag}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, tag}, false}, {:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, @station_health)}]
   end
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   # Typhoon at 30/60/90 %: five players are knocked off the platform and pulled back (designed fall damage).
   defp typhoon_actions(ctx) do
-    victims = Context.players(ctx) |> Enum.filter(& &1.alive?) |> Enum.shuffle() |> Enum.take(@typhoon_victims)
+    alive = Enum.filter(Context.players(ctx), & &1.alive?)
+    victims = ctx |> Context.reached(alive) |> Enum.take_random(@typhoon_victims)
     mechanic(ctx, "typhoon", "#{length(victims)}_knocked")
     [{:cast, :self, @typhoon, :self}] ++ for(p <- victims, do: {:hurt, p.guid, round((p.max_health || 1) * @fall_pct), nil})
   end

@@ -3,8 +3,10 @@ defmodule BezgelorWorld.ItemUse do
   Using an item up once its ItemSpecial's cast has executed (`Spell.Caster` action
   `{:item_used, use}`; see `BezgelorWorld.Handler.ItemUseHandler`).
 
-  The item is looked up again by guid, so an item that was deleted or moved away
-  while the spell was casting is simply not used up, and one whose cast was
+  An item that gives something to keep, in whichever step of its spell
+  (`Caster.gives_to_keep?/1`), is used up before the first one (`consume_first/2`), and its
+  cast ends there when the player no longer has it. The others (food, potions, devices) are
+  looked up again by guid and used up as the first execution runs. An item whose cast was
   cancelled or interrupted before it executed (it never gets here) keeps its charge.
   `use` is `%{guid: item guid, character_id: id, zone: {world, instance}, entity_guid: guid}`.
   """
@@ -34,6 +36,29 @@ defmodule BezgelorWorld.ItemUse do
   rescue
     error ->
       Logger.warning("[ItemUse] using item #{inspect(guid)} up failed: #{Exception.message(error)}")
+      :ok
+  end
+
+  @doc """
+  Use the item up before its cast executes, and tell the client. `{:error, :no_item}` when the
+  player no longer has it: the cast does not execute then.
+  """
+  @spec consume_first(map(), pid()) :: :ok | {:error, term()}
+  def consume_first(use, connection) do
+    with {:ok, receipt} <- consume_with(use, fn -> :ok end) do
+      tell_used(use, connection, receipt)
+    end
+  end
+
+  # The item is used up by now: a fault while telling of it must not keep the effect back (or stop
+  # the zone, whose process this is).
+  defp tell_used(%{character_id: character_id, item_id: item_id} = use, connection, receipt) do
+    Progress.publish(character_id, {:item_consumed, item_id})
+    publish(use, connection, receipt)
+    :ok
+  rescue
+    error ->
+      Logger.error("[ItemUse] item #{item_id} used up, telling of it failed: #{Exception.message(error)}")
       :ok
   end
 

@@ -9,6 +9,37 @@ defmodule BezgelorPortalWeb.News do
 
   @posts [
     %{
+      id: "worth-the-fight",
+      date: ~D[2027-01-02],
+      category: "Update",
+      tone: :cyan,
+      title: "Bezgelor 1.2.14 • Worth the Fight!",
+      paragraphs: [
+        [
+          "Nexus is back online! If you spent the whole world boss fight keeping everyone else alive, that gold medal is yours too. 💚"
+        ],
+        [
+          "🎁 Veteran dungeons — Every boss you help defeat gives you a piece of item level 80 gear for your class, straight from that dungeon’s loot table."
+        ],
+        [
+          "🔍 Check your gear — Dropped items now have their secondary stats, including pieces already in your bags or on your character."
+        ],
+        [
+          "🎯 Watch the red — Some enemies hit harder, but their warnings are clearer. Dodge a dawngrazer’s charge by stepping out of the lane it shows before it runs you over."
+        ],
+        [
+          "🌎 Back to Grimvault — Exiles and Dominion can now play Power by Proxy from start to finish."
+        ],
+        [
+          "Leveling with friends? If a group member fighting alongside you is 10 or more levels above you, you won’t earn XP for that kill. Mentoring and dungeon scaling use the lower level. Loot and quest credit are unchanged."
+        ],
+        [
+          "Winterfest has wrapped up. Thanks for spending the holidays on Nexus with us, and for all the reports and contributions that went into this update. 💙"
+        ]
+      ],
+      link: {"/community/release-notes#release-2027-01-02", "Read all 442 changes →"}
+    },
+    %{
       id: "mobs-strike-back",
       date: ~D[2026-12-29],
       category: "Update",
@@ -224,7 +255,8 @@ defmodule BezgelorPortalWeb.News do
           "Where no source survives, timings and numbers are our best estimate and are labelled as such. If you remember how a fight went, we would love to hear from you."
         ]
       ],
-      link: {"/community/docs/instance-testing", "Every instance and boss, and how complete it is →"}
+      link:
+        {"/community/docs/instance-testing", "Every instance and boss, and how complete it is →"}
     },
     %{
       id: "the-workshop",

@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Zone.HealThreat do
 
   A heal or shield on somebody else marks the healer as having taken part in
   the kill of each creature that lists the healed unit (`CreatureCombat.helped/2`),
-  without making them a combat participant. One on oneself does not.
+  and of the one that called it (`Creatures.part_in_callers_fight/3`), without
+  making them a combat participant. One on oneself does not.
 
   `action/5` is pure and called by the spell effects; `apply/4` changes the
   zone's creatures and is a one-line hook from `Zone.Instance`.
@@ -127,6 +128,8 @@ defmodule BezgelorWorld.Zone.HealThreat do
 
   defp mark_helped(cs, holders, healer, _target) do
     Enum.reduce(holders, cs, fn guid, cs ->
+      cs = Creatures.part_in_callers_fight(cs, guid, healer)
+
       if CreatureCombat.took_part?(cs.creatures[guid], healer),
         do: cs,
         else: Creatures.update(cs, guid, &CreatureCombat.helped(&1, healer))

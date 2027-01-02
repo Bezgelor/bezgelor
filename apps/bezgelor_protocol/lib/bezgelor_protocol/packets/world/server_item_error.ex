@@ -12,8 +12,10 @@ defmodule BezgelorProtocol.Packets.World.ServerItemError do
 
   alias BezgelorProtocol.PacketWriter
 
-  # NexusForever GenericError (the codes inventory and vendors use)
+  # NexusForever GenericError (the codes inventory and vendors use). 0x02 is what the client's own
+  # check of an item move ends in (0x3ad100) when the window the item belongs to is not open.
   @errors %{
+    player_busy: 0x02,
     vendor_not_enough_cash: 0x14,
     item_inventory_full: 0x1B,
     item_unknown_item: 0x1C,

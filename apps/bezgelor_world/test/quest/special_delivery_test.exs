@@ -1,6 +1,8 @@
 defmodule BezgelorWorld.Quest.SpecialDeliveryTest do
   use BezgelorWorld.ScriptCase, async: false
 
+  import Bitwise
+
   alias BezgelorWorld.Quest.MemoryStore
 
   @reported {3041.1, -1034.6, 749.5}
@@ -47,6 +49,26 @@ defmodule BezgelorWorld.Quest.SpecialDeliveryTest do
     end
 
     assert get_in(MemoryStore.dump(id), [:quests, 9105, :state]) == 2
+  end
+
+  # The supplies' rows are tied to the Exile quest (questAnimStateId 5837): to a player with the Dominion one the
+  # client shows neither a use nor, with uiFlags 0x80 and 0x20, a name or a way to select them (#1197).
+  test "every supply is sent so that it can be selected and bears its name", %{crates: crates} do
+    for crate <- crates do
+      {:ok, row} = BezgelorData.Store.get_creature_full(crate.entity.creature_id)
+      assert row.questAnimStateId == 5837
+      assert (row.uiFlags &&& 0xA0) == 0xA0
+
+      packets = BezgelorProtocol.CreatureView.packets_for(crate)
+
+      assert {:server_unit_flags, <<guid::little-32, flags::little-32, ui_flags::little-32>>} =
+               List.keyfind(packets, :server_unit_flags, 0),
+             "no ServerUnitFlags for #{crate.entity.creature_id}"
+
+      assert guid == crate.entity.guid
+      assert flags == row.flags
+      assert ui_flags == (row.uiFlags &&& bnot(0xA0))
+    end
   end
 
   test "the Exile daily still needs the normal activation on the same supply", %{

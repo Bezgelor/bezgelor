@@ -45,7 +45,8 @@ defmodule BezgelorWorld.PublicEvent.LastResistanceLevelsTest do
     # Killed long before its step, as both reporters did.
     damage(zone, captured.entity.guid, player, 100_000_000)
 
-    for {creature_id, count} <- [{@contractor, 5}, {@merc, 8}] do
+    # (the Mercs come four and four)
+    for {creature_id, count} <- [{@contractor, 5}, {@merc, 4}, {@merc, 4}] do
       units = eventually(fn -> alive(zone, creature_id, d.anchor, count) end, 4_000)
       assert units, "the event spawns #{count} of #{creature_id}"
       for u <- units, do: damage(zone, u.entity.guid, player, 100_000_000)

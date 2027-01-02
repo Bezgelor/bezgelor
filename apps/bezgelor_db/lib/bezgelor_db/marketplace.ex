@@ -244,7 +244,8 @@ defmodule BezgelorDb.Marketplace do
           now: now,
           credits: net,
           subject: "Sold: #{q} x #{name}",
-          message: "Your sell order sold #{q} x #{name} at #{price} each (#{total}). The exchange kept #{cut}."
+          message:
+            "Your sell order sold #{q} x #{name} at #{money(price)} each (#{money(total)}). The exchange kept #{money(cut)}."
         )
       else
         Mailer.deliver(maker.character_id, :commodity,
@@ -252,7 +253,8 @@ defmodule BezgelorDb.Marketplace do
           now: now,
           items: [{maker.item_id, q}],
           subject: "Bought: #{q} x #{name}",
-          message: "Your buy order bought #{q} x #{name} at #{price} each (#{total})."
+          message:
+            "Your buy order bought #{q} x #{name} at #{money(price)} each (#{money(total)})."
         )
       end
 
@@ -303,7 +305,7 @@ defmodule BezgelorDb.Marketplace do
         now: now,
         items: [{order.item_id, q}],
         subject: "Bought: #{q} x #{name}",
-        message: "You bought #{q} x #{name} for #{spent}."
+        message: "You bought #{q} x #{name} for #{money(spent)}."
       )
     else
       net = Enum.reduce(applied, 0, &(&1.net + &2))
@@ -314,7 +316,7 @@ defmodule BezgelorDb.Marketplace do
         now: now,
         credits: net,
         subject: "Sold: #{q} x #{name}",
-        message: "You sold #{q} x #{name}. The exchange kept #{fees}."
+        message: "You sold #{q} x #{name}. The exchange kept #{money(fees)}."
       )
     end
   end
@@ -367,7 +369,8 @@ defmodule BezgelorDb.Marketplace do
           now: now,
           credits: order.remaining * order.unit_price,
           subject: "#{label(status)}: buy order for #{name}",
-          message: "Your buy order for #{order.remaining} x #{name} at #{order.unit_price} each was #{status}. The credits it held are returned."
+          message:
+            "Your buy order for #{order.remaining} x #{name} at #{money(order.unit_price)} each was #{status}. The credits it held are returned."
         )
       else
         Mailer.deliver(order.character_id, :commodity,
@@ -375,7 +378,8 @@ defmodule BezgelorDb.Marketplace do
           now: now,
           items: [{order.item_id, order.remaining}],
           subject: "#{label(status)}: sell order for #{name}",
-          message: "Your sell order for #{order.remaining} x #{name} at #{order.unit_price} each was #{status}. The items are returned."
+          message:
+            "Your sell order for #{order.remaining} x #{name} at #{money(order.unit_price)} each was #{status}. The items are returned."
         )
       end
 
@@ -742,7 +746,8 @@ defmodule BezgelorDb.Marketplace do
               now: now,
               credits: auction.current_bid,
               subject: "Outbid: #{name}",
-              message: "You were outbid on #{auction.quantity} x #{name}. Your bid of #{auction.current_bid} is returned."
+              message:
+                "You were outbid on #{auction.quantity} x #{name}. Your bid of #{money(auction.current_bid)} is returned."
             )
 
           {mails, auction.top_bidder_id}
@@ -808,7 +813,8 @@ defmodule BezgelorDb.Marketplace do
         now: now,
         credits: net,
         subject: "Sold: #{name}",
-        message: "Your #{auction.quantity} x #{name} sold for #{price}. The auction house kept #{cut}."
+        message:
+          "Your #{auction.quantity} x #{name} sold for #{money(price)}. The auction house kept #{money(cut)}."
       )
 
     buyer_mails =
@@ -817,7 +823,7 @@ defmodule BezgelorDb.Marketplace do
         now: now,
         items: [MarketAuction.attachment(auction)],
         subject: "Won: #{name}",
-        message: "You won #{auction.quantity} x #{name} for #{price}."
+        message: "You won #{auction.quantity} x #{name} for #{money(price)}."
       )
 
     %{
@@ -902,7 +908,8 @@ defmodule BezgelorDb.Marketplace do
           now: now,
           credits: auction.current_bid,
           subject: "Refund: #{name}",
-          message: "The auction for #{auction.quantity} x #{name} was #{status}. Your bid of #{auction.current_bid} is returned."
+          message:
+            "The auction for #{auction.quantity} x #{name} was #{status}. Your bid of #{money(auction.current_bid)} is returned."
         )
       else
         []
@@ -1171,6 +1178,21 @@ defmodule BezgelorDb.Marketplace do
   end
 
   defp character_exists?(id), do: Repo.exists?(from(c in Character, where: c.id == ^id))
+
+  # Copper as a mail's text says it, in the client's coins: 100 copper a silver, 100 silver a gold, 100 gold a platinum
+  # (CraftingGrid.lua, HelperStringMoneyConvert: "12345678 = 12p 34g 56s 78c"). Coins there are none of are left out.
+  defp money(copper) do
+    [{1_000_000, "p"}, {10_000, "g"}, {100, "s"}, {1, "c"}]
+    |> Enum.map_reduce(copper, fn {size, coin}, left ->
+      {{div(left, size), coin}, rem(left, size)}
+    end)
+    |> elem(0)
+    |> Enum.reject(fn {count, _coin} -> count == 0 end)
+    |> case do
+      [] -> "0c"
+      coins -> Enum.map_join(coins, " ", fn {count, coin} -> "#{count}#{coin}" end)
+    end
+  end
 
   defp opposite(:buy), do: :sell
   defp opposite(:sell), do: :buy

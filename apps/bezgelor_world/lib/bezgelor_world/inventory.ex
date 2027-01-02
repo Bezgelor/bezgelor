@@ -24,8 +24,9 @@ defmodule BezgelorWorld.Inventory do
   EquippedItem Bag0-3), PlayerBank 2 (32 plus BankBag0-9).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{RandomStats, Store}
   alias BezgelorDb.Inventory, as: Db
+  alias BezgelorDb.ItemNumber
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorDb.WriteBehind
 
@@ -249,13 +250,21 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  @doc "Plan a loot award from current inventory and queue its write before a vendor can replan."
-  @spec add_loot(integer(), pos_integer(), pos_integer(), atom()) ::
+  @doc """
+  Plan a loot award from current inventory and queue its write before a vendor can replan. `reason` is the source on
+  the event stream. `state` is what the item had when it dropped: the `random_seed` its random stats follow from
+  (`BezgelorDb.ItemNumber`), and the stored fields of a copy with a level of its own (`BezgelorData.ScaledItems`).
+  `item_reason:` in `opts` is the reason the client is told (default `:loot`), `on_dropped:` is called when the write is
+  given up (`commit/2`).
+  """
+  @spec add_loot(integer(), pos_integer(), pos_integer(), atom(), map(), keyword()) ::
           {:ok, [struct()]} | {:error, term()}
-  def add_loot(character_id, item_id, count, reason) do
+  def add_loot(character_id, item_id, count, reason, state \\ %{}, opts \\ []) do
+    {item_reason, opts} = Keyword.pop(opts, :item_reason, :loot)
+
     with_write_lock(character_id, fn ->
-      with {:ok, model} <- create(load(character_id), item_id, count, :loot) do
-        commit(model, reason: reason, write_behind: true)
+      with {:ok, model} <- create(load(character_id), item_id, count, item_reason, attrs: state) do
+        commit(model, [reason: reason, write_behind: true] ++ opts)
       end
     end)
   end
@@ -644,7 +653,9 @@ defmodule BezgelorWorld.Inventory do
   @doc """
   Split `count` off the item with `guid` into the empty `location`/`index`.
   `{:ok, model}` or `{:error, reason}` (NexusForever throws
-  InvalidPacketValueException: the packet is ignored).
+  InvalidPacketValueException: the packet is ignored). The new stack goes where a
+  move could put it: a slot the item does not fit is `:item_not_valid_for_slot`, as
+  for a move (`can_move_item/4`).
   """
   @spec split(
           %__MODULE__{},
@@ -679,6 +690,9 @@ defmodule BezgelorWorld.Inventory do
 
       get_item(model, location, index) != nil ->
         {:error, :occupied}
+
+      error = can_move_one(model, item, location, index) ->
+        {:error, error}
 
       true ->
         ref = model.next_ref
@@ -798,8 +812,10 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
+  # (a new item with random stats draws its number here; one that comes back brings its own in `attrs`)
   defp add_new(model, item_id, info, quantity, index, reason, attrs, location) do
     ref = model.next_ref
+    attrs = RandomStats.new_item(item_id, attrs)
 
     item = %{
       id: {:new, ref},
@@ -821,16 +837,30 @@ defmodule BezgelorWorld.Inventory do
 
   @doc "How many of an item are in the Inventory (the bags)."
   @spec item_count(t(), non_neg_integer()) :: non_neg_integer()
-  def item_count(model, item_id) do
-    for {_, item} <- model.bags[@inventory].items, item.item_id == item_id, reduce: 0 do
+  def item_count(model, item_id), do: location_count(model, @inventory, item_id)
+
+  @doc "How many of an item are in the bank (PlayerBank)."
+  @spec bank_count(t(), non_neg_integer()) :: non_neg_integer()
+  def bank_count(model, item_id), do: location_count(model, @bank, item_id)
+
+  defp location_count(model, location, item_id) do
+    for {_, item} <- model.bags[location].items, item.item_id == item_id, reduce: 0 do
       acc -> acc + item.quantity
     end
   end
 
   @doc "NexusForever `ItemDelete(itemId, count, reason)` from the Inventory."
   @spec remove_count(t(), non_neg_integer(), non_neg_integer(), atom()) :: t()
-  def remove_count(model, item_id, count, reason \\ :loot) do
-    model.bags[@inventory].items
+  def remove_count(model, item_id, count, reason \\ :loot),
+    do: remove_location_count(model, @inventory, item_id, count, reason)
+
+  @doc "Take `count` of an item from the bank (PlayerBank), as `remove_count/4` does from the bags."
+  @spec remove_from_bank(t(), non_neg_integer(), non_neg_integer(), atom()) :: t()
+  def remove_from_bank(model, item_id, count, reason \\ :loot),
+    do: remove_location_count(model, @bank, item_id, count, reason)
+
+  defp remove_location_count(model, location, item_id, count, reason) do
+    model.bags[location].items
     |> Enum.sort_by(fn {index, _} -> index end)
     |> Enum.filter(fn {_, item} -> item.item_id == item_id end)
     |> Enum.reduce_while({model, count}, fn {_, item}, {model, count} ->
@@ -925,10 +955,21 @@ defmodule BezgelorWorld.Inventory do
         charges: Map.get(stored, :charges),
         durability: Map.get(stored, :durability) || 100,
         circuit: Map.get(stored, :circuit),
+        random_seed: Map.get(stored, :random_seed),
         runes: Map.get(stored, :runes)
       }),
       :no_reason
     )
+  end
+
+  @doc "The number another row of an item of the bags stores (`BezgelorDb.ItemNumber.kept/1`)."
+  @spec kept_number(map()) :: non_neg_integer() | nil
+  def kept_number(%{id: id, info: info, stored: stored}) do
+    ItemNumber.kept(%{
+      id: id,
+      max_stack: info.max_stack,
+      random_seed: Map.get(stored, :random_seed)
+    })
   end
 
   @doc "Slots free in a location."
@@ -961,6 +1002,9 @@ defmodule BezgelorWorld.Inventory do
   An item with no stored charge count has all its `MaxCharges` (items are
   created without one). MaxCharges 0xFFFFFFFF is read as no charges (a guess:
   the column is a uint32 that is -1 on items that are not charged, e.g. gear).
+
+  A recipe is used up by its one use also where its row has no charge
+  (`recipe?/1`): most recipes have one charge, twenty have none.
   """
   @spec use_item(t(), map()) :: {:ok, t()} | {:error, :nothing_left}
   def use_item(model, item) do
@@ -969,6 +1013,9 @@ defmodule BezgelorWorld.Inventory do
     charges = Map.get(item.stored, :charges) || max_charges
 
     cond do
+      max_charges == 0 and max_stack == 1 and recipe?(item.item_id) ->
+        {:ok, model |> remove_item(item) |> delete_item(item, :consume_charge)}
+
       max_charges == 0 and max_stack == 1 ->
         {:ok, model}
 
@@ -994,6 +1041,25 @@ defmodule BezgelorWorld.Inventory do
           true ->
             {:ok, model}
         end
+    end
+  end
+
+  # Formula: 'Adventus' Prototype FT-3P: a recipe whose row has no charge, and by its own text and
+  # TradeskillSchematic2 3297 also a material that a craft takes. It stays.
+  @recipe_and_material 49_348
+  @effect_give_schematic 0x26
+
+  @doc "Is the item a recipe: does its use teach a schematic (a GiveSchematic effect of its spell), its one purpose?"
+  @spec recipe?(non_neg_integer()) :: boolean()
+  def recipe?(@recipe_and_material), do: false
+
+  def recipe?(item_id) do
+    case Store.get_item_special(item_id) do
+      %{spell4IdOnActivate: spell} when is_integer(spell) and spell > 0 ->
+        Enum.any?(Store.get_spell4_effects(spell), &(Map.get(&1, :effectType) == @effect_give_schematic))
+
+      _ ->
+        false
     end
   end
 
@@ -1143,6 +1209,8 @@ defmodule BezgelorWorld.Inventory do
   place, and the client is told that too. With no place free, a queued write
   sends it by mail, as loot for full bags; a write made here is refused with
   `:item_inventory_full`.
+  When the writer gives a queued write up after its last try, nothing of it is stored and `on_dropped:` (a function
+  without arguments) is called, on the writer.
   Confirmed transactions can pass `check_stack_changes: true` to reject
   mismatches on existing stacks they resize or remove.
 
@@ -1230,8 +1298,12 @@ defmodule BezgelorWorld.Inventory do
         WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, session: :keep) end,
           what: "inventory (#{length(changes)} changes)",
           after: fn
-            :ok -> :ok
-            _failed -> WriteBehind.invalidate(cid, :inventory)
+            :ok ->
+              :ok
+
+            _failed ->
+              WriteBehind.invalidate(cid, :inventory)
+              dropped(opts)
           end
         )
 
@@ -1242,12 +1314,18 @@ defmodule BezgelorWorld.Inventory do
 
         WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, []) end,
           what: "inventory (#{length(changes)} changes)",
-          after: fn _ -> WriteBehind.clear_overlay(cid, :inventory, token) end
+          after: fn result ->
+            WriteBehind.clear_overlay(cid, :inventory, token)
+            if match?({:error, _}, result), do: dropped(opts)
+          end
         )
 
         {:ok, []}
     end
   end
+
+  # The writer gave the write up: nothing of it is stored (`on_dropped:`).
+  defp dropped(opts), do: Keyword.get(opts, :on_dropped, fn -> :ok end).()
 
   # On the character's writer: the packets are with the client already.
   defp write_queued(cid, changes, opts) do
@@ -1265,7 +1343,7 @@ defmodule BezgelorWorld.Inventory do
   defp mail_rest(cid, %{item_id: item_id} = attrs) do
     count = Map.get(attrs, :quantity, 1)
 
-    case BezgelorWorld.Mail.send_loot(cid, item_id, count) do
+    case BezgelorWorld.Mail.send_loot(cid, item_id, count, attrs) do
       {:ok, _mail} ->
         Logger.info("[Loot] no place left for item #{item_id} x#{count}: sent by mail", character_id: cid)
 
