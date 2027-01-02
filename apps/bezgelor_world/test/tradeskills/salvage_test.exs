@@ -1112,6 +1112,20 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
     end
 
+    # GitHub #5054: the Chest of Crafting Components (44094) that nine level 50 quests give was refused: no contents.
+    test "a quest's Chest of Crafting Components gives three to five materials of the top step", %{c: c, cid: cid} do
+      for {roll, {material, n}} <- [{0.0, {81_857, 3}}, {0.999, {81_865, 5}}] do
+        give(cid, 44_094)
+        before = total(cid, material)
+
+        assert {:ok, _packets, [{^material, ^n}]} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 44_094), rand: seq([roll]))
+
+        assert count(cid, 44_094) == 0
+        assert total(cid, material) == before + n
+      end
+    end
+
     # The Prestigious Bags of Signs and of Fragments (73833, 73834; sold for Prestige) were refused: no contents.
     test "the Prestigious Bags give 24 to 30 signs and 10 to 12 Pure Rune Fragments", %{c: c, cid: cid} do
       for {bag, roll, yield} <- [
