@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Progress.TargetsTest do
   @moduledoc "Which achievement TargetGroups a creature belongs to (types 1/9, 12, 3, 10/11)."
   use ExUnit.Case, async: true
 
-  alias BezgelorData.Store
+  alias BezgelorData.{AchievementIndex, Store}
   alias BezgelorWorld.Progress.Targets
 
   # The first creature (in id order) satisfying `fun`.
@@ -48,6 +48,22 @@ defmodule BezgelorWorld.Progress.TargetsTest do
     if inner.type in [1, 9] do
       assert a.objectId in Targets.groups(member)
     end
+  end
+
+  # The Dominion (26), the Exiles (7916) and the Torine (7917) are counted by guild achievements only.
+  test "every group of creatures a guild achievement counts has creatures" do
+    counted =
+      for %{kind: :kill_group} = a <- AchievementIndex.guild_all(), uniq: true, do: a.object_id
+
+    assert Enum.all?([26, 7916, 7917], &(&1 in counted))
+
+    # One creature of each race and faction
+    found =
+      Store.list(:creatures_full)
+      |> Enum.uniq_by(&{Map.get(&1, :unitRaceId), Map.get(&1, :factionId)})
+      |> Enum.flat_map(&Targets.groups(Map.get(&1, :ID)))
+
+    assert counted -- found == []
   end
 
   test "an unknown creature belongs to nothing" do

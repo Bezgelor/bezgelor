@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Progress.Targets do
 
   Types 2 (an exclusion list, per NexusForever) and 4 (not faction) are not
   membership lists and are ignored. The reverse index is built once, for the
-  groups achievements count, and kept in `persistent_term`.
+  groups the achievements of players and guilds count, and kept in
+  `persistent_term`.
   """
 
   alias BezgelorData.{AchievementIndex, Store}
@@ -64,7 +65,7 @@ defmodule BezgelorWorld.Progress.Targets do
     groups = Map.new(Store.list(:target_groups), &{&1.id, &1})
 
     wanted =
-      AchievementIndex.all()
+      (AchievementIndex.all() ++ AchievementIndex.guild_all())
       |> Enum.filter(&(&1.kind in [:kill_group, :use_group]))
       |> Enum.map(& &1.object_id)
       |> Enum.uniq()

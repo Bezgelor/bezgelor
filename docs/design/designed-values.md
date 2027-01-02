@@ -20912,6 +20912,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `A second challenge of the same type abandons the first (Result TypeAlreadyActive with the old id)` — the client keeps one active slot per type — `Challenge.activate/4` — derived (client)
 - `Share: on activation, group members within 60 units with nothing of the type active get the offer (ServerChallengeShared), 30 s to accept` — 30 s from GameFormula 1046; the range is designed — `Zone.PlayerChallenges:@share_range`, `Challenge:@share_timeout_ms` — designed
 - `Rewards by tiers as a quest of Quest2Difficulty 2 (bronze), 3 (silver), 4 (gold); gear: silver 25% good, gold 75% good with 10% excellent` — no reward wheel in this client; reward-track points are recorded (GameFormula 1268: 100 per tier) but not yet sent (reward tracks are not built) — `PublicEvent.Rewards.for_challenge/2`, `Challenge.reward_points/1` — designed
+- `Achievement type 72 (N challenges completed, players and guilds) counts every completion, a repeat too` — the texts name no limit ("You completed 100 challenges"), where the guild's quest rows do ("non-repeatable quests"); a run without a medal is not completed — `AchievementTypes` 72 — derived
 - `Achievement type 86 (gold on N challenges) counts the first gold of each challenge` — repeat golds would inflate it — `Challenge.complete/4` (`first_gold?`) — designed
 
 ## Mail
@@ -21274,6 +21275,19 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   table); members' progress events are forwarded to the guild and a completed
   one adds a news line.** Where: `Progress.Achievements`, `Guild.Core`. Status:
   designed.
+- **A guild row without an object counts every event of its kind: any creature
+  (type 1), any item salvaged (33), any item crafted (35), any challenge (72).**
+  Basis: the texts ("Salvage 10,000 items (guild total)"), and in NexusForever
+  an `objectId` of 0 matches everything. A craft counts once however many items
+  it makes, as for the players' type 35. Where: `BezgelorData.AchievementTypes`
+  `@guild_implemented`. Status: derived; one per craft: designed.
+- **A creature killed by several members of a guild together counts once for each
+  member who gets credit for it.** The texts ("Slay 100,000 creatures (guild
+  total) on Nexus") do not say. Basis: NexusForever rewards every player on the
+  creature's threat list, and each player's achievement check also goes to the
+  guild; it has no kill achievements yet, so that is how it would count.
+  Where: `Progress.Feed` (`combat.kill`), `Guild.Manager.member_event/2`.
+  Status: guess (how the server has counted so far).
 - **A kicked, departed or disbanded member's nameplate guild falls back to
   another guild they are in.** NF leaves the old one. Where:
   `Guild.Core.remove_member/5` (private; the nameplate fallback). Status: NF deviation.

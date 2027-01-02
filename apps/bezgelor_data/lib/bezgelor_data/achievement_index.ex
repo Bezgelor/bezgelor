@@ -98,6 +98,10 @@ defmodule BezgelorData.AchievementIndex do
     Map.get(index, {kind, object_id}, []) ++ Map.get(index, {kind, :any}, [])
   end
 
+  @doc "All indexed guild definitions."
+  @spec guild_all() :: [definition()]
+  def guild_all, do: Map.values(:persistent_term.get(@guild_defs_key, %{}))
+
   @doc "Number of implemented guild achievements."
   @spec guild_count() :: non_neg_integer()
   def guild_count, do: map_size(:persistent_term.get(@guild_defs_key, %{}))
