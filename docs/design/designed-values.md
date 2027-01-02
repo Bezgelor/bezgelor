@@ -7909,7 +7909,9 @@ first; everything after them is ours and gives way to any recording of the event
   **5 s** after its cast bar, the bound a due DespawnUnit waits for its own casts
   (`despawn_after_casts/4`). A detonated Marauder Mine of Sweep and Clear (16718, GitHub
   #999), whose explosion 26443 has no DespawnUnit row, leaves this way; one that despawns
-  itself is gone sooner. An opened Deadstar Dagun Cage (18899) is not destroyed by its use either
+  itself is gone sooner. So is a sabotaged Munitions Cache of Fire and Forget (19755, GitHub #4245): it casts the
+  quest's own explosion 28157 ("[HAZARD] Q5021 - Knock Back") as its use ends, and that spell's DespawnUnit row takes
+  it away. The spell is the client's; that the use sets it off at once is derived from the two mines. An opened Deadstar Dagun Cage (18899) is not destroyed by its use either
   ("The cages of Release the Hounds"). A unit whose animation
   priorities (`prerequisiteIdPriority00` to `04`) read its checklist bit has a look of its own
   for done, which the client plays: it goes **2 s** later, whether it is spent or out by its
