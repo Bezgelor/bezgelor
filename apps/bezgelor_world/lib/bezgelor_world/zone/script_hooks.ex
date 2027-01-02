@@ -1206,6 +1206,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp script_module({:map, module, _}), do: module
   defp script_module({:spell, _spell4_id, module}), do: module
 
+  # A script started on demand runs as a map script under a key of its own (`start/6`: a path's or a
+  # quest's holdout, its attackers). Nil leaves it out.
+  defp script_module(_started), do: nil
+
   @doc "A player's cast of `spell4_id` executed: the spell's scripts' `on_cast`."
   def spell_cast(state, caster, spell4_id, hit, effect) do
     s = scripts(state)

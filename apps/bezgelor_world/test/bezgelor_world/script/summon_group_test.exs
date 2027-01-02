@@ -6,7 +6,14 @@ defmodule BezgelorWorld.SummonGroupTest.Spawner do
   def on_signal(:spawn, {creature_id, position}, _ctx),
     do: [{:spawn, creature_id, position, level: 40, faction: 978}]
 
+  def on_signal(:start, {key, module}, _ctx), do: [{:start_script, key, module, nil}]
+
   def on_signal(_name, _data, _ctx), do: :ok
+end
+
+defmodule BezgelorWorld.SummonGroupTest.Started do
+  @moduledoc false
+  use BezgelorWorld.Script
 end
 
 defmodule BezgelorWorld.SummonGroupTest do
@@ -22,7 +29,8 @@ defmodule BezgelorWorld.SummonGroupTest do
   alias BezgelorWorld.Instances
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.SummonGroup
-  alias BezgelorWorld.SummonGroupTest.Spawner
+  alias BezgelorWorld.SummonGroupTest.{Spawner, Started}
+  alias BezgelorWorld.Zone.ScriptHooks
 
   # Tier 3: a cast of 10 s, a cooldown of 30 minutes.
   @summon 69_716
@@ -327,6 +335,35 @@ defmodule BezgelorWorld.SummonGroupTest do
     answer(zone, other, cast_id, @no)
     assert eventually(fn -> resets(zone) == [caster] end, 3_000)
     assert script_errors(zone) == []
+  end
+
+  # A script started on demand is a map script with a key of its own, whose second element is no module. An answer
+  # anywhere in its zone ended the zone's process, and everybody in it was disconnected.
+  for {what, key} <- [
+        {"a path's holdout", {:path_holdout, 1328}},
+        {"a quest's holdout", {:quest_holdout, 10_251}},
+        {"a holdout's attacker", {:creature, 501, Started}}
+      ] do
+    test "an answer is heard, and the zone goes on, while #{what} runs there", %{conn: conn} do
+      zone =
+        start_zone(scripts: [{:spell, [@summon], SummonGroup, nil}, {:map, :all, Spawner, nil}])
+
+      {world_id, instance_id} = zone
+      pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+      ref = Process.monitor(pid)
+
+      caster = stand(zone, conn, @caster, @place)
+      member = stand(zone, conn, @member, {300.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :start, {unquote(Macro.escape(key)), Started}})
+      assert ScriptHooks.running?(:sys.get_state(pid), unquote(Macro.escape(key)))
+
+      done(zone, caster)
+      answer(zone, member, await_window(zone, member), @no)
+
+      refute_receive {:DOWN, ^ref, :process, _, _}, 500
+      assert eventually(fn -> resets(zone) == [caster] end, 3_000)
+      assert script_errors(zone) == []
+    end
   end
 
   test "a member who has left the group in the meantime is not brought along", %{
