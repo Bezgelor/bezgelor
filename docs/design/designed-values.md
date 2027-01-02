@@ -23748,12 +23748,34 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   reached (10, 50, 90: Radiation Poison T1-T3, 50276, 50298, 50299) is on the
   player while the meter is at or above it; its Damage row (2, 5, 15 % of the
   maximum health, `tickTime` 1000) is dealt once a second by the server, not by
-  the spell (a player's spell on themselves hurts them nothing); the hazard is
+  the spell (a player's spell on themselves hurts them nothing), and only while
+  the player is in a pool: the first 4 s cost nothing, 10 s cost 12 %, 15 s cost
+  22 %, and a player who stays is dead after 36 s. Outside, the meter empties and
+  hurts no one; who steps back in goes on from where it stands. That it hurts only
+  inside is a choice: the spells and their Damage rows have no duration, so in the
+  client's data the damage runs as long as the poison is held, and that is until
+  the meter is under 10. The poison's status stays that long; the hazard is
   removed once the meter is empty, and a player who dies loses it. Sent as
   ServerHazardList (CurrentThreshold: the number of thresholds reached,
   PulseTimeLeft 0) and ServerHazardAction (Enable, TriggerHazardsUpdatedEvent,
   Remove) once a second while it changes. `BezgelorWorld.Hazard`,
   `BezgelorWorld.Scripts.EverstarRadioactivePools`. Status: designed.
+
+## Radiation Spills of Coldwater Gulch (environmental hazards)
+
+- **The meter** (Hazard 95, "Radiation Spill", GitHub #1289): a player within 3 m of
+  one of the ten Radiation Spills (Creature2 37094) of Coldwater Gulch in Algoroc, and
+  at most 3 m above or below it, fills it by `meterChangeRate` (1) a second up to 20;
+  it works as the Radioactive Pools' does (`BezgelorWorld.Hazard.Meter`). Its spells
+  take 2.5, 5 and 10 % of the maximum health a second (46858, 46859, 46860), but only
+  while the player is in the spill: a step through costs one tick of 2.5 %, 10 s cost
+  27.5 %, 15 s cost 52.5 %, and a player who stays is dead after 20 s. From the client's
+  row: the rate, the 20, the thresholds and their spells, and the damage in the spells'
+  rows. Designed: that the meter empties at the rate it fills, and that nothing hurts
+  outside. Basis: no table links the unit to the hazard; both are named "Radiation
+  Spill", and the unit and the spells name the same zone and tract (derived). Hazard 167
+  is the same row again. The reach and the height are a guess. Where:
+  `BezgelorWorld.Scripts.RadiationSpills`. Status: derived (the link), guess (the reach).
 
 ## Proximity hazards (Wigwalli Treasure, #1111)
 
