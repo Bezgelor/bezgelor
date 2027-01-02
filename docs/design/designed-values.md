@@ -29822,7 +29822,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   and carries the shard at 0.6 of its pace (the spell's own modifier) to the
   nearest of three exits, where it vanishes; a thief killed with a shard drops
   it where it died; with no shard left on the floor the newcomers attack the
-  group; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
+  group; one that gives up a fight runs home to its exit and goes for a shard
+  again from there, or for the group when none is left; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
   when the last shard has left, and its tracker count shows the shards left;
   the gold medal's 20 minutes (4702) open when the group reaches the hold (1442),
   not on the bridge (the client flags 4702 and 252 initial; `script_activates`
