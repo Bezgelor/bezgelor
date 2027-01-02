@@ -435,7 +435,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         # On both sides: the creature stands on the edge of its grid cell (40 m), so on one of them the
         # player's box reaches it up to 60 m away, whatever its script says.
         for distance <- [20.0, -20.0, 45.0, -45.0, 55.0, -55.0, 75.0, -75.0] do
-          # (of the creature's own level: a player above it is noticed from nearer, `CreatureCombat.level_factor/2`)
+          # (of the creature's own level: a player four above it is not noticed, `CreatureCombat.level_factor/2`)
           {cs, players, guid} = one_pair(distance, %{level: 1})
 
           cs =

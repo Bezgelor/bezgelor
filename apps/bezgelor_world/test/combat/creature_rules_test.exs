@@ -34,12 +34,10 @@ defmodule BezgelorWorld.Combat.CreatureRulesTest do
   end
 
   describe "aggro by level" do
-    test "equal or higher players: full range; each level above: 20% less; grey (4+): none" do
+    test "the full range up to three levels above the creature; grey (4+): none" do
       assert CreatureCombat.level_factor(10, 10) == 1.0
       assert CreatureCombat.level_factor(10, 5) == 1.0
-      assert_in_delta CreatureCombat.level_factor(10, 11), 0.8, 1.0e-9
-      assert_in_delta CreatureCombat.level_factor(10, 12), 0.6, 1.0e-9
-      assert_in_delta CreatureCombat.level_factor(10, 13), 0.4, 1.0e-9
+      for level <- 11..13, do: assert(CreatureCombat.level_factor(10, level) == 1.0)
       assert CreatureCombat.level_factor(10, 14) == 0.0
       assert CreatureCombat.level_factor(1, 50) == 0.0
       assert CreatureCombat.level_factor(nil, 5) == 1.0
