@@ -110,7 +110,8 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         BezgelorWorld.TransportShips.walk_in(pad.creature_id)
       end)
 
-    assert Enum.sort(for {_world, pad} <- within, do: pad.creature_id) == [14_032, 17_855]
+    # (The way out is a pad at each of the lair's two portals: morek_lair_out_test.exs.)
+    assert Enum.sort(for {_world, pad} <- within, do: pad.creature_id) == [14_032, 17_855, 17_855]
 
     # (Doors the client offers no press for travel by their exit entry: walk_in_doors_test.exs.)
     {doors, all} =
