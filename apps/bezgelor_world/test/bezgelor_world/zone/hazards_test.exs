@@ -153,11 +153,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # The mines of quests 7079 (Exile Mine, disarmed by the Dominion) and 7080: one goes off once and is gone, so three
-  # lie together (a hit can be deflected). They are disarmed from up to 3 m.
+  # The mines of quests 7079 (Exile Mine, disarmed by the Dominion), 7080 and 5593: one goes off once and is gone, so
+  # three lie together (a hit can be deflected). They are disarmed from up to 3 m (5593: 5 m).
   for {creature_id, name, faction} <- [
         {34_017, "Exile Mine", 166},
-        {34_018, "Dominion Mine", 167}
+        {34_018, "Dominion Mine", 167},
+        {24_251, "Exile Mine of Mondo's Beachhead", 166}
       ] do
     test "the #{name} (#{creature_id}) explodes under a player who steps on it, and is gone", %{
       zone: zone,
@@ -191,7 +192,9 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       refute hurt_within?(zone, full, 2_500)
       for guid <- mines, do: assert(creature(zone, guid), "it went off")
     end
+  end
 
+  for {creature_id, name} <- [{34_017, "Exile Mine"}, {34_018, "Dominion Mine"}] do
     test "the #{name} (#{creature_id}) is back within a minute or so" do
       {:ok, %{difficulty_id: rank}} = BezgelorData.get_creature(unquote(creature_id))
       ms = captured(unquote(creature_id)).respawn_time_ms
@@ -755,6 +758,30 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       assert {_, [{^guid, %{spell4_id: 38_258, target_id: ^guid, blast: true}}]} =
                Hazards.cast(going, side.(foe), 4_100)
     end
+  end
+
+  # The Exile Mines of quest 5593 (#1842): the warning has the circle of the blast, and who disarms one is safe.
+  test "a mine of Mondo's Beachhead warns the Dominion, waits while it is disarmed, and leaves the Exiles alone" do
+    {mine, near} = in_reach(24_251, {1000.5, 10.0, 1000.0})
+    guid = mine.entity.guid
+    exile = put_in(near[@player][:faction], 167)
+    disarming = put_in(near[@player][:activating], guid)
+
+    assert {^mine, []} = Hazards.cast(mine, exile, 0)
+    assert Hazards.blast(mine, exile, 0) == {[@player], []}
+    assert {^mine, []} = Hazards.cast(mine, disarming, 0)
+
+    assert {armed, [{^guid, %{spell4_id: 26_443, visual_only: true}}]} = Hazards.cast(mine, near, 0)
+    assert radii(26_443) == radii(30_674)
+    assert {held, []} = Hazards.cast(armed, disarming, 500)
+    assert {^held, []} = Hazards.cast(held, disarming, 3_000)
+
+    # (disarmed: it is busy, and its own disarm explosion follows)
+    assert {disarmed, []} = Hazards.cast(Map.put(held, :busy, true), near, 3_100)
+    refute Map.has_key?(disarmed, :hazard_fuse)
+
+    assert {_, [{^guid, %{spell4_id: 30_674, target_id: ^guid, blast: true}}]} =
+             Hazards.cast(armed, near, 2_000)
   end
 
   test "a mine's warning is as long as its fuse and its circle as wide as the blast, or the blast shows its own" do

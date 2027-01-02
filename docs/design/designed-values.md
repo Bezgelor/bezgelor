@@ -6639,8 +6639,13 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   it off and is hurt: the Dominion by the Exile Mine, the Exiles by the Dominion Mine. The quests say who laid them
   ("The Exiles have scattered land mines", "the Dominion has distributed demolitions") and whom they are a danger
   to ("Now we can walk freely", an Exile's words).
-  The Exile Mine of quest 5593 (24251) has no trigger: one would also
-  catch the player disarming it. Rage Logic's Fire Hazard (32376) and Electrified Puddle (32377; GitHub #356) cast
+  The Exile Mine of quest 5593 (24251, Mondo's Beachhead; GitHub #1842) follows the same rule: it arms when a Dominion
+  player comes within 1.5 m, goes off 2 s later, and its fuse stands still while it is disarmed (from up to 5 m). Its
+  blast is the other of its two recorded abilities ("Q5593- Mine Explosion", 30674: 6 m, a knock, damage, a knockdown;
+  it takes the mine away, which is back after the captured 300 s). That it goes off is derived (the ability, and the
+  quest's "Just one of those mines will vaporize you, so watch it"); the distance, the fuse and whom it is for are ours.
+  The warning is the picture of the Marauder Mine's explosion (26443), which has the same 6 m circle (TelegraphDamage
+  2298) and a cast of 2 s. Rage Logic's Fire Hazard (32376) and Electrified Puddle (32377; GitHub #356) cast
   "w1627 - Flame Spout" (35914) and "w1627 - Puddle Shock" (35913) at a player within 1.5 and 2 m, every 2 s at most:
   linked by those names; the reach and the pause are ours. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.

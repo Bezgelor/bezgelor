@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Scripts.DisarmedMines do
     * **Exile Mine** 24251, "Beware of Mines and Scrabions" (5593, and 5595): activate spell 42303 (2 s,
       Activate, QuestAdvanceObjective for both quests, SetBusy 6 s), then "Q5593 - Mine Disarm Explosion"
       30675 (5 s cast; it also knocks down for 3.5 s and despawns the mine, DespawnUnit, which comes back by
-      its spawn's respawn). Both spells were cast 2.0 s after the disarm began (three disarms on record).
+      its spawn's respawn). Both spells were cast 2.0 s after the disarm began (three disarms on record). One that
+      a player steps on goes off by itself (30674, `BezgelorWorld.Zone.Hazards`).
     * **Marauder Mine** 16718, "Sweep and Clear" (4544, Tremor Ridge, Algoroc; "Safely detonate Marauder
       Mines"): activate spell 1817 (Generic Quest Spell, Activate only; Creature2 cast time 2 s, "Detonating
       Mine"), then "Q4544 - Mine Disarm Explosion - Gallow" 26443 (2 s cast, telegraph 2298). The pairing

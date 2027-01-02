@@ -70,7 +70,8 @@ defmodule BezgelorWorld.Script.ExileMinesTest do
     zone: zone
   } do
     {x, y, z} = @mine_at
-    near = {x + 1.5, y, z}
+    # (within the 5 m from which it is disarmed, outside the 1.5 m at which it goes off by itself)
+    near = {x + 2.5, y, z}
     conn = connection()
 
     guid =
