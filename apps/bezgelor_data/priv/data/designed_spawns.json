@@ -1919,6 +1919,162 @@
    "creature_id": 30529,
    "entity_type": 10,
    "position": [
+    -3361.5,
+    -789.47,
+    -3684.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23377, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
+    -3447.0,
+    -785.75,
+    -3758.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23377, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
+    -3352.0,
+    -784.25,
+    -3326.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23378, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
+    -3475.5,
+    -770.69,
+    -3278.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23378, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
+    -3594.5,
+    -745.66,
+    -3378.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23402, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
+    -3515.5,
+    -754.0,
+    -3411.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 21976,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "path mission 1697: in a captured Stormseeker camp of the mission's area WorldLocation2 23402, on the ground of the client's map: guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30529,
+   "entity_type": 10,
+   "position": [
     -3520.767,
     -750.21,
     -3462.158

@@ -107,9 +107,9 @@ defmodule BezgelorWorld.Zone.SoldierMissionPlacesTest do
     @shrine {-3520.8, -3471.2}
     @brazier {-3415.2, -3702.7}
 
-    test "its five supplies stand apart, none of them inside the shrine or the brazier" do
+    test "its supplies stand apart, none of them inside the shrine or the brazier" do
       places = for d <- defs_of(@supplies), do: vec(d.position)
-      assert length(places) == 5
+      assert length(places) == 11
 
       for {a, i} <- Enum.with_index(places), {b, j} <- Enum.with_index(places), i < j do
         assert dist(a, b) > 5.0
@@ -118,6 +118,22 @@ defmodule BezgelorWorld.Zone.SoldierMissionPlacesTest do
       flat = fn {x, _, z}, {cx, cz} -> :math.sqrt((x - cx) ** 2 + (z - cz) ** 2) end
       assert Enum.all?(places, &(flat.(&1, @shrine) > 7.0))
       assert Enum.all?(places, &(flat.(&1, @brazier) > 1.4))
+    end
+
+    # GitHub #5056: with one in each wide area and two beside the beacon, a Soldier had to find every single one.
+    test "each of its three wide areas has three, so the five it counts need not be all of them" do
+      for id <- [23_402, 23_377, 23_378] do
+        {:ok, w} = Store.get_world_location(id)
+        assert w.radius > 100.0
+
+        inside =
+          for d <- defs_of(@supplies),
+              at = vec(d.position),
+              dist(at, {w.position0, w.position1, w.position2}) <= w.radius,
+              do: at
+
+        assert length(inside) >= 3, inspect({id, inside})
+      end
     end
 
     test "each still stands in an area the client's map marks for the mission" do
