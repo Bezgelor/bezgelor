@@ -60,6 +60,148 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds.Army do
     {fx + (tx - fx) / d * distance, fy, fz + (tz - fz) / d * distance}
   end
 
+  # Nearer than this a unit goes straight there (its place in a ring, a step aside).
+  @at_hand 12.0
+
+  @doc """
+  The network of ways the armies can walk, made ready for `way/3`: `roads` is `adventure.places.roads` (`tools/research/wotw_routes.py`), `points` and `lines` of
+  point numbers. Built once and kept by the caller: building it for every order would hold up the zone.
+  """
+  def network(%{"points" => points, "lines" => lines} = roads) do
+    at =
+      points |> Enum.with_index() |> Map.new(fn {[x, y, z], i} -> {i, {x / 1, y / 1, z / 1}} end)
+
+    legs =
+      for line <- lines,
+          {a, b} <- Enum.zip(line, tl(line)),
+          do: {a, b, at[a], at[b], length3(at[a], at[b])}
+
+    next =
+      Enum.reduce(legs, %{}, fn {a, b, _, _, l}, acc ->
+        acc |> Map.update(a, [{b, l}], &[{b, l} | &1]) |> Map.update(b, [{a, l}], &[{a, l} | &1])
+      end)
+
+    %{id: :erlang.phash2(roads), legs: legs, at: at, next: next}
+  end
+
+  def network(_), do: %{id: 0, legs: [], at: %{}, next: %{}}
+
+  @doc """
+  The way on foot from `from` to `to`: the points after `from`, the last of them `to`. A unit takes the nearest point of the `network/1`, the shortest way along
+  it and leaves it beside `to`.
+  """
+  def way(%{legs: legs} = network, from, to) do
+    if legs == [] or dist(from, to) <= @at_hand do
+      [to]
+    else
+      {_, on, a, b} = join(legs, from)
+      {_, off, c, d} = join(legs, to)
+      # (both on one leg: straight along it)
+      road =
+        if {elem(a, 0), elem(b, 0)} == {elem(c, 0), elem(d, 0)},
+          do: [],
+          else: along(network, [a, b], [c, d])
+
+      [on | road ++ [off, to]]
+      |> Enum.reduce([from], fn p, [last | _] = acc ->
+        if length3(last, p) < 0.5, do: acc, else: [p | acc]
+      end)
+      |> Enum.reverse()
+      |> tl()
+      |> then(&if(List.last(&1) == to, do: &1, else: &1 ++ [to]))
+    end
+  end
+
+  @doc "The first `metres` of a way that begins at `from`: a unit is sent on before it has walked them."
+  def ahead([p | rest], from, metres) do
+    d = length3(from, p)
+
+    cond do
+      rest == [] and d <= metres -> [p]
+      d >= metres -> [between(from, p, metres / max(d, 0.001))]
+      true -> [p | ahead(rest, p, metres - d)]
+    end
+  end
+
+  # The point of the network nearest to `p`, and the two ends of its leg with the way from it to each.
+  defp join(legs, p) do
+    legs
+    |> Enum.map(fn {a, b, pa, pb, length} ->
+      t = nearest_part(p, pa, pb)
+      on = between(pa, pb, t)
+      {length3(p, on), on, {a, t * length}, {b, (1 - t) * length}}
+    end)
+    |> Enum.min_by(&elem(&1, 0))
+  end
+
+  # The points of the network on the shortest way from one leg to another: `ends` and `outs` are the ends of the two, each with the way to it.
+  defp along(network, ends, outs) do
+    ways =
+      for {to, off} <- outs,
+          towards = towards(network, to),
+          {from, on} <- ends,
+          {metres, _} <- List.wrap(towards[from]),
+          do: {on + metres + off, from, towards}
+
+    case Enum.min_by(ways, &elem(&1, 0), fn -> nil end) do
+      nil -> []
+      {_, from, towards} -> from |> follow(towards) |> Enum.map(&network.at[&1])
+    end
+  end
+
+  defp follow(nil, _towards), do: []
+  defp follow(n, towards), do: [n | follow(elem(towards[n], 1), towards)]
+
+  @doc """
+  From every point of the network the shortest way (Dijkstra) to point `to`: `%{point => {metres, next point}}`. Worked out at the first order that goes there and
+  kept for all zones: the armies go to few places, but are sent on again and again from wherever they are.
+  """
+  def towards(%{id: id, next: next}, to) do
+    key = {__MODULE__, :towards, id, to}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        ways = walk(:gb_sets.singleton({0.0, to, nil}), next, %{})
+        :persistent_term.put(key, ways)
+        ways
+
+      ways ->
+        ways
+    end
+  end
+
+  defp walk(open, next, done) do
+    if :gb_sets.is_empty(open) do
+      done
+    else
+      {{d, n, from}, open} = :gb_sets.take_smallest(open)
+
+      if Map.has_key?(done, n) do
+        walk(open, next, done)
+      else
+        open =
+          for {m, l} <- Map.get(next, n, []),
+              not Map.has_key?(done, m),
+              reduce: open,
+              do: (acc -> :gb_sets.add_element({d + l, m, n}, acc))
+
+        walk(open, next, Map.put(done, n, {d, from}))
+      end
+    end
+  end
+
+  defp nearest_part({x, y, z}, {ax, ay, az}, {bx, by, bz}) do
+    {dx, dy, dz} = {bx - ax, by - ay, bz - az}
+    t = ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / max(dx * dx + dy * dy + dz * dz, 0.001)
+    t |> max(0.0) |> min(1.0)
+  end
+
+  defp between({ax, ay, az}, {bx, by, bz}, t),
+    do: {ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t}
+
+  defp length3({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) + (z1 - z2) * (z1 - z2))
+
   @doc """
   What a Moodie squad is made of: `n` keys of the army table (`adventure.units`). `held` is the Moodie control points, `upgrades` the Moodie shrine lines
   (`line => 0..2`): tier-2 units from four points held, a tier-3 unit of each upgraded line from eight.

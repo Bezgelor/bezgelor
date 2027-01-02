@@ -267,8 +267,12 @@ defmodule BezgelorWorld.E2E.SupermallOfferRefusalSessionTest do
     collect_until_chat(client, System.monotonic_time(:millisecond) + max_ms)
   end
 
+  # The time the client itself takes to check what came (a teleport brings hundreds of packets) is not the server's:
+  # the deadline moves by it, or the reply lies unread behind them when it has passed.
   defp collect_until_chat(client, deadline) do
+    started = System.monotonic_time(:millisecond)
     {client, packets} = TestClient.collect(client, 300)
+    deadline = deadline + max(0, System.monotonic_time(:millisecond) - started - 300)
 
     cond do
       Enum.any?(packets, &match?({:server_chat, _}, &1)) -> TestClient.collect(client, 400)

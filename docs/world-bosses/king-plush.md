@@ -81,11 +81,11 @@ fact store has nothing for creature 71731).
 | Whirlwind Uppercut | 82467 | 0.7 s cast, a 7 m circle round the target: damage, a knock up, a threat change (the tank buster); the pipeline's | derived |
 | Foul Weather | 82462 -> 82461 -> 82456 | Lightning Base ticks every 5 s; a Target Selector proxies the GTAE: a 7 m circle under a player, 2.5 s of warning, magic damage and a push; three strikes five seconds apart from a hazard unit | derived tick; the count is a guess |
 | Windbreak | 82568 -> 82453 -> 82488 -> 82475 -> 82485 | a 16 s cast; the Blocking row blows a 60 m, 300 degree cone for 15 s (damage every 0.5 s; the 60 degrees behind him are out of it); 15 s after the start Moment of Opportunity makes him Vulnerable (50% more damage taken) for 7 s and he breaks wind behind him (A Foul Wind Blows: a 50 m, 75 degree cone, a damage-over-time and a disorient). The tables delay the Proxy to the Moment of Opportunity by 15 s; the pipeline waits that long | derived |
-| King Crusher | 82499 | Ground Slam, a 14 s cast; when the bar runs out the slam hits everyone its spell did not (5.0 x assault power, physical). Read as the "air attack" the players jump (#274) | reference reading; the coefficient is a guess |
+| King Crusher | 82499 | Ground Slam, a 14 s cast; when the bar runs out the slam hits everyone in the fight within 200 m, and a bystander within 40 m, whom its spell did not (5.0 x assault power, physical). Read as the "air attack" the players jump: neither its rows (217149, 217150) nor the slam land on a player in a jump | reference reading; the coefficient is a guess |
 | Cadences | | Whirlwind Uppercut 20 s, Foul Weather 40 s, Windbreak 75 s, King Crusher 90 s | guess |
 | Damage scale 0.4, leash 100 | | Kraggar's, not simulated (#278) | guess |
 
-Leftovers: #299. Not built: the jump over King Crusher and the pushes (#274), the Dust Devil transport (Spell4 82762-82764 and
+Leftovers: #299. Not built: the pushes on players (#274), the Dust Devil transport (Spell4 82762-82764 and
 Prevailing Winds 82770 exist; no creature or spawn for them), a warning before instant casts (#273), the Data Cache summon (#181).
 
 ## Open questions

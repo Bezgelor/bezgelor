@@ -85,7 +85,7 @@ Every one is found; none needs the designed fallback. What makes these readings 
 * **The tours stop.** Their nodes carry delays (5 to 8 stops, 43-63 s in all) and node events
   1 to 9: the guide's lines at each sight ("What the tours say", below).
 
-The hoverbike 34026 has a second unused spline from its spot, 20065 (8 m away), which ends at the
+The hoverbike 34026 has a second spline from its spot, 20065 (8 m away), which ends at the
 other hoverbike (34027) instead of the destination; the end rule leaves it out.
 
 ## What the tours say (2026-12-15)
@@ -112,6 +112,18 @@ is not used.
 
 The sights of TargetGroups 12558 and 12582 (the holograms, icons and spotlights of each stop) are not
 shown: no table places them.
+
+## Two rides of no quest (2026-12-30)
+
+The Thermock Hoverbike Taxi (54751) is named by no quest. Its twin, the three Thermock Hoverbikes 20136, asks a yes/no
+question (Spell4 61176, ClientSideInteraction 1019, text 524555) that names the Gas 'n' Guzzle, WorldZone 1092. So the
+question gives the goal that a quest's receiver gives elsewhere: Spline2 5457 starts 6 to 7 m from the bikes and ends
+8.6 m from a unit standing in that zone, 1271 m of travel. Players' sightings of the ridden vehicle (Datacube creature
+1124) lie on it: eight on the road, 0.1 to 0.6 m from the curve. Spline2 6019 leads the other way, and no unit was found
+that uses it.
+
+The Exile Hoverbike 60248 is the only other one: its description names quest 6659, which has no objectives. Its twin 60247 outside Woodhaven asks Spell4 70672 (text 573453), which names Grimveil Enclave,
+WorldZone 1577. Spline2 20065 starts 5.2 m from it and ends 5.3 m from a unit standing there, 806 m of travel.
 
 ## Where the rider gets off
 
@@ -156,7 +168,9 @@ tunnel, so the vehicle keeps the spline's heights.
 
 * **The speed** is the model's run speed: retail may have driven a tour slower (its walk speed is 3)
   or at a speed of its own script. The one ride in the air that is measured, the Stinger's to Skywatch (18515, model
-  3502), took 51.5 s: 15 u/s, half the model's runAir.
+  3502), took 51.5 s: 15 u/s, half the model's runAir. Rides on the ground are measured as well: the Caravan Kurg (34531) went
+  at 15 u/s, where its model's runLand is 10, and Krag's Hoverbike (25119, model 1913) and Kezzia's Mount (25120, model
+  902) both went at 30 u/s, where theirs are 16 and 12.
 * **The node events** (`eventId`) of the other vehicles' splines (the Stinger's 5470, the Fire
   Suppressor's 9066) are not read; nothing here sends them.
 * **Who sees it.** The server flies a copy of the vehicle that everyone sees, and the parked

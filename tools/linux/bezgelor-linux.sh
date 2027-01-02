@@ -691,6 +691,28 @@ play_patch_times() {
 }
 
 # ---------------------------------------------------------------------------------------------
+# The interface font. Proton's wine.inf replaces "Segoe UI" and "Segoe UI Semibold" by Times New Roman
+# (HKCU\Software\Wine\Fonts\Replacements), for programs that expect the font in Windows. The client brings
+# both along and loads them itself (AddFontMemResourceEx), but Wine looks a replaced name up in the
+# replacement only, so the client's texts in these fonts show in Times New Roman.
+
+FONT_SECTION='/^\[Software\\\\Wine\\\\Fonts\\\\Replacements\]/,/^\[/'
+FONT_VALUE='/^"Segoe UI\( Semibold\)\{0,1\}"=/'
+
+# font_replaced: is the client's interface font replaced in this prefix?
+font_replaced() {
+  [[ -f $PREFIX/user.reg ]] && [[ -n $(LC_ALL=C sed -n "$FONT_SECTION{${FONT_VALUE}p;}" "$PREFIX/user.reg") ]]
+}
+
+# play_font: before a start, take the two replacements out of the prefix's registry file. Proton writes them
+# when it makes the prefix and again after each Proton update. Silent when there is nothing to do.
+play_font() {
+  font_replaced || return 0
+  note "Taking Proton's replacement of the client's interface font (Segoe UI) out of $PREFIX/user.reg."
+  LC_ALL=C sed -i "$FONT_SECTION{${FONT_VALUE}d;}" "$PREFIX/user.reg" || note "The interface font was not changed."
+}
+
+# ---------------------------------------------------------------------------------------------
 # The starter program (tools/linux/mkstart.py, embedded so this script is a single file)
 
 emit_mkstart() {
@@ -1498,6 +1520,7 @@ cmd_play() {
     return 0
   fi
   play_patch_times
+  play_font
 
   write_starter "$STATE_DIR/wildstar-start.exe" "$cmdline"
   cd "$CLIENT_DIR/Client64"
@@ -1646,6 +1669,12 @@ doctor_files() {
     result PASS "Prefix" "$PREFIX"
   else
     result WARN "Prefix" "$PREFIX does not exist yet" "run the installer, or start the game once: bezgelor-launcher play"
+  fi
+  if font_replaced; then
+    result WARN "Interface font" "Proton shows Times New Roman in place of the client's own font" \
+      "close the game and start it again: bezgelor-launcher play (it takes the replacement out)"
+  elif [[ -f $PREFIX/user.reg ]]; then
+    result PASS "Interface font" "the client's own"
   fi
   if client_ok "$CLIENT_DIR" && [[ -f $CLIENT_DIR/Patch/ClientData.archive ]]; then
     result PASS "Client folder" "$CLIENT_DIR (Client64/WildStar64.exe, Patch/ClientData.archive)"

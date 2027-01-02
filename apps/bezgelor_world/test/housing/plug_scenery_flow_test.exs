@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Housing.PlugSceneryFlowTest do
   import BezgelorWorld.TestHelpers
 
   alias BezgelorDb.Housing, as: Db
-  alias BezgelorProtocol.Connection
+  alias BezgelorProtocol.{Connection, PacketReader}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Housing.{Commands, Plugs}
@@ -358,24 +358,13 @@ defmodule BezgelorWorld.Housing.PlugSceneryFlowTest do
       end
     end
 
-    # ServerSpellVisualListAdd: a count, then each effect's id, unit and VisualEffect. The notes are looked for as they
-    # are written, 32 bits at any bit.
+    # Each key sends one effect. Its effect and unit IDs can also be numbers in the range of notes.
     defp note_of(bin) do
-      Enum.find(20_411..20_447, fn note ->
-        packet =
-          for shift <- 0..7, bits = bit_size(bin) - shift - 32, bits >= 0, reduce: false do
-            found -> found or has_note?(bin, shift, note)
-          end
-
-        packet
-      end)
-    end
-
-    defp has_note?(bin, shift, note) do
-      <<_::size(^shift), rest::bitstring>> = bin
-      size = div(bit_size(rest), 8) * 8
-      <<bytes::bitstring-size(^size), _::bitstring>> = rest
-      :binary.match(bytes, <<note::little-32>>) != :nomatch
+      {:ok, 1, r} = PacketReader.read_bits(PacketReader.new(bin), 32)
+      {:ok, _effect, r} = PacketReader.read_bits(r, 32)
+      {:ok, _unit, r} = PacketReader.read_bits(r, 32)
+      {:ok, note, _} = PacketReader.read_bits(r, 17)
+      note
     end
 
     defp steps(home, at, semitones) do

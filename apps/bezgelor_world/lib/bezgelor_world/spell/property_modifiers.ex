@@ -29,13 +29,16 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       budget, Support Power or base value amount is set, else a percentage
       when dataBits02 is; level scaling applies alongside either.
 
+  A modifier whose tooltip names an amount per stack counts once for each stack of its aura
+  (`Spell.StackingModifiers`): flat amounts add, percentages compound.
+
   The class rating conversions (type 145) add a fraction of one effective
   rating to another without reducing the source. Like type 11 modifiers, they
   end with their aura.
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{DamageCalculator, FoodBuffs}
+  alias BezgelorWorld.Spell.{DamageCalculator, FoodBuffs, StackingModifiers}
 
   # SpellEffectParameterType ItemBudget
   @item_budget 18
@@ -56,39 +59,12 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   ]
   @unit_property_conversion 0x91
 
-  # Build 16042 class tooltips with explicit per-stack amounts. The stack
-  # group sets the cap, not the modifier rule (docs/design/designed-values.md).
-  @verified_stack_flats [
-    91_462,
-    96_025,
-    135_046,
-    135_127,
-    138_554,
-    138_560,
-    138_561,
-    145_187,
-    147_246,
-    147_730,
-    147_783,
-    148_125,
-    148_057,
-    148_058,
-    148_059,
-    149_167,
-    178_585,
-    209_925,
-    209_926,
-    209_927,
-    217_975,
-    229_864,
-    229_865,
-    229_866,
-    229_930,
-    231_832,
-    231_836,
-    231_841
-  ]
-  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
+  # Percentages that add their change for each stack instead of compounding it (n stacks of x1.015 give
+  # x(1 + 0.015 n)): Try and Hurt Me, Forceful Impact, Kinetic Rage, Illusion and Razor Disk, a reading of their
+  # tooltips' `pctAdd` made before the retail logs were read (docs/design/designed-values.md).
+  @added_multipliers [137_162, 137_224, 137_226, 217_981, 219_304, 221_395]
+  # Atomic Rush's third tier (88550): text 769797 prints the amount of its second tier's row and this cap.
+  @more_growing_rows [231_841]
 
   # Siege Morale's six auras write their one outgoing damage penalty to both
   # attack categories and damage types. Keep the category auras but count
@@ -115,6 +91,8 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   ]
 
   @threat_multiplier 132
+  # MoveSpeedMultiplier: stacks of a slow (Freezing Blast 88195, -0.15 up to 10 times) stop a unit, never turn it round.
+  @move_speed 100
   @hyper_wave_threat_rows 178_272..178_280
 
   @doc "The modifier fields an aura needs, from its Spell4Effects row and the caster's current properties."
@@ -250,7 +228,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
         end
 
       value = if m.per_level != 0.0, do: value + m.per_level * level, else: value
-      Map.put(props, m.property, value)
+      Map.put(props, m.property, if(m.property == @move_speed, do: max(value, 0.0), else: value))
     end)
     |> then(fn effective ->
       Enum.reduce(conversions, effective, fn %{
@@ -266,37 +244,60 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
   # The Explorer Trailblazing buff (46279) "can stack up to five times": each stack adds its
   # percentage, so n stacks of x1.3 give x(1 + 0.3 n). Designed (docs/design/designed-values.md):
-  # no client or retail source says how its stacks combine. Other unverified buffs keep one application
+  # no client or retail source says how its stacks combine. The Cloudblazing buff (70728) reads "Increases
+  # run speed by 20% and mount speed by 10% (stacks up to 5 times). Also increases jump height.", and is named
+  # "x5 Stackable Jump Buff": its speeds stack and so does its jump height, a row of x1.05 (Skyblazing's, "x1",
+  # is x2.0). Its gravity (x0.7, as Skyblazing's) counts once: five would turn it negative (#1314). Buffs whose
+  # tooltip names no stacks keep one application
   # of their modifier until `:stack_property_modifiers` is `:all` (1,302 spells have a stack cap
   # above 1 and a property modifier); `:off` turns it off for the buff too.
   @trailblazing 46_279
-
-  defp stacked(%{effect_id: id, modifier: modifier, stacks: stacks})
-       when id in @verified_stack_flats and is_integer(stacks) and stacks > 1,
-       do: %{modifier | flat: modifier.flat * stacks}
-
-  # Add the percentage bonus, not the whole multiplier.
-  defp stacked(%{effect_id: id, modifier: modifier, stacks: stacks})
-       when id in @verified_stack_multipliers and is_integer(stacks) and stacks > 1,
-       do: %{modifier | percentage: 1.0 + (modifier.percentage - 1.0) * stacks}
+  @cloudblazing 70_728
+  # MoveSpeedMultiplier, MountSpeedMultiplier, JumpHeight
+  @cloudblazing_stacked [100, 191, 129]
 
   defp stacked(%{modifier: m} = aura) do
     n = Map.get(aura, :stacks, 1) || 1
+    row = Map.get(aura, :effect_id)
 
-    if n > 1 and stack_scaled?(Map.get(aura, :spell4_id)) do
-      %{
+    cond do
+      n <= 1 ->
         m
-        | percentage: if(m.percentage != 0.0, do: 1.0 + (m.percentage - 1.0) * n, else: 0.0),
-          flat: m.flat * n,
-          budget: Map.get(m, :budget, 0.0) * n
-      }
-    else
-      m
+
+      row in @added_multipliers ->
+        grown(m, n, added(m.percentage, n))
+
+      row in @more_growing_rows or StackingModifiers.grows?(row) ->
+        grown(m, n, compounded(m.percentage, n))
+
+      stack_scaled?(Map.get(aura, :spell4_id), m.property) ->
+        grown(m, n, added(m.percentage, n))
+
+      true ->
+        m
     end
   end
 
-  defp stack_scaled?(spell4_id) do
+  # Each stack multiplies what the ones before it left, as the separate auras of two casters do. Retail logs: Holy
+  # Roller's seven stacks of x1.01 take 5915 Support Power to 6342 (x1.01^7; adding would give 6329).
+  defp compounded(percentage, n), do: :math.pow(percentage, n)
+
+  defp added(percentage, _n) when percentage == 0.0, do: 0.0
+  defp added(percentage, n), do: 1.0 + (percentage - 1.0) * n
+
+  defp grown(m, n, percentage),
+    do: %{
+      m
+      | percentage: percentage,
+        flat: m.flat * n,
+        per_level: m.per_level * n,
+        budget: Map.get(m, :budget, 0.0) * n
+    }
+
+  defp stack_scaled?(spell4_id, property) do
     case Application.get_env(:bezgelor_world, :stack_property_modifiers, :trailblazing) do
+      :off -> false
+      _ when spell4_id == @cloudblazing -> property in @cloudblazing_stacked
       :all -> true
       :trailblazing -> spell4_id == @trailblazing
       _ -> false

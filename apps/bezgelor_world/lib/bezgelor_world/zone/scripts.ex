@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.Scripts do
   defstruct instances: %{},
             creature_keys: %{},
             sweep_keys: MapSet.new(),
+            challenge_sweep_keys: %{},
             errors: [],
             log: [],
             cinematics: %{},
@@ -54,6 +55,7 @@ defmodule BezgelorWorld.Zone.Scripts do
           range: float() | nil,
           range_height: float(),
           sweep: boolean(),
+          challenges: [non_neg_integer()],
           in_range: MapSet.t(),
           update?: boolean(),
           name: String.t()
@@ -98,6 +100,7 @@ defmodule BezgelorWorld.Zone.Scripts do
         else: %{range: nil, name: inspect(module)}
 
     sweep = Map.get(binding, :sweep, false) and is_number(binding.range)
+    challenges = Map.get(binding, :challenges, [])
 
     instance = %{
       key: key,
@@ -113,6 +116,7 @@ defmodule BezgelorWorld.Zone.Scripts do
       range: binding.range,
       range_height: Map.get(binding, :range_height, 0.0),
       sweep: sweep,
+      challenges: challenges,
       in_range: MapSet.new(),
       update?: Code.ensure_loaded?(module) and function_exported?(module, :update, 2),
       name: name(module, args, binding)
@@ -122,13 +126,23 @@ defmodule BezgelorWorld.Zone.Scripts do
 
     case key do
       {:creature, guid, _} ->
-        sweep_keys = if sweep, do: MapSet.put(s.sweep_keys, key), else: s.sweep_keys
+        s = %{s | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1])}
 
-        %{
-          s
-          | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1]),
-            sweep_keys: sweep_keys
-        }
+        cond do
+          not sweep ->
+            s
+
+          challenges == [] ->
+            %{s | sweep_keys: MapSet.put(s.sweep_keys, key)}
+
+          true ->
+            keys =
+              Enum.reduce(challenges, s.challenge_sweep_keys, fn id, keys ->
+                Map.update(keys, id, MapSet.new([key]), &MapSet.put(&1, key))
+              end)
+
+            %{s | challenge_sweep_keys: keys}
+        end
 
       _ ->
         s
@@ -164,7 +178,14 @@ defmodule BezgelorWorld.Zone.Scripts do
           s
           | instances: instances,
             creature_keys: creature_keys,
-            sweep_keys: MapSet.delete(s.sweep_keys, key)
+            sweep_keys: MapSet.delete(s.sweep_keys, key),
+            challenge_sweep_keys:
+              Enum.reduce(Map.get(instance, :challenges, []), s.challenge_sweep_keys, fn id,
+                                                                                         keys ->
+                if Map.has_key?(keys, id),
+                  do: Map.update!(keys, id, &MapSet.delete(&1, key)),
+                  else: keys
+              end)
         }
     end
   end
@@ -172,8 +193,17 @@ defmodule BezgelorWorld.Zone.Scripts do
   @doc "Keys of instances of `type` (map, player, quest, ...)."
   def keys(%__MODULE__{} = s, type), do: for({key, %{type: ^type}} <- s.instances, do: key)
 
-  @doc "Keys of the creature instances whose range is swept by movement (`sweep: true`)."
+  @doc "Keys of the creature instances whose range any player's movement sweeps (`sweep: true`)."
   def sweep_keys(%__MODULE__{} = s), do: s.sweep_keys
+
+  @doc "Keys of those that only a player running one of the challenges `ids` sweeps (`challenges:`)."
+  def challenge_sweep_keys(%__MODULE__{challenge_sweep_keys: by_challenge}, ids) do
+    for id <- ids, key <- Map.get(by_challenge, id, []), uniq: true, do: key
+  end
+
+  @doc "Is any instance's sweep kept to a challenge's players?"
+  def challenge_sweeps?(%__MODULE__{challenge_sweep_keys: by_challenge}),
+    do: map_size(by_challenge) > 0
 
   @doc "Keys of a creature's instances."
   def creature_keys(%__MODULE__{} = s, guid), do: Map.get(s.creature_keys, guid, [])

@@ -126,6 +126,7 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
         &Map.merge(BezgelorData.ScaledItems.carry(&1), %{
           item_id: &1.item_id,
           circuit: Map.get(&1, :circuit),
+          random_seed: BezgelorDb.ItemNumber.of(&1),
           runes: Map.get(&1, :runes),
           imbuement_progress: Map.get(&1, :imbuement_progress)
         })

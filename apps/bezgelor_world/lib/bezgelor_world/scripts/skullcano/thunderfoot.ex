@@ -11,12 +11,10 @@ defmodule BezgelorWorld.Scripts.Skullcano.Thunderfoot do
       two circles are read as 16 m in front of him, Pulverize's as 15 m round the player
       it was aimed at (guess: the telegraph geometry is not read).
     * **Seismic Tremor** (36437, a 100 m circle after both): the guide says to
-      jump. Whether a player jumped is read from the height: a player whose y is
-      at least 0.8 m above where they stood when the attack started was
-      airborne (guess; the client's jump is not in a packet we read). The spell
-      still hits everyone (the spell pipeline has no way to refuse a hit);
-      a player hit who was not airborne tells the map script (`tremor_hit`,
-      challenge 942 "Jump... Jump Around").
+      jump. Its push and its damage do not land on a player in a jump (the rows'
+      own target prerequisites 12848, 26484 and 26485: Prerequisite type 86,
+      `Zone.Jump`). By the same rule a player in the circle who was not in a jump
+      tells the map script (`tremor_hit`, challenge 942 "Jump... Jump Around").
 
   Signals: `boss_engaged` / `boss_reset` / `boss_down` (the JSON's), `tremor_hit` to the
   map. Events: `encounter.mechanic`.
@@ -35,14 +33,13 @@ defmodule BezgelorWorld.Scripts.Skullcano.Thunderfoot do
   @tremor 36_437
   @pound_reach 16.0
   @pulverize_reach 15.0
-  @jump_clearance 0.8
 
   @impl true
   def on_load(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{baseline: %{}, aimed: nil})} end)
+    Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.put(state(ctx), :aimed, nil)} end)
   end
 
-  # An attack that is followed by a tremor: remember where the players stood and where it was aimed.
+  # An attack that is followed by a tremor: remember where it was aimed.
   @impl true
   def on_timer({:ability, index} = name, data, ctx) do
     ability = Enum.at(args(ctx).abilities, index)
@@ -50,9 +47,7 @@ defmodule BezgelorWorld.Scripts.Skullcano.Thunderfoot do
 
     if ability && ability.name in ["Thunder Pound", "Pulverize"] do
       Encounter.chain(result, ctx, fn ctx ->
-        baseline = Map.new(Context.players(ctx), &{&1.guid, elem(&1.position, 1)})
-        aimed = aimed_at(ctx, result)
-        {[], %{state(ctx) | baseline: baseline, aimed: aimed}}
+        {[], %{state(ctx) | aimed: aimed_at(ctx, result)}}
       end)
     else
       result
@@ -89,16 +84,10 @@ defmodule BezgelorWorld.Scripts.Skullcano.Thunderfoot do
   end
 
   defp tremor(ctx, hit) do
-    s = state(ctx)
-
-    classified =
-      for guid <- hit, %{alive?: true, position: {_, y, _}} <- [Context.player(ctx, guid)] do
-        base = Map.get(s.baseline, guid)
-        if is_number(base) and y >= base + @jump_clearance, do: {guid, :airborne}, else: {guid, :grounded}
-      end
-
-    hit_standing = for {guid, :grounded} <- classified, do: guid
-    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Thunderfoot", mechanic: "seismic_tremor", outcome: "hit_#{length(hit_standing)}_of_#{length(classified)}"})
+    # `hit` is everyone in the circle, the players its rows passed over too.
+    caught = for guid <- hit, %{alive?: true} <- [Context.player(ctx, guid)], do: guid
+    hit_standing = Enum.reject(caught, &Context.jumping?(ctx, &1))
+    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Thunderfoot", mechanic: "seismic_tremor", outcome: "hit_#{length(hit_standing)}_of_#{length(caught)}"})
 
     if hit_standing == [], do: :ok, else: [{:signal, :map, "tremor_hit", %{"players" => hit_standing}}]
   end
@@ -132,8 +121,8 @@ defmodule BezgelorWorld.Scripts.Skullcano.Thunderfoot do
   end
 
   @impl true
-  def on_evade(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], %{state(ctx) | baseline: %{}, aimed: nil}} end)
+  def on_evade(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], %{state(ctx) | aimed: nil}} end)
 
   @impl true
-  def on_death(killer, ctx), do: Encounter.chain(super(killer, ctx), ctx, fn ctx -> {[], %{state(ctx) | baseline: %{}, aimed: nil}} end)
+  def on_death(killer, ctx), do: Encounter.chain(super(killer, ctx), ctx, fn ctx -> {[], %{state(ctx) | aimed: nil}} end)
 end

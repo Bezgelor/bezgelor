@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Spell.BotSummonBuffTest do
       (Glance Mitigation, property 195).
     * Repairbot, text 491774: "Grant yourself and Repairbot increased Shield Mitigation by
       $(eff=133304.data03pct)" (133304 is the row of 55852, property 175).
+    * Diminisherbot, text 491785: "Grant yourself and Diminisherbot a Boost: Increases Maximum Health
+      by $(eff=133729.data02pctAdd)" (133729 is the row of 56022, property 7 times 1.05).
 
   Displayed Tier N is Spell4 tier index N + 1.
   """
@@ -19,13 +21,14 @@ defmodule BezgelorWorld.Spell.BotSummonBuffTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ClientRequestActionSetChanges
   alias BezgelorWorld.Spell.Prerequisite
-  alias BezgelorWorld.Zone.Pets
+  alias BezgelorWorld.Zone.{Creatures, Pets}
 
   # {name, Spell4Base, displayed tiers 3, 4, 5 and 8, buff, property}
   @bots [
     {"Artillerybot", 27_002, {56_251, 56_252, 56_253, 56_256}, 56_265, 112},
     {"Bruiserbot", 27_082, {56_312, 56_313, 56_314, 56_317}, 56_308, 195},
-    {"Repairbot", 26_998, {55_824, 55_825, 55_826, 55_829}, 55_852, 175}
+    {"Repairbot", 26_998, {55_824, 55_825, 55_826, 55_829}, 55_852, 175},
+    {"Diminisherbot", 27_021, {56_019, 56_024, 56_025, 56_028}, 56_022, 7}
   ]
   @buffs for {_, _, _, buff, _} <- @bots, do: buff
   @artillerybot_t4 56_252
@@ -33,6 +36,10 @@ defmodule BezgelorWorld.Spell.BotSummonBuffTest do
   @empower 56_265
   @bruiserbot_t4 56_313
   @defense 56_308
+  @diminisherbot_t3 56_019
+  @diminisherbot_t4 56_024
+  @boost 56_022
+  @max_health 7
   @bot_limiter 56_487
   # The Disruptor Bot and the old Repair Bot.
   @retired_summons [34_428, 35_655]
@@ -113,6 +120,130 @@ defmodule BezgelorWorld.Spell.BotSummonBuffTest do
           assert_buffs(zone, guid, bot, [unquote(buff)])
         end
       end
+    end
+  end
+
+  describe "the Diminisherbot's Boost" do
+    test "the client's row: maximum health times 1.05, and no effect row names the spell" do
+      assert [%{id: 133_729, dataBits00: @max_health, dataBits02: bits}] =
+               Store.get_spell4_effects(@boost)
+
+      assert <<multiplier::float-32>> = <<bits::32>>
+      assert_in_delta multiplier, 1.05, 0.0001
+
+      # Proxy (26) and PetCastSpell (111): the rows that name a spell to cast.
+      refute Enum.any?(Store.list(:spell4_effects), fn row ->
+               (row[:effectType] == 26 and row[:dataBits00] == @boost) or
+                 (row[:effectType] == 111 and row[:dataBits01] == @boost)
+             end)
+    end
+
+    test "raises the maximum health of the Engineer and the bot by 5% until the bot goes",
+         %{zone: zone, guid: guid} do
+      {_, base} = health(zone, guid)
+      boosted = boosted(base)
+
+      bot = summon(zone, guid, @diminisherbot_t4)
+      assert_buffs(zone, guid, bot, [@boost])
+      assert {_, ^boosted} = health(zone, guid)
+      assert {_, ^boosted} = health(zone, bot)
+
+      # Both units' maximum is told to the client.
+      assert {told_base, told} = await_property(guid, @max_health)
+      assert {trunc(told_base), trunc(told)} == {base, boosted}
+      assert {told_base, told} = await_property(bot, @max_health)
+      assert {trunc(told_base), trunc(told)} == {base, boosted}
+
+      # Out of combat both fill up to it, and the Engineer comes back down when the bot goes.
+      assert eventually(fn -> health(zone, bot) == {boosted, boosted} end, 5_000)
+      assert eventually(fn -> elem(health(zone, guid), 0) > base end, 5_000)
+      dismiss(zone, guid)
+      assert eventually(fn -> health(zone, guid) == {base, base} end, 2_000)
+    end
+
+    test "Tier 3, and the Tier 4 of another bot, leave maximum health alone",
+         %{zone: zone, guid: guid} do
+      {_, base} = health(zone, guid)
+
+      for {spell, buffs} <- [{@diminisherbot_t3, []}, {@artillerybot_t4, [@empower]}] do
+        bot = summon(zone, guid, spell)
+        assert_buffs(zone, guid, bot, buffs)
+        assert {_, ^base} = health(zone, guid)
+        assert {_, ^base} = health(zone, bot)
+        dismiss(zone, guid)
+        await_ready(zone, guid)
+      end
+    end
+
+    test "a bot summoned over the old one gives 5%, not 5% on top of the old one's",
+         %{zone: zone, guid: guid} do
+      {_, base} = health(zone, guid)
+      first = summon(zone, guid, @diminisherbot_t4)
+      assert_buffs(zone, guid, first, [@boost])
+      await_ready(zone, guid)
+
+      second = summon(zone, guid, @diminisherbot_t4)
+      assert second != first
+      assert_buffs(zone, guid, second, [@boost])
+      assert {_, max} = health(zone, guid)
+      assert max == boosted(base)
+      assert {_, max} = health(zone, second)
+      assert max == boosted(base)
+      await_ready(zone, guid)
+
+      # A Tier 3 one in its place has the maximum the Engineer has without the Boost.
+      third = summon(zone, guid, @diminisherbot_t3)
+      assert_buffs(zone, guid, third, [])
+      assert {_, ^base} = health(zone, guid)
+      assert {_, ^base} = health(zone, third)
+    end
+
+    test "beside another Tier 4 bot it raises its own maximum and the Engineer's, not the other's",
+         %{zone: zone, guid: guid} do
+      {_, base} = health(zone, guid)
+      boosted = boosted(base)
+      artillery = summon(zone, guid, @artillerybot_t4)
+      diminisher = summon(zone, guid, @diminisherbot_t4)
+
+      assert eventually(fn -> buffs(zone, guid) == [{@empower, 1}, {@boost, 1}] end, 2_000)
+      assert eventually(fn -> buffs(zone, diminisher) == [{@boost, 1}] end, 2_000)
+      assert {_, ^boosted} = health(zone, guid)
+      assert {_, ^boosted} = health(zone, diminisher)
+      assert {_, ^base} = health(zone, artillery)
+
+      {world, instance} = zone
+
+      :sys.replace_state(
+        Instance.via_tuple(world, instance),
+        &Pets.dismiss_spell(&1, guid, @diminisherbot_t4)
+      )
+
+      assert buffs(zone, guid) == [{@empower, 1}]
+      assert {_, ^base} = health(zone, guid)
+      assert {_, ^base} = health(zone, artillery)
+    end
+
+    test "the bot's maximum comes back down when its Boost is taken off", %{
+      zone: zone,
+      guid: guid
+    } do
+      {_, base} = health(zone, guid)
+      bot = summon(zone, guid, @diminisherbot_t4)
+      assert_buffs(zone, guid, bot, [@boost])
+      boosted = boosted(base)
+      assert eventually(fn -> health(zone, bot) == {boosted, boosted} end, 5_000)
+
+      {world, instance} = zone
+
+      :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+        update_in(
+          state.zone_creatures,
+          &Creatures.remove_auras(&1, bot, fn aura -> aura.spell4_id == @boost end, :removed)
+        )
+      end)
+
+      assert health(zone, bot) == {base, base}
+      assert {_, ^boosted} = health(zone, guid)
     end
   end
 
@@ -244,11 +375,24 @@ defmodule BezgelorWorld.Spell.BotSummonBuffTest do
     for buff <- @buffs, %{spell4_id: ^buff, stacks: stacks} <- auras, do: {buff, stacks}
   end
 
+  # A unit's `{health, maximum health}`.
+  defp health(zone, guid) do
+    state = zone_state(zone)
+    entity = state.entities[guid] || state.zone_creatures.creatures[guid].entity
+    {entity.health, entity.max_health}
+  end
+
+  # The client's float32 of 1.05 is a hair below it; the product is taken as the float32 it is sent.
+  defp boosted(base) do
+    <<product::float-32>> = <<base * 1.05::float-32>>
+    trunc(product)
+  end
+
   defp pets(zone, guid), do: Map.get(zone_state(zone).player_info[guid], :pets, %{})
 
   defp zone_state({world, instance}), do: :sys.get_state(Instance.via_tuple(world, instance))
 
-  # The next single-property update of `property` for the player: `{base, value}`.
+  # The next single-property update of `property` for the unit: `{base, value}`.
   defp await_property(guid, property) do
     reader = PacketReader.new(await_packet(:server_entity_properties_update))
     {:ok, unit, reader} = PacketReader.read_uint32(reader)

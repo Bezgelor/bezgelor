@@ -50,23 +50,32 @@ defmodule BezgelorWorld.ChallengePaneWithTargetTest do
   @roan_pane 7578
   @sleeping_longhorn 19_937
 
-  test "a target that is a cast spell does not also count its pane: one use, one count" do
-    # Roan Tipping (138) targets Spell4 28252 and its pane holds the Sleeping Longhorn 19937. A use
-    # that is both a cast of the target and an activation of a pane unit must advance it once.
-    assert %{type: 2, target: 28252, reward_pane: @roan_pane} = Challenge.info(@roan_tipping)
+  test "Roan Tipping counts the shove of a longhorn, not a cast of its target: one use, one count" do
+    # Roan Tipping (138) targets Spell4 28252 "Tip Roan - Activate", which no unit offers; its pane holds the
+    # Sleeping Longhorn 19937, whose own activate spell is 1817. The use counts, and starts the challenge.
+    assert %{type: 2, target: 28_252, reward_pane: @roan_pane, pressed_pane: true} =
+             Challenge.info(@roan_tipping)
+
+    shove =
+      {:activate, @sleeping_longhorn, Challenge.creature_groups(@sleeping_longhorn)}
 
     {s, _} = Challenge.unlock(%Challenge{}, @roan_tipping, 0)
-    {s, _} = Challenge.activate(s, @roan_tipping, 1_000, %{force: true})
+    {s, _} = Challenge.event(s, shove, 1_000)
+    assert s.active[@roan_tipping].count == 1
+
     {s, _} = Challenge.event(s, {:cast, 28_252}, 1_500)
     assert s.active[@roan_tipping].count == 1
 
-    {s, _} =
-      Challenge.event(
-        s,
-        {:activate, @sleeping_longhorn, Challenge.creature_groups(@sleeping_longhorn)},
-        1_600
-      )
+    {s, _} = Challenge.event(s, shove, 1_600)
+    assert s.active[@roan_tipping].count == 2
+  end
 
-    assert s.active[@roan_tipping].count == 1
+  test "no other challenge counts its pane in place of its target spell" do
+    pressed =
+      for %{id: id} <- BezgelorData.Store.list(:challenges),
+          match?(%{pressed_pane: true}, Challenge.info(id)),
+          do: id
+
+    assert pressed == [@roan_tipping]
   end
 end

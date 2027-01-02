@@ -5,9 +5,10 @@ defmodule BezgelorWorld.VehicleRoutes do
   Guardian to Woodhaven, the city tours.
 
   These vehicles are Taxis (EntityType 9) whose client never gets out by itself
-  (`BezgelorWorld.Zone.VehicleSeats`). No client table names where they go; the client's
+  (`BezgelorWorld.Zone.VehicleSeats`). No client table names their route; the client's
   Spline2 table holds splines nothing else uses that start at the vehicle and end where its
-  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; where
+  quest goes next, or, for a ride of no quest, in the zone that the question of the unit it is
+  boarded from names. `tools/vehicle_routes/generate.py` matches them (derived; where
   the rider is let off in the air a guess, or reference when a recording shows it) or designs a path (a guess) into
   `priv/data/vehicle_routes.json`; the rules are in its docstring and the numbers in
   docs/research/2026-10-21-quest-vehicle-routes.md.
@@ -22,8 +23,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   quest vehicle (`kind: :quest_vehicle`) it turns to `destination_yaw` on the way down, sets the
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
-  for the others. The Caravan Kurg of "On to Sylvan Glade" (7006) and the Stinger of "Getting Out Alive" (4930)
-  differ: `own_look/2`, `as_recorded/2`.
+  for the others. A route with `from_start` (a ride that a recording shows under way at once) differs: `as_recorded/2`.
+  One boarded from another unit (`boarded_from`) has the look of the vehicle's own Creature2: `own_look/2`.
   Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
 
   A route whose spline ends in the air (`let_off_event`: Ish'amel's Leaky Blimp of "So, Ye Wanna Be a Pirate") lets
@@ -149,17 +150,37 @@ defmodule BezgelorWorld.VehicleRoutes do
   "Housing of the Future" (9159, 9160) are boarded so too: 54143 seats the rider in 56215. With
   `asked_by` the unit is no twin: a yes to its question is the ride (the Kurg Caravan Dealer 35625 of 34531). `:error`
   when none.
+
+  Of several routes boarded from copies of one unit, the one that starts by the unit at `position`: the Ikthian Transport
+  Controls (34958) at both ends of the way to the Diluvian Depths, each with its own disc (GitHub #3716). `also_from` names
+  the other units that stand there for the same ride: 30844, the controls a player on "Dead End" (6635) sees instead. Used
+  from one of those the route has the quest and the step it is open for (`also_quest_id`, `also_objective_id`).
+
+  A record without a `quest_id` is no quest's ride: whoever can use the twin may ride. Two hoverbikes, whose use is the
+  yes to a question, have one: the Thermock Hoverbikes 20136 at Thermock Hold, in 54751 to the Gas 'n' Guzzle, and the
+  Exile Hoverbike 60247 outside Woodhaven, in 60248 to Grimveil Enclave.
   """
-  @spec boarded_from(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
-  def boarded_from(creature_id, world_id) do
-    case Enum.find(
-           Store.list(:vehicle_routes),
-           &match?(%{boarded_from: ^creature_id, world_id: ^world_id}, &1)
-         ) do
+  @spec boarded_from(non_neg_integer(), non_neg_integer(), {number(), number(), number()}) ::
+          {:ok, map()} | :error
+  def boarded_from(creature_id, world_id, position) do
+    routes =
+      for %{boarded_from: unit, world_id: ^world_id} = route <- Store.list(:vehicle_routes),
+          creature_id in [unit | Map.get(route, :also_from, [])],
+          do: route
+
+    case Enum.find(routes, List.first(routes), &beside?(&1, position)) do
       nil -> :error
-      route -> {:ok, route}
+      route -> {:ok, for_step(route, creature_id)}
     end
   end
+
+  defp for_step(%{also_from: units, also_quest_id: quest, also_objective_id: step} = route, unit) do
+    if unit in units,
+      do: Map.merge(route, %{quest_id: quest, objective_id: step}),
+      else: route
+  end
+
+  defp for_step(route, _unit), do: route
 
   @doc """
   `unit`, where a ride is boarded, with the display and faction of the vehicle's own Creature2: a twin has the same,
@@ -181,8 +202,9 @@ defmodule BezgelorWorld.VehicleRoutes do
 
   @doc """
   `flight` (`flight/4`) of a `route` whose ride a recording shows: the Caravan Kurg of "On to Sylvan Glade" (7006, 34531;
-  the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`) and the Stinger that flies from Stormwing
-  Fortress to Skywatch ("Getting Out Alive" 4930, 18515).
+  the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`), the Stinger that flies from Stormwing
+  Fortress to Skywatch ("Getting Out Alive" 4930, 18515), and Krag's Hoverbike and Kezzia's Mount of "Priorities"
+  (5529, 25119; 5716, 25120).
 
     * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once
       (one that is boarded where it is parked leaves its rider's view with that: `BezgelorWorld.Zone.Instance`);

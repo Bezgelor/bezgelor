@@ -65,6 +65,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       allies without this Medic's probes (`Spell.AoeTargets`). The other unit is passed to
       `met?/3`; the unit's spells and their casters are `:aura_casters` (`{spell4_id,
       caster_guid}`).
+    * 86 Jump ("Jump requirement not met") - the unit is in a jump (Equal) or not (NotEqual); any other comparison
+      is false, `objectId` and `value` are not read. The client tests bit 0x40 of the unit's movement state flags
+      (case 0x56 of 0x1404a2100), which its take-off sets; a fall has other bits. The server has the same flags from
+      the client's movement packets (`:jump`, `Zone.Jump`). Rows of attacks a jump avoids ask NotEqual (12848):
+      Thunderfoot's Seismic Tremor, King Plush's King Crusher. NexusForever names the type and has no check.
     * 28 InCombat - the unit is in combat (Equal) or not (NotEqual), from its
       `:in_combat?` (the zone sets it for players: on a creature's threat
       list). NexusForever has the type but no handler. It gates resource
@@ -242,13 +247,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
     * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
-      is not (NotEqual). The server has no volumes, so it answers for six alone. Four are read as a zone
+      is not (NotEqual). The server has no volumes, so it answers for eight alone. Four are read as a zone
       (`@volume_zones`): 8222 and 8457, the boost zones of Snowblower Stoppage in Illium and Thayd, as the zone the
       same rows name beside them, 8011, the bounds of the rowsdower of "Crafty Critter", as Southern Wilderrun,
       and 5467, the jetpack of Mutually Assured Destruction, as the Blasted Fields (a guess).
       7863, the field of a housing challenge, and 7546, the Corrupted Laboratory's, are read as "in a residence"
-      (`@volume_worlds`).
-      Every other volume stays unhandled, and so does the type for `handled?/1`.
+      (`@volume_worlds`), 7445, in Experiment X-89's room, holds everybody (`@volume_anywhere`), and 8154, the field of "Anti-Primal Antics", as the area of its marker (`@volume_places`).
+      Every other volume stays unhandled, and so does the type for `handled?/1`,
+      but for the prerequisites of `@checked_in_volume`.
 
     * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
@@ -278,6 +284,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       on a unit that carries an `:item` - the achievements for salvaging items of
       some family, category and level hold such a prerequisite as their objective.
       NexusForever names none of them.
+    * 135 Item2Type of such an `:item`, Equal or NotEqual (the client's function, 0x1404a0d60, knows
+      no other comparison) - the Cooking achievements ("Cook 100 Meat Meals") hold one as their
+      objective: `objectId` is the Item2Type whose name the achievement gives (285 "Meat Meal").
     * 60 the unit's stacks of the aura Spell4 `objectId` that the other unit (`met?/3`)
       put on it, compared with `value` (stacks < 2, = 2, ...). Only that caster's
       applications count. With no other unit, Equal fails and NotEqual holds.
@@ -308,6 +317,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Empowered Attacks' "a Taunted foe" 13; Overpower's "under the effects of any CC" is
       77; Sunder's "on a player" 39; True Sight's "beyond 15m" and "15-25m" are 95 with
       ">= 15" and "< 25".
+    * 271 (NexusForever "Unknown271") - the execution the check is for has landed a Multi-Hit on the unit (Equal) or
+      has not (NotEqual). Derived: the client leaves the type to the server, and the only rows that name it are the five
+      Proxy rows of Target Acquisition's Tiers 4 to 8 (38992), "Landing a Multi-Hit deals an additional ... technology
+      damage" (text 491671), which retail logs show once for each foe with a Multi-Hit (docs/design/designed-values.md).
+      Reads `:multi_hit_landed?`, which `Spell.Caster` puts on a row's target.
   """
 
   alias BezgelorCore.EntityId
@@ -317,6 +331,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Auras, Unit, Vital}
+  alias BezgelorWorld.Zone.Jump
 
   require Logger
 
@@ -344,6 +359,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 7546 is the Corrupted Laboratory's: one row names it (32920), for its sky to stay (Spell4 73141) beside the step of
   # its quest, and its script says when the sky comes and goes (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`).
   @volume_worlds %{7_863 => 1_229, 7_546 => 1_229}
+  # The one read as the area of a WorldLocation2 (designed-values.md, "Anti-Primal Antics"): 8154 is the Containment Field of
+  # quest 10014 (37497, 37498, the Jet Boost of its suit). 49957 is the marker of the step done in the field, and its radius, 98.7 m,
+  # is that of the field's model.
+  @volume_places %{8_154 => 49_957}
+  # 7445, of the Genetic Archives: one prerequisite names it (30022), on both rows of Experiment X-89's Repugnant Spew,
+  # beside "not under the Strain Bomb's throw". Where in the raid it lies is unknown, so everybody counts as in it: it takes
+  # nobody out of the stream, and the throw is asked. The prerequisites whose volume is read so count as handled.
+  @volume_anywhere 7_445
+  @checked_in_volume [30_022]
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -381,12 +405,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_vital_percent 71
   @type_dead_state 12
   @type_moving 87
+  @type_jumping 86
   @type_spell_base_id 214
   @type_action_set_spell_base 221
   @type_creature_difficulty 179
   @type_difficulty 143
   @type_item_family 133
   @type_item_category 134
+  @type_item_type 135
   @type_item_level 137
   @type_health 40
   @type_spell_stack 59
@@ -445,6 +471,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_objective_count 123
   @type_creature_within_range 31
   @type_map_type 240
+  @type_multi_hit_landed 271
   @type_live_event 167
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
@@ -498,7 +525,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
-  # A player's damage row that takes a share of its target's maximum health is held to its creatures without an entry here
+  #   * 13215 (not 28559, an Esper's summoned Warden): the target of the Warden ability, on all nine tiers. The
+  #     ability is aimed at the Esper (`Spell.Caster`, target types), so it holds for every player.
+  # A creature's damage row that meets a player is held to its creatures without an entry here, and so is
+  # a player's damage row that takes a share of its target's maximum health
   # (`names_creatures?/1`, `met_by_creature?/3`; `Spell.Caster`).
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
@@ -528,7 +558,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     14_046,
     17_795,
     17_796,
-    30_332
+    30_332,
+    13_215
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
@@ -574,12 +605,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_casting_spell 191
 
   # InPhase24: the phase of the world the unit is in (`value`). The server runs none (`{:world_phase, ...}`,
-  # `Script.Actions`), and what the client compares is unread, so the type stays unhandled but for this one:
+  # `Script.Actions`), and what the client compares is unread, so the type stays unhandled but for these:
   #   * 36548 (phase 2 and WorldZone 4427, the Promenade of Light): the target persistence of "Logic Buff" 77359, the
   #     Coherence Fragment a player carries to the rift of the Ward of the Weaver (public event 702). Unhandled, the
   #     buff was gone on the next tick. The phase holds, the zone is still asked. No other row names it.
   @type_in_phase 24
   @checked_in_phase [36_548]
+  #   * 542 (phase 1): the rows of Laveka's fight for the Realm of the Dead, which is not built (`RedmoonTerror.Laveka`):
+  #     the shared hit of Necrotic Breath 75600, the second hit of the skeletons' strokes 75578 and 75579, the spread of
+  #     Soulfire 75574 and the pull of Essence Void 75530. Everyone is in phase 0, so nobody meets it. The rows of phase 0
+  #     beside them name 539, which stays unhandled and lands.
+  @other_phase [542]
 
   # SpellEffect103 ("Spell effect requirements not met"): the unit is (Equal) or is not (NotEqual) under
   # Spell4Effects row `objectId` put on it by the other unit. The caster part is derived, not read in the
@@ -595,7 +631,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # prerequisites listed here; the other type 50 rows keep the reading below, which ignores the caster:
   #   * 40089 (under 77045), the foe of Annihilation's Tier 8 procs (221408, 221414 of 83745). Its tooltip
   #     (514800) says "foes affected by your" Annihilation, so another Medic's mark does not count.
-  @checked_under_spell_by_other [40_089]
+  #   * 29937–29941 select the rank of the very probe that passed the ownership check (29942)
+  #     on Fissure or Collider. A second Medic can have a different rank on the same foe.
+  @checked_under_spell_by_other [29_937, 29_938, 29_939, 29_940, 29_941, 40_089]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -629,6 +667,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_public_event_team,
                    @type_item_family,
                    @type_item_category,
+                   @type_item_type,
                    @type_item_level,
                    @type_health,
                    @type_creature_difficulty,
@@ -691,7 +730,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_achievement_objective,
                    @type_public_event_objective_count,
                    @type_creature_within_range,
-                   @type_map_type
+                   @type_map_type,
+                   @type_jumping,
+                   @type_multi_hit_landed
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -844,9 +885,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
           case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
             0 -> true
             @type_other_prerequisite -> handled?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
+            @type_in_trigger_volume -> id in @checked_in_volume
             @type_is_creature -> id in @checked_is_creature
             @type_spell_rank -> id in @checked_spell_rank
-            @type_in_phase -> id in @checked_in_phase
+            @type_in_phase -> id in @checked_in_phase or id in @other_phase
             @type_spell_effect_by_other -> id in @checked_spell_effect_by_other
             type -> type in @handled_types
           end
@@ -889,6 +931,29 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp asks_under_spell?(_id, _spell4_id, _depth), do: false
+
+  @doc """
+  Does prerequisite `id` refuse a unit that is under Spell4 `spell4_id` (type 15, NotEqual) or under its Spell4Effects
+  row `effect_id` (type 103, NotEqual)? Read from the table alone, whether or not the server checks the condition.
+  """
+  @spec refuses_mark?(non_neg_integer() | nil, pos_integer(), pos_integer() | nil) :: boolean()
+  def refuses_mark?(id, spell4_id, effect_id) when is_integer(id) and id > 0 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case {Map.get(entry, :"prerequisiteTypeId#{i}", 0), Map.get(entry, :"prerequisiteComparisonId#{i}", 0)} do
+            {@type_under_spell, @not_equal} -> Map.get(entry, :"value#{i}", 0) == spell4_id
+            {@type_spell_effect_by_other, @not_equal} -> Map.get(entry, :"objectId#{i}", 0) == effect_id
+            _ -> false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  def refuses_mark?(_id, _spell4_id, _effect_id), do: false
 
   defp evaluate(id, unit) do
     case Store.get_prerequisite(id) do
@@ -1034,6 +1099,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :sex,
         :equipped_items,
         :item_counts,
+        :jump,
         :challenges_on_cooldown,
         :shield,
         :max_shield,
@@ -1089,6 +1155,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :entity_type,
         :cc_states,
         :dueling?,
+        :multi_hit_landed?,
         :zone_residence,
         :hunt_units,
         :recent_events,
@@ -1101,6 +1168,32 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @doc "The prerequisite types this module has a rule for."
   @spec handled_types() :: [pos_integer()]
   def handled_types, do: @handled_types
+
+  @doc """
+  Does prerequisite `id` ask whether the unit is jumping (type 86), itself or through the entries an
+  OtherPrerequisite (11) names? The rows that are not asked their target prerequisite otherwise (a push) are asked
+  this one (`Spell.Caster`).
+  """
+  @spec asks_jump?(non_neg_integer() | nil) :: boolean()
+  def asks_jump?(id), do: asks_jump?(id, 0)
+
+  defp asks_jump?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
+            @type_jumping -> true
+            @type_other_prerequisite -> asks_jump?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
+            _ -> false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp asks_jump?(_id, _depth), do: false
 
   # InTargetGroup (44): the unit's Creature2 in TargetGroup `value`, or its faction in a faction
   # group (the moduledoc). A player is in none of the creature groups.
@@ -1317,6 +1410,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_dueling, comparison, _object_id, _value}, unit),
     do: is_integer(Map.get(unit, :character_id)) and yes_no(comparison, Map.get(unit, :dueling?) == true)
 
+  # 271: the execution's own damage landed a Multi-Hit on the unit.
+  defp condition_met?({@type_multi_hit_landed, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Map.get(unit, :multi_hit_landed?) == true)
+
   # 266: the unit is a pet (entity type 24 or 25).
   defp condition_met?({@type_is_pet, comparison, _object_id, _value}, unit),
     do: yes_no(comparison, Map.get(unit, :entity_type) in [24, 25])
@@ -1500,13 +1597,16 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
-  # Prerequisites about an item (the salvage achievements' objectives): the item is
+  # Prerequisites about an item (the salvage and Cooking achievements' objectives): the item is
   # on the unit as `:item`, a row of the items table
   defp condition_met?({@type_item_family, comparison, family, _value}, %{item: item}),
     do: compare_value(comparison, item.family_id, family)
 
   defp condition_met?({@type_item_category, comparison, category, _value}, %{item: item}),
     do: compare_value(comparison, item.category_id, category)
+
+  defp condition_met?({@type_item_type, comparison, type, _value}, %{item: item}),
+    do: compare_value(comparison, item.type_id, type)
 
   defp condition_met?({@type_item_level, comparison, _object_id, value}, %{item: item}),
     do: compare_value(comparison, item.power_level || 0, value)
@@ -1702,7 +1802,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       not player?(unit) -> false
       ids = Map.get(unit, :costume_unlocks) -> yes_no(comparison, item_id in ids)
       is_integer(Map.get(unit, :account_id)) ->
-        yes_no(comparison, BezgelorDb.Costumes.unlocked?(unit.account_id, item_id))
+        case stored(unit, "costumes", fn -> BezgelorDb.Costumes.unlocked?(unit.account_id, item_id) end) do
+          nil -> :unhandled
+          unlocked? -> yes_no(comparison, unlocked?)
+        end
       true -> :unhandled
     end
   end
@@ -1717,7 +1820,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       points = Map.get(unit, :cosmic_points) -> compare_value(comparison, points, value)
       is_integer(Map.get(unit, :account_id)) ->
         currency = BezgelorWorld.Rewards.Tracks.loyalty_currency()
-        compare_value(comparison, BezgelorDb.AccountCurrencies.balance(unit.account_id, currency), value)
+
+        case stored(unit, "points", fn -> BezgelorDb.AccountCurrencies.balance(unit.account_id, currency) end) do
+          nil -> :unhandled
+          points -> compare_value(comparison, points, value)
+        end
       true -> :unhandled
     end
   end
@@ -2045,6 +2152,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # 47 is a state that only retail's server kept: its slot in the client's manager is the empty stub (0x140001ba0),
+  # and no table holds its ids. One id is read, 13855: the 28 Prerequisites that name it all ask "not 13855" of a
+  # Settler's carry spell (12532 of 36895, 14072 of 39790). Our server never sets it, so it is never on. The other
+  # 1,760 conditions of the type stay unhandled.
+  defp condition_met?({47, @not_equal, _object_id, 13_855}, _unit), do: true
+
   # InSubZone (26): the unit's WorldZone is `value` or inside it.
   defp condition_met?({@type_in_sub_zone, comparison, _object_id, zone_id}, %{
          world_zone_id: current
@@ -2072,6 +2185,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
        when is_map_key(@volume_worlds, volume),
        do: condition_met?({@type_world, comparison, Map.fetch!(@volume_worlds, volume), 0}, unit)
+
+  # And for the one that holds everybody.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, @volume_anywhere}, _unit),
+    do: comparison == @equal
+
+  # And for the one of `@volume_places`: as in the area of that location.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_places, volume),
+       do: condition_met?({@type_in_location, comparison, Map.fetch!(@volume_places, volume), 0}, unit)
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),
@@ -2302,6 +2424,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        when comparison in [@equal, @not_equal],
        do: comparison == @equal
 
+  # And in one of `@other_phase`: nobody is in the phase it names.
+  defp condition_met?({:other_phase, comparison, _phase, _value}, _unit)
+       when comparison in [@equal, @not_equal],
+       do: comparison == @not_equal
+
+  # Type 86, "is jumping" (Equal) or not (NotEqual): the client reads bit 0x40 of the unit's movement state flags
+  # (+0x1070, case 0x56 of 0x1404a2100). `objectId` and `value` are not read. A player's `:jump` says it
+  # (`Zone.Jump`); a unit without one (a creature, a player who has not jumped) is not jumping.
+  defp condition_met?({@type_jumping, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Jump.jumping?(Map.get(unit, :jump)))
+
   # Type 87, "is moving" (Equal) or not (NotEqual): Hoverboard Sprint Visual lasts on it (9185).
   # Answered only for a unit whose zone says (`moving?`, a hoverboard rider, `Zone.BoardTrail`); not in
   # `@handled_types`, and unhandled for everyone else as before.
@@ -2332,6 +2465,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp checked_type(id, @type_is_creature) when id in @checked_is_creature, do: :is_creature
   defp checked_type(id, @type_spell_rank) when id in @checked_spell_rank, do: :spell_rank
   defp checked_type(id, @type_in_phase) when id in @checked_in_phase, do: :in_phase
+  defp checked_type(id, @type_in_phase) when id in @other_phase, do: :other_phase
 
   defp checked_type(id, @type_spell_effect_by_other) when id in @checked_spell_effect_by_other,
     do: :spell_effect_by_other
@@ -2358,12 +2492,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A player (entity type 20) or a dead one (23), as the client's checks read unit +0x80.
   defp player?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :entity_type) in [@entity_type_player, 23]
 
+  # What the database holds of the character or its account; nil, as for a unit without the data, when it could not
+  # be read (`BezgelorWorld.Zone.Stored`): neither "has it" nor "has it not" is met then.
+  defp stored(unit, what, read) do
+    case BezgelorWorld.Zone.Stored.read(what, Map.get(unit, :character_id), read) do
+      {:ok, stored} -> stored
+      {:error, :unavailable} -> nil
+    end
+  end
+
   defp pet_flairs(%{pet_flairs: flairs}), do: flairs
-  defp pet_flairs(%{character_id: id}) when is_integer(id), do: BezgelorDb.PetCustomisations.flairs(id)
+
+  defp pet_flairs(%{character_id: id} = unit) when is_integer(id),
+    do: stored(unit, "pet flairs", fn -> BezgelorDb.PetCustomisations.flairs(id) end)
+
   defp pet_flairs(_unit), do: nil
 
   defp known_dye_ramps(%{known_dye_ramps: ramps}), do: ramps
-  defp known_dye_ramps(%{account_id: id}) when is_integer(id), do: BezgelorWorld.Account.Unlocks.known_ramp_ids(id)
+
+  defp known_dye_ramps(%{account_id: id} = unit) when is_integer(id),
+    do: stored(unit, "dyes", fn -> BezgelorWorld.Account.Unlocks.known_ramp_ids(id) end)
+
   defp known_dye_ramps(_unit), do: nil
 
   defp checklist_bit_set?(%QuestLog{quests: quests}, quest_id, index, bit) do
@@ -2394,11 +2543,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Item2 id => quantity equipped or in the bags: `:item_counts`, else the saved inventory.
   defp item_counts(%{item_counts: counts}), do: counts
 
-  defp item_counts(%{character_id: id}) when is_integer(id) do
-    model = BezgelorWorld.Inventory.load(id)
-
-    for {location, bag} <- model.bags, location in [0, 1], {_index, item} <- bag.items, reduce: %{} do
-      acc -> Map.update(acc, item.item_id, item.quantity || 1, &(&1 + (item.quantity || 1)))
+  defp item_counts(%{character_id: id} = unit) when is_integer(id) do
+    with %{bags: bags} <- stored(unit, "bags", fn -> BezgelorWorld.Inventory.load(id) end) do
+      for {location, bag} <- bags, location in [0, 1], {_index, item} <- bag.items, reduce: %{} do
+        acc -> Map.update(acc, item.item_id, item.quantity || 1, &(&1 + (item.quantity || 1)))
+      end
     end
   end
 
@@ -2416,14 +2565,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
   end
 
-  defp item_ids(%{character_id: id}, locations) when is_integer(id) do
-    model = BezgelorWorld.Inventory.load(id)
-
-    for {location, bag} <- model.bags,
-        location in locations,
-        {_index, item} <- bag.items,
-        into: MapSet.new(),
-        do: item.item_id
+  defp item_ids(%{character_id: id} = unit, locations) when is_integer(id) do
+    with %{bags: bags} <- stored(unit, "bags", fn -> BezgelorWorld.Inventory.load(id) end) do
+      for {location, bag} <- bags,
+          location in locations,
+          {_index, item} <- bag.items,
+          into: MapSet.new(),
+          do: item.item_id
+    end
   end
 
   defp item_ids(_unit, _locations), do: nil
@@ -2477,12 +2626,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
 
-  # The group table is keyed by character id: a player's guid less the base of the player range
-  # (`BezgelorCore.EntityId.player/1`).
+  # The group table uses character ids. Each player alternates between two unit ids on travel.
   defp same_party?(guid, other) do
-    with true <- EntityId.player?(guid) and EntityId.player?(other),
-         group when group != nil <- Groups.group_id(guid - EntityId.player(1) + 1) do
-      Groups.group_id(other - EntityId.player(1) + 1) == group
+    with cid when is_integer(cid) <- EntityId.character_id(guid),
+         other_cid when is_integer(other_cid) <- EntityId.character_id(other),
+         group when group != nil <- Groups.group_id(cid) do
+      Groups.group_id(other_cid) == group
     else
       _ -> false
     end

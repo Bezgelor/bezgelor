@@ -56,20 +56,35 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   `{:error, reason}`: `:done`, `:no_improvement`, `:no_depot` or `{:no_resource_nodes, items}` (the
   items of the closest option that nothing in the zone gives).
 
+  `room` says how many more points an avenue takes (`hub_room/2`): only improvements of an avenue with room are
+  planned, and `builds` are those that fill it, as a full one counts for nothing. The bot plans again after each
+  build. Without it every avenue takes all.
+
   Only tier 0 is planned: it is what the depot's build window offers (`ServerPathSettlerBuildInvoke`
   lists the groups that have a tier 0), so the bot never asks for a tier the window did not show.
   """
-  @spec hub_plan(map(), integer(), (non_neg_integer() -> boolean())) :: {:ok, map()} | {:error, term()}
-  def hub_plan(_hub, remaining, _depot_here?) when remaining <= 0, do: {:error, :done}
+  @spec hub_plan(map(), integer(), (non_neg_integer() -> boolean()), (non_neg_integer() ->
+                                                                        integer() | :all)) ::
+          {:ok, map()} | {:error, term()}
+  def hub_plan(hub, remaining, depot_here?, room \\ fn _avenue -> :all end)
+  def hub_plan(_hub, remaining, _depot_here?, _room) when remaining <= 0, do: {:error, :done}
 
-  def hub_plan(hub, remaining, depot_here?) do
+  def hub_plan(hub, remaining, depot_here?, room) do
     node_items = Settler.node_items(hub)
 
     options =
       for group <- PathData.improvement_groups(hub.id),
           needs_no_other?(group),
           improvement = Settler.tier(group, 0),
-          do: option(hub, group, improvement, remaining)
+          takes = room.(group.settlerAvenueTypeEnum),
+          takes == :all or takes > 0,
+          do:
+            option(
+              hub,
+              group,
+              improvement,
+              if(takes == :all, do: remaining, else: min(remaining, takes))
+            )
 
     # A group with no depot creature (id 0) cannot be built anywhere.
     here = Enum.filter(options, &(&1.depot > 0 and depot_here?.(&1.depot)))
@@ -89,6 +104,23 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
       true ->
         best = Enum.min_by(buildable, fn o -> {total_cost(o) * o.builds, o.builds, o.group.id} end)
         {:ok, Map.put(best, :node_creatures, Map.new(best.costs, fn {item, _} -> {item, PathData.resource_node(item)} end))}
+    end
+  end
+
+  @doc """
+  The room in each avenue of a hub for a player with the mission `progress` (nil: none saved), for `hub_plan/4`:
+  points up to the avenue's maximum, `:all` for one without a maximum (`Settler.fill_avenue/4`).
+  """
+  @spec hub_room(map(), map() | nil) :: (non_neg_integer() -> integer() | :all)
+  def hub_room(hub, progress) do
+    maxima = Settler.avenue_maxima(hub)
+    filled = if progress, do: Settler.avenues(progress, hub), else: {0, 0, 0}
+
+    fn avenue ->
+      case elem(maxima, avenue) do
+        0 -> :all
+        maximum -> maximum - elem(filled, avenue)
+      end
     end
   end
 
@@ -196,8 +228,8 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   per activation, up to each resource's maximum stack) and turns them in at the project's depot builder,
   which adds the stacks to the mission (`Zone.PathHooks`). `flags` is the mission's count so far.
 
-  `{:ok, %{resources: [%{index, creature, max}], per_round, rounds, depot}}`, or `{:error, :done}`,
-  `{:error, :no_resources}` (the row names no resource creature) or `{:error, :no_depot}`.
+  `{:ok, %{resources: [%{index, creatures, max}], per_round, rounds, depot}}`, or `{:error, :done}`,
+  `{:error, :no_resources}` (no resource creature is known for the project) or `{:error, :no_depot}`.
   """
   @spec project_plan(map(), non_neg_integer(), (non_neg_integer() -> boolean())) :: {:ok, map()} | {:error, atom()}
   def project_plan(row, flags, depot_here?) do
@@ -215,7 +247,10 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
 
       %{resources: resources, depot: depot} ->
         if depot > 0 and depot_here?.(depot) do
-          resources = for {i, creature, _spell, max} <- resources, do: %{index: i, creature: creature, max: max}
+          resources =
+            for {i, creatures, _spell, max} <- resources,
+                do: %{index: i, creatures: creatures, max: max}
+
           per_round = resources |> Enum.map(& &1.max) |> Enum.sum()
           {:ok, %{resources: resources, per_round: per_round, rounds: ceil(remaining / per_round), depot: depot}}
         else
@@ -229,7 +264,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   @doc """
   The quests of a public safety mission that are not done and the ones among them a lone player can do:
   `%{quests: [id], solo: [id]}`. The server sets a task's bit when the quest is completed while the mission
-  is open (`PathHooks.quests_changed/5`), so there is nothing to drive but the quests; a "[GROUP 2+]" quest is
+  is open (`PathHooks.quests_changed/5`), or when a Settler who has done it enters the zone (`entered/3`), so there is nothing to drive but the quests; a "[GROUP 2+]" quest is
   one the bot never takes (`Bot.group_quest?/1`). `done` is the set of quest ids already completed.
   """
   @spec sheriff_quests(map(), (non_neg_integer() -> boolean()), (non_neg_integer() -> boolean())) :: %{quests: [non_neg_integer()], solo: [non_neg_integer()]}
@@ -254,8 +289,8 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   end
 
   def describe_gap(mission, :no_resources) do
-    "path mission #{mission}: server gap, the project row names no resource creature " <>
-      "(creature2IdResource00-02 are all 0), so nothing can be collected and turned in"
+    "path mission #{mission}: server gap, no resource creature is known for the project, " <>
+      "so nothing can be collected and turned in"
   end
 
   def describe_gap(mission, {:group_quests, quests}) do

@@ -320,7 +320,10 @@ defmodule BezgelorWorld.Trade.ServerTest do
         assert length(entry.microchips) == 5
         # a plain item is the bags' plain item too, and both show their rune slots
         assert entries[plain.id].random_circuit_data == plain_bag.random_circuit_data
-        assert Bitwise.band(plain_bag.random_circuit_data, 0x00FF_FFFF_FFFF_FFFF) == 0
+        # (its random stats, if it has such slots, and nothing else)
+        assert Bitwise.band(plain_bag.random_circuit_data, 0x00FF_FFFF_FFFF_FFFF) ==
+                 BezgelorData.RandomStats.circuit_data(plain_id, plain.id)
+
         assert entries[plain.id].random_glyph_data == plain_bag.random_glyph_data
         assert entry.random_glyph_data == bag.random_glyph_data
       end

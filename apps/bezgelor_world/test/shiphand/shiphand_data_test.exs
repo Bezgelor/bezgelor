@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
         ids = Enum.map(template.objectives, & &1.id)
 
         for step <- definition.sequence, id <- step, do: assert(id in ids, "#{slug}: objective #{id}")
-        for id <- definition.bonus ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
+        for id <- definition.bonus ++ Map.get(definition, :veteran_bonus, []) ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
         for id <- Map.values(definition.locations), do: assert({:ok, _} = BezgelorData.get_world_location(id), "#{slug}: location #{id}")
         assert definition.scope == :instance
         assert definition.medal == :bonus
@@ -140,6 +140,38 @@ defmodule BezgelorWorld.Shiphand.DataTest do
     end
   end
 
+  describe "the kits of the ordinary creatures" do
+    test "each comes from the archived page of the creature itself, not of another one" do
+      kits =
+        for {world, slug, _, _, _} <- @missions,
+            entry <- doc(world)["trash"] || [],
+            [_, page] <- [
+              Regex.run(~r/archived page ([a-z0-9-]+?)-\d+(?:-veteran)?$/, entry["basis"])
+            ],
+            do: {slug, entry["name"], page}
+
+      assert length(kits) > 20
+
+      for {slug, name, page} <- kits do
+        own =
+          name
+          |> String.replace(~r/ \(.*\)$/, "")
+          |> String.downcase()
+          |> String.replace(~r/['".]/, "")
+
+        assert String.replace(own, ~r/[^a-z0-9]+/, "-") == page,
+               "#{slug}: #{name} has the kit of #{page}"
+      end
+    end
+
+    test "Fragment Zero's Striker uses its Right Hook, not the abilities of the Exploder" do
+      striker = Enum.find(doc(3180)["trash"], &(&1["creature_id"]["normal"] == 68_883))
+      # Its own page lists Right Hook at level 6; its veteran row (69687) has Frenzy.
+      assert Enum.map(striker["script"]["encounter"]["abilities"], &{&1["difficulty"], &1["spell4_id"]}) ==
+               [{"normal", 55_844}, {"veteran", 38_918}]
+    end
+  end
+
   describe "the scripts" do
     test "each mission has a map script bound to its world and an event script bound to its event" do
       for {world, slug, main, events, module} <- @missions do
@@ -175,7 +207,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
         for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) do
           assert entry["provenance"] in @classes and is_binary(entry["basis"]) and entry["basis"] != "", "#{slug}: #{inspect(entry["id"])} provenance"
 
-          for trigger <- [entry["start"], entry["stop"]], is_map(trigger) do
+          for trigger <- [entry["start"] | List.wrap(entry["stop"])], is_map(trigger) do
             assert trigger["event"] in events and trigger["objective"] in objective_ids, "#{slug}: trigger #{inspect(trigger)}"
             assert trigger["status"] in ["active", "succeeded", "failed"]
           end

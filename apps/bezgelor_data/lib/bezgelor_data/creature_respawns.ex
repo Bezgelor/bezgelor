@@ -6,6 +6,7 @@ defmodule BezgelorData.CreatureRespawns do
   without an entry has none. Read once.
 
   The delay of the Freebot Miner 59261 is chosen too, between two looks of a recording.
+  That of the Defiled Protector 41884 is chosen (quest 8604).
   """
 
   @file_name "creature_respawns.json"

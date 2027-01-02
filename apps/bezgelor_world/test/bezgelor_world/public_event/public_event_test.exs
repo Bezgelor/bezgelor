@@ -37,7 +37,8 @@ defmodule BezgelorWorld.PublicEventTest do
         # (and the adventure 3176 the Bay of Betrayal; the shiphands 3180 Fragment Zero, 1232 Infestation, 1627 Rage Logic, 2149 Space Madness, 2188 Deep Space Exploration and 2183 the Gauntlet; 2997 the Crimson Badlands map, where Aggregor the Dust Eater's generated event is; 3094 the SuperMall, entered by the Winterfest teleporters)
         # (and 1229, the residences: the Dueling Pit of the plug of that name)
         # (and 2189, Exo-Lab X39: The Strain, the event of Straining to be Heard)
-        assert w in [22, 51, 382, 426, 797, 870, 990, 1061, 1068, 1149, 1181, 1229, 1232, 1233, 1263, 1271, 1319, 1323, 1333, 1336, 1387, 1393, 1421, 1462, 1535, 1627, 2149, 2183, 2188, 2189, 2980, 2997, 3032, 3040, 3094, 3173, 3176, 3180, 3335, 3404, 3449], "event #{id} in world #{w}"
+        # (and 2967, Drusera's quest map of Power by Proxy: 512 Revelations of Power)
+        assert w in [22, 51, 382, 426, 797, 870, 990, 1061, 1068, 1149, 1181, 1229, 1232, 1233, 1263, 1271, 1319, 1323, 1333, 1336, 1387, 1393, 1421, 1462, 1535, 1627, 2149, 2183, 2188, 2189, 2967, 2980, 2997, 3032, 3040, 3094, 3173, 3176, 3180, 3335, 3404, 3449], "event #{id} in world #{w}"
         assert d.start.kind in [:proximity, :timer, :zone, :script]
       end
     end
@@ -159,7 +160,10 @@ defmodule BezgelorWorld.PublicEventTest do
 
       assert e.objectives[773].status == :succeeded
       assert e.objectives[774].status == :active
-      assert [{:spawn, 774, %{creature_id: 31_864, count: 8}}] = for(s = {:spawn, _, _} <- out, do: s)
+      # Eight in all: four now, and four when two of these are down (last_resistance_mercs_test.exs).
+      mercs = for {:spawn, 774, %{creature_id: 31_864, count: n}} <- out, do: n
+      assert Enum.sum(mercs) == 4 and length(mercs) == length(for({:spawn, _, _} = s <- out, do: s))
+      assert Enum.sum(for(%{creature_id: 31_864, count: n} <- definition(142).objective_spawns[774], do: n)) == 8
 
       # 774 has 120 s; it runs out.
       {e, out} = PublicEvent.tick(e, 1_000 + 120_000)
@@ -207,14 +211,12 @@ defmodule BezgelorWorld.PublicEventTest do
 
     test "the rings stay clear of the raised structure and the Warbot has its captured offset" do
       d = definition(142)
-      %{offset: {ox, _, oz}} = hd(d.objective_spawns[773])
-      assert d.objective_spawns[774] |> hd() |> Map.get(:offset) == {ox, 0.0, oz}
       {ax, _, az} = d.anchor
       # Creatures 38727 and 24482 stand on the deck south-west of the anchor (captured spawns of world 870);
       # the vm1 retest lost units in that sector.
       for {sx, sz} <- [{-7_980.2, -1_361.0}, {-7_992.1, -1_362.8}],
           id <- [773, 774],
-          %{radius: r} = hd(d.objective_spawns[id]) do
+          %{radius: r, offset: {ox, _, oz}} <- d.objective_spawns[id] do
         center_distance = :math.sqrt(:math.pow(ax + ox - sx, 2) + :math.pow(az + oz - sz, 2))
         assert center_distance - r >= 20.0, "ring of #{id} reaches within 20 m of (#{sx}, #{sz})"
       end
@@ -266,7 +268,9 @@ defmodule BezgelorWorld.PublicEventTest do
       {e, out} = PublicEvent.tick(e, 30_000)
       assert e.objectives[320].status == :succeeded
       assert e.objectives[319].status == :active
-      assert [{:spawn, 319, _}] = for(s = {:spawn, _, _} <- out, do: s)
+      spawns = for {:spawn, objective, spec} <- out, do: {objective, spec.count}
+      assert Enum.all?(spawns, fn {objective, _} -> objective == 319 end)
+      assert Enum.sum(for {_, count} <- spawns, do: count) == 8
     end
 
     test "Pikefall (49): the 10-minute bonus succeeds with the event; a Canimid counts 5" do

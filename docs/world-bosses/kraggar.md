@@ -101,7 +101,7 @@ for 20. Full account: `docs/research/2026-10-12-kraggar.md`; the run:
 | The earthquakes cannot be interrupted | 66694 / 83056 / 83057 / 83058 | armor stays infinite for the whole bar; the earthquake MoO 83016 is not cast | reference (2018 recording) |
 | Moment of Opportunity on an interrupt | 83048 (4 s, Collapse) | cast on himself | derived |
 | Earthquake pulses | the quakes: 1.2 x assault power, range 30; the channel's pulses, from 3 s once a second to the end of the bar (7-10 s) | dealt by the script, armor applied (#182) | derived values, designed delivery |
-| Rending Tremor | 83030: 3.5 x assault power, range 200 | on a completed Collapse | derived values, designed delivery |
+| Rending Tremor | 83030: 3.5 x assault power, range 200 (whoever is in the fight; a bystander within 40 m) | on a completed Collapse | derived values, designed delivery |
 | Seized Earth | 83070: circle 4 m, 45 s, 2.0 x assault power per 0.5 s, snare | under each Rock Toss; invisible cloud 26762 casts it, the script ticks | derived values, designed delivery |
 | Level 50 on spawn, health 16,781,287 | Creature2 26732, the creature formula: (CreatureLevel 50 BaseHealth + 14 x Stamina) x Raid Prime x tier 6 (14,264,587 before 2026-10-12) | scripted spawns had a random level (he was level 11) | derived |
 | Damage scale 0.4, leash 100 | | simulator (20 bots: 6:32 kill, 6 deaths) | guess |

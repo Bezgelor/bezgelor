@@ -28,7 +28,7 @@ defmodule BezgelorProtocol.Packets.World.ClientGuild do
   rank + name; RankPermissions rank + permission mask; BankTabPermissions rank +
   tab bits (6 per tab: withdraw limit - 1 in 3, visible 8, deposit 16,
   authenticator 32); WithdrawalLimitChange / RepairLimitChange rank + limit
-  (all ones = unlimited); PurchasePerk perk id; MessageOfTheDay,
+  (0x7FFFFFFFFFFFFFFF = unlimited); PurchasePerk perk id; MessageOfTheDay,
   EditPlayerNote, AdditionalInfo, GuildRename, RecruitmentDescription the
   text; TaxUpdate the flags; RequestBankLog `1000 * kind + tab` (100000 + tab *
   1000 for a tab, 1000 money, 2000 repairs); RecruitmentDemand rank = demand

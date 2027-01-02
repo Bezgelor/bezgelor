@@ -190,6 +190,16 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
 
   def event_unit(spawn_def), do: spawn_def
 
+  @doc """
+  Does the client draw a unit of this spawn done, and offer it no more, once its entry of a public event's checklist is set?
+  It has an entry of its own (0 to 31), and its Creature2 asks the objective about it (`event_unit/1`).
+  """
+  @spec drawn_done?(map()) :: boolean()
+  def drawn_done?(%{creature_id: creature_id} = spawn_def) when is_integer(creature_id),
+    do: index_of(spawn_def) in 0..31 and asks_event_objective?(creature_id)
+
+  def drawn_done?(_spawn_def), do: false
+
   # PrerequisiteType 119 PublicEventObjectiveObject, compared NotEqual: "the objective has not
   # counted this unit".
   @event_objective_object 119

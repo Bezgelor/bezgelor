@@ -59,6 +59,7 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
           | {:set_mode, non_neg_integer()}
           | {:set_velocity, {float(), float(), float()} | nil}
           | {:set_state, non_neg_integer()}
+          | {:set_position_keys, {float(), float(), float()} | nil}
           | {:other, non_neg_integer()}
 
   @type t :: %__MODULE__{
@@ -132,6 +133,23 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   def position(%__MODULE__{commands: commands}), do: last(commands, :set_position)
 
   @doc """
+  Where a move the client flies by itself ends: the last key of the packet's last SetPositionKeys, or nil when the
+  packet has none or a SetPosition comes after it. The client answers a ForcedMove with one packet, the place it
+  sets out from (SetPosition) and then the whole flight as keys, and says nothing more of its place until it has
+  landed (a client of build 16042 flying False Retreat, 2026-12-27).
+  """
+  @spec flight_end(t()) :: {float(), float(), float()} | nil
+  def flight_end(%__MODULE__{commands: commands}) do
+    commands
+    |> Enum.filter(&match?({kind, _} when kind in [:set_position, :set_position_keys], &1))
+    |> List.last()
+    |> case do
+      {:set_position_keys, place} -> place
+      _ -> nil
+    end
+  end
+
+  @doc """
   The unit the client says the player stands on (SetPlatform), or nil when the packet has no
   SetPlatform. 0 is "none": the positions that follow are the world's again; any other unit
   makes them relative to it.
@@ -151,7 +169,12 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   @spec velocity(t()) :: {float(), float(), float()} | nil
   def velocity(%__MODULE__{commands: commands}), do: last(commands, :set_velocity)
 
-  @doc "The packet's last state command: the StateFlags of SetState, 0 of SetStateDefault, or nil without one."
+  @doc """
+  The movement state flags the packet last sets (NexusForever `StateFlags`: 0x2 moving, 0x40 jumping, 0x80 swimming
+  or free, 0x100 on the ground, 0x800 double jump; 0x4 and 0x8 a fall), or nil when it sets none: the client sends the
+  command only when the flags changed. SetStateDefault is no flag at all (a guess: no capture shows one). The
+  keyframed form (SetStateKeys) is not read.
+  """
   @spec state(t()) :: non_neg_integer() | nil
   def state(%__MODULE__{commands: commands}), do: last(commands, :set_state)
 
@@ -304,8 +327,16 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
        do: skip(id, r, 1)
 
   # Keyframe models: count(10), times[count](32), values[count], type(2), offset(32), blend(1)
-  defp read_model(id, r) when id in [@set_position_keys, @set_rotation_keys],
-    do: skip_keys(id, r, 96)
+  # Of the position keys the last one is kept: where the move ends.
+  defp read_model(@set_position_keys, r) do
+    with {:ok, count, r} <- PacketReader.read_bits(r, 10),
+         {:ok, last_key} <- skip_bits(r, count * 32 + max(count - 1, 0) * 96),
+         {:ok, r} <- skip_bits(r, count * (32 + 96) + 2 + 32 + 1) do
+      {:ok, {:set_position_keys, if(count > 0, do: key_place(last_key))}, r}
+    end
+  end
+
+  defp read_model(@set_rotation_keys, r), do: skip_keys(@set_rotation_keys, r, 96)
 
   defp read_model(id, r) when id in [@set_velocity_keys, @set_move_keys], do: skip_keys(id, r, 48)
 
@@ -351,6 +382,14 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
 
   # Kinds 30 and 31 do not exist in the client's reader.
   defp read_model(_id, _r), do: {:error, :unsupported_command}
+
+  # nil when a component is no number: the command is whole all the same, and is relayed.
+  defp key_place(r) do
+    case read_vector3(r) do
+      {:ok, place, _} -> place
+      _ -> nil
+    end
+  end
 
   # nil when a component is no number (an infinity or NaN).
   defp half_vector(halves) do

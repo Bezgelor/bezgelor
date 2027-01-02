@@ -197,7 +197,7 @@ defmodule BezgelorWorld.Script.DreamsporeTest do
     fire(zone, guid, {:ability, index_of(boss, 63_554)})
     assert eventually(fn -> length(creatures_of(zone, @pod, boss.position, 300.0)) == 6 end, 6_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
     assert eventually(fn -> creatures_of(zone, @pod, boss.position, 300.0) == [] end, 3_000)
   end
 

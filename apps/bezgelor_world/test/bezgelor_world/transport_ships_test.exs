@@ -7,7 +7,7 @@ defmodule BezgelorWorld.TransportShipsTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.{Instances, TransportShips}
+  alias BezgelorWorld.{Instances, ObjectiveTeleports, TransportShips}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Zone.{Creatures, PortalPads, VisibilityGates}
 
@@ -39,7 +39,7 @@ defmodule BezgelorWorld.TransportShipsTest do
 
   test "every ship in the table is a clickable portal with a destination in a world that exists" do
     ships = TransportShips.all()
-    assert map_size(ships) == 45
+    assert map_size(ships) == 47
 
     for {creature_id, %{to: to}} <- ships do
       assert PortalPads.clickable_portal?(creature_id), "#{creature_id} is not a clickable portal"
@@ -276,6 +276,78 @@ defmodule BezgelorWorld.TransportShipsTest do
     end
   end
 
+  # Palaver Point (world 3519, GitHub #2961): both factions' transits go there and nothing brought a player back.
+  # The client has a return unit for each faction, "Mordechai Returns - Transit to Deradune" (75406, drawn for the
+  # Dominion) and "... Transit to Algoroc" (75407, for the Exiles). {return, faction, outbound transit, its world}.
+  test "Palaver Point has a way back for each faction, beside the arrival, to the transit it came by" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(3519)
+    {:ok, arrival} = BezgelorData.Store.get_world_location(53_094)
+    zone = %{creatures: for({s, i} <- Enum.with_index(defs, 1), into: %{}, do: {i, %{entity: s}})}
+    limited = VisibilityGates.faction_limited(zone)
+
+    units =
+      for {ret, faction, transit, world} <- [{75_406, 166, 75_404, 22}, {75_407, 167, 75_392, 51}] do
+        other = if faction == 166, do: 167, else: 166
+
+        assert [{guid, %{entity: unit}}] =
+                 Enum.filter(zone.creatures, fn {_, c} -> c.entity.creature_id == ret end)
+
+        d = distance(pos(unit.position), marker_at(arrival))
+        assert d > 2.0 and d < 5.0, "return #{ret} stands #{d} m from the arrival"
+
+        assert PortalPads.clickable_portal?(ret)
+
+        assert {:ok, %{direction: :travel, faction: ^faction, to: to} = portal} =
+                 Instances.portal(ret)
+
+        assert to.world_id == world
+        assert_in_delta distance(pos(to.position), spawn_position(world, transit)), 3.0, 0.05
+
+        assert TransportShips.allowed?(portal, faction)
+        refute TransportShips.allowed?(portal, other)
+        refute MapSet.member?(VisibilityGates.faction_hidden(limited, faction), guid)
+        assert MapSet.member?(VisibilityGates.faction_hidden(limited, other), guid)
+
+        {:ok, row} = BezgelorData.Store.get_creature_full(ret)
+        assert Prerequisite.met?(row.prerequisiteIdVisibility, %{faction: faction, level: 50})
+        unit
+      end
+
+    [a, b] = units
+    assert distance(pos(a.position), pos(b.position)) >= 2.0
+  end
+
+  # The general rule behind it: a world without captured units has no way out but the ones we place. Every open
+  # world a ship or an exit unit leads to must have, for each faction, a unit that leaves it.
+  test "every open world without captured units that a ship or exit unit leads to has a way out for each faction" do
+    destinations =
+      for(%{to: to} <- Map.values(TransportShips.all()), do: to.world_id) ++
+        for(e <- Map.values(ObjectiveTeleports.all().units), do: e.to.world_id)
+
+    worlds =
+      for world <- Enum.uniq(destinations),
+          not Instances.Rules.instanced?(world),
+          captured(world) == [],
+          do: world
+
+    assert 3519 in worlds
+
+    for world <- worlds, faction <- [166, 167] do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+
+      assert Enum.any?(defs, fn spawn ->
+               case TransportShips.get(spawn.creature_id) do
+                 %{to: to} = entry ->
+                   to.world_id != world and TransportShips.allowed?(entry, faction)
+
+                 nil ->
+                   false
+               end
+             end),
+             "nothing takes a player of faction #{faction} out of world #{world}"
+    end
+  end
+
   test "a unit with no faction limit is hidden from nobody" do
     zone = %{creatures: %{1 => %{entity: %{creature_id: @ship}}, 2 => %{entity: %{creature_id: 0}}, 3 => %{}}}
     limited = VisibilityGates.faction_limited(zone)
@@ -315,6 +387,13 @@ defmodule BezgelorWorld.TransportShipsTest do
     Enum.find_value((zone[:creature_spawns] || []) ++ (zone[:object_spawns] || []), fn s ->
       if s.creature_id == creature, do: pos(s.position)
     end)
+  end
+
+  defp captured(world) do
+    case BezgelorData.Store.get_creature_spawns(world) do
+      {:ok, zone} -> (zone[:creature_spawns] || []) ++ (zone[:object_spawns] || [])
+      _ -> []
+    end
   end
 
   defp marker_at(%{position0: x, position1: y, position2: z}), do: {x / 1, y / 1, z / 1}

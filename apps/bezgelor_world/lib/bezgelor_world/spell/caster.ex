@@ -77,6 +77,11 @@ defmodule BezgelorWorld.Spell.Caster do
       :unlock_vanity_pet | :summon_vanity_pet`): `BezgelorWorld.Zone.AppearanceHooks`
     * `{:title_grant, player_guid, title_id}` - a TitleGrant effect (0x42,
       dataBits00 the CharacterTitle): the title joins the player's titles
+    * `{:item_used, use}` - an item's cast executed for the first time: the item is used up
+      (`BezgelorWorld.ItemUse`)
+    * `{:item_used_first, use, cast_id}` - the only action of an execution that has not run yet: the
+      item gives something to keep (`gives_to_keep?/1`), so it is used up now. Then `item_used/2` and
+      the same execution again, or `item_missing/3`
     * `{:schedule_recharge, delay_ms, spell4_base_id, recharge_ref}` - call `recharge/5`
       after the delay if this is still the current timer
     * `{:modify_vital, guid, vital, delta}` - change a player's class resource
@@ -92,6 +97,7 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:absorb_hit, guid, amount, source}` - a player's absorb is about to take `amount` of a hit
       of `source` (sent just before its `:consume_absorb`; the absorb's procs, `Spell.Procs`)
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
+    * `{:forced_move, guid, position, ms}` - a creature's own move, made in `ms` milliseconds (a charge)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
@@ -106,7 +112,9 @@ defmodule BezgelorWorld.Spell.Caster do
       and alive. `{:resolve_hit, guid, hit}` in `actions` settles damage against the target's
       current defenses and health on arrival and reports the result. `blocked` is nil or, for
       a targeted hit (`targeted_hit?/2`), what to perform when terrain covers the line at impact
-      (`BezgelorWorld.Sight.clear?/3`): the player caster's Caster_Needs_LoS result
+      (`BezgelorWorld.Sight.clear?/3`): the player caster's Caster_Needs_LoS result.
+      `{:if_jumping, guid, jumping?}` first in `actions`: they are done only if the player is in a jump
+      at impact, or is not (`BezgelorWorld.Zone.Jump`)
     * `{:spawn_field_unit, field}` / `{:despawn_field_unit, guid}` - a ground-targeted cast's
       invisible unit at its point (`BezgelorWorld.Spell.FieldUnit`): create it before the
       cast's ServerSpellStart goes out (it is the cast's primary target), remove it when the
@@ -130,7 +138,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   A player cast blocked only by the global cooldown is queued (one slot per
   global cooldown channel, the latest press wins) and cast when the global
-  cooldown ends, instead of being rejected. The client expects this: it sends casts its own check reports as
+  cooldown ends, instead of being rejected. A default attack waits as well, never in a key press's place. The client expects this: it sends casts its own check reports as
   Queued (CastResult 0x13D). NexusForever rejects them (SpellGlobalCooldown), which the
   client shows as "You can't do that yet". The exceptions here, refused the same way, are an item use and a press of a
   spell whose own window is open (`window_open?/2`). A held key is pressed again by the zone
@@ -174,8 +182,8 @@ defmodule BezgelorWorld.Spell.Caster do
   alias BezgelorData.Store
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
-  alias BezgelorWorld.Faction
-  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpeedPads}
+  alias BezgelorWorld.{Faction, Planes}
+  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpeedPads, Translocate, WoundedUnits}
 
   alias BezgelorWorld.Spell.{
     Annihilation,
@@ -201,6 +209,7 @@ defmodule BezgelorWorld.Spell.Caster do
     PersonalSpellModifiers,
     Prerequisite,
     Procs,
+    ProxyRow,
     SettlerCampfire,
     SpellModification,
     StandingStill,
@@ -279,6 +288,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # "Your target must be within line of sight" (Spell4CastResult localizedTextIdDisplayText
   # 484592) through its cast-failure display (0x1405a5010 -> 0x1403a12a0).
   @cast_result_caster_needs_los 0xA6
+  # TargetRangeMax (Spell4CastResult 105): "Target too far" (localizedTextIdDisplayText 119775).
+  @cast_result_target_range_max 0x69
   # CastResult ClientSideInteractionFail (NexusForever CastResult 0x92)
   @cast_result_csi_fail 0x92
   # Spell4Base castMethod ClientSideInteraction: the cast waits for the
@@ -299,6 +310,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_sap_vital 0x1E
   # SapVital dataBits00: Health.
   @vital_health 1
+  @vital_shield 3
   @effect_damage_shields 0x8A
   @effect_damage 0x08
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
@@ -313,6 +325,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # HousingPlantSeed: dataBits00 the plant sown in the garden ground it lands on.
   @effect_housing_plant_seed 135
   @effect_proxy 0x1A
+  @effect_proxy_random_exclusive 0x60
   # ProxyLinearAE: a spell cast at points along a line (Spell.LinearProxy).
   @effect_proxy_linear_ae 0x13
   # DistributedDamage: a Damage its targets share (`dispatch_effect/6`).
@@ -378,6 +391,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_give_ability_points 0x4E
   @effect_unlock_inlaid_augment 0x7F
   @effect_give_augment_power 0x80
+  # ReputationModify: with dataBits02 1 the player gains the reputation (`AuraEffects`).
+  @effect_reputation_modify 0x25
   # Appearance effects (BezgelorWorld.Zone.AppearanceHooks): dyes, pet flair, vanity pets.
   @effect_learn_dye_color 0x6E
   @effect_unlock_pet_flair 0x7B
@@ -389,6 +404,25 @@ defmodule BezgelorWorld.Spell.Caster do
     @effect_unlock_vanity_pet => :unlock_vanity_pet,
     @effect_summon_vanity_pet => :summon_vanity_pet
   }
+  # What a player keeps for good (`gives_to_keep?/1`).
+  @kept_effects [
+    @effect_unlock_mount,
+    @effect_give_schematic,
+    @effect_title_grant,
+    @effect_achievement_advance,
+    @effect_give_item_to_player,
+    @effect_add_spell,
+    @effect_path_xp_modify,
+    @effect_modify_rested_xp,
+    @effect_unlock_action_bar,
+    @effect_give_ability_points,
+    @effect_unlock_inlaid_augment,
+    @effect_give_augment_power,
+    @effect_learn_dye_color,
+    @effect_unlock_pet_flair,
+    @effect_unlock_vanity_pet,
+    @effect_housing_plant_seed
+  ]
 
   # Tier 8 Shield Surge's heal, after its capacity proxy (Spell4Effects).
   @shield_surge_heal_effect 208_359
@@ -404,6 +438,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Times are monotonic ms, which are usually negative on the BEAM: "no cooldown"
   # is nil / absent, never 0.
+  # GlobalCooldownEnum: the abilities' shared global cooldown, a channel of its own, none (see `blocking_channel/1`).
+  @gcd_abilities 0
+  @gcd_own 2
+  @gcd_none 3
+
+  # How long after the last click a default attack may still wait (`queue_attack/5`; designed: the client resends a
+  # held button about every 380 ms and says nothing when it is let go).
+  @attack_waits_ms 1_500
+
   defstruct global_cooldowns: %{},
             cooldowns: %{},
             shared_cooldowns: %{},
@@ -417,13 +460,16 @@ defmodule BezgelorWorld.Spell.Caster do
             cooldown_links: %{},
             pulsed: %{},
             pressed_at: nil,
-            stray_releases: %{}
+            struck_at: nil,
+            stray_releases: %{},
+            blinked: nil
 
   @type t :: %__MODULE__{
-          global_cooldowns: %{channel() => integer()},
+          global_cooldowns: %{(channel() | :empty_swing) => integer()},
           cooldowns: %{non_neg_integer() => integer()},
           shared_cooldowns: %{pos_integer() => {pos_integer(), integer()}},
-          shared_cooldown_resets: %{pos_integer() => integer()},
+          # {shared cooldown, the Spell4 that holds it at zero} => until
+          shared_cooldown_resets: %{{pos_integer(), pos_integer()} => integer()},
           pending: %{pos_integer() => map()},
           queued: %{channel() => request()},
           thresholds: %{non_neg_integer() => map()},
@@ -434,7 +480,11 @@ defmodule BezgelorWorld.Spell.Caster do
           pulsed: %{pos_integer() => integer()},
           # when the last cast began that the player started (not a proc's, a proxy's or a script's)
           pressed_at: integer() | nil,
-          stray_releases: %{non_neg_integer() => integer()}
+          # when an execution last struck a hostile unit while the zone had the player out of combat (`strikes?/5`)
+          struck_at: integer() | nil,
+          stray_releases: %{non_neg_integer() => integer()},
+          # the caster's last step too long to be a run, and when (`note_blink/2`)
+          blinked: {integer(), {number(), number(), number()}} | nil
         }
 
   @typedoc """
@@ -476,8 +526,11 @@ defmodule BezgelorWorld.Spell.Caster do
           | {integer(), {number(), number(), number()}, {number(), number(), number()},
              (non_neg_integer() -> boolean()) | nil, map()}
 
-  @typedoc "A global cooldown channel (GlobalCooldownEnum)."
-  @type channel :: non_neg_integer()
+  @typedoc """
+  A global cooldown channel (GlobalCooldownEnum); in `queued` also `:attack`, where a default attack
+  waits when a key press has its channel's place (`queue_attack/5`).
+  """
+  @type channel :: non_neg_integer() | :attack
 
   @type request :: %{
           required(:spell4_base_id) => non_neg_integer(),
@@ -554,13 +607,15 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:despawn_unit, non_neg_integer(), non_neg_integer()}
           | {:fuel_tank_blast, non_neg_integer()}
           | {:title_grant, non_neg_integer(), non_neg_integer()}
-          | {:appearance_effect, non_neg_integer(), atom(), non_neg_integer()}
+          | {:appearance_effect, non_neg_integer(), atom(),
+             non_neg_integer() | {non_neg_integer(), pos_integer()}}
           | {:schedule_recharge, non_neg_integer(), non_neg_integer(), reference()}
           | {:heal, non_neg_integer(), non_neg_integer()}
           | {:dealt_multi_heal, non_neg_integer(), non_neg_integer(), source()}
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
           | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
+          | {:forced_move, non_neg_integer(), tuple(), pos_integer()}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
@@ -574,6 +629,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:summon_trap, non_neg_integer(), map()}
           | {:summon_creature, non_neg_integer(), map()}
           | {:item_used, map()}
+          | {:item_used_first, map(), pos_integer()}
           | {:progression_item_used, map(), term(), map()}
 
   @typedoc """
@@ -738,10 +794,12 @@ defmodule BezgelorWorld.Spell.Caster do
          request = with_pressed(request, switched, spell4),
          :ok <- check_held_charge(caster, spell4, request, now),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
+         cast_request = with_self_target(cast_request, spell4, unit),
          spell4 = apply_barrier_bonus(spell4, cast_request, unit),
          spell4 = apply_spell_mods(spell4, cast_request, unit),
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
+         :ok <- check_not_using(caster, spell4, cast_request, now),
          :ok <- triggered_target_limit(caster, spell4, cast_request, unit, world),
          :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do
       cast_request =
@@ -825,11 +883,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
       # An item use is refused on the global cooldown, not queued: the item is
       # consumed when the cast executes (BezgelorWorld.ItemUse). So is a press of the ability whose
-      # own window is open (`window_open?/2`).
+      # own window is open (`window_open?/2`), and the second tap of the Translocate Beacon: kept, it would
+      # use up the place the first has just saved.
       {:error, @cast_result_spell_global_cooldown, channel} ->
         log_refused(unit, request, "global cooldown (channel #{inspect(channel)})")
 
-        if Map.get(request, :refuse_on_global_cooldown, false) or window_open?(caster, request) do
+        if Map.get(request, :refuse_on_global_cooldown, false) or window_open?(caster, request) or
+             Translocate.press?(request) do
           spell4_id = Map.get(request, :spell4_id, 0)
 
           release_parents(caster, [request], [
@@ -838,6 +898,11 @@ defmodule BezgelorWorld.Spell.Caster do
         else
           queue(caster, channel, request, unit, now)
         end
+
+      # A default attack that comes too early waits (`check_default_attack/4`).
+      {:attack_waits, channel, until} ->
+        log_refused(unit, request, "the default attack waits #{until - now} ms")
+        queue_attack(caster, channel, request, until, now)
 
       {:error, result, spell4_id} ->
         log_refused(
@@ -1115,16 +1180,22 @@ defmodule BezgelorWorld.Spell.Caster do
   cooldown, or while the bar of a cast of another ability is still running (a cast
   that is no proxy or threshold step of another: `root_spell4_id` 0): a repeat would
   take the queued press's place, or start a cast that cuts the other one short. The
-  held ability's own cast is left to `cast/4`, which knows its taps and charges.
+  held ability's own cast is left to `cast/4`, which knows its taps and charges. A waiting
+  default attack does not hold it up: with the mouse button down as well one always waits. It has a
+  place of its own, except an unarmed punch, whose place on the abilities' channel a repeat can take;
+  the next click brings it back.
 
   It waits too while a channel the held ability's press set off through a proxy still
   runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
   the channel is that ability's cast, and a repeat after the press's global cooldown
   would start a second channel beside it, since a repeat ends no channel (`end_channels/5`).
+  So does the channel a default attack set off through that ability.
   """
   @spec held_repeat_waits?(t(), non_neg_integer(), integer()) :: boolean()
   def held_repeat_waits?(%__MODULE__{} = caster, spell4_base_id, now) do
-    Enum.any?(caster.queued, fn {_channel, request} -> Map.get(request, :held_resend) != true end) or
+    Enum.any?(caster.queued, fn {_channel, request} ->
+      Map.get(request, :held_resend) != true and not default_attack?(request)
+    end) or
       Enum.any?(caster.pending, fn {_id, cast} ->
         Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now and
           if Map.get(cast, :root_spell4_id, 0) == 0,
@@ -1133,10 +1204,13 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
   end
 
-  # A Channeled cast that a press of the ability `spell4_base_id` set off (its root spell).
-  defp proxied_channel_of?(%{root_spell4_id: root, spell4: spell4}, spell4_base_id) do
+  # A Channeled cast that the ability `spell4_base_id` set off: the ability is its root spell when its key was
+  # pressed, and the spell that cast it when a default attack cast the ability (the root is the attack then).
+  defp proxied_channel_of?(%{spell4: spell4} = cast, spell4_base_id) do
     CastMethod.of(spell4) == CastMethod.channeled() and
-      match?({:ok, %{base_spell_id: ^spell4_base_id}}, Store.get(:spells, root))
+      Enum.any?([:root_spell4_id, :parent_spell4_id], fn key ->
+        match?({:ok, %{base_spell_id: ^spell4_base_id}}, Store.get(:spells, Map.get(cast, key, 0)))
+      end)
   end
 
   @effect_spell_force_remove 0x50
@@ -1173,7 +1247,7 @@ defmodule BezgelorWorld.Spell.Caster do
           (turns_off?(row, spell4, rows, p) or
              (effect_type(row) == @effect_proxy and
                 Enum.any?(
-                  Store.get_spell4_effects(Map.get(row, :dataBits00, 0)),
+                  Store.get_spell4_effects(ProxyRow.spell(row)),
                   &turns_off?(&1, spell4, rows, p)
                 )))
       end)
@@ -1197,7 +1271,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp proxied(rows),
-    do: for(row <- rows, effect_type(row) == @effect_proxy, do: Map.get(row, :dataBits00, 0))
+    do: for(row <- rows, effect_type(row) == @effect_proxy, do: ProxyRow.spell(row))
 
   defp effect_type(row), do: Map.get(row, :effectType, 0)
   defp caster_prerequisite(row), do: Map.get(row, :prerequisiteIdCasterApply, 0) || 0
@@ -1299,9 +1373,20 @@ defmodule BezgelorWorld.Spell.Caster do
 
         # The attack may have changed cooldown channels. Don't let an old
         # default-attack press replace an ability queued on the new channel.
-        if stale_default_attack?(request, unit),
-          do: {caster, []},
-          else: cast_waited(caster, request, unit, now, world)
+        cond do
+          stale_default_attack?(request, unit) or now - Map.get(request, :clicked_at, now) > @attack_waits_ms ->
+            {caster, []}
+
+          # A key press whose wait is over goes first, whichever of the two timers fires first.
+          default_attack?(request) and key_press_waits?(caster) and
+              not active?(Map.get(caster.global_cooldowns, @gcd_abilities), now) ->
+            {caster, pressed} = cast_queued(caster, @gcd_abilities, unit, now, world)
+            {caster, attacked} = cast_waited(caster, request, unit, now, world)
+            {caster, pressed ++ attacked}
+
+          true ->
+            cast_waited(caster, request, unit, now, world)
+        end
     end
   end
 
@@ -1354,7 +1439,7 @@ defmodule BezgelorWorld.Spell.Caster do
     do: {:ok, spell4, request, nil}
 
   defp threshold_step(caster, spell4, request, now) do
-    case Map.get(caster.thresholds, spell4.id) do
+    case Map.get(caster.thresholds, spell4.id) || other_version_chain(caster, spell4, request, now) do
       %{kind: :charge} ->
         {:ignore, spell4.id}
 
@@ -1366,8 +1451,8 @@ defmodule BezgelorWorld.Spell.Caster do
             tap =
               Map.merge(request, %{
                 spell4_id: next.id,
-                parent_spell4_id: spell4.id,
-                root_spell4_id: spell4.id
+                parent_spell4_id: open.spell4.id,
+                root_spell4_id: open.spell4.id
               })
 
             {:ok, next, tap, {:advance, open}}
@@ -1388,6 +1473,22 @@ defmodule BezgelorWorld.Spell.Caster do
         end
     end
   end
+
+  # A tap chain keeps the version its first tap had, normal or surged, when Spell Surge changes under it
+  # (GitHub #3995), as a held charge does (`check_held_charge/4`): the open window of the pressed ability's
+  # other version. A second chain opened beside the first let the first end without its cooldown.
+  defp other_version_chain(caster, spell4, %{spell4_base_id: _} = request, now) do
+    other = Map.get(request, :pressed_spell4_id) || mechanic_alternate_id(spell4)
+
+    with true <- user_initiated?(request),
+         %{kind: :tap, expires_at: expires_at} = open when expires_at > now <- Map.get(caster.thresholds, other) do
+      open
+    else
+      _ -> nil
+    end
+  end
+
+  defp other_version_chain(_caster, _spell4, _request, _now), do: nil
 
   defp thresholds(%{threshold_time: time} = spell4) when is_integer(time) and time > 0,
     do: Store.get_spell4_thresholds(spell4.id)
@@ -1694,7 +1795,7 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Store.get_spell4_cooldown_ids(spell4.id),
         else: []
 
-    reset? = Enum.any?(groups, &active?(caster.shared_cooldown_resets[&1], now))
+    reset? = Enum.any?(caster.shared_cooldown_resets, fn {{group, _}, until} -> group in groups and active?(until, now) end)
     modifiers = if reset?, do: [], else: CooldownModifier.active_for(unit, spell4.id, now)
     personal = CooldownModifier.starting_time(cooldown, modifiers)
 
@@ -1811,6 +1912,37 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | queued: Map.put(caster.queued, channel, request)}, answer ++ actions}
   end
 
+  # A default attack that has to wait until `until`. One waits at a time. It never takes the place of a key
+  # press: when one waits on its channel (an unarmed punch shares the abilities'), it waits beside it. A held key's presses go
+  # first again and again, so it keeps the time of its click and is dropped when that is too long ago
+  # (`cast_queued/5`); each new click takes its place.
+  defp queue_attack(caster, channel, request, until, now) do
+    request = Map.put_new(request, :clicked_at, now)
+
+    case Enum.find(caster.queued, fn {_channel, queued} -> default_attack?(queued) end) do
+      {slot, _older} ->
+        {%{caster | queued: Map.put(caster.queued, slot, request)}, []}
+
+      nil ->
+        slot = if Map.has_key?(caster.queued, channel), do: :attack, else: channel
+
+        {%{caster | queued: Map.put(caster.queued, slot, request)},
+         [{:schedule_queued, max(until - now, 0), slot}]}
+    end
+  end
+
+  # Is the request a player's default attack (`Spell.DefaultAttack`)?
+  defp default_attack?(request),
+    do: user_initiated?(request) and class_default_attack?(Map.get(request, :spell4_id))
+
+  # Does a key press wait for the abilities' global cooldown?
+  defp key_press_waits?(caster) do
+    case caster.queued[@gcd_abilities] do
+      nil -> false
+      request -> not default_attack?(request)
+    end
+  end
+
   defp answer_charge_press(request, unit) do
     with {:ok, spell4} <- fetch_spell4(request, Map.get(request, :tier, 1)),
          {:ok, spell4} <- mechanic_alternate(spell4, unit, request) do
@@ -1859,8 +1991,10 @@ defmodule BezgelorWorld.Spell.Caster do
           %{standing: %{path: _} = field} ->
             check_travelling(caster, cast_id, field, unit, now, world)
 
-          %{standing: %{until: until} = field} when now < until ->
-            check_field(caster, cast_id, field, unit, now, world)
+          %{standing: %{until: until} = field} = entry when now < until ->
+            if given_up?(field, unit),
+              do: lift_field(caster, cast_id, entry),
+              else: check_field(caster, cast_id, field, unit, now, world)
 
           _ ->
             {caster, []}
@@ -1889,8 +2023,60 @@ defmodule BezgelorWorld.Spell.Caster do
         if Map.get(unit, :type) == :creature and
              (Map.get(unit, :alive?) == false or Map.get(unit, :evading?) == true),
            do: drop(caster, cast_id, cast, []),
-           else: execute_step(caster, cast_id, cast, unit, now, world)
+           else: look_or_step(caster, cast_id, cast, unit, now, world)
     end
+  end
+
+  # A cast whose late steps ask who stood in its red as that vanished (`TelegraphRows.red_ends/2`) looks at those moments
+  # too, between its steps.
+  defp look_or_step(caster, cast_id, cast, unit, now, world) do
+    case next_look(cast) do
+      nil -> execute_step(caster, cast_id, cast, unit, now, world)
+      look -> look_at_red(caster, cast_id, cast, unit, world, look)
+    end
+  end
+
+  defp look_at_red(caster, cast_id, %{reds: reds} = cast, unit, world, look) do
+    stood =
+      for t <- TelegraphRows.reds_ending(cast.telegraphs, look), into: reds.stood do
+        near = Telegraph.search_radius(t) + @search_margin
+        units = units_near(world, t.position, near, &(&1.guid != unit.guid and in_area?(cast, t, &1)))
+        {t.telegraph_damage, MapSet.new(units, & &1.guid)}
+      end
+
+    cast = %{cast | reds: %{looks: tl(reds.looks), stood: stood}}
+    {%{caster | pending: Map.put(caster.pending, cast_id, cast)}, [{:schedule, until_next(cast, look), cast_id}]}
+  end
+
+  # The moment (ms after its start) a cast looks at its red before its next step, if it does.
+  defp next_look(%{reds: %{looks: [look | _]}} = cast), do: if(look <= step_at(cast), do: look)
+  defp next_look(_cast), do: nil
+
+  defp step_at(cast), do: Enum.at(cast.steps, cast.step).at
+
+  # From `at` (ms after its start) to the next step or look of the cast.
+  defp until_next(cast, at), do: max((next_look(cast) || step_at(cast)) - at, 0)
+
+  defp reds(spell4, %{type: :creature}, telegraphs) do
+    case TelegraphRows.red_ends(spell4.id, telegraphs) do
+      [] -> nil
+      ends -> %{looks: ends, stood: %{}}
+    end
+  end
+
+  defp reds(_spell4, _unit, _telegraphs), do: nil
+
+  # Is this a hit after the red has gone, on a unit that was not in it as it vanished (`TelegraphRows.gone_red/3`)?
+  defp came_late?(%{reds: %{stood: stood}} = cast, at, candidate) do
+    seen = for t <- TelegraphRows.gone_red(cast.telegraphs, at, &in_area?(cast, &1, candidate)), do: stood[t.telegraph_damage]
+    seen != [] and nil not in seen and not Enum.any?(seen, &MapSet.member?(&1, candidate.guid))
+  end
+
+  defp came_late?(_cast, _at, _candidate), do: false
+
+  defp in_area?(cast, t, candidate) do
+    within_height?(cast, t, candidate) and
+      Telegraph.inside?(t, flat_position(cast, t, candidate.position), Map.get(candidate, :hit_radius, 1.0))
   end
 
   # A field a player laid at their feet (`@fields_at_caster`, Defense Grid; `@proxied_fields_at_caster`, Locus of
@@ -1904,11 +2090,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # Designed (docs/design/designed-values.md): how often it looks, and that who leaves loses the Defense at once.
   # The hole Portable Black Hole opens at a foe (`@fields_at_target`) stands so too, for the foes in it.
   # So does a field that a creature's own ability lays to hurt who stands in it (`own_ability`, `Spell.GroundField`, GitHub
-  # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
+  # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left. One of
+  # a spell without an end (Smoldering Pool 42323) stands until its creature is gone, dies, gives up the fight or lays the
+  # next one.
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do
-    duration = Map.get(cast.spell4, :duration) || 0
+    duration = if ground_harm?(cast), do: GroundField.stands_ms(cast.spell4), else: Map.get(cast.spell4, :duration) || 0
 
     if stands?(cast) and is_map_key(caster.finishing, cast_id) and
          duration > 0 and duration < 0xFFFF_FFFF do
@@ -1929,7 +2117,7 @@ defmodule BezgelorWorld.Spell.Caster do
           action -> action
         end)
 
-      {caster, replaced} = end_earlier_fields(caster, cast_id, cast.spell4)
+      {caster, replaced} = end_earlier_fields(caster, cast_id, cast)
 
       # (a creature that stood for the cast of a field that took nobody waits no longer for it: its Finish comes late)
       settled = if ground_harm?(cast) and field.inside == [], do: [{:cast_settled, cast_id}], else: []
@@ -1946,8 +2134,30 @@ defmodule BezgelorWorld.Spell.Caster do
       field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4)) or
         ground_harm?(cast)
 
-  defp ground_harm?(%{own_ability: true, spell4: spell4}), do: GroundField.field?(spell4)
+  # (a script's cast with `field: true` strikes who stands in it at each of its own ticks, `field_step/2`: it is over with them)
+  defp ground_harm?(%{field: true}), do: false
+  # (nor is a spell without an end whose ticks a script gives itself: a cast held on, a cast that leaves out its Proxy rows)
+  defp ground_harm?(%{own_ability: true, spell4: spell4} = cast),
+    do: GroundField.field?(spell4, at_self?(cast)) and not (GroundField.endless?(spell4) and ticks_scripted?(cast))
+
   defp ground_harm?(_cast), do: false
+
+  defp ticks_scripted?(cast), do: repeats?(cast) or Map.get(cast, :skip_proxies, []) != []
+  defp at_self?(cast), do: Map.get(cast, :at_self, false)
+
+  # Is the field of a spell without an end over, with its creature dead or gone from the fight?
+  defp given_up?(%{shown: _, cast: cast}, unit),
+    do: GroundField.endless?(cast.spell4) and (Map.get(unit, :alive?) == false or Map.get(unit, :evading?) == true)
+
+  defp given_up?(_field, _unit), do: false
+
+  # Take a creature's standing field away before its time: whoever is in it is rid of it, and the client of what it draws.
+  defp lift_field(caster, cast_id, %{standing: %{inside: inside}} = entry) do
+    off = for guid <- inside, do: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
+    entry = entry |> Map.delete(:standing) |> Map.merge(%{due: true, field_circle_ms: 0})
+    {caster, finish} = finish_if_released(caster, cast_id, entry)
+    {caster, off ++ finish}
+  end
 
   # Whoever it took is looked at, but for a target who had left its circle (`outside?/2`). The client shows the field to who
   # had its creature in view when it was laid, and as long as they do.
@@ -1971,11 +2181,8 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Where a creature's field lies at this look, and who is still shown it; any other field stays as it was laid.
-  defp field_now(%{shown: shown, cast: cast, telegraphs: telegraphs} = field, unit, world) do
-    telegraphs =
-      if GroundField.goes_with_caster?(telegraphs),
-        do: cast.spell4 |> telegraphs(unit) |> Enum.filter(&CastMethod.in_phase?(&1.telegraph_damage, field.params.phase)),
-        else: telegraphs
+  defp field_now(%{shown: shown} = field, unit, world) do
+    telegraphs = lies_now(field, unit)
 
     shown =
       case {shown, in_view(world, unit)} do
@@ -1988,6 +2195,42 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp field_now(field, _unit, _world), do: field
+
+  defp lies_now(%{cast: cast, telegraphs: telegraphs, params: params}, unit) do
+    if GroundField.goes_with_caster?(telegraphs, at_self?(cast)),
+      do: cast.spell4 |> telegraphs(unit) |> Enum.filter(&CastMethod.in_phase?(&1.telegraph_damage, params.phase)),
+      else: telegraphs
+  end
+
+  @doc "Does the field that a creature laid with cast `cast_id` still stand?"
+  @spec field_stands?(t(), term()) :: boolean()
+  def field_stands?(%{finishing: finishing}, cast_id), do: match?(%{^cast_id => %{standing: %{shown: _}}}, finishing)
+
+  @doc """
+  Is `held` no longer in the field that the creature `unit` laid with cast `cast_id` (`field_stands?/2`), because they stepped
+  out or because the client draws it no more? The field looks who is in it every #{@field_check_ms} ms; a tick that falls
+  between two looks asks here, so it hurts nobody outside.
+  """
+  @spec left_field?(t(), term(), map(), map(), integer()) :: boolean()
+  def left_field?(%{finishing: finishing}, cast_id, held, unit, now) do
+    %{standing: %{cast: cast, params: params} = field} = Map.fetch!(finishing, cast_id)
+    telegraphs = lies_now(field, unit)
+    faded?(telegraphs, cast, now) or not in_telegraphs?(held, cast, telegraphs, params)
+  end
+
+  @doc """
+  Is the field gone whose end an aura is marked with (`field_until`)? Its creature lives a new life and knows it no more. At
+  its very end the field's Finish may come before its last tick, which still counts.
+  """
+  @spec field_gone?(integer(), integer()) :: boolean()
+  def field_gone?(until, now), do: now + @field_check_ms < until
+
+  # The auras a creature's field put on, marked with its end (`field_gone?/2`).
+  defp mark_field_auras(actions, %{shown: _, until: until}), do: map_landed(actions, &mark_field_aura(&1, until))
+  defp mark_field_auras(actions, _field), do: actions
+
+  defp mark_field_aura({:apply_aura, target, aura}, until), do: {:apply_aura, target, Map.put(aura, :field_until, until)}
+  defp mark_field_aura(action, _until), do: action
 
   # The telegraphs that take who comes in: of a creature's field those the client draws now, none once its creature is
   # dead or has given up the fight.
@@ -2043,22 +2286,40 @@ defmodule BezgelorWorld.Spell.Caster do
   # it is spared the last tick, and no more when nobody is in it and nobody can come.
   @last_look_ms 20
 
-  defp look_again(%{shown: shown, inside: inside, until: until}, unit, now) do
+  defp look_again(%{shown: shown, inside: inside, until: until, cast: cast}, unit, now) do
     wait = min(@field_check_ms, until - now - @last_look_ms)
     nobody? = inside == [] and (Map.get(unit, :alive?) == false or (shown != :all and MapSet.size(shown) == 0))
-    if wait > 0 and not nobody?, do: wait
+    # (one without an end is looked at as long as it stands, for its creature's end is its own)
+    if wait > 0 and (not nobody? or GroundField.endless?(cast.spell4)), do: wait
   end
 
   defp look_again(field, _unit, now), do: if(now + @field_check_ms < field.until, do: @field_check_ms)
 
-  # Of a look only who stands in the field counts, so a creature's field is not asked for the unit it was cast at.
-  defp looking(%{shown: _, cast: cast, inside: inside}), do: Map.merge(cast, %{spared: inside, target_id: 0})
+  # Of a look only who stands in the field counts, so a creature's field is not asked for the unit it was cast at. Whom a
+  # script's cast spares (`spared:`, Icebox Mk. 2's Frost Blast, whose frost is the script's own) its field spares as well.
+  defp looking(%{shown: _, cast: cast, inside: inside}),
+    do: Map.merge(cast, %{spared: inside ++ Map.get(cast, :spared, []), target_id: 0})
   defp looking(%{cast: cast, inside: inside}), do: Map.put(cast, :spared, inside)
 
   # A new Locus of Power (40 s, a cooldown of 5 s below tier 4) ends the one its Esper laid before: each has a
   # SpellForceRemoveChanneled row that names their base (231500 to 231502), and a field that stands is not among the
   # pending casts that row stops. Its unit goes with it.
-  defp end_earlier_fields(caster, cast_id, %{base_spell_id: base} = spell4) do
+  # So does the next field of a creature's spell without an end (Noxious Ink grows every 5 s, each size a spell of one base).
+  defp end_earlier_fields(caster, cast_id, %{spell4: %{base_spell_id: base} = spell4} = cast) do
+    if GroundField.endless?(spell4) and ground_harm?(cast) do
+      for {id, %{standing: %{shown: _, cast: %{spell4: %{base_spell_id: ^base}}}} = entry} <- caster.finishing,
+          id != cast_id,
+          reduce: {caster, []} do
+        {caster, acc} ->
+          {caster, lifted} = lift_field(caster, id, entry)
+          {caster, acc ++ lifted}
+      end
+    else
+      end_earlier_proxied(caster, cast_id, spell4)
+    end
+  end
+
+  defp end_earlier_proxied(caster, cast_id, %{base_spell_id: base} = spell4) do
     earlier =
       for {id, %{standing: %{cast: %{spell4: %{base_spell_id: ^base}}}} = entry} <-
             caster.finishing,
@@ -2078,9 +2339,38 @@ defmodule BezgelorWorld.Spell.Caster do
   defp in_field?(%{flags: flags, unit: unit}),
     do: Bitwise.band(flags, @target_telegraph) != 0 and not FieldUnit.field_unit?(unit)
 
-  defp check_field(caster, cast_id, %{cast: cast} = field, unit, now, world) do
+  defp check_field(caster, cast_id, field, unit, now, world) do
+    if let_go?(field.cast, cast_id, unit, world),
+      do: {caster, []},
+      else: look_in_field(caster, cast_id, field, unit, now, world)
+  end
+
+  # The circle under a player hung up by Slimy Feast's Loftite Lift ("Loftite Lift - Knock Clear Aura", 79400, 15 s):
+  # its Proxy row casts Knock Clear (72451) at each foe of the boss who comes in and is not in a lift (a player, or a pet that
+  # can be hurt), which takes the lift off up to five within 2 m of them, the nearest first. It lies at the player it was cast at, begins 2 s after
+  # the lift and would outlast it: it stops with the lift (`let_go?/4`). The circle's Spell4Base => the lift's Spell4.
+  @rescue_circles %{55_105 => 71_222}
+
+  # Is the player a rescue circle was cast at free (rescued, dead, gone, or the lift ran out)? Then nobody is to be freed
+  # there any more.
+  defp let_go?(%{spell4: %{base_spell_id: base, id: id}, target_id: target}, cast_id, unit, world)
+       when is_map_key(@rescue_circles, base) do
+    case Map.get(world, :aura_casts) do
+      casts when is_function(casts, 3) ->
+        casts.(target, @rescue_circles[base], unit.guid) == [] or
+          not Enum.any?(casts.(target, id, unit.guid), &(&1.cast_id == cast_id))
+
+      _ ->
+        false
+    end
+  end
+
+  defp let_go?(_cast, _cast_id, _unit, _world), do: false
+
+  defp look_in_field(caster, cast_id, %{cast: cast} = field, unit, now, world) do
     %{inside: inside} = field = field |> field_now(unit, world) |> taken_back(cast_id, unit.guid, world)
-    {stayed, left} = Enum.split_with(inside, &still_in_field?(&1, field, unit, world))
+    over? = drawn_no_more?(field, now)
+    {stayed, left} = Enum.split_with(inside, &(not over? and still_in_field?(&1, field, unit, world)))
 
     # Who is inside keeps their place among the spell's AoE target count.
     targets =
@@ -2120,6 +2410,13 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, off ++ on ++ again}
   end
 
+  # Spore Cloud (36320) is drawn for 2 s from when it lands and its spell lasts 6.5 s: nothing is hit outside of a telegraph.
+  # The tick that falls on the end of the drawing still counts, so it is over one look later.
+  defp drawn_no_more?(%{shown: _, cast: cast, telegraphs: telegraphs}, now), do: faded?(telegraphs, cast, now)
+  defp drawn_no_more?(_field, _now), do: false
+
+  defp faded?(telegraphs, cast, now), do: GroundField.over?(telegraphs, now - cast.started_at - @field_check_ms)
+
   defp field_places(spell4, stayed) do
     case Store.spell4_aoe_target_constraints(spell4.id) do
       %{targetCount: n} when is_integer(n) and n > 0 -> max(n - length(stayed), 0)
@@ -2137,10 +2434,13 @@ defmodule BezgelorWorld.Spell.Caster do
         true -> nil
       end
 
-    held != nil and field_for?(cast, held, unit) and
-      telegraphs
-      |> TelegraphRows.hit_areas(params.phase)
-      |> Enum.any?(&Telegraph.inside?(&1, flat_position(cast, &1, held.position), Map.get(held, :hit_radius, 1.0)))
+    held != nil and field_for?(cast, held, unit) and in_telegraphs?(held, cast, telegraphs, params)
+  end
+
+  defp in_telegraphs?(held, cast, telegraphs, params) do
+    telegraphs
+    |> TelegraphRows.hit_areas(params.phase)
+    |> Enum.any?(&Telegraph.inside?(&1, flat_position(cast, &1, held.position), Map.get(held, :hit_radius, 1.0)))
   end
 
   # Whether a unit inside is still one the field is for: a foe for the black hole and a creature's field, an ally
@@ -2157,20 +2457,23 @@ defmodule BezgelorWorld.Spell.Caster do
   # last (`AuraEffects.bounded/2`). They are listed in a Go of the same cast, as each tick of `field_step/2` lists its
   # own, so the client shows their buff; it names no telegraphs, which the first Go placed.
   defp enter_field(caster, cast_id, %{cast: cast, params: params} = field, entered, unit, now, world) do
-    spell4 = Map.put(cast.spell4, :duration, field.until - now)
+    # (the rows of a spell without an end have none: they go when who holds them leaves)
+    spell4 = if GroundField.endless?(cast.spell4), do: cast.spell4, else: Map.put(cast.spell4, :duration, field.until - now)
     {targets, actions, proxies} = execute_effects(spell4, unit, entered, world, params)
 
     actions =
       Enum.map(actions, fn
-        {:apply_aura, target, aura} -> {:apply_aura, target, Map.merge(aura, %{cast_id: cast_id, single_cast: true})}
+        {:apply_aura, target, aura} -> {:apply_aura, target, aura |> Map.merge(%{cast_id: cast_id, single_cast: true}) |> own_ability_of(cast)}
         action -> action
       end)
+      |> mark_field_auras(field)
 
     {caster, proxied} =
       Enum.reduce(proxies, {caster, []}, fn proxied, {caster, acc} ->
         request =
           proxied
           |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms])
+          |> own_ability_of(cast)
           |> Map.merge(%{
             user_initiated: false,
             parent_spell4_id: spell4.id,
@@ -2188,7 +2491,7 @@ defmodule BezgelorWorld.Spell.Caster do
         server_unique_id: cast_id,
         primary_destination: Map.get(cast, :ground_position) || unit.position,
         target_infos: target_infos(targets, spell4, unit.guid, 0, true),
-        initial_positions: [initial_position(unit)],
+        initial_positions: field_go_positions(unit, cast),
         telegraph_positions: [],
         phase: params.phase
       })
@@ -2481,6 +2784,23 @@ defmodule BezgelorWorld.Spell.Caster do
     if casting?, do: {:already_casting, spell4.id}, else: :ok
   end
 
+  # A press of the unit whose use is still in its cast bar leaves that cast alone, as a press of an ability does
+  # (above). The client refuses such a press itself, except where the spell's propertyFlags let it cast while casting
+  # (0x1 or 0x10: 230 units, the Hellfire Tanks of 5583 among them): there it sends every press, and each one began the
+  # bar again, so a player who pressed quickly never finished. An open window (ClientSideInteraction) is replaced as before.
+  defp check_not_using(caster, spell4, %{activate_unit: unit_id} = request, now) when is_integer(unit_id) do
+    using? =
+      not user_initiated?(request) and
+        Enum.any?(caster.pending, fn {_id, cast} ->
+          Map.get(cast, :activate_unit) == unit_id and cast.spell4.id == spell4.id and
+            Map.get(cast, :csi) != :waiting and Map.get(cast, :started_at, now) + cast.spell4.cast_time > now
+        end)
+
+    if using?, do: {:already_casting, spell4.id}, else: :ok
+  end
+
+  defp check_not_using(_caster, _spell4, _request, _now), do: :ok
+
   # Check the original press before turning it into a threshold step. Item uses,
   # generated casts and a released charge's parented stage are not new presses.
   defp check_held_charge(caster, spell4, request, now) do
@@ -2510,7 +2830,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A new activation replaces the activation cast still in flight (or CSI window open),
-  # whatever its unit: one press can't count twice, a unit's effects (a summoned mount)
+  # whatever its unit (but see `check_not_using/4`): one press can't count twice, a unit's effects (a summoned mount)
   # can't run twice, and clicking five survivors doesn't start five casts that all finish.
   defp cancel_pending_activation(%__MODULE__{pending: pending} = caster, _unit_id, unit) do
     {cancelled, kept} =
@@ -2655,6 +2975,11 @@ defmodule BezgelorWorld.Spell.Caster do
       index > 0 and stacks_spent?(spell4, unit) ->
         end_early(caster, cast_id, cast)
 
+      # The item goes first: the zone uses it up and runs this execution again (`item_used/2`), or the cast ends.
+      index == 0 and item_first?(cast, spell4, last?) and
+          match?({:ok, _, _}, pay(cast, step, unit)) ->
+        {caster, [{:item_used_first, cast.item_use, cast_id}]}
+
       true ->
         execute_paid_step(
           caster,
@@ -2697,10 +3022,18 @@ defmodule BezgelorWorld.Spell.Caster do
          id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
          lookup when is_function(lookup, 1) <- Map.get(world, :unit),
          %{} = target <- lookup.(id) do
-      primary_reach(cast, unit, target, world) != :ok
+      primary_reach(cast.spell4, unit, target, world) != :ok
     else
       _ -> false
     end
+  end
+
+  @doc "The node this caster's gathering tool is working on (`BezgelorWorld.Harvest.Tools`), nil when it is not."
+  @spec gathering(t()) :: non_neg_integer() | nil
+  def gathering(%__MODULE__{pending: pending}) do
+    Enum.find_value(pending, fn {_id, cast} ->
+      if BezgelorWorld.Harvest.Tools.tool_spell?(cast.spell4.id), do: Map.get(cast, :target_id)
+    end)
   end
 
   # A cast whose last execution runs again every `repeat_ms` (`start/6`).
@@ -2843,7 +3176,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     start = %{
       start
-      | field_position: Map.get(cast, :ground_position) || unit.position,
+      | field_position: Map.get(cast, :ground_position) || drawn_at(cast.spell4, cast, unit) || unit.position,
         yaw: yaw(unit),
         initial_positions: placed(start.initial_positions, go.initial_positions, :unit_id),
         telegraph_positions:
@@ -2881,6 +3214,10 @@ defmodule BezgelorWorld.Spell.Caster do
       _ -> unit
     end
   end
+
+  # A script's `strikes:` names the only creatures its telegraphs take.
+  defp struck?(%{strikes: [_ | _] = ids}, candidate), do: Map.get(candidate, :creature_id) in ids
+  defp struck?(_cast, _candidate), do: true
 
   # A cast with `max_height:` (a script's) takes only units within that many metres above or below its telegraph: the
   # Ruins of Kel Voreth's Phase Blast struck a player 20 m over its circle on the ground, inside the beam (a community
@@ -2993,7 +3330,9 @@ defmodule BezgelorWorld.Spell.Caster do
               Map.put(
                 caster.pending,
                 cast_id,
-                %{cast | step: min(index + 1, length(steps) - 1)} |> Map.put(:went, true)
+                %{cast | step: min(index + 1, length(steps) - 1)}
+                |> Map.put(:went, true)
+                |> keep_vitals_paid_from(unit, cost_actions)
               )
 
         caster = %{caster | pending: pending}
@@ -3026,44 +3365,45 @@ defmodule BezgelorWorld.Spell.Caster do
               cast.telegraphs
 
             followed != nil ->
-              telegraphs(spell4, placed_unit(unit, cast), followed)
+              telegraphs(spell4, drawing_unit(unit, cast), followed)
 
             repeats?(cast) ->
-              telegraphs(spell4, placed_unit(unit, cast), placement)
+              telegraphs(spell4, drawing_unit(unit, cast), placement)
 
             Map.get(cast, :track, false) ->
-              telegraphs(spell4, toward_target(unit, cast, world), Map.get(cast, :ground_position))
+              telegraphs(spell4, unit |> toward_target(cast, world) |> with_parent(cast), Map.get(cast, :ground_position))
 
             Map.get(cast, :follow_target, false) ->
-              telegraphs(spell4, placed_unit(unit, cast), target_point(cast, unit, world))
+              telegraphs(spell4, drawing_unit(unit, cast), target_point(cast, unit, world))
 
             # A turning cast's (`turning: true`) are placed again too, from the facing its caster has now: a script
             # turns it between executions (the Protostar Hazard Training Course's Cross CCW, whose arms sweep round).
             Map.get(cast, :turning, false) ->
-              telegraphs(spell4, placed_unit(unit, cast), placement)
+              telegraphs(spell4, drawing_unit(unit, cast), placement)
 
             origin = Map.get(cast, :pre_move_origin) ->
-              pre_move_telegraphs(spell4, unit, origin, placement)
+              pre_move_telegraphs(spell4, unit, origin, placement, caster.blinked)
 
             true ->
               Map.get(cast, :telegraphs) ||
                 spell4
-                |> telegraphs(placed_unit(unit, cast), placement)
-                |> field_rows_at_origin(spell4, cast, unit, placement)
+                |> telegraphs(drawing_unit(unit, cast), placement)
+                |> field_rows_at_origin(spell4, cast, with_parent(unit, cast), placement)
           end
 
         # A multiphase spell's telegraphs, like its effects, belong to phases
         # (TelegraphDamage.phaseFlags: Static Wave's ring closing in a step per
         # second, Thunder Cross's X growing outwards).
-        telegraphs =
-          Enum.filter(telegraphs, &CastMethod.in_phase?(&1.telegraph_damage, step.phase))
+        telegraphs = TelegraphRows.of_step(telegraphs, spell4.id, step.phase)
 
-        cast = spare_pulsed(cast, caster, now)
+        cast = cast |> spare_pulsed(caster, now) |> Map.put(:step_at, step.at)
         {targets, missed} = select_targets(cast, unit, telegraphs, world, step.phase)
         caster = note_pulsed(caster, cast, targets, now)
 
         # False Retreat's Return takes the caster's own marker (Spell.DesignedLinks).
-        {targets, marker} = with_marker(targets, spell4, cast, unit, world)
+        {targets, marker} =
+          targets |> without_jumpers(spell4, unit) |> with_marker(spell4, cast, unit, world)
+
         {targets, probe} = with_probe(targets, spell4, caster, unit, now)
 
         if Map.get(cast, :telegraphs) && Map.get(unit, :type) == :creature,
@@ -3072,9 +3412,11 @@ defmodule BezgelorWorld.Spell.Caster do
         log_zero_targets(spell4, unit, targets, step.phase, emm, {telegraphs, world})
 
         # A player whose execution strikes a hostile unit is in combat from that hit on
-        # (`strikes?/5`), and so are the casts it sets off, whenever they execute.
-        engaged? =
-          Map.get(cast, :engaged, false) or strikes?(unit, spell4, targets, step.phase, emm)
+        # (`strikes?/5`), and so are the casts it sets off, whenever they execute, and the
+        # player's other casts until the zone has them in combat (`just_struck?/3`).
+        strikes? = strikes?(unit, spell4, targets, step.phase, emm)
+        caster = if strikes?, do: %{caster | struck_at: now}, else: caster
+        engaged? = Map.get(cast, :engaged, false) or strikes? or just_struck?(caster, unit, now)
 
         unit = if engaged?, do: Map.put(unit, :in_combat?, true), else: unit
 
@@ -3115,6 +3457,8 @@ defmodule BezgelorWorld.Spell.Caster do
           periodic_origin: Map.get(cast, :periodic_origin, false),
           lethal_crit_group: Map.get(cast, :lethal_crit_group),
           announce_cast_id: announce_cast_id(cast, cast_id),
+          # (a field's last pulse puts nothing on that ends with the field, `CastMethod.ends_with_channel?/1`: designed)
+          field_over: last? and cast.kind == :channel and CastMethod.pulsing_field?(spell4),
           go_shift: Map.get(cast, :go_shift, 0),
           carried_rows: Map.get(cast, :carried_rows),
           ground_position: Map.get(cast, :ground_position),
@@ -3135,6 +3479,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # for the whole cast (Spell.StandingStill), for this cast's rows only.
         effect_caster = if opener, do: Map.put(unit, :stealthed?, true), else: unit
         effect_caster = StandingStill.caster(effect_caster, Map.get(cast, :standing_still))
+        effect_caster = with_vitals_paid_from(effect_caster, cast)
 
         {targets, effect_actions, proxies} =
           execute_effects(spell4, effect_caster, targets, world, params)
@@ -3173,6 +3518,18 @@ defmodule BezgelorWorld.Spell.Caster do
             caster
           end
 
+        # Pulse Blast and Mortar Strike visit their overlapping areas strongest first.
+        # Count a selected foe even on a deflect. The remaining slots and targets
+        # travel with this cast only, as for Projected Spirit below.
+        caster =
+          if not last? and Map.get(unit, :type) == :player and
+               Map.get(spell4, :base_spell_id) in [22_522, 25_653] do
+            hit = for %{flags: @target_telegraph, unit: %{guid: id}} <- targets, do: id
+            update_in(caster.pending[cast_id], &Map.update(&1, :reached, hit, fn before -> before ++ hit end))
+          else
+            caster
+          end
+
         # A line that takes each unit once keeps whom it has cast its spell at (`@once_per_cast_lines`).
         caster =
           if once_per_cast_line?(spell4) and not last? do
@@ -3188,6 +3545,7 @@ defmodule BezgelorWorld.Spell.Caster do
               {:apply_aura, target,
                aura
                |> of_cast(cast, cast_id)
+               |> to_next_pulse(cast, spell4, index)
                |> with_closing_row(target, effect_actions)
                |> Tether.anchored(Map.get(cast, :origin_unit))
                # An unscripted creature's ability, or a player's: the Tether's anchor unit is placed (Zone.TetherAnchors).
@@ -3211,7 +3569,9 @@ defmodule BezgelorWorld.Spell.Caster do
         effect_actions =
           effect_actions
           |> activation_actions(cast, spell4, unit, index)
+          |> treatment_through(cast, spell4, unit, last?, targets)
           |> couple_fuel_tank_activation(spell4)
+          |> count_before_it_goes()
 
         {caster, effect_actions} = dedupe_activations(caster, cast_id, cast, effect_actions)
 
@@ -3229,6 +3589,8 @@ defmodule BezgelorWorld.Spell.Caster do
             _ -> false
           end)
 
+        caster = drop_removed_resets(caster, unit.guid, effect_actions)
+
         carried = Map.get(cast, :restore_cooldown_auras, %{})
         {caster, before_restore, cooldown_changes} =
           modify_cooldowns(caster, cooldown_mods, carried, now)
@@ -3236,7 +3598,7 @@ defmodule BezgelorWorld.Spell.Caster do
         caster =
           if cooldown_mods == [],
             do: caster,
-            else: remember_shared_cooldown_resets(caster, unit.guid, targets, now)
+            else: remember_shared_cooldown_resets(caster, unit.guid, spell4.id, targets, now)
 
         # ActivateSpellCooldown effects start one of the caster's abilities' cooldowns.
         {activated, effect_actions} = Enum.split_with(effect_actions, &match?({:activate_cooldown, _}, &1))
@@ -3323,13 +3685,16 @@ defmodule BezgelorWorld.Spell.Caster do
         tracked? = last? and Map.get(cast, :kind, :single) == :single and not laid?
         parent = if tracked?, do: %{parent_cast_id: cast_id}, else: %{}
 
-        # The builder a pacing default attack casts holds the attack's channel
-        # (`paces_builder?/2`).
+        # What a default attack casts starts the abilities' global cooldown (`starts_global_cooldown?/1`).
         parent =
-          case Map.get(cast, :paces_channel) do
-            nil -> parent
-            channel -> Map.put(parent, :holds_channel, channel)
-          end
+          if Map.get(cast, :launches_attack, false),
+            do: Map.put(parent, :launched_by_attack, true),
+            else: parent
+
+        caster =
+          if Map.get(cast, :launches_attack, false) and proxies == [],
+            do: put_in(caster.global_cooldowns[:empty_swing], now + empty_swing_ms(spell4)),
+            else: caster
 
         # Proxy effects: the caster casts the proxied spell with the target resolved
         # by the effect, which runs through the same loop (not
@@ -3353,6 +3718,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
             request =
               proxied
+              |> at_casters_tier(unit)
               |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms, :laid_at_foe])
               |> Map.merge(%{
                 user_initiated: false,
@@ -3374,14 +3740,14 @@ defmodule BezgelorWorld.Spell.Caster do
                 if(Map.get(cast, :keep_aura_open, false), do: %{keep_aura_open: true}, else: %{})
               )
               # The field a creature's ability lays with a Proxy row is of that ability (`stand_field/10`).
-              |> Map.merge(if(Map.get(cast, :own_ability, false), do: %{own_ability: true}, else: %{}))
+              |> own_ability_of(cast)
               |> with_target_position(unit, world)
               |> where_warned(cast)
               |> with_ground_position(cast, unit)
               |> at_flown_probe(cast, now + delay)
               |> with_drawn_telegraphs(cast, unit)
               |> with_origin_unit(cast)
-              |> with_pre_move_origin(spell4, unit, delay)
+              |> with_pre_move_origin(spell4, unit, delay, now)
               |> then(
                 &if(params.periodic_origin, do: Map.put(&1, :periodic_origin, true), else: &1)
               )
@@ -3416,6 +3782,8 @@ defmodule BezgelorWorld.Spell.Caster do
             targets
             |> empty_point_target(cast)
             |> visual_target(cast, spell4, world)
+            |> outside_telegraph(spell4, telegraphs)
+            |> timed_proxies(spell4, proxy_actions)
             |> late_buff_times(spell4, unit),
             spell4,
             unit.guid,
@@ -3423,13 +3791,15 @@ defmodule BezgelorWorld.Spell.Caster do
             visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
 
+        go_positions = go_initial_positions(line_start(unit, spell4, cast), cast, aim, followed != nil, world)
+
         go =
           %ServerSpellGo{
             server_unique_id: cast_id,
             primary_destination: Map.get(cast, :ground_position) || unit.position,
             target_infos: infos,
-            initial_positions: go_initial_positions(line_start(unit, spell4, cast), cast, aim),
-            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
+            initial_positions: go_positions,
+            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit, go_positions),
             missile_infos: missile_infos(unit, spell4, targets),
             phase: step.phase
           }
@@ -3471,7 +3841,7 @@ defmodule BezgelorWorld.Spell.Caster do
               {caster, [{:schedule, cast.repeat_ms, cast_id}]}
 
             not last? ->
-              {caster, [{:schedule, max(Enum.at(steps, index + 1).at - step.at, 0), cast_id}]}
+              {caster, [{:schedule, until_next(%{cast | step: index + 1}, step.at), cast_id}]}
 
             # (the aura goes on, so its cast has no ServerSpellFinish; its entry on whom it struck ends here, or the client
             # would keep it there after they left the circle: the row lasts until it is removed)
@@ -3486,7 +3856,8 @@ defmodule BezgelorWorld.Spell.Caster do
             # (a script's `hold_finish_ms` holds a proxied cast's Finish too: Wrathbone's Magma Rock circle, 77000, a
             # proxy of his cast, was taken down at its last execution, before the rock landed, a tester, 2026-12-11)
             Map.get(cast, :kind, :single) != :single and script_finish_hold(cast) == [] ->
-              finish_after_impacts(caster, cast_id, ended, impact_results(effect_actions))
+              {caster, finish} = finish_after_impacts(caster, cast_id, ended, impact_results(effect_actions))
+              {caster, channel_rows_gone(ended, cast_id) ++ finish}
 
             true ->
               schedule_finish(caster, cast_id, ended, spell4, effect_actions, if(laid?, do: 0, else: children))
@@ -3496,6 +3867,8 @@ defmodule BezgelorWorld.Spell.Caster do
           if last?,
             do: stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now),
             else: {caster, next}
+
+        effect_actions = mark_field_auras(effect_actions, Map.get(Map.get(caster.finishing, cast_id, %{}), :standing))
 
         {caster, next} =
           if last?,
@@ -3518,6 +3891,7 @@ defmodule BezgelorWorld.Spell.Caster do
            SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
+           use_too_far(missed, unit, cast) ++
            cooldown_changes ++
            cast_success(unit, spell4, Map.put(cast, :last?, last?), hit, targets) ++
            ravel_signal_action(unit, spell4, targets) ++
@@ -3553,36 +3927,95 @@ defmodule BezgelorWorld.Spell.Caster do
   # Items are used up at execution, not at cast start. A one-step item whose
   # only effect is a self-grant of ability progression must do both writes
   # together. Even a spell that produced no grant must not consume it.
-  defp item_execution(%{item_use: use} = cast, spell4, guid, 0, last?, actions) when is_map(use) do
-    case last? && Store.get_spell4_effects(spell4.id) do
-      [%{effectType: type, targetFlags: @target_caster}]
-      when type in [
-             @effect_unlock_action_bar,
-             @effect_unlock_inlaid_augment,
-             @effect_give_ability_points,
-             @effect_give_augment_power
-           ] ->
-        {grants, actions} = Enum.split_with(actions, &match?({:spec_grant, ^guid, _}, &1))
+  # (`item_used`: used up before this execution, `item_first?/3`)
+  defp item_execution(%{item_use: use} = cast, spell4, guid, 0, last?, actions)
+       when is_map(use) and not is_map_key(cast, :item_used) do
+    if progression_item?(spell4, last?) do
+      {grants, actions} = Enum.split_with(actions, &match?({:spec_grant, ^guid, _}, &1))
 
-        grant =
-          case grants do
-            [{:spec_grant, ^guid, grant}] -> grant
-            _ -> nil
-          end
+      grant =
+        case grants do
+          [{:spec_grant, ^guid, grant}] -> grant
+          _ -> nil
+        end
 
-        request = %{spell4_id: spell4.id, client_cast_id: cast.client_cast_id}
-        {[{:progression_item_used, use, grant, request}], actions}
-
-      _ ->
-        {[{:item_used, use}], actions}
+      request = %{spell4_id: spell4.id, client_cast_id: cast.client_cast_id}
+      {[{:progression_item_used, use, grant, request}], actions}
+    else
+      {[{:item_used, use}], gifts_of_used_item(actions, guid)}
     end
   end
 
+  # (the item is gone already: what is given for it still has to arrive)
+  defp item_execution(%{item_use: use}, _spell4, guid, 0, _last?, actions) when is_map(use),
+    do: {[], gifts_of_used_item(actions, guid)}
+
   defp item_execution(_cast, _spell4, _guid, _index, _last?, actions), do: {[], actions}
+
+  # What its own spell gives an item's user takes the used item's place: it must not be lost to full bags.
+  defp gifts_of_used_item(actions, guid) do
+    Enum.map(actions, fn
+      {:give_item, ^guid, item_id, count} -> {:give_item, guid, item_id, count, :item_used}
+      action -> action
+    end)
+  end
+
+  defp progression_item?(spell4, last?) do
+    last? and
+      match?(
+        [%{effectType: type, targetFlags: @target_caster}]
+        when type in [
+               @effect_unlock_action_bar,
+               @effect_unlock_inlaid_augment,
+               @effect_give_ability_points,
+               @effect_give_augment_power
+             ],
+        Store.get_spell4_effects(spell4.id)
+      )
+  end
+
+  # Is the cast's item still to be used up before its first execution? One decision for the whole use, from the spell's own
+  # rows: the later executions and the casts it sets off come after it.
+  defp item_first?(%{item_use: use} = cast, spell4, last?)
+       when is_map(use) and not is_map_key(cast, :item_used),
+       do: not progression_item?(spell4, last?) and gives_to_keep?(spell4.id)
+
+  defp item_first?(_cast, _spell4, _last?), do: false
 
   # "Feed" (87679) of an Autumn Park animal has no Activate row and does not count: the one it leads to (87680, which wants
   # two of the first on its target) has the row (`BezgelorWorld.Scripts.Housing.AutumnPark`).
   @first_feeding 87_679
+
+  @doc """
+  Does an item that casts this spell give a player something for good (a recipe, a mount, a title, another item, ...), in
+  any of its executions or by a spell it leads to (`EffectCoverage.closure/1`)? Such an item is used up before the first
+  execution (`{:item_used_first, use, cast_id}`), whichever step the gift comes in.
+  """
+  @spec gives_to_keep?(non_neg_integer()) :: boolean()
+  def gives_to_keep?(spell4_id) do
+    [spell4_id]
+    |> EffectCoverage.closure()
+    |> Enum.any?(fn id -> Enum.any?(Store.get_spell4_effects(id), &kept_effect?/1) end)
+  end
+
+  # (a ReputationModify without dataBits02 lasts for a time only: `AuraEffects`)
+  defp kept_effect?(%{effectType: @effect_reputation_modify} = effect),
+    do: Map.get(effect, :dataBits02, 0) == 1
+
+  defp kept_effect?(effect), do: Map.get(effect, :effectType, 0) in @kept_effects
+
+  @doc "The item of a cast that waits for it (`{:item_used_first, use, cast_id}`) is used up: `execute/5` runs it now."
+  @spec item_used(t(), pos_integer()) :: t()
+  def item_used(%__MODULE__{} = caster, cast_id),
+    do: update_in(caster.pending[cast_id], &Map.put(&1, :item_used, true))
+
+  @doc "The player no longer has the item of a cast that waits for it: the cast ends, and none of its steps runs."
+  @spec item_missing(t(), pos_integer(), non_neg_integer()) :: {t(), [action()]}
+  def item_missing(%__MODULE__{} = caster, cast_id, guid) do
+    cast = Map.fetch!(caster.pending, cast_id)
+    log_ended(guid, cast_id, cast, "its item is gone")
+    drop(caster, cast_id, cast, ended_early(cast_id, @cast_result_spell_unknown, guid))
+  end
 
   # The cast of a unit's activate spell (ClientActivateUnitCast, `activate_unit`): the
   # activation counts when the spell executes, not when the client asked. The quest steps
@@ -3590,7 +4023,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # effect row (464 of the 8,658) credits the unit at its first execution instead, unless
   # it opens a minigame that has the row (`minigame_activates?/1`). A multiphase spell whose
   # Activate row waits for a later phase ("Burn Corpse" 45693, the end of its 3 s) credits
-  # the unit there and not before (`credit_index/2`): a use broken off counts nothing.
+  # the unit there and not before (`credit_index/2`): a use broken off counts nothing. A treatment credits it
+  # at its last pulse (`treatment_through/6`). A spell with which the unit refuses the player credits nothing
+  # (`activate_refused`, `ClientSideInteractions.refusal?/2`: a patient without the medspray).
   defp activation_actions(actions, %{activate_unit: unit_id} = cast, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
     actions =
@@ -3607,7 +4042,9 @@ defmodule BezgelorWorld.Spell.Caster do
     # spell's target then, `select_targets/4`).
     if index == credit_index(cast, spell4) and
          not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
+         not Map.get(cast, :activate_refused, false) and
          not minigame_activates?(spell4) and
+         not WoundedUnits.treatment?(spell4.id) and
          spell4.id != @first_feeding,
        do: actions ++ [{:unit_activated, unit.guid, unit_id}],
        else: actions
@@ -3665,6 +4102,20 @@ defmodule BezgelorWorld.Spell.Caster do
       end
     end)
   end
+
+  # A treatment (`WoundedUnits.treatment?/1`: the Ellevarian Medkit of "A Healing Hand", a 5 s
+  # channel that heals every 0.5 s) has treated its unit when the channel is through and still
+  # reaches it, not at its first pulse; one broken off counts nothing. The unit stays a moment
+  # before its healer, healed.
+  defp treatment_through(actions, %{activate_unit: unit_id}, spell4, unit, true, targets)
+       when is_integer(unit_id) and unit_id > 0 do
+    if WoundedUnits.treatment?(spell4.id) and
+         Enum.any?(targets, &match?(%{unit: %{guid: ^unit_id}}, &1)),
+       do: actions ++ [{:unit_activated, unit.guid, unit_id, WoundedUnits.treated_look_ms()}],
+       else: actions
+  end
+
+  defp treatment_through(actions, _cast, _spell4, _unit, _last?, _targets), do: actions
 
   # A tank's proxy action owns its activation credit. If two arming casts finish
   # during the fuse, only the one the zone accepted may credit the shared tank.
@@ -3728,6 +4179,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The used unit stays before the player while the spell's own short visual plays on it: a Fluff row on the target with
   # a duration (Freeing, 64848: 1000 ms, in which the web cocoon bursts). A longer one is a state, not the use's look.
+  # A quest's own ability that takes its unit away later (a DespawnUnit row with a delay) shows what it did to it until
+  # then: the captive freed by Focused Totality of Willpower (56427, 10 s) thanks the player and fades.
   @used_look_max_ms 2_000
 
   defp unit_activated(player, unit, %{id: spell4_id}) do
@@ -3737,10 +4190,24 @@ defmodule BezgelorWorld.Spell.Caster do
           is_integer(ms) and ms in 1..@used_look_max_ms,
           do: ms
 
-    case looks do
-      [] -> {:unit_activated, player, unit}
-      _ -> {:unit_activated, player, unit, Enum.max(looks)}
+    leaves =
+      if BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [],
+        do: 0,
+        else: BezgelorWorld.Quest.ZoneAbilities.leaves_after_ms(spell4_id)
+
+    case Enum.max([leaves | looks]) do
+      0 -> {:unit_activated, player, unit}
+      ms -> {:unit_activated, player, unit, ms}
     end
+  end
+
+  # A unit that its own activate spell takes away at once (a DespawnUnit row without a delay: the crates of Crimelords of
+  # Whitevale's robberies, 24302 with 39360) is counted before it goes: the zone finds no unit to count after it.
+  defp count_before_it_goes(actions) do
+    going = for {:despawn_unit, unit, 0} <- actions, do: unit
+    {before, rest} = Enum.split_while(actions, &(not match?({:despawn_unit, _, 0}, &1)))
+    {used, rest} = Enum.split_with(rest, &(activation_target(&1) in going))
+    before ++ used ++ rest
   end
 
   defp activation_target({:unit_activated, _player, unit}), do: unit
@@ -3829,6 +4296,13 @@ defmodule BezgelorWorld.Spell.Caster do
          (Map.get(effect, :tickTime) || 0) > 0)
   end
 
+  # A field's crowd control that ends as its next pulse comes holds until that pulse (`CastMethod.lasts_to_pulse/3`).
+  defp to_next_pulse(%{cc_state: cc, duration: ms} = aura, %{kind: :channel}, spell4, index)
+       when is_integer(cc) and is_integer(ms),
+       do: %{aura | duration: CastMethod.lasts_to_pulse(ms, spell4, index)}
+
+  defp to_next_pulse(aura, _cast, _spell4, _index), do: aura
+
   # The cast an aura belongs to, and whether the client keeps the cast while the aura lasts (`periodic_tick/3`).
   defp of_cast(aura, cast, cast_id) do
     aura
@@ -3839,7 +4313,13 @@ defmodule BezgelorWorld.Spell.Caster do
     })
     |> CarriedBuffs.mark(cast)
     |> held_on(cast)
+    |> own_ability_of(cast)
   end
+
+  # What a creature's own ability casts or puts on is its own too, so the field a Proxy row lays, at once or at each tick of
+  # its aura (Radioactive Waste 71228, Spark 77670), is one to step out of.
+  defp own_ability_of(made, %{own_ability: true}), do: Map.put(made, :own_ability, true)
+  defp own_ability_of(made, _cast), do: made
 
   # An aura of a cast that is held on (`repeat_ms`; a field has its own ticks and its own end): each repeat brings its
   # rows again, and a visual that is still there is not put on a second time (`Spell.Auras.add/4`).
@@ -4120,7 +4600,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # listed, and on the retail servers Stagger's debuff stayed for its stun
   # (docs/design/designed-values.md, "A cast ends on the client"). Only the packet waits: for the server the cast is over
   # when its hits have landed (`let_go/2`).
-  # So does a ChanneledField's (Restraint, Tether Mine). A Channeled cast's does not: it is the caster's cast on the
+  # So does a ChanneledField's (Tether Mine). A Channeled cast's does not: it is the caster's cast on the
   # client until its Finish (`CastMethod.finish_waits_for_auras?/1`).
   defp finish_after_impacts(caster, cast_id, cast, count) do
     auras = Map.get(cast, :phase_auras, [])
@@ -4199,6 +4679,20 @@ defmodule BezgelorWorld.Spell.Caster do
     cast = if Map.get(cast, :kind) == :channel, do: Map.delete(cast, :phase_auras), else: cast
     finish_after_impacts(%{caster | pending: Map.delete(caster.pending, cast_id)}, cast_id, cast, 0)
   end
+
+  # A field is over, and with it what its pulses put on that ends with it (`CastMethod.ends_with_channel?/1`).
+  defp channel_rows_gone(%{kind: :channel, spell4: spell4} = cast, cast_id) do
+    if CastMethod.pulsing_field?(spell4) and
+         Enum.any?(Store.get_spell4_effects(spell4.id), &CastMethod.ends_with_channel?/1),
+       do:
+         for(
+           guid <- Map.get(cast, :phase_auras, []),
+           do: {:remove_auras, guid, {:channel_rows, cast_id}, :expired, [whole_application: false]}
+         ),
+       else: []
+  end
+
+  defp channel_rows_gone(_cast, _cast_id), do: []
 
   @doc false
   def finish_impact_result(caster, cast_id) do
@@ -4426,6 +4920,26 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # A multiphase cast that pays once, at its first phase, is one attack: what its rows ask of the resource it paid with
+  # is asked of the amount it was paid from, in every phase. Tier 8 Bolt Caster ("While between 30 and 70 Volatility,
+  # each hit deals ...") costs 25, so pressed at 50 its first bolt had the bonus and the other two, at 25, had not
+  # (GitHub #990). Of the client's spells only it has both such a cost and a row under a condition on a resource.
+  defp keep_vitals_paid_from(%{kind: :multiphase} = cast, unit, [_ | _] = cost_actions) do
+    if CastMethod.cost_phases(cast.spell4) == :first do
+      paid = for {:modify_vital, _guid, vital, _delta} <- cost_actions, do: vital
+      Map.put(cast, :vitals_paid_from, Map.take(Map.get(unit, :vitals) || %{}, paid))
+    else
+      cast
+    end
+  end
+
+  defp keep_vitals_paid_from(cast, _unit, _cost_actions), do: cast
+
+  defp with_vitals_paid_from(unit, %{vitals_paid_from: paid}),
+    do: Map.put(unit, :vitals, Map.merge(Map.get(unit, :vitals) || %{}, paid))
+
+  defp with_vitals_paid_from(unit, _cast), do: unit
+
   defp pays_in_phase?(cast, phase) do
     case CastMethod.cost_phases(cast.spell4) do
       :first ->
@@ -4479,10 +4993,29 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
-  # Finite ModifySpellCooldown resets to zero belong to the caster, not the
-  # tap window. Keep the longest surviving reset when their lifetimes overlap.
-  defp remember_shared_cooldown_resets(caster, guid, targets, now) do
-    active = Map.filter(caster.shared_cooldown_resets, fn {_group, until} -> until > now end)
+  # A SpellForceRemove on the caster ends the resets of the spells it names, as it ends their auras:
+  # Rapid Fire's normal first tap (rows 227672-227679) takes the surged taps off, so the chain it opens
+  # starts its cooldown (GitHub #3995).
+  defp drop_removed_resets(%{shared_cooldown_resets: resets} = caster, _guid, _actions) when resets == %{}, do: caster
+
+  defp drop_removed_resets(caster, guid, actions) do
+    resets =
+      for {:remove_auras, ^guid, {kind, _} = selector, _reason, _opts} when kind in [:spell_group, :spell4, :spell4_base] <-
+            actions,
+          reduce: caster.shared_cooldown_resets do
+        resets ->
+          named? = BezgelorWorld.Spell.Auras.selector(selector)
+          Map.reject(resets, fn {{_group, spell4_id}, _until} -> named?.(%{spell4_id: spell4_id}) end)
+      end
+
+    %{caster | shared_cooldown_resets: resets}
+  end
+
+  # Finite ModifySpellCooldown resets to zero belong to the caster, not the tap window: they last their
+  # own time, or until a spell takes theirs off (`drop_removed_resets/3`). Keep the longest surviving
+  # reset when their lifetimes overlap.
+  defp remember_shared_cooldown_resets(caster, guid, spell4_id, targets, now) do
+    active = Map.filter(caster.shared_cooldown_resets, fn {_key, until} -> until > now end)
 
     resets =
       for %{unit: %{guid: ^guid}, effects: effects} <- targets,
@@ -4491,7 +5024,7 @@ defmodule BezgelorWorld.Spell.Caster do
           reduce: active do
         resets ->
           until = now + duration
-          Map.update(resets, group, until, &max(&1, until))
+          Map.update(resets, {group, spell4_id}, until, &max(&1, until))
       end
 
     %{caster | shared_cooldown_resets: resets}
@@ -4614,6 +5147,8 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec moved(t(), non_neg_integer() | nil, motion() | nil) :: {t(), [action()]}
   def moved(%__MODULE__{} = caster, guid \\ nil, motion \\ nil) do
+    caster = note_blink(caster, motion)
+
     carried = carried_of(motion)
     context = context_of(motion)
 
@@ -4645,6 +5180,19 @@ defmodule BezgelorWorld.Spell.Caster do
       actions
     )
   end
+
+  # A longer step between two reports of the client than this (metres) is a blink. A run is about 7 m/s, half as much
+  # again with the sprint and 30 % with a Swiftness, 5.3 m at most in the 140 ms Gate's stun waits and the up to 250 ms
+  # since the last report. Behind a stalled link the reports come all at once, but each is still a step of its own.
+  @walked_at_most 5.5
+
+  defp note_blink(caster, motion) when is_tuple(motion) do
+    # (with or without what carries the player and the zone's context, `t:motion/0`)
+    {now, from, to} = {elem(motion, 0), elem(motion, 1), elem(motion, 2)}
+    if Telegraph.distance(from, to) > @walked_at_most, do: %{caster | blinked: {now, to}}, else: caster
+  end
+
+  defp note_blink(caster, _motion), do: caster
 
   # A cast that gives a bonus for standing still loses it at a step (Spell.StandingStill).
   defp no_longer_still(%{standing_still: %{} = still} = cast, motion) do
@@ -4894,13 +5442,15 @@ defmodule BezgelorWorld.Spell.Caster do
   @doc """
   An interrupting crowd control landed on a player: as `interrupt/4`, except that a field that went
   off (`field: true`, the Medic's Restrictor) stays, as in `interrupt_under_way/3`: it is on the
-  ground, no longer the player's cast.
+  ground, no longer the player's cast. So does what a Soldier's tool has set off (`on_its_own?/1`).
 
   `foe?`: another unit did it, so a charge that it ends starts its cooldown (GitHub #2868).
   """
   @spec interrupt_controlled(t(), non_neg_integer(), map(), integer(), boolean()) :: {t(), [action()]}
   def interrupt_controlled(%__MODULE__{} = caster, cast_result, unit, now, foe? \\ false) do
-    {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) end)
+    {down, rest} =
+      Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) or on_its_own?(cast.spell4) end)
+
     {caster, close} = cancel_charges(%{caster | pending: rest}, unit, now, cast_result, fn _open -> true end, foe?)
     {caster, actions} = interrupt(caster, cast_result, unit, now)
     {%{caster | pending: Map.merge(caster.pending, down)}, actions ++ close}
@@ -4912,7 +5462,8 @@ defmodule BezgelorWorld.Spell.Caster do
   waits for its execution goes on. A dash's proc casts its buff when the dash starts and the dash's
   counter runs a moment later, at its execution: it stopped the buff (Speed Burst's Swiftness, Dash
   for Heals!' Beacon). Magnum's void casing goes on too (`DesignedLinks.casing?/1`): it has left the
-  gun, and a dash is how a player reaches it. So does a Fusion Probe in flight (`Spell.FusionProbe`).
+  gun, and a dash is how a player reaches it. So does a Fusion Probe in flight (`Spell.FusionProbe`),
+  and what a Soldier's tool has set off (`on_its_own?/1`).
   The player's own presses and every other cast under way stop as before.
   """
   @spec counter_own(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
@@ -4922,7 +5473,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {kept, stopped} =
       Map.split_with(caster.pending, fn {_id, cast} ->
         not Map.get(cast, :user_initiated, false) and
-          (CastMethod.duration(cast.spell4) == 0 or DesignedLinks.casing?(cast.spell4) or is_map_key(cast, :probe))
+          (CastMethod.duration(cast.spell4) == 0 or DesignedLinks.casing?(cast.spell4) or
+             is_map_key(cast, :probe) or on_its_own?(cast.spell4))
       end)
 
     {caster, actions} = interrupt_pending(caster, stopped, kept, cast_result, unit.guid)
@@ -4977,7 +5529,15 @@ defmodule BezgelorWorld.Spell.Caster do
   def under_way?(_caster), do: false
 
   # Is the unit seen casting this spell while it is pending?
-  defp casts?(spell4), do: CastMethod.duration(spell4) > 0 and not DesignedLinks.casing?(spell4)
+  defp casts?(spell4),
+    do: CastMethod.duration(spell4) > 0 and not DesignedLinks.casing?(spell4) and not on_its_own?(spell4)
+
+  # What a Soldier's tool has set off, and is no longer the Soldier's cast: the Orbital Strike on its way ("Marked Target",
+  # 44881 of Spell4Base 28991, 5 s; the locator's text says to get away from it) and the Field Zapper's device (39141 of
+  # 23488, 20 s). Neither a dash nor a stun of the Soldier's stops them, and the Soldier is casting nothing meanwhile.
+  @on_their_own [23_488, 28_991]
+
+  defp on_its_own?(spell4), do: Map.get(spell4, :base_spell_id) in @on_their_own
 
   defp field_down?(cast), do: Map.get(cast, :field) == true and Map.get(cast, :went) == true
 
@@ -5065,6 +5625,22 @@ defmodule BezgelorWorld.Spell.Caster do
   @doc "Is anything being cast?"
   @spec casting?(t()) :: boolean()
   def casting?(%__MODULE__{pending: pending}), do: map_size(pending) > 0
+
+  @doc """
+  The ServerSpellStart bytes of a creature's casts that are still to strike, oldest first, for a player whose client
+  has just been given the creature back: those before their first execution, and those with telegraphs until their last
+  (a field that goes on, a ring in phases). Not a cast the caster holds on: every viewer has that from `held_view/1`.
+  """
+  @spec running_starts(t()) :: [binary()]
+  def running_starts(%__MODULE__{pending: pending}) do
+    pending
+    |> Enum.filter(fn {_id, cast} ->
+      is_binary(Map.get(cast, :start_packet)) and not is_list(Map.get(cast, :shown)) and
+        (not Map.get(cast, :went, false) or Map.get(cast, :telegraphs) != nil)
+    end)
+    |> Enum.sort_by(fn {id, cast} -> {cast.started_at, id} end)
+    |> Enum.map(fn {_id, cast} -> cast.start_packet end)
+  end
 
   # NexusForever Spell.CheckCast (cooldown and global cooldown parts), plus the
   # caster's vital requirements (Spell4 casterInnateRequirement, which
@@ -5175,8 +5751,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # state must hold), then the crowd-control states that block the spell
   # (Spell4CCConditions, bit k of ccStateMask is CCState k), lowest first, the
   # order the client checks them in. Casts other spells start (proxies, procs)
-  # are not checked. Falling, moving, vehicle, taxi, swimming, jumping and
-  # sprinting are left to the client.
+  # are not checked. Sprinting is the combat sprint only (`Zone.Mobility.combat_sprinting?/1`):
+  # nearly every class ability is refused during it, a few (Leap, Gate, Pounce) are not.
+  # Falling, moving, vehicle, taxi, swimming and jumping are left to the client.
   defp check_caster_state(spell4, request, unit) do
     if user_initiated?(request) or activation?(request) or
          Map.get(request, :check_caster_state, false) do
@@ -5252,7 +5829,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # answers (`BezgelorProtocol.StandingSpells` puts the aura on every spawn); the server still does not
   # ask it, so it can never say no.
   @unavailable_target_prerequisites [7_900]
-  @target_type_self 0
+  # The Spell4TargetMechanics target types whose primary target is the caster, whatever unit is selected (the
+  # client picks it before it asks the target's condition: 0x14055bdc0, called from its cast check 0x14039a040).
+  # 1, 3, 5 and 8 take the selected unit, 4 is a point on the ground.
+  @target_types_on_caster [0, 2, 6, 7]
 
   defp readiness_unavailable?(id) when id in @glance_readiness_prerequisites,
     do: not innate_passives_enabled?()
@@ -5271,9 +5851,12 @@ defmodule BezgelorWorld.Spell.Caster do
     with true <- CastGroups.listed?(spell4.id),
          true <- user_initiated?(request) and Map.get(request, :parent_spell4_id, 0) in [0, nil],
          false <- activation?(request),
-         %{guid: guid} = target when guid != unit.guid <- cast_prerequisite_target(request, unit, world),
-         false <- CastGroups.allows?(spell4.id, creature_id(target)) do
-      {:prerequisite, @cast_result_spell_prerequisites}
+         %{guid: guid} = target when guid != unit.guid <- cast_prerequisite_target(request, unit, world) do
+      cond do
+        not CastGroups.allows?(spell4.id, creature_id(target)) -> {:prerequisite, @cast_result_spell_prerequisites}
+        spent_friend?(spell4, target) -> {:prerequisite, @cast_result_prereq_target_cast}
+        true -> :ok
+      end
     else
       _ -> :ok
     end
@@ -5281,8 +5864,24 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp check_cast_group(_spell4, _request, _unit, _world), do: :ok
 
+  # A bush whose ambusher has just sprung: the client says "Prerequisites not met" there in a retail recording
+  # (https://www.youtube.com/watch?v=xfD0It6ROes&t=109), Spell4CastResult 281's text ("Spell prerequisites not met" is 17's).
+  defp spent_friend?(spell4, target), do: destroys_friend?(spell4.id) and match?(%{untargetable?: true}, target)
+
   defp creature_id(%{type: :player}), do: nil
   defp creature_id(unit), do: Map.get(unit, :creature_id)
+
+  # The caster's prerequisite of a spell whose refusal must reach the player even where the extracted Spell4Casting
+  # is older than the column (`prerequisiteIdCasterCast`): the client's own number, from Spell4.
+  # The rocket launcher of Coming Down Hard (44248): a Watchtower within 25 m (18125).
+  @client_caster_prerequisites %{44_248 => 18_125}
+
+  defp caster_cast_prerequisite(casting, spell4_id) do
+    case casting do
+      %{prerequisiteIdCasterCast: id} -> id
+      _ -> Map.get(@client_caster_prerequisites, spell4_id)
+    end
+  end
 
   # Check player presses before queueing or changing cast state, not the server's
   # triggered casts. As with effect target gates, leave undecoded conditions alone.
@@ -5305,7 +5904,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp check_row_prerequisites(spell4, casting, vital_override?, request, unit, world) do
     if user_initiated?(request) do
-      caster_id = Map.get(casting, :prerequisiteIdCasterCast)
+      caster_id = caster_cast_prerequisite(casting, spell4.id)
       target_id = Map.get(casting, :prerequisiteIdTargetCast)
       check_caster? =
         not vital_override? and not readiness_unavailable?(caster_id) and
@@ -5320,7 +5919,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # A self-targeted spell can carry a different unit selected in the client.
         target =
           cond do
-            Store.spell4_target_type(spell4) == @target_type_self -> unit
+            Store.spell4_target_type(spell4) in @target_types_on_caster -> unit
             not check_target? and Prerequisite.caster_only?(caster_id) -> nil
             true -> cast_prerequisite_target(request, unit, world)
           end
@@ -5342,6 +5941,19 @@ defmodule BezgelorWorld.Spell.Caster do
     else
       :ok
     end
+  end
+
+  # A creature's cast is asked the same condition on its target only when it is about a jump (type 86), of each unit it
+  # hits, at each execution: Mondo's Monstrosity's Earthquake pulse 77247 has it there, not on its rows, and is aimed at
+  # its target with no telegraph and no AoE constraints. Creature spells with another condition there land as they did.
+  defp without_jumpers(targets, _spell4, %{type: :player}), do: targets
+
+  defp without_jumpers(targets, spell4, unit) do
+    id = Map.get(Store.get_spell4_casting(spell4.id), :prerequisiteIdTargetCast)
+
+    if Prerequisite.asks_jump?(id) and Prerequisite.handled?(id),
+      do: Enum.filter(targets, &(&1.unit.guid == unit.guid or Prerequisite.met?(id, &1.unit, unit))),
+      else: targets
   end
 
   # CCState (Unit.CodeEnumCCState) -> the CastResult the client has for a caster
@@ -5401,7 +6013,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @caster_conditions [
     {0x01, :dead?, 57, 58},
     {0x02, :in_combat?, 59, 60},
-    {0x10, :stealthed?, 65, 66}
+    {0x10, :stealthed?, 65, 66},
+    {0x400, :combat_sprinting?, 314, 313}
   ]
 
   defp check_conditions(id, unit) when is_integer(id) and id > 0 do
@@ -5475,24 +6088,98 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A global cooldown block reports its channel (the cast is queued on it).
   # Unlike NexusForever, casts proxied by another spell aren't blocked: the
-  # global cooldown belongs to the cast the player started (the Warrior
-  # auto-attack, paced by its own channel, proxies Relentless Strikes, which is
-  # paced by the abilities' channel).
+  # global cooldown belongs to the cast the player started. What a default attack
+  # casts was held up with the attack itself (`check_default_attack/4`).
   defp check_global_cooldown(caster, spell4, request, now) do
     channel = blocking_channel(spell4)
 
-    if user_initiated?(request) and not ignores_global_cooldown?(request) and channel != nil and
-         (active?(Map.get(caster.global_cooldowns, channel), now) or
-            pacing_attack_pending?(caster, channel)),
-       do: {:error, @cast_result_spell_global_cooldown, channel},
-       else: :ok
+    cond do
+      not user_initiated?(request) or ignores_global_cooldown?(request) or channel == nil ->
+        :ok
+
+      class_default_attack?(spell4.id) ->
+        check_default_attack(caster, spell4, channel, now)
+
+      active?(Map.get(caster.global_cooldowns, channel), now) or
+          (channel == @gcd_abilities and attack_under_way?(caster) and
+             not Map.get(request, :refuse_on_global_cooldown, false)) ->
+        {:error, @cast_result_spell_global_cooldown, channel}
+
+      true ->
+        :ok
+    end
   end
 
-  # A default attack that paces by its builder (`paces_builder?/2`) and hasn't executed yet:
-  # its builder's hold on the channel is about to start, so a second press handled before
-  # that execution (two attack packets in one read) waits for it as well.
-  defp pacing_attack_pending?(caster, channel) do
-    Enum.any?(caster.pending, fn {_id, cast} -> Map.get(cast, :paces_channel) == channel end)
+  # Keys and clicks have one global cooldown in the client. Its check (0x1403b14c0) refuses a spell of enum 0 or 2
+  # while any global cooldown runs; a class's default attack is enum 2, and the click (0x140397850) sends nothing
+  # when refused. Only the last moments let both through as Queued (0x13D), so the server holds them until the
+  # end. The attack itself starts none (0x14046afc0 returns for an enum above 1), whatever time its row names (Sword
+  # Strike's 1000 ms); the builder or the hit it casts, enum 0, does with its ServerSpellStart (0x1405a51a0). So the
+  # builder's cooldown is the pace of a held button: Relentless Strikes' 750 ms, 565 from Tier 4 on.
+  #
+  # The attack also waits for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and
+  # its global cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1,
+  # `CastMethod.cast_while_casting?/1`). The bar of a builder that is an instant press with a channel behind it (Flak
+  # Cannon) is that channel's: a click ends no channel (`end_channels/5`), so one after the press's 1250 ms started a
+  # second beside the 2.5 s one still pulsing.
+  #
+  # A swing that casts nothing (no builder on the action set and nobody to hit) starts no cooldown either, and the
+  # client resends it every 380 ms: the next one waits as long as after the hit it would have cast (designed). It
+  # holds up nothing but the default attack, and with a builder on the action set there is none.
+  defp check_default_attack(caster, spell4, channel, now) do
+    shared =
+      [
+        Map.get(caster.global_cooldowns, @gcd_abilities),
+        Map.get(caster.global_cooldowns, :empty_swing) | builder_bars(caster, spell4)
+      ]
+      |> Enum.filter(&active?(&1, now))
+
+    cond do
+      shared != [] -> {:attack_waits, channel, Enum.max(shared)}
+      attack_under_way?(caster) or key_press_waits?(caster) -> {:attack_waits, channel, now}
+      true -> :ok
+    end
+  end
+
+  # The global cooldown of the hit a default attack casts with no builder: its Proxy (or ProxyRandomExclusive) row that
+  # names a Spell4, not a Spell4Base.
+  defp empty_swing_ms(attack) do
+    hits =
+      for %{effectType: type, dataBits00: id} = row <- Store.get_spell4_effects(attack.id),
+          type in [@effect_proxy, @effect_proxy_random_exclusive],
+          (Map.get(row, :dataBits08) || 0) != 1,
+          {:ok, hit} <- [Store.get(:spells, id)],
+          do: Store.get_spell_cooldown_time(hit.global_cooldown_id) || 0
+
+    Enum.max(hits, fn -> 0 end)
+  end
+
+  # When the bars of the pending casts of `attack`'s builders end, or of the channels these set off
+  # (`proxied_channel_of?/2`), from their keys or from an attack. The builders
+  # are the abilities its Proxy rows name by Spell4Base (dataBits08 1).
+  defp builder_bars(%{pending: pending}, attack) when map_size(pending) > 0 do
+    bases =
+      for %{effectType: @effect_proxy, dataBits08: 1, dataBits00: base} <-
+            Store.get_spell4_effects(attack.id),
+          do: base
+
+    for {_id, cast} <- pending,
+        Map.get(cast.spell4, :base_spell_id) in bases or
+          Enum.any?(bases, &proxied_channel_of?(cast, &1)),
+        do: Map.get(cast, :started_at, 0) + CastMethod.duration(cast.spell4)
+  end
+
+  defp builder_bars(_caster, _attack), do: []
+
+  # A default attack that has not executed yet: its builder, and with it the global cooldown, is about to
+  # start. A press handled before that (two packets in one read) waits for it.
+  defp attack_under_way?(caster),
+    do: Enum.any?(caster.pending, fn {_id, cast} -> Map.get(cast, :launches_attack, false) end)
+
+  # A cast the player pressed starts a global cooldown, and so does what their default attack casts.
+  defp starts_global_cooldown?(request) do
+    (user_initiated?(request) or Map.get(request, :launched_by_attack, false)) and
+      not ignores_global_cooldown?(request)
   end
 
   # GlobalCooldownEnum ("this isn't entirely correct, research
@@ -5501,9 +6188,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # its own, used by every class's auto-attack (spell4IdAttackPrimary00, e.g.
   # Sword Strike 55543 with a 1000 ms "global" cooldown: the unarmed punch
   # it replaces is literally "Punch - 1 Sec GCD", enum 0) and by quest items
-  # and portals. Its own channel paces the auto-attack, which the client
-  # resends about every 380 ms while the button is held, without blocking
-  # abilities. Enums 1 and 3 aren't blocked (NexusForever).
+  # and portals. A class's auto-attack starts no cooldown on it (`launches_attack?/2`):
+  # the client resends it about every 380 ms while the button is held, it waits for the
+  # abilities' global cooldown, and what it casts starts that one
+  # (`check_default_attack/4`). Enums 1 and 3 aren't blocked (NexusForever).
   #
   # Enum 3 starts no global cooldown either, whatever its globalCooldownId: a spell of enum 3
   # neither waits for the abilities' global cooldown nor holds the next ability up. The client
@@ -5516,13 +6204,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # 1500 ms) and on 34 abilities the classes learn (SpellLevel), 32 of them with a row of
   # 250 to 1500 ms (Kick, Grapple, Power Link, Crush, Urgency, Preparation and the like).
   # Started on the abilities' channel, Onslaught's 1500 ms held up the abilities it had just
-  # refreshed. Proxied casts are not user-initiated and start none whatever their enum.
+  # refreshed. Proxied casts are not user-initiated and start none whatever
+  # their enum, except what a default attack casts (`starts_global_cooldown?/1`).
   # Enum 1 (Bum Rush, Breaching Strikes, Spatial Shift) starts the abilities' channel, as in
-  # the client.
-  @gcd_abilities 0
-  @gcd_own 2
-  @gcd_none 3
-
+  # the client. (`@gcd_abilities`, `@gcd_own` and `@gcd_none`, above the struct.)
   defp blocking_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp blocking_channel(%{global_cooldown_enum: @gcd_abilities}), do: @gcd_abilities
   defp blocking_channel(_spell4), do: nil
@@ -5600,24 +6285,11 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510:
-  # the Class table's spell4IdAttackPrimary00) are the only class default attacks with no
-  # global cooldown id (Spell4 globalCooldownId 0, GlobalCooldownEnum 2); every other
-  # class's has one (Sword Strike 129, 1000 ms). Each attack only proxies the class's
-  # builder on the action set, or a fallback hit at the target, and those proxies start no
-  # global cooldown here (`check_global_cooldown/4`), so clicking fast cast one builder per
-  # click (reports 247 and 258). Such an attack holds its own channel for as long as a
-  # press of the builder's key would take to come round again: the builder's cast bar or
-  # its global cooldown, the longer (`builder_hold/1`). Designed: the client's own pacing
-  # of these attacks is not read; see docs/design/designed-values.md.
-  defp paces_builder?(spell4, request) do
-    user_initiated?(request) and not ignores_global_cooldown?(request) and
-      Map.get(spell4, :global_cooldown_enum) == @gcd_own and
-      Map.get(spell4, :global_cooldown_id, 0) in [0, nil] and
+  # Is the cast a class's default attack, which casts its builder or a hit?
+  defp launches_attack?(spell4, request) do
+    user_initiated?(request) and Map.get(spell4, :global_cooldown_enum) == @gcd_own and
       class_default_attack?(spell4.id)
   end
-
-  @stalker_armed_attack 55_198
 
   @class_attack_fields [
     :spell4IdAttackPrimary00,
@@ -5626,28 +6298,22 @@ defmodule BezgelorWorld.Spell.Caster do
     :spell4IdAttackUnarmed01
   ]
 
+  defp class_default_attack?(spell4_id) when spell4_id in [0, nil], do: false
+
   defp class_default_attack?(spell4_id) do
     Enum.any?(Store.list(:classes), fn class ->
       Enum.any?(@class_attack_fields, &(Map.get(class, &1) == spell4_id))
     end)
   end
 
-  # How long a builder cast by a pacing default attack holds the attack's channel.
-  defp builder_hold(spell4) do
-    global_cooldown =
-      case Store.get_spell_cooldown_time(Map.get(spell4, :global_cooldown_id, 0)) do
-        ms when is_integer(ms) and ms > 0 -> ms
-        _ -> 0
-      end
-
-    max(global_cooldown, CastMethod.duration(spell4))
-  end
-
   defp start(caster, spell4, request, unit, now, cast_id) do
-    spell4 = with_activate_cast_time(spell4, request)
+    spell4 = spell4 |> with_activate_cast_time(request) |> with_activate_range(request)
+
+    # A class's default attack starts none of its own, only what it casts does (`check_default_attack/4`).
+    launches_attack? = launches_attack?(spell4, request)
 
     global_cooldown =
-      case user_initiated?(request) && not ignores_global_cooldown?(request) &&
+      case starts_global_cooldown?(request) and not launches_attack? and
              Store.get_spell_cooldown_time(spell4.global_cooldown_id) do
         ms when is_integer(ms) and ms > 0 -> ms
         _ -> 0
@@ -5675,43 +6341,57 @@ defmodule BezgelorWorld.Spell.Caster do
 
     go_shift = if schedule.kind == :single, do: early, else: 0
 
+    # (before the positions of the start, which name a ground cast's field unit)
+    ground = ground_position(spell4, request, unit)
+    {request, field, own_field?} = field_unit(spell4, request, ground, unit)
+
     # NexusForever Spell.Cast: a non-player caster's telegraphs are placed when
     # the cast starts ("non-player entities will be stood still to cast") and
     # shown with ServerSpellStart, so players see where a boss ability will land
     # and can leave it; execution hits whoever is inside them then. Players'
     # telegraphs are placed at execution.
+    # A moving hazard can resolve contact in its script. Jolt's offset rows
+    # describe the whole ring, whereas each wisp already stands on that ring.
+    direct = Map.get(unit, :type) == :creature and Map.get(request, :direct, false)
+
     start_telegraphs =
-      if Map.get(unit, :type) == :creature,
+      if Map.get(unit, :type) == :creature and not direct,
         do:
           spell4
           |> telegraphs(
-            placed_unit(unit, request),
-            Map.get(request, :target_position) || point_of(request)
+            drawing_unit(unit, request),
+            Map.get(request, :target_position) || point_of(request),
+            locked_aim_yaw(spell4, unit, request)
           )
           |> keep_drawn(Map.get(request, :drawn_telegraphs)),
         else: []
 
-    ground = ground_position(spell4, request, unit)
-    {request, field, own_field?} = field_unit(spell4, request, ground, unit)
+    # Where the start says its caster and its target are (InitialPositions).
+    start_positions = start_initial_positions(unit, spell4, request, start_telegraphs)
+
     probe_field? = probe_field?(spell4, request, unit)
     laid? = probe_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (Field Probes'
-    # where its press was aimed, `probe_field?/3`).
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves, and so are those of a
+    # device set down (`set_down?/3`).
     placed_telegraphs =
-      if laid?,
-        do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
+      if laid? or set_down?(spell4, request, unit),
+        do: telegraphs(spell4, drawing_unit(unit, request), ground),
+        else: start_telegraphs
+
+    # What the start names in its TelegraphPositions: also the field a player's channel stands in
+    # (`standing_field/3`), which nothing places again.
+    shown_telegraphs =
+      if start_telegraphs == [] and schedule.kind == :channel and Map.get(unit, :type) == :player,
+        do: standing_field(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
         else: start_telegraphs
 
     lethal_crit_group = lethal_crit_group(request, unit, now)
 
-    # The armed Stalker default attack preserves stealth on its launcher.
-    # For a Lethal opener, let the selected attack's stealth rule run when
-    # that child starts. Do not mark the proxy's wire cast as a user press.
-    check_stealth =
-      user_initiated?(request) or
-        (is_integer(lethal_crit_group) and
-           Map.get(request, :parent_spell4_id) == @stalker_armed_attack)
+    # The armed Stalker default attack (55198) preserves stealth on its launcher. What it casts is
+    # asked as a press is, so a click breaks stealth as the key does. Do not mark the proxy's wire
+    # cast as a user press.
+    check_stealth = user_initiated?(request) or Map.get(request, :launched_by_attack, false)
 
     cast = %{
       spell4: spell4,
@@ -5764,8 +6444,13 @@ defmodule BezgelorWorld.Spell.Caster do
       kind: schedule.kind,
       steps: schedule.steps,
       step: 0,
+      # When it looks who stands in its red, and who did (`look_at_red/6`); nil for most.
+      reds: reds(spell4, unit, placed_telegraphs),
       costs: if(carried?, do: [], else: cast_costs(spell4, unit)),
-      telegraphs: if(placed_telegraphs == [], do: nil, else: placed_telegraphs),
+      direct: direct,
+      telegraphs: if(placed_telegraphs == [] and not direct, do: nil, else: placed_telegraphs),
+      # A creature's: the InitialPositions its start names, for its Gos (`go_initial_positions/5`).
+      start_positions: if(Map.get(unit, :type) == :creature, do: start_positions),
       pre_move_origin: Map.get(request, :pre_move_origin),
       # Where its caster stood and faced as it began: its field position (`field_rows_at_origin/5`).
       field_origin: field_origin(placed_unit(unit, request)),
@@ -5775,6 +6460,8 @@ defmodule BezgelorWorld.Spell.Caster do
       csi_deadline: if(csi?, do: now + @csi_open_limit_ms),
       # The unit a ClientActivateUnitCast named: the activation counts when this cast succeeds.
       activate_unit: Map.get(request, :activate_unit),
+      # (and it does not count at all: `ClientSideInteractions.refusal?/2`)
+      activate_refused: Map.get(request, :activate_refused, false),
       # The cast that started the chain of casts this one proxies from (one credit per unit per chain).
       activate_root: Map.get(request, :activate_root),
       # The attack this cast is part of, when another cast proxied it (`attack/4`).
@@ -5789,15 +6476,20 @@ defmodule BezgelorWorld.Spell.Caster do
       # An unscripted creature's ability (Zone.CreatureAbilityRotation): a Tether it lands that names
       # an anchor unit has that unit placed by the zone and is anchored on it (Zone.TetherAnchors).
       place_tether_anchor: Map.get(request, :place_tether_anchor, false),
-      # An ability of an unscripted creature of the open world (`Zone.CreatureCombat`): the field it lays is left by
-      # stepping out of it (`stand_field/10`).
+      # A creature's own ability (`Zone.CreatureCombat`) or a script's cast (`Zone.ScriptHooks`): the field it lays is left
+      # by stepping out of it (`stand_field/10`).
       own_ability: Map.get(request, :own_ability, false),
+      # Cast at its own caster: the telegraphs of its target lie at the caster (`GroundField.field?/2`).
+      at_self: Map.get(request, :target_id) == Map.get(unit, :guid),
       # Where a Subdue it lands drops the player's weapon (`{x, y, z}`), when the cast says
       # (a script's); else the zone places it (Zone.SubdueHooks).
       subdue_at: Map.get(request, :subdue_at),
       # Units its telegraphs do not take (a script's: Gromka's Flame Waves spare a player they burned less than a
       # tick ago, so each wave burns each player at most once a tick however often it looks).
       spared: Map.get(request, :spared, []),
+      # The Creature2 ids its telegraphs take, no other unit (a script's: a Hot Drop pod strikes the breach's creatures
+      # alone, whoever stands in its circle when it lands). nil: everyone. Its proxies are not told.
+      strikes: Map.get(request, :strikes),
       # Spell4 ids its Proxy rows do not cast (a script's, which casts them itself: `skip_proxies`).
       skip_proxies: Map.get(request, :skip_proxies, []),
       # true: an Aura-method cast stays open (no ServerSpellFinish) for its spell's duration even when no unit holds
@@ -5868,9 +6560,8 @@ defmodule BezgelorWorld.Spell.Caster do
       restore_cooldown_auras: Map.get(request, :restore_cooldown_auras, %{}),
       # Set off by an execution that struck a hostile unit: its caster is in combat (`strikes?/5`).
       engaged: Map.get(request, :engaged, false),
-      # A default attack paced by its builder (`paces_builder?/2`): the channel the builders
-      # it proxies hold.
-      paces_channel: if(paces_builder?(spell4, request), do: @gcd_own)
+      # A default attack: what it casts starts the abilities' global cooldown (`starts_global_cooldown?/1`).
+      launches_attack: launches_attack?
     }
 
     # One tick of an aura its unit always carries (`aura_tick?/1`): the tick of a field that began long ago (`field_step/2`,
@@ -5895,11 +6586,6 @@ defmodule BezgelorWorld.Spell.Caster do
           ),
         else: caster.global_cooldowns
 
-    global_cooldowns =
-      global_cooldowns
-      |> hold_channel(cast.paces_channel, now + first_step_at(schedule))
-      |> hold_channel(Map.get(request, :holds_channel), now + builder_hold(spell4))
-
     caster = %{
       caster
       | global_cooldowns: global_cooldowns,
@@ -5918,13 +6604,13 @@ defmodule BezgelorWorld.Spell.Caster do
         # creature's attack names its victim (the client animates it at them), unless
         # the spell targets its caster (`self_cast?/2`).
         primary_target_id: if(self_cast?(unit, spell4), do: unit.guid, else: primary_target(unit, request)),
-        field_position: ground || unit.position,
-        yaw: yaw(unit),
-        initial_positions: start_initial_positions(unit, request),
+        field_position: ground || drawn_at(spell4, request, unit) || unit.position,
+        yaw: field_yaw(unit, request),
+        initial_positions: start_positions,
         telegraph_positions:
           if(Map.get(request, :draw_telegraphs, true) == false,
             do: [],
-            else: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
+            else: Enum.map(shown_telegraphs, &telegraph_position(&1, unit, start_positions))
           ),
         user_initiated_spell_cast: user_initiated?(request),
         use_creature_overrides: activation?(request)
@@ -5955,7 +6641,13 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Map.put(request, :confirm_cast, true),
         else: request
 
-    start_request = Map.put(request, :field_position, ground || unit.position)
+    start_request = Map.put(request, :field_position, ground || drawn_at(spell4, request, unit) || unit.position)
+
+    # (a creature's is kept for a player whose client has the creature back while the cast runs, `running_starts/1`)
+    caster =
+      if Map.get(unit, :type) == :creature,
+        do: put_in(caster.pending[cast_id][:start_packet], start_packet),
+        else: caster
 
     # The field unit is created first: the client looks the primary target up as the start arrives.
     spawn =
@@ -5992,12 +6684,12 @@ defmodule BezgelorWorld.Spell.Caster do
     begins =
       if cast.aura_tick,
         do: [],
-        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, start_telegraphs, start_packet)
+        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, {start_positions, shown_telegraphs}, start_packet)
 
     {caster,
      begins ++
        started ++
-       [{:schedule, if(csi?, do: @csi_open_limit_ms, else: hd(schedule.steps).at), cast_id}]}
+       [{:schedule, if(csi?, do: @csi_open_limit_ms, else: until_next(cast, 0)), cast_id}]}
   end
 
   # Magnum's void casing (`DesignedLinks.casing/1`): the marker its catch asks for goes on the shooter,
@@ -6030,8 +6722,10 @@ defmodule BezgelorWorld.Spell.Caster do
     with true <-
            user_initiated?(request) or Map.get(request, :place_field_unit, false) or
              laid_field?(spell4, request, unit) or proxied_field?(spell4, request, unit) or
+             set_down?(spell4, request, unit) or
              TravellingField.travels?(spell4),
-         %{} = field <- FieldUnit.new(spell4, ground, unit) do
+         # (a trap's field faces as the trap does, whichever way its owner has turned since: `placed_unit/2`)
+         %{} = field <- FieldUnit.new(spell4, ground, placed_unit(unit, request)) do
       {Map.merge(request, %{target_id: field.guid, field_unit: field}), field, true}
     else
       _ -> {request, nil, false}
@@ -6048,6 +6742,28 @@ defmodule BezgelorWorld.Spell.Caster do
   # +0x160 as the shape's position for targetType 4). See
   # docs/research/2026-10-21-ground-targeted-casts.md.
   @target_type_ground 4
+  @target_type_no_unit 0
+  @target_type_caster_area 2
+
+  # Where a creature's cast at another unit has the client draw the rows of the spell's target (targetTypeFlags 0x2): for a
+  # spell of targetType 4, 7 or 8 that is the cast's field position, not the unit it names as its target (0x140541130). They
+  # hit where that unit stood as the cast began (`telegraphs/3`), so the field position is that point too: with the
+  # creature's own the circle was drawn at its feet and the hit landed on the player (Toxic Web 43845, Pulverize 36283).
+  # A spell of targetType 7 or 8 whose rows all lie at the field position (0x8) hits round a creature that casts it
+  # (`telegraphs/3`), so its field position stays the creature's own.
+  @target_types_at_point [4, 7, 8]
+
+  defp drawn_at(spell4, request, %{type: :creature}) do
+    with {_, _, _} = point <- Map.get(request, :target_position) || point_of(request),
+         type when type in @target_types_at_point <- Store.spell4_target_type(spell4),
+         true <- type == @target_type_ground or Enum.any?(Store.get_spell4_telegraphs(spell4.id), &at_target?/1) do
+      point
+    else
+      _ -> nil
+    end
+  end
+
+  defp drawn_at(_spell4, _request, _unit), do: nil
 
   # A ground point beyond the spell's range by more than this is pulled back onto that circle
   # (designed: the client checks the range itself; this only bounds a point sent from afar).
@@ -6072,7 +6788,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # Defense Grid (Spell4Base 35526, an Aura spell whose positional unit is 16623; its tooltip,
   # "Create a field at your location"). Other Aura spells with a positional unit (Nerve Induction)
   # are not shown to be placed fields, so they stay as they were.
-  @fields_at_caster [35_526]
+  # So is the circle of the Stalker's False Retreat (Spell4Base 23587, positional unit 4064), "Drop a
+  # marker at your position for 5s": its one row drawn after the Go (TelegraphDamage 9465, 8 m, 5 s,
+  # targetTypeFlags 0x2) is drawn on the primary target and moves with it (0x140547e2a). With the
+  # caster named there it went along with the Stalker (#1686).
+  @fields_at_caster [35_526, 23_587]
 
   defp ground_position(%{base_spell_id: base}, request, %{position: {_, _, _} = position})
        when base in @fields_at_caster do
@@ -6091,12 +6811,60 @@ defmodule BezgelorWorld.Spell.Caster do
        do: if(proxied_field?(spell4, request, unit), do: unit.position, else: nil)
 
   # A field that moves sets off from its caster, whether pressed or proxied by its ability; one laid by a proxy
-  # (`laid_field?/3`) stays where the player stands.
+  # (`laid_field?/3`, `set_down?/3`) stays where the player stands.
   defp ground_position(spell4, request, %{position: {_, _, _} = position} = unit) do
-    if TravellingField.travels?(spell4) or laid_field?(spell4, request, unit), do: position, else: nil
+    if TravellingField.travels?(spell4) or laid_field?(spell4, request, unit) or set_down?(spell4, request, unit),
+      do: position,
+      else: nil
   end
 
   defp ground_position(_spell4, _request, _unit), do: nil
+
+  @doc """
+  Is the caster the primary target of a player's press of `spell4`, whatever unit is selected? Its target mechanic is
+  "self" (Spell4TargetMechanics targetType 0) and it has a row for the primary target alone (targetFlags 0x2 without 0x1),
+  the visual rows aside. The client sends the selected unit with every press, so Field Probes and Nullifier, whose Proxy
+  rows cast their fields so, laid none when that unit was out of their range or none was selected (GitHub #2288). They
+  are the only abilities with such rows: the primary target of the other "self" ones gets nothing.
+  """
+  @spec self_press?(map()) :: boolean()
+  def self_press?(spell4),
+    do: Store.spell4_target_type(spell4) == @target_type_no_unit and primary_target_rows?(spell4)
+
+  defp primary_target_rows?(%{id: id}) do
+    Enum.any?(Store.get_spell4_effects(id), fn row ->
+      flags = Map.get(row, :targetFlags) || 0
+
+      Map.get(row, :effectType) != @fluff and Bitwise.band(flags, @target_primary) != 0 and
+        Bitwise.band(flags, @target_caster) == 0
+    end)
+  end
+
+  @doc """
+  Is `spell4` the tool of a Soldier's SWAT mission that is used on the Soldier, whatever unit is selected? As
+  `self_press?/1`, also with an area that starts at the caster (targetType 2). Two are: the lightning staff 51752 ("SWAT:
+  Lightning Strike", 1723), whose shield is a row for the primary target, and the Field Zapper 2000 39140 (1188), whose
+  field is one. Pressed with no unit selected neither did anything.
+  """
+  @spec self_tool?(map()) :: boolean()
+  def self_tool?(%{id: id} = spell4) do
+    BezgelorData.Paths.swat_tool_spell?(id) and
+      Store.spell4_target_type(spell4) in [@target_type_no_unit, @target_type_caster_area] and
+      primary_target_rows?(spell4)
+  end
+
+  # (The key of a quest's ability, an item and a unit's activate spell are used on the unit they name. A Soldier's tool
+  # comes by that key too.)
+  @doc false
+  def with_self_target(request, spell4, %{type: :player, guid: guid}) do
+    self? = if is_map_key(request, :objective_ability), do: &self_tool?/1, else: &self_press?/1
+
+    if user_initiated?(request) and not activation?(request) and not is_map_key(request, :item_use) and self?.(spell4),
+       do: Map.put(request, :target_id, guid),
+       else: request
+  end
+
+  def with_self_target(request, _spell4, _unit), do: request
 
   # A player's press of a spell that places its trap ahead of the caster (Rejuvenator, `Traps.point_ahead/4`): the
   # client sends no point for it, so the server takes the one the spell's rows give.
@@ -6133,12 +6901,25 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp laid_field?(_spell4, _request, _unit), do: false
 
+  # The device a player's tool sets down where they stand: the Field Zapper 2000 (39141 of Spell4Base 23488, proxied by the
+  # tool 39140 of the path mission 1188; positional unit 25319 "Field Zapper 2000"). Its cast method is ChanneledField: 20 s,
+  # a pulse each second at whoever is within 10 m. Its telegraph is drawn at the field's position (targetTypeFlags 0x8). The
+  # pulses followed the Soldier (GitHub #3864). Listed by base, as above.
+  @set_down [23_488]
+
+  defp set_down?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
+       when base in @set_down,
+       do: not user_initiated?(request)
+
+  defp set_down?(_spell4, _request, _unit), do: false
+
   # The two fields that Field Probes proxies, for allies ("Medic - Field Probes - Ben Field", Spell4Base 25601) and for
   # foes ("... - Det Field", 35779), every tier: text 361255, "Grants a Beacon to allies and a Wound to enemies" (GitHub
   # #2911). Their rows are those of Restrictor's field: the Aura cast method, positional unit 16623, a duration, and
   # Proxy rows that cast Beacon or Wound (4 s) every 0.5 s at the units in the telegraph. So each takes whoever stands
-  # in it at each tick (`field_step/2`). Both lie where their telegraphs, of one shape and offset, were placed before
-  # (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic).
+  # in it at each tick (`field_step/2`). Both lie ahead of the Medic, where the press draws its telegraph, of the same
+  # shape and offset (14 x 14, 8 m ahead): their rows go to the primary target (targetTypeFlags 0x2), and that of the
+  # press is the Medic (`self_press?/1`).
   @probe_fields [25_601, 35_779]
 
   defp probe_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
@@ -6159,13 +6940,23 @@ defmodule BezgelorWorld.Spell.Caster do
   defp field_at_caster?(%{base_spell_id: base} = spell4),
     do: base in @fields_at_caster or proxied_field_spell?(spell4)
 
+  # Field Probes' fields begin 1 m ahead of the Medic, whom retail's took from their first tick (64 of the 69 fields of
+  # tier 8 in retail logs): the Medic counts with their whole hit radius, not half, and a hand's breadth for rounding.
+  @probe_field_margin 0.1
+
+  defp own_hit_radius(%{spell4: %{base_spell_id: base}}, unit) when base in @probe_fields,
+    do: 2 * (Map.get(unit, :hit_radius, 1.0) + @probe_field_margin)
+
+  defp own_hit_radius(_cast, unit), do: Map.get(unit, :hit_radius, 1.0)
+
   # The hole of Portable Black Hole ("Engineer - Portable Black Hole - AOE", every tier: 88034, 88143 to 88150), opened
   # at the foe it is cast at: "pulls in up to ... foes ... and collapses over 6s. Foes caught within the event horizon
   # will take ... damage every 1s" (text 767162). An Aura spell of 6 s with a positional unit (39854), its area the
   # 6 m circle of TelegraphDamage 16382. The pull comes after its damage rows have chosen their foes, so the foes it
   # brings in are found by the field's later looks (`stand_field/10`, GitHub #2911). Listed by base: other Aura spells
   # placed at their target are not shown to work so.
-  @fields_at_target [63_072]
+  # The rescue circles (`let_go?/4`) are such fields too.
+  @fields_at_target [63_072 | Map.keys(@rescue_circles)]
 
   defp field_at_target?(spell4), do: Map.get(spell4, :base_spell_id) in @fields_at_target
 
@@ -6190,7 +6981,7 @@ defmodule BezgelorWorld.Spell.Caster do
          %{confirm_cast: true} = request,
          cast_id,
          unit,
-         start_telegraphs,
+         {start_positions, start_telegraphs},
          start_packet
        ) do
     confirm =
@@ -6200,8 +6991,8 @@ defmodule BezgelorWorld.Spell.Caster do
         primary_target_id: primary_target(unit, request),
         position: Map.get(request, :field_position, unit.position),
         yaw: yaw(unit),
-        initial_positions: start_initial_positions(unit, request),
-        telegraph_positions: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
+        initial_positions: start_positions,
+        telegraph_positions: Enum.map(start_telegraphs, &telegraph_position(&1, unit, start_positions))
       } |> as_shown(unit, Map.get(request, :spell4_id)))
 
     [
@@ -6210,7 +7001,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ]
   end
 
-  defp start_packets(_request, _cast_id, _unit, _start_telegraphs, start_packet),
+  defp start_packets(_request, _cast_id, _unit, _shown, start_packet),
     do: [{:to_all, :server_spell_start, start_packet}]
 
   # A cast the player's client predicted, as the server casts it: from a ClientCastSpell
@@ -6478,10 +7269,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # a Spellslinger under Spell Surge (a spell of spell group 615, its buff)
   # casts the surged version of an ability it presses (Quick Draw 43468 ->
   # 76002), whose innate cost is the 25 Spell Power (vital 19, Spell Surge).
+  # So does its default attack with the ability it casts.
   @spell_surge_group 615
 
   defp mechanic_alternate(spell4, unit, %{spell4_base_id: _} = request) do
-    with true <- user_initiated?(request),
+    with true <- user_initiated?(request) or Map.get(request, :launched_by_attack, false),
          alt when is_integer(alt) and alt > 0 <- mechanic_alternate_id(spell4),
          true <-
            Enum.any?(
@@ -6580,6 +7372,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp with_activate_cast_time(spell4, _request), do: spell4
 
+  # Nor does the spell's range hold for a unit whose Creature2 row offers the use from farther
+  # (`Zone.ClientSideInteractions.activate_range/3`): held to the spell's 5 m, a use of a Hellfire Tank from the
+  # 15 m its prompt has reached nothing ("Heavy Armor" 5583, #4137). A row with less narrows nothing: the
+  # client keeps that rule itself, and its player may have moved since.
+  defp with_activate_range(%{max_range: own} = spell4, %{activate_range: range})
+       when is_number(own) and own > 0 and is_number(range) and range > own,
+       do: %{spell4 | max_range: range}
+
+  defp with_activate_range(spell4, _request), do: spell4
+
   @doc """
   Does a creature's cast of Spell4 `spell4_id` on itself take its AoE targets round the creature
   (`@round_caster_spells`)? Such a spell picks its own targets, so it is cast at the creature.
@@ -6602,6 +7404,18 @@ defmodule BezgelorWorld.Spell.Caster do
        when id in @round_caster_spells do
     if Map.get(cast, :target_id) in [0, nil, guid],
       do: Map.put(cast, :ground_position, at),
+      else: cast
+  end
+
+  # A class pet's heal for its owner, which its strike proxies at the pet itself (the Geist's and the Phantoms'
+  # lifesteal, `AoeTargets.owner_heal?/2`): the circle is round the pet and takes its owner alone.
+  defp round_caster(
+         %{ground_position: nil, target_id: id, spell4: spell4} = cast,
+         %{type: :creature, heals_as: %{guid: _}, guid: guid, position: {_, _, _} = at} = pet
+       )
+       when id in [0, nil, guid] do
+    if not Map.get(cast, :user_initiated, true) and AoeTargets.owner_heal?(spell4, pet),
+      do: circle_of_constraints(cast, at) || cast,
       else: cast
   end
 
@@ -6676,8 +7490,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # A player's ability that proxies its hit at the unit it took (Esper Crush 32812: the cone's closest foe,
   # then Proxy 42297, "the 4 closest foes within 4 m" of it; Engineer's Unstable Anomaly 34669 the same, 5 m)
   # casts a spell with no telegraph of its own and a Spell4AoeTargetConstraints circle (`maxRange`, 360
-  # degrees): the circle is round that unit. Without the point such a cast hit only its primary target
-  # (reports #1007). Returns the cast placed at the unit, or nil when this is not such a cast.
+  # degrees): the circle is round that unit, which has no place among the 4 (`AoeTargets.counts_others?/1`).
+  # Without the point such a cast hit only its primary target (reports #1007). Returns the cast placed at the
+  # unit, or nil when this is not such a cast.
   defp circle_at_proxy_target(%{ground_position: {_, _, _}}, _unit, _world), do: nil
 
   # A Soldier's SWAT tool (the Burrow Buster Grenade 28564 of "SWAT: Fire in the Hole", mission 1028,
@@ -6734,13 +7549,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # The cast placed at `at` when its AoE target constraints are a circle (`maxRange` above 0, 360
   # degrees or none), else nil.
   defp circle_of_constraints(cast, at) do
-    case Store.spell4_aoe_target_constraints(cast.spell4.id) do
-      %{maxRange: max, angle: angle}
-      when is_number(max) and max > 0 and (is_nil(angle) or angle == 360) ->
-        Map.put(cast, :ground_position, at)
-
-      _ ->
-        nil
+    with %{maxRange: max, angle: angle} when is_number(max) and max > 0 <-
+           Store.spell4_aoe_target_constraints(cast.spell4.id),
+         true <- is_nil(angle) or angle == 360 or AoeTargets.whole_circle?(cast.spell4) do
+      Map.put(cast, :ground_position, at)
+    else
+      _ -> nil
     end
   end
 
@@ -6772,6 +7586,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Targets in selection order: %{flags, unit, effects: []}, and why the cast's primary target
   # was not hit (nil when it was, or there was none): `BezgelorWorld.Sight.reaches/4`.
   defp select_targets(cast, unit, telegraphs, world, phase) do
+    # (Not what is in another plane: a player in the Void and an ordinary creature, BezgelorWorld.Planes.)
+    world = Planes.reachable(world, unit)
+
     {primary, missed} =
       case cast do
         # A ground cast's field unit stands where it was placed (Spell.FieldUnit).
@@ -6818,14 +7635,11 @@ defmodule BezgelorWorld.Spell.Caster do
                   Unit.shown_to_caster?(candidate, unit) and
                   candidate.guid not in Map.get(cast, :spared, []) and
                   candidate.guid not in Map.get(cast, :reached, []) and
-                  within_height?(cast, t, candidate) and
-                  Telegraph.inside?(
-                    t,
-                    flat_position(cast, t, candidate.position),
-                    Map.get(candidate, :hit_radius, 1.0)
-                  )
+                  in_area?(cast, t, candidate) and not came_late?(cast, Map.get(cast, :step_at), candidate)
               end
             ),
+          # (asked of the whole unit: the light one the search above looks at has no creature id)
+          struck?(cast, candidate),
           do: {t, candidate.guid, target(@target_telegraph, candidate)}
 
     # The tick of an aura a unit always carries strikes players and units a player owns only (`aura_tick?/1`).
@@ -6833,6 +7647,16 @@ defmodule BezgelorWorld.Spell.Caster do
       if Map.get(cast, :aura_tick) == true,
         do: Enum.filter(telegraphed, fn {_t, guid, target} -> aura_strikes?(cast, guid, target.unit) end),
         else: telegraphed
+
+    # "Yourself and ... party members" (Empowering Probes, Reverie, Void Pact): the client's data names these areas
+    # (`AoeTargets.for_party?/1`). The caster has its own row flag. Checked before the places are given out, so a
+    # nearer or worse hurt stranger takes none.
+    telegraphed =
+      if telegraphed != [] and Map.get(unit, :type) == :player and AoeTargets.for_party?(cast.spell4) do
+        Enum.filter(telegraphed, fn {_t, _guid, target} -> Unit.party_member?(target.unit, unit, world) end)
+      else
+        telegraphed
+      end
 
     # "Yourself or an ally" (Triage, Runic Healing, the Esper's banners): the caster is one of the units such an
     # area chooses from, the only one when nobody else is near (Spell.AoeTargets `counts_caster/2`, GitHub #2777).
@@ -6845,7 +7669,7 @@ defmodule BezgelorWorld.Spell.Caster do
           own =
             for t <- hit_areas,
                 where == :always or
-                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                  Telegraph.inside?(t, flat_position(cast, t, unit.position), own_hit_radius(cast, unit)),
                 do: {t, unit.guid, target(@target_telegraph, unit)}
 
           own ++ telegraphed
@@ -6862,8 +7686,37 @@ defmodule BezgelorWorld.Spell.Caster do
         do: telegraphed,
         else: Enum.uniq_by(telegraphed, fn {_t, guid, _target} -> guid end)
 
+    # The dash has already moved the caster. Check from the lane's start in every
+    # phase, before a blocked ally can take a place or earn a cooldown reduction.
+    # Blocked is an ally out of sight behind a step the dash cannot cross: a gentle
+    # mound hides an ally too, but the Esper dashes over it (`Sight.steep?/3`).
+    telegraphed =
+      if once_per_cast_line?(cast.spell4) do
+        from = line_start(unit, cast.spell4, cast).position
+
+        Enum.filter(telegraphed, fn {_t, guid, target} ->
+          to = target.unit.position
+
+          guid == unit.guid or BezgelorWorld.Sight.clear?(world[:world_id], from, to) or
+            not BezgelorWorld.Sight.steep?(world[:world_id], from, to)
+        end)
+      else
+        telegraphed
+      end
+
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
+    # Mortar Strike takes its primary in the centre, separately from the four
+    # area slots. Its Tier 8 outer-ring proxy also names the primary role.
+    {primary, telegraphed} =
+      if Map.get(cast.spell4, :base_spell_id) == 25_653 and Map.get(unit, :type) == :player do
+        {if(phase == 0, do: primary, else: []), Enum.reject(telegraphed, &(&1.unit.guid == cast.target_id))}
+      else
+        {primary, telegraphed}
+      end
+
     in_hit_areas = MapSet.new(telegraphed, & &1.unit.guid)
+
+    {primary, telegraphed} = pounce_targets(cast.spell4, cast.target_id, unit, primary, telegraphed)
 
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending
     # Probes: "yourself and 4 allies"), the ones it is for, by its selection rule (Spell.AoeTargets).
@@ -6881,26 +7734,40 @@ defmodule BezgelorWorld.Spell.Caster do
     # A cast placed at a point with no telegraph takes its "telegraph" targets by the spell's AoE
     # target constraints round the point (Spell.AoeTargets).
     # Not when the primary target was out of reach (`missed`): the foes round it are not hit either.
-    circle = if telegraphs == [] and missed == nil, do: circle_at_proxy_target(cast, unit, world)
+    circle =
+      if telegraphs == [] and missed == nil and not Map.get(cast, :direct, false),
+        do: circle_at_proxy_target(cast, unit, world)
 
     # A chain (Chain Lightning) goes on from the unit it hit to another one: that unit is not one of those its
     # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`).
     chain? = circle != nil and AoeTargets.chain?(cast.spell4)
-    circle = if chain?, do: Map.put(circle, :chained_from, cast.target_id), else: circle
+    # Nor is it when the spell's own rows hit it beside the area: its count is of the others ("the target and 4 foes").
+    circle =
+      if circle != nil and (chain? or AoeTargets.counts_others?(cast.spell4)),
+        do: Map.put(circle, :excluded_from_circle, cast.target_id),
+        else: circle
 
     # A script's cast with `around: radius` and no telegraph (Wrathbone's Ground and Pound, whose rows hurt
     # "telegraph" targets with no shape and no AoE constraints) takes every foe within that radius of the caster.
     telegraphed =
       cond do
+        Map.get(cast, :direct, false) ->
+          []
+
         telegraphs != [] ->
           telegraphed
 
         Map.get(cast, :all_players, false) or (is_number(Map.get(cast, :around)) and is_tuple(Map.get(unit, :position))) ->
           near =
             cond do
-              Map.get(cast, :all_players, false) -> all_players(world)
-              Map.get(cast, :around_players, false) -> units_near(world, unit.position, cast.around, &(Map.get(&1, :type) == :player))
-              true -> units_near(world, unit.position, cast.around)
+              Map.get(cast, :all_players, false) ->
+                all_players(world)
+
+              Map.get(cast, :around_players, false) ->
+                players_near(world, unit.position, cast.around)
+
+              true ->
+                units_near(world, unit.position, cast.around)
             end
 
           for candidate <- near,
@@ -6929,8 +7796,10 @@ defmodule BezgelorWorld.Spell.Caster do
     # targetFlags 4, no Spell4Telegraph row) hits its primary target: with no
     # shape there is nothing else it could mean. Designed (NexusForever would
     # hit nothing); players' spells keep the strict reading.
+    # Not in a step in which the client draws none of the shapes of a spell that has some (`TelegraphRows.empty_step?/2`).
     primary =
-      if telegraphs == [] and Map.get(unit, :type) == :creature,
+      if telegraphs == [] and Map.get(unit, :type) == :creature and
+           not TelegraphRows.empty_step?(spell4_id_of(cast), phase),
         do: Enum.map(primary, &%{&1 | flags: Bitwise.bor(@target_primary, @target_telegraph)}),
         else: primary
 
@@ -7021,18 +7890,61 @@ defmodule BezgelorWorld.Spell.Caster do
     {[caster_target | primary] ++ telegraphed, missed}
   end
 
+  # Pounce: the leap takes one foe; both landing spells share hidden circle 5691
+  # (25 m), but their constraints and tooltip 385821 agree on 5 m, plus
+  # the foe's hit radius, as `AoeTargets` reads such a range. The targeted
+  # landing has four places in addition to its primary, the foe leapt to. That one
+  # is held to the spell's range alone (`primary_reach/4`), not to the 5 m: a position
+  # report sent before the leap can put the Stalker back at the start when it lands.
+  # The creature the player has selected, or that the leap took, is a foe also when it is neutral.
+  defp pounce_targets(%{base_spell_id: base} = spell, selected, %{type: :player} = caster, primary, area)
+       when base in [26_865, 26_872, 55_762] do
+    range = Store.spell4_aoe_target_constraints(spell.id)[:maxRange] || 0
+
+    foe? = fn %{unit: target} ->
+      can_damage?(target, caster) and
+        (pounce_foe?(target, caster) or (target.guid == selected and target[:entity_type] != 5))
+    end
+
+    near? = fn %{unit: target} ->
+      Telegraph.distance(caster.position, target.position) <= range + (target[:hit_radius] || 1.0)
+    end
+
+    if base == 55_762 do
+      primary = Enum.filter(primary, foe?)
+      others = Enum.reject(area, fn t -> Enum.any?(primary, &(&1.unit.guid == t.unit.guid)) end)
+      {primary, Enum.filter(others, &(near?.(&1) and foe?.(&1)))}
+    else
+      {primary, Enum.filter(area, &(near?.(&1) and foe?.(&1)))}
+    end
+  end
+
+  defp pounce_targets(_spell, _selected, _caster, primary, area), do: {primary, area}
+
+  # A neutral bystander can be attackable without being a foe. One that some content asks
+  # the player to kill is a foe, and so is a target dummy. PvP, duels and their pets already
+  # passed the combat checks above.
+  defp pounce_foe?(%{entity_type: 5}, _caster), do: false
+
+  defp pounce_foe?(target, caster) do
+    Faction.player_side?(target) or Map.get(target, :fighting?, false) or
+      Faction.client_disposition(caster[:faction] || 166, target[:faction] || 166, caster[:reputation] || %{}) == :hostile or
+      Faction.kill_target?(target[:creature_id]) or Faction.target_dummy?(target)
+  end
+
   # A hostile primary target between a player and a creature, either way, is hit only within
   # the spell's reach, in the player's view of the creature and in line of sight (BezgelorWorld.Sight):
   # a creature does not hit a player who can't see it, and a player's cast doesn't land on a
   # creature out of its range. Checked at each execution; a hit the client times (a missile, a
-  # swing) checks the line again when it lands (`on_impact/6`). Other pairs (allies, pets,
+  # swing) checks the line again when it lands (`on_impact/6`). So is a friend a path mission
+  # counts by its tool (`Paths.counting_tool?/1`). Other pairs (allies, pets,
   # players in a duel) are as before. `:ok`, or why not.
   defp primary_reach(spell4, unit, target, world) do
     with true <- player_creature_pair?(unit, target),
          why when why != :ok <-
            BezgelorWorld.Sight.reaches(unit, target, spell4, Map.get(world, :world_id)),
          false <- why == :no_line_of_sight and Missile.vehicle_speed(unit, spell4.id) != nil,
-         true <- can_damage?(target, unit) do
+         true <- can_damage?(target, unit) or BezgelorData.Paths.counting_tool?(spell4.id) do
       Logger.debug(
         "[Spell] #{unit.type} #{unit.guid} spell4 #{spell4.id}: primary target #{target.guid} not hit (#{inspect(why)})"
       )
@@ -7054,7 +7966,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @doc """
   Is target `t` (`%{flags, unit}`) of a cast by `caster_unit` a targeted hit, one that lands only
   in line of sight (`BezgelorWorld.Sight`): the cast's primary target, a player and a creature
-  hostile to each other? A telegraph's targets are not.
+  hostile to each other? A telegraph's targets are not. (A hit of a creature's own activate
+  spell, cast on it by a player, is not checked again as it lands: `own_use?/3`.)
   """
   @spec targeted_hit?(map(), map()) :: boolean()
   def targeted_hit?(%{flags: flags, unit: target}, caster_unit),
@@ -7068,6 +7981,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # (0x1405a5010). A creature's caster has no one to tell.
   defp out_of_sight(:no_line_of_sight, unit, spell4_id), do: line_of_sight_result(unit, spell4_id)
   defp out_of_sight(_why, _unit, _spell4_id), do: []
+
+  # A player whose use of a unit found it out of reach as the cast went off is told so. The use can still
+  # count: `activation_actions/5` does not ask whether the unit was reached.
+  defp use_too_far({:out_of_range, _, _}, %{type: :player}, %{activate_unit: unit_id, spell4: spell4})
+       when is_integer(unit_id) and unit_id > 0,
+       do: [cast_result(0, spell4.id, @cast_result_target_range_max)]
+
+  defp use_too_far(_why, _unit, _cast), do: []
 
   defp line_of_sight_result(%{type: :player}, spell4_id),
     do: [cast_result(0, spell4_id, @cast_result_caster_needs_los)]
@@ -7155,6 +8076,14 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # The zone's lightweight units omit :type. Use its player list for
+  # player-only effects (Tempest), avoiding a full scan of nearby creatures.
+  defp players_near(%{players: players}, position, radius) when is_function(players, 0),
+    do: Enum.filter(players.(), &(Telegraph.distance(position, &1.position) <= radius))
+
+  defp players_near(world, position, radius),
+    do: Enum.filter(units_near(world, position, radius), &(Map.get(&1, :type) == :player))
+
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
   # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) can answer it before
   # building each creature's whole unit; otherwise `units_near` filtered, the same units in order.
@@ -7174,7 +8103,7 @@ defmodule BezgelorWorld.Spell.Caster do
       counts =
         spell4.id
         |> Store.get_spell4_effects()
-        |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+        |> Enum.filter(&(CastMethod.runs_in_phase?(spell4.id, &1, phase) and Vital.emm_applies?(&1, emm)))
         |> Enum.map(fn effect ->
           selected =
             Enum.count(targets, &(Bitwise.band(&1.flags, Map.get(effect, :targetFlags, 0)) != 0))
@@ -7258,7 +8187,16 @@ defmodule BezgelorWorld.Spell.Caster do
   # Blast at a new creature, and a Flak Cannon's first shot, built no Volatility ("Add N
   # Volatility", InCombat 903).
   # One that strikes nothing (a blast at the air) leaves the caster as the zone has it.
+  #
+  # Smackdown's hit (69574) and its counter (78236, InCombat 903) are two Proxy rows of one cast, due together: the
+  # counter is no cast of the hit's, and a Smackdown that opened the fight was not counted (`just_struck?/3`).
   @striking_effects [@effect_damage, 0x0C, @effect_transference, @effect_proxy]
+
+  # Two creature ticks (250 ms each): the zone has the player in combat by then, or the strike began no fight.
+  @struck_ms 500
+
+  defp just_struck?(%{struck_at: at}, %{type: :player}, now) when is_integer(at), do: now - at < @struck_ms
+  defp just_struck?(_caster, _unit, _now), do: false
 
   defp strikes?(%{type: :player, in_combat?: true}, _spell4, _targets, _phase, _emm), do: false
 
@@ -7267,7 +8205,7 @@ defmodule BezgelorWorld.Spell.Caster do
       spell4.id
       |> Store.get_spell4_effects()
       |> Enum.filter(fn row ->
-        Map.get(row, :effectType) in @striking_effects and CastMethod.in_phase?(row, phase) and
+        Map.get(row, :effectType) in @striking_effects and CastMethod.runs_in_phase?(spell4.id, row, phase) and
           Vital.emm_applies?(row, emm)
       end)
 
@@ -7293,14 +8231,16 @@ defmodule BezgelorWorld.Spell.Caster do
   # Run every effect row on its targets. Returns the targets with their effect
   # results, the actions (combat logs, damage) and the spells proxied to the caster.
   defp execute_effects(spell4, caster_unit, targets, world, params) do
+    params = Map.put(params, :spell4, spell4)
     phase = Map.get(params, :phase, -1)
     emm = Map.get(params, :emm)
 
     if(params[:visual_only], do: [], else: Store.get_spell4_effects(spell4.id))
     |> CarriedBuffs.rows(params[:carried_rows])
-    # A multiphase execution runs its phase's effects; an EMM spend picks
-    # among the effects by how much it spent.
-    |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+    # A multiphase execution runs its phase's effects (Whiplash's slashes strike in their first phase
+    # only: `CastMethod.once_on_primary?/2`); an EMM spend picks among the effects by how much it spent.
+    |> Enum.filter(&(CastMethod.runs_in_phase?(spell4.id, &1, phase) and Vital.emm_applies?(&1, emm)))
+    |> Enum.reject(&(Map.get(params, :field_over, false) and CastMethod.ends_with_channel?(&1) and AuraEffects.lasting?(&1)))
     |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1
@@ -7314,7 +8254,7 @@ defmodule BezgelorWorld.Spell.Caster do
       Enum.reduce(
         rows,
         {mark_second_entry(targets, rows), [], []},
-        &run_row(&1, spell4, caster_unit, &2, world, params)
+        &run_row(&1, rows, spell4, caster_unit, &2, world, params)
       )
     end)
   end
@@ -7322,9 +8262,63 @@ defmodule BezgelorWorld.Spell.Caster do
   # The primary target that stands in the cast's area is listed twice, once for each role. A row aimed at both roles
   # takes it once: Flash Bang's Damage and Blind rows (110720, 110721, targetFlags 0x6) hit a lone foe twice and took 2
   # interrupt armor for the tooltip's 1 (GitHub #2911). Its entry as the primary target takes the row, marked
-  # `:in_area` for the row, and one entry as an area target sits the row out. Two rows, one for each role (Target
-  # Acquisition 38093), both land.
-  defp run_row(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
+  # `:in_area` for the row, and one entry as an area target sits the row out. Of two damage rows, one for each role
+  # (Bio Shell 55347, Target Acquisition 38093), it takes its own (`run_beside_own_row/7`).
+  defp run_row(row, rows, spell4, caster_unit, {targets, _actions, _proxies} = acc, world, params) do
+    case takes_own_row(row, rows, targets, caster_unit) do
+      [] -> run_row_once(row, spell4, caster_unit, acc, world, params)
+      own -> run_beside_own_row(row, own, spell4, caster_unit, acc, world, params)
+    end
+  end
+
+  # A damage row for the area alone, run without the primary targets that take a damage row of their own (`own`, their
+  # guids): their place in the area sits the row out.
+  defp run_beside_own_row(row, own, spell4, caster_unit, {targets, actions, proxies}, world, params) do
+    held =
+      for {%{flags: flags, unit: %{guid: guid}}, index} <- Enum.with_index(targets),
+          guid in own and Bitwise.band(flags, @target_telegraph) != 0,
+          do: {index, flags}
+
+    out =
+      Enum.reduce(held, targets, fn {index, flags}, ts ->
+        List.update_at(ts, index, &%{&1 | flags: Bitwise.band(flags, Bitwise.bnot(@target_telegraph))})
+      end)
+
+    {targets, actions, proxies} = run_effect(row, spell4, caster_unit, {out, actions, proxies}, world, params)
+
+    {Enum.reduce(held, targets, fn {index, flags}, ts -> List.update_at(ts, index, &%{&1 | flags: flags}) end), actions,
+     proxies}
+  end
+
+  # The primary targets that sit out `row`, a damage row of a player's cast aimed at the area alone, for a damage row
+  # aimed at the primary target alone: one of the same moment (delayTime and tickTime) whose conditions hold. Retail
+  # logs show one hit in every landing of Bio Shell and in 1,722 of 1,898 of Target Acquisition, whose others have no
+  # second hit of its own row's strength (docs/design/designed-values.md). Its own row decides: missed or immune, the area's does not make up for it. When
+  # its conditions fail, the area's row lands. Rows of other effect types are not a pair, and both land. A creature's
+  # cast keeps both rows: no log says which of the two its primary target takes.
+  defp takes_own_row(row, rows, targets, %{type: :player} = caster_unit) do
+    own = if damage_row_for?(row, @target_telegraph), do: Enum.filter(rows, &own_row?(&1, row, caster_unit)), else: []
+
+    for %{flags: flags, unit: %{guid: guid}} = target <- targets,
+        Bitwise.band(flags, @target_primary) != 0,
+        Enum.any?(own, &target_apply?(&1, target, targets, caster_unit)),
+        do: guid
+  end
+
+  defp takes_own_row(_row, _rows, _targets, _caster_unit), do: []
+
+  defp own_row?(own, row, caster_unit),
+    do: damage_row_for?(own, @target_primary) and moment(own) == moment(row) and caster_apply?(own, caster_unit)
+
+  # A damage row aimed at `role` and not at the other of the primary target and the area.
+  defp damage_row_for?(row, role),
+    do:
+      Map.get(row, :effectType) in @damage_types and
+        Bitwise.band(Map.get(row, :targetFlags) || 0, Bitwise.bor(@target_primary, @target_telegraph)) == role
+
+  defp moment(row), do: {Map.get(row, :delayTime) || 0, Map.get(row, :tickTime) || 0}
+
+  defp run_row_once(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
     case listed_twice(targets, Map.get(row, :targetFlags) || 0) do
       [] ->
         run_effect(row, spell4, caster_unit, acc, world, params)
@@ -7364,9 +8358,9 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The primary target that stands in the cast's area takes a damage row aimed at each role (`run_row/6`). Where a damage
-  # row hits it as the primary target, its hits as one of the area's say so (`source()` `:landed_again?`): the AMPs that
-  # count hits take the two for one (`Spell.Procs`).
+  # Where a damage row hits the primary target that stands in the cast's area and another lands on it as one of the
+  # area's units too (`run_row/7`: rows of different moments), the area's hit says so (`source()` `:landed_again?`): the
+  # AMPs that count hits take the two for one (`Spell.Procs`).
   defp mark_second_entry(targets, rows) do
     primary =
       if Enum.any?(rows, &primary_damage_row?/1),
@@ -7753,7 +8747,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       AuraEffects.handles?(effect) and type != @effect_modify_spell_cooldown and
           (AuraEffects.proc_caster_apply_at_event?(effect) or
-             Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit)) ->
+             aura_caster_apply?(effect, caster_unit)) ->
         effect_id = next_effect_id(world)
         root_ms = root_after_pull(effect, spell4)
         row = if root_ms, do: effect, else: late_cc(effect, spell4)
@@ -7842,7 +8836,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # SummonTrap (NexusForever has no handler): a trap unit where the row lands (Tether Mine at
       # its field unit) that casts its spell for the caster when a foe comes near (Spell.Traps).
       type == Traps.type() ->
-        {targets, actions ++ Traps.actions(effect, targets, caster_unit, spell4), proxies}
+        cast_id = Map.get(params, :cast_id)
+        {targets, actions ++ Traps.actions(effect, targets, caster_unit, spell4, cast_id), proxies}
 
       # HousingPlantSeed: the seed is sown in the garden ground it lands on (Zone.HousingPlugs).
       type == @effect_housing_plant_seed ->
@@ -7917,7 +8912,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       # GiveItemToPlayer: each player it hits gets dataBits01 (at least one) of Item2
       # dataBits00 (the Soldier's Weapon Locker: 55643 gives the Atom Neutralizer Gun 37259):
-      # `{:give_item, target, item_id, count}` (`Zone.Instance`).
+      # `{:give_item, target, item_id, count}` (`Zone.Instance`); from an item that is used up, see `item_execution/6`.
       type == @effect_give_item_to_player ->
         item_id = Map.get(effect, :dataBits00, 0)
         count = max(Map.get(effect, :dataBits01, 1), 1)
@@ -8027,7 +9022,7 @@ defmodule BezgelorWorld.Spell.Caster do
       # LearnDyeColor, UnlockPetFlair, UnlockVanityPet and SummonVanityPet
       # (NexusForever SpellEffectHandler): dataBits00 is the GenericUnlockEntry,
       # PetFlair, Spell4 (the pet's spell) or Creature2 respectively, applied to
-      # each player the effect hits (`{:appearance_effect, guid, kind, id}`).
+      # each player the effect hits (`{:appearance_effect, guid, kind, id}`; a pet that goes again has `{id, ms}`).
       is_map_key(@appearance_effects, type) ->
         kind = Map.fetch!(@appearance_effects, type)
         id = Map.get(effect, :dataBits00, 0)
@@ -8035,7 +9030,7 @@ defmodule BezgelorWorld.Spell.Caster do
         hits =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and id != 0 and Map.get(t.unit, :type) == :player,
-              do: {:appearance_effect, t.unit.guid, kind, id}
+              do: {:appearance_effect, t.unit.guid, kind, lasting(kind, id, effect)}
 
         {targets, actions ++ hits, proxies}
 
@@ -8074,7 +9069,9 @@ defmodule BezgelorWorld.Spell.Caster do
         |> Enum.with_index()
         |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
-          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) do
+          lands = Bitwise.band(t.flags, flags) != 0 and lands(effect, t, caster_unit, timing, acc)
+
+          if lands do
             opts =
               defer_hit_at_impact(
                 calc_opts,
@@ -8095,7 +9092,7 @@ defmodule BezgelorWorld.Spell.Caster do
               timing,
               t,
               caster_unit,
-              params
+              Map.put(params, :lands, lands)
             )
           else
             acc
@@ -8117,8 +9114,12 @@ defmodule BezgelorWorld.Spell.Caster do
           # Reverie's and Regenerative Pulse's two Heal rows are for a target above a share of its health
           # and for one at or below it: `t.unit.health` is the health before this execution's heals
           # (they only move `:health_after`), so one of the two lands.
-          if Bitwise.band(t.flags, flags) != 0 and
-               (type != @effect_heal or target_apply?(effect, t, caster_unit)) do
+          lands =
+            Bitwise.band(t.flags, flags) != 0 and
+              (type != @effect_heal or target_apply?(effect, t, targets, caster_unit)) and
+              support_lands(effect, t, caster_unit, timing, acc)
+
+          if lands do
             opts =
               defer_health_heal_at_impact(
                 calc_opts,
@@ -8129,6 +9130,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 acc,
                 params[:announce_cast_id]
               )
+              |> defer_closing_heal(type, closing_ms, params[:announce_cast_id])
 
             result =
               on_impact(
@@ -8150,7 +9152,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 timing,
                 t,
                 caster_unit,
-                params
+                Map.put(params, :lands, lands)
               )
 
             if type in [@effect_heal, @effect_heal_shields],
@@ -8316,6 +9318,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp transference_delay(_effect, _spell4, _caster), do: nil
+
+  # A pet that goes again by itself: Betsy's Kite (87413) is the one SummonVanityPet row with a durationTime, 26 s.
+  defp lasting(:summon_vanity_pet, id, %{durationTime: ms}) when is_integer(ms) and ms > 0,
+    do: {id, ms}
+
+  defp lasting(_kind, id, _effect), do: id
 
   # The share of a DistributedDamage row's damage each of the `hit` units takes: an even one, but no more than
   # dataBits03 (a float; 0.7 for Tier 8 Rive, as text 767235 says). What the cap leaves over is dealt to
@@ -8487,6 +9495,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp defer_closing_hit(opts, _ms, cast_id),
     do: Keyword.merge(opts, defer_hit: true, announce_cast_id: cast_id)
 
+  # The same for a closing heal, whoever is healed: a pet's or an escort's came with the cast.
+  defp defer_closing_heal(opts, @effect_heal, ms, cast_id) when ms > 0,
+    do: Keyword.merge(opts, defer_health_heal: true, announce_cast_id: cast_id)
+
+  defp defer_closing_heal(opts, _type, _ms, _cast_id), do: opts
+
   defp live_hit_state?(%{type: :player, absorb_pools: _}, _caster, _spells), do: true
 
   # Harvest nodes use an exact health pulse. Preserve the existing path for
@@ -8518,17 +9532,51 @@ defmodule BezgelorWorld.Spell.Caster do
     # A vehicle's rocket (`Missile.vehicle_speed/2`) homes in: the ground stops it neither here nor in `primary_reach/4`.
     # A closing row (`closing_row_delay/2`) belongs to an aura already on the target: like the aura's
     # ticks, it needs no line when it lands. The cast itself was checked by `primary_reach/4`.
-    # A hit on the primary target that is the area's too (`run_row/6`) lands as an area hit does.
+    # A hit on the primary target that is the area's too (`run_row/7`) lands as an area hit does.
     blocked =
       if targeted_hit?(t, caster_unit) and not Map.get(t, :in_area, false) and
            not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false) and
            not match?(%{missile: %{homing: true}}, timing),
         do: line_of_sight_result(caster_unit, Map.get(params, :root_spell4_id, 0))
 
+    # What a unit's own activate spell does to the unit needs no line as it lands (`own_use?/3`).
+    blocked = if not own_use?(t.unit, caster_unit, Map.get(params, :spell4)), do: blocked
+
     if landed == [] or ms == 0,
       do: acc,
-      else: {targets, before ++ [{:impact, ms, t.unit.guid, landed, blocked}], proxies}
+      else: {targets, before ++ [{:impact, ms, t.unit.guid, jump_question(params) ++ landed, blocked}], proxies}
   end
+
+  # Does the row land on `t`, by its target prerequisite? One that asks for a jump (type 86) and lands later than now
+  # (a missile, a swing, the row's own delay) is asked it when it lands, not here: who jumps in between is spared, who
+  # comes down in between is hit. The answer is then `{:if_jumping, guid, jumping?}`, which goes ahead of what the row
+  # does in its `{:impact, ...}` and which the zone asks as it lands. The prerequisite's other conditions are asked here.
+  defp lands(effect, t, caster_unit, timing, {targets, _actions, _proxies}) do
+    id = Map.get(effect, :prerequisiteIdTargetApply, 0)
+
+    if timing != nil and Prerequisite.asks_jump?(id) and Prerequisite.handled?(id) and
+         impact_delay(timing, t, caster_unit, targets) > 0 do
+      met? = fn jump -> Prerequisite.met?(id, Map.put(t.unit, :jump, jump), caster_unit) end
+
+      case {met?.(nil), met?.(BezgelorWorld.Zone.Jump.started())} do
+        {same, same} -> same
+        {_standing, jumping} -> {:if_jumping, t.unit.guid, jumping}
+      end
+    else
+      target_apply?(effect, t, targets, caster_unit)
+    end
+  end
+
+  # A push, heal or other support row is not asked its target prerequisite, unless that asks for a jump (type 86):
+  # Seismic Tremor's push (row 75899) goes past a player who jumped, as its damage does. The other push rows with a
+  # target prerequisite land as they did.
+  defp support_lands(effect, t, caster_unit, timing, acc) do
+    not Prerequisite.asks_jump?(Map.get(effect, :prerequisiteIdTargetApply, 0)) or
+      lands(effect, t, caster_unit, timing, acc)
+  end
+
+  defp jump_question(%{lands: {:if_jumping, _, _} = question}), do: [question]
+  defp jump_question(_params), do: []
 
   defp impact_delay(timing, t, caster, targets),
     do: HitTiming.impact_ms(timing, caster.position, impact_position(targets, t, caster))
@@ -8709,6 +9757,39 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # A self modifier can require the absence of a row of the very buff this cast replaces.
+  # Skyblazing checks its jump row for both jump and gravity. The earlier copy is still in
+  # the snapshot, but the cast removes it and keeps only its own new rows (AuraEffects.keep_own).
+  defp aura_caster_apply?(effect, caster) do
+    id = caster_prerequisite(effect)
+    Prerequisite.met?(id, caster) or replacing_modifier?(effect, id, caster)
+  end
+
+  defp replacing_modifier?(
+         %{effectType: @effect_unit_property_modifier, targetFlags: 1, spellId: spell},
+         id,
+         %{auras: active} = caster
+       ) do
+    with {:ok, %{prerequisiteTypeId0: 102, prerequisiteComparisonId0: 2, objectId0: row}} <-
+           Store.get_prerequisite(id),
+         {:ok, %{spellId: ^spell}} <- Store.get(:spell4_effects, row),
+         true <- Enum.any?(Store.get_spell4_effects(spell), &removes_self?(&1, spell)) do
+      Prerequisite.met?(id, %{caster | auras: Enum.reject(active, &(&1 == spell))})
+    else
+      _ -> false
+    end
+  end
+
+  defp replacing_modifier?(_, _, _), do: false
+
+  defp removes_self?(
+         %{effectType: @effect_spell_force_remove, targetFlags: 1, dataBits00: 2, dataBits01: spell},
+         spell
+       ),
+       do: true
+
+  defp removes_self?(_, _), do: false
+
   # A damage, vital, transference or proxy row's prerequisite on its caster (prerequisiteIdCasterApply).
   # A condition on another unit (type 60, the stacks that unit put on the caster) reads the caster itself, as
   # an aura's caster persistence does (`AuraEffects`): Chain Lightning (70410, 80424) bounces while the
@@ -8728,7 +9809,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # One kind is: a player's damage row that takes a share of its target's maximum health and names the creatures it is
   # for (IsCreature, 38). Those rows are a quest's or a challenge's tool (the Bug Bomb 61266 takes three times the health
   # of a Honey Pod), and on anybody else they would kill whatever they touch (GitHub #3878).
-  defp target_apply?(effect, t, caster_unit) do
+  # `targets` are the execution's, with what its rows before this one did to them.
+  defp target_apply?(effect, t, targets, caster_unit) do
     id = Map.get(effect, :prerequisiteIdTargetApply, 0)
 
     cond do
@@ -8736,14 +9818,27 @@ defmodule BezgelorWorld.Spell.Caster do
         true
 
       Prerequisite.handled?(id) ->
-        Prerequisite.met?(id, t.unit, caster_unit)
+        Prerequisite.met?(id, Map.put(t.unit, :multi_hit_landed?, multi_hit_landed?(targets, t.unit.guid)), caster_unit)
 
       players_health_share?(effect, caster_unit) and Prerequisite.names_creatures?(id) ->
+        Prerequisite.met_by_creature?(id, t.unit, caster_unit)
+
+      creatures_row_on_player?(effect, t.unit, caster_unit) and Prerequisite.names_creatures?(id) ->
         Prerequisite.met_by_creature?(id, t.unit, caster_unit)
 
       true ->
         true
     end
+  end
+
+  # Has a damage row of this execution landed a Multi-Hit on the unit (Prerequisite type 271)? Read from the hit itself, so
+  # nothing is rolled again. A hit that is still on its way has its roll already (`land_damage/6`). Any of the unit's
+  # entries counts: a primary target in the area may have been hit as either.
+  defp multi_hit_landed?(targets, guid) do
+    Enum.any?(targets, fn %{unit: unit, effects: effects} ->
+      unit.guid == guid and
+        Enum.any?(effects, &(match?(%{damage: %{multi_hit: %{}}}, &1) or Map.get(&1, :multi_hit?, false)))
+    end)
   end
 
   # (parameter type 7: the target's maximum health)
@@ -8754,6 +9849,20 @@ defmodule BezgelorWorld.Spell.Caster do
        do: Enum.any?(@effect_parameter_types, &(Map.get(effect, &1) == @target_max_health))
 
   defp players_health_share?(_effect, _caster_unit), do: false
+
+  # The other kind: a creature's damage row that meets a player, or a unit of a player's. An attack can have one more row
+  # for a kind of creature (Molten Torrent 39391 takes twice the health of Mordechai's turrets, Rupture 44171 four fifths of
+  # a Logic Essence's), and a player is none of them (GitHub #2595). A creature that meets such a row is asked nothing, as
+  # before: ours can stand for the one the row names under another id.
+  # One prerequisite is left out: Murk's and Gurk's, 6742, on the damage of Grund Smash (39558) and Reckless Charge. The
+  # three hits Grund Smash has for players (184849 to 184851, Spell4 39559) are aimed at a primary target its proxied cast
+  # does not have here, so its lane would hurt nobody.
+  @creatures_rows_left [6_742]
+  defp creatures_row_on_player?(%{effectType: type, prerequisiteIdTargetApply: id}, unit, %{type: :creature})
+       when type in [@effect_damage, @effect_distributed_damage] and id not in @creatures_rows_left,
+       do: match?(%{type: :player}, unit) or is_integer(Map.get(unit, :owner_guid))
+
+  defp creatures_row_on_player?(_effect, _unit, _caster_unit), do: false
 
   # A Proxy row's target prerequisite (dataBits07), checked with the caster as the other unit.
   # One with a condition `Spell.Prerequisite` has no rule for (`handled?/1`) is not checked, so an
@@ -8856,7 +9965,25 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxy_target_eligible?(%{id: 229_867}, %{unit: target}, caster),
     do: can_apply_periodic_damage?(target, caster) and not immune?(target, @effect_damage, caster)
 
-  defp proxy_target_eligible?(_effect, _target, _caster), do: true
+  # The burst of a scanned Fiera Flower or Beryl Bush (scan buffs 27890 and 41351, rows 89956 and 92739: 40516 and
+  # 41352, within 3 m). The plant defends itself against "any unprotected organics nearby"; the rows take everyone
+  # but a scanbot (prerequisite 14480) and the target mechanic has the flag for allies. Cast by the scientist, they
+  # would only hurt the foes beside it, so they stay off.
+  defp proxy_target_eligible?(%{id: id}, _target, _caster) when id in [89_956, 92_739], do: false
+
+  defp proxy_target_eligible?(effect, %{unit: target}, %{type: :player}),
+    do: not ProxyRow.second_column?(effect) or swat_tool_target?(effect, target)
+
+  defp proxy_target_eligible?(effect, _target, caster), do: casts_proxy_row?(effect, caster)
+
+  # A Soldier's SWAT tool whose Proxy row names its hit in `dataBits01` (the Spider Scorcher 30898, the
+  # Flamethrower 32176) burns only the creatures its mission counts (docs/design/designed-values.md).
+  defp swat_tool_target?(effect, target) do
+    tool = Map.get(effect, :spellId)
+
+    not BezgelorData.Paths.swat_tool_spell?(tool) or
+      MapSet.member?(BezgelorData.Paths.swat_tool_targets(tool), Map.get(target, :creature_id))
+  end
 
   # Soldier mission 1712: Plant Explosives proxies a ground hazard from the Fuel Tank,
   # not a player attack. The ordinary proxy moves the blast to the player and cannot hit them.
@@ -8892,8 +10019,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # checked with the caster as the other unit (all 257 non-zero values are
   # Prerequisite ids): Fissure's 180568 proxies the Devastator Probes detonation
   # only onto a target carrying a probe of this Medic (29942).
-  # dataBits03 is the chance of a cast that modifies a cooldown (`proxy_chance_met?/2`), rolled once
-  # everything else allows it.
+  # dataBits03 is the chance of the cast (`proxy_chance_met?/3`), rolled once everything else allows it.
   defp apply_effect(@effect_proxy, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
     info = %{entry: effect, effect_unique_id: effect_id, proxy: true}
@@ -8934,7 +10060,7 @@ defmodule BezgelorWorld.Spell.Caster do
              Map.get(effect, :dataBits07, 0),
              with_own_stack(Map.get(effect, :dataBits07, 0), t.unit, spell4, caster_unit),
              caster_unit
-           ) and proxy_chance_met?(effect, opts) do
+           ) and proxy_chance_met?(effect, caster_unit, opts) do
         proxies ++
           [
             effect
@@ -9136,48 +10262,14 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Transference (5, the Stalker's Nano Virus): Damage that heals the caster
-  # by the damage dealt times dataBits05 (a float, 1.0); periodic rows too (the
-  # DoT's ticks heal, see periodic_tick/3). Designed: NexusForever has no
-  # handler. The direct hit's combat log is the client's Transference entry; a tick's
-  # is a Damage entry and a Heal entry.
-  defp apply_effect(
-         @effect_transference,
-         effect,
-         effect_id,
-         t,
-         index,
-         spell4,
-         caster_unit,
-         opts,
-         acc
-       ) do
+  # Transference (5, the Stalker's Nano Virus): Damage that restores its caster by what it did times dataBits05 (a float,
+  # 1.0; `drains/3`); periodic rows too (the DoT's ticks heal). Designed: NexusForever has no handler. A hit's and
+  # a tick's combat log is the client's Transference entry.
+  defp apply_effect(@effect_transference, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {_targets, before, _proxies} = acc
-
-    {targets, actions, proxies} =
-      apply_effect(
-        @effect_damage,
-        effect,
-        effect_id,
-        t,
-        index,
-        spell4,
-        caster_unit,
-        opts,
-        acc
-      )
-
-    dealt =
-      actions
-      |> Enum.drop(length(before))
-      |> Enum.map(fn
-        {:damage, _, n, _} -> n
-        _ -> 0
-      end)
-      |> Enum.sum()
-
-    # The hit's Transference entry carries the heal's line, so none of its own.
-    {targets, actions ++ transfer_heal(caster_unit, effect, dealt, spell4, false), proxies}
+    # (what its hits on earlier targets restored counts: each entry says what this hit gives)
+    opts = Keyword.put(opts, :drain_to, restored_by(caster_unit, before))
+    apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
   end
 
   defp apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
@@ -9269,7 +10361,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp vital_tick_stacks(_aura), do: 1
 
   # dataBits00 is the Spell4 to cast, or with dataBits08 = 1 a Spell4Base cast at
-  # the caster's tier (the Warrior auto-attack proxies Relentless Strikes, base
+  # the caster's tier (`at_casters_tier/2`; the Warrior auto-attack proxies Relentless Strikes, base
   # 18309, this way; read as a Spell4 id, 18309 is an unrelated Brawler stun).
   # The proxy effect's own delayTime beyond the delay the whole execution already waited
   # (`effect_delay/1`): the proxied spell is cast that much later (`{:delayed_cast, ms, request}`),
@@ -9279,7 +10371,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A ProxyRandomExclusive row's own delayTime is waited for as a Proxy's is: "Recommended Doses" (8062, 7757) takes
   # the gun in hand at once and shoots 500 ms later (41093, 69507; recordings of both).
-  @effect_proxy_random_exclusive 0x60
   defp random_proxy_waits({targets, actions, proxies}, %{effectType: @effect_proxy_random_exclusive} = effect, id, spell4) do
     ms = proxy_delay(effect, spell4)
 
@@ -9481,6 +10572,7 @@ defmodule BezgelorWorld.Spell.Caster do
       for effect <- Store.get_spell4_effects(spell4.id),
           Map.get(effect, :effectType) == @effect_proxy,
           Map.get(effect, :id) != @unstable_anomaly_high_voltage_proxy,
+          casts_proxy_row?(effect, unit),
           CastMethod.in_phase?(effect, Map.get(params, :phase, -1)),
           Vital.emm_applies?(effect, Map.get(params, :emm)),
           flags = Map.get(effect, :targetFlags, 0) || 0,
@@ -9499,6 +10591,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp ground_proxies(_spell4, _cast, _targets, _unit, _params), do: []
+
+  # A row that names its spell in `dataBits01` (`Spell.ProxyRow`) casts it for a player. A creature's cast leaves it
+  # alone, as it always did (docs/design/designed-values.md); Mental Boon's and Annihilation's rows were read before.
+  defp casts_proxy_row?(effect, %{type: type}) when type != :player,
+    do: not ProxyRow.second_column?(effect) or from_data_bits01(effect) != nil
+
+  defp casts_proxy_row?(_effect, _unit), do: true
 
   # Empty-point shots: a player spell that proxies its AoE onto each foe in a telegraph ahead (a
   # Proxy row aimed at telegraph targets) and, on retail, still fired it when no foe was there, at
@@ -9549,7 +10648,7 @@ defmodule BezgelorWorld.Spell.Caster do
           Bitwise.band(Map.get(effect, :targetFlags, 0) || 0, @target_telegraph) != 0,
           CastMethod.in_phase?(effect, Map.get(params, :phase, -1)),
           Prerequisite.met?(Map.get(effect, :dataBits06, 0), unit),
-          Map.get(effect, :dataBits00) not in @not_at_empty_point,
+          ProxyRow.spell(effect) not in @not_at_empty_point,
           Vital.emm_applies?(effect, Map.get(params, :emm)),
           do: effect
 
@@ -9689,7 +10788,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # row casts nothing. The Cyclopean Parasite's Splattering Slime (57008) jumps twice and lands 57129 at each
   # landing; the row would cast it once, where the jumps begin (Scripts.InfestationCyclopean).
   defp scripted_proxy?(effect, %{scripted_proxies: [_ | _] = ids}),
-    do: Map.get(effect, :dataBits08, 0) != 1 and Map.get(effect, :dataBits00, 0) in ids
+    do: Map.get(effect, :dataBits08, 0) != 1 and ProxyRow.spell(effect) in ids
 
   defp scripted_proxy?(_effect, _unit), do: false
 
@@ -9716,20 +10815,31 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # A Proxy row's dataBits03, a float32 fraction, is the chance of its cast when the spell it casts
-  # modifies a cooldown (ModifySpellCooldown): the tooltips print it as one, "There is a
-  # $(eff=143767.data03pct) chance that the cooldown of all Support Abilities are reduced" (Reaver, 0.3),
-  # "$(eff=177412.data03pct) chance to have no cooldown" (Breaching Strikes, 0.25). Kept to those rows:
-  # what the column means in the others is open (604 hold 100.0 and 53 hold 1000.0; GitHub #236).
-  defp proxy_chance_met?(effect, opts) do
+  # A Proxy row's dataBits03, a float32 fraction, is the chance of its cast: the tooltips print it as one, "There is a
+  # $(eff=143767.data03pct) chance that the cooldown of all Support Abilities are reduced" (Reaver, 0.3), and the spells
+  # named "Combo Point 45% Chance" (30312) to "60% Chance" hold 0.45 to 0.6. 281 of the 16,929 rows have one between 0
+  # and 1; the rest hold 1.0, 100.0, 1000.0 or 0 and always cast (GitHub #236). A player's cast rolls it only where the
+  # spell modifies a cooldown (ModifySpellCooldown); the others cast each time, as before
+  # (docs/design/designed-values.md).
+  defp proxy_chance_met?(effect, caster_unit, opts) do
     chance = SupportEffects.bits_to_float(Map.get(effect, :dataBits03))
 
-    if chance > 0 and chance < 1 and proxies_cooldown_modifier?(effect) do
+    if chance > 0 and chance < 1 and
+         (Map.get(caster_unit, :type) != :player or proxies_cooldown_modifier?(effect)) do
       random = Keyword.get(opts, :random, fn low, high -> low + :rand.uniform(high - low) - 1 end)
       random.(0, 10_000) < round(chance * 10_000)
     else
       true
     end
+  end
+
+  # The chance of a periodic row, at each tick: of an aura a creature put on. One of a player's, or of a caster who is
+  # gone, casts each time, as before.
+  defp periodic_chance_met?(%{caster_guid: caster, periodic: p}, victim, opts) do
+    unit = if victim.guid == caster, do: victim, else: Keyword.get(opts, :caster_unit)
+
+    Map.get(unit || %{}, :type, :player) == :player or
+      proxy_chance_met?(Map.get(p, :effect, %{}), unit, opts)
   end
 
   defp proxies_cooldown_modifier?(effect) do
@@ -9780,8 +10890,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxied_spell(effect) do
     spell =
       case Map.get(effect, :dataBits08, 0) do
-        1 -> %{spell4_base_id: Map.get(effect, :dataBits00, 0), tier: 1}
-        _ -> %{spell4_id: from_data_bits01(effect) || Map.get(effect, :dataBits00, 0)}
+        1 -> %{spell4_base_id: ProxyRow.spell(effect), tier: 1}
+        _ -> %{spell4_id: ProxyRow.spell(effect)}
       end
 
     # dataBits09: the stacks the spell lands with (`of_cast/3`). Steadfast's row 229951 casts Evasion 87860 with 3, as
@@ -9792,7 +10902,15 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The rows known to hold the spell they cast once in dataBits01; nil for any other.
+  # A proxy that names a Spell4Base is cast at the tier its caster's active action set holds that ability at, as its
+  # key is (`Zone.SpecHooks.with_tier/2`): what a class's default attack casts. Everything read by the spell follows
+  # (its global cooldown, combo, channel, tier links). A unit without tiers (a creature) casts the first.
+  defp at_casters_tier(%{spell4_base_id: base} = proxied, unit),
+    do: Map.put(proxied, :tier, Map.get(Map.get(unit, :ability_tiers) || %{}, base, 1))
+
+  defp at_casters_tier(proxied, _unit), do: proxied
+
+  # The rows that cast the spell in dataBits01 once whoever casts them; nil for any other (`casts_proxy_row?/2`).
   defp from_data_bits01(effect),
     do: MentalBoon.proxied_spell4_id(effect) || Annihilation.proxied_spell4_id(effect)
 
@@ -9820,18 +10938,26 @@ defmodule BezgelorWorld.Spell.Caster do
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
   # Insta-Gib (64892, "Get Along Little Dawngrazer" 7191): 300 % of its target's maximum health, with the target mechanic of a
   # spell for an ally (4), for the grazer the Friendmaker tazer has made a friend (`BezgelorWorld.Scripts.FriendmakerTazer`).
-  @friendly_damage_spells [29_487, 40_784, 64_892]
+  # The Decloaking Grenade (34684, "Flush the Ambush" 6625): 200 % of its target's maximum health, 750 ms after the burst, for a
+  # Suspicious Bush, which is nobody's foe; the recordings show the number and the bush is gone (`BezgelorWorld.Scripts.SuspiciousBushes`).
+  @friendly_damage_spells [29_487, 34_684, 40_784, 64_892]
+
+  @doc "Does the spell destroy by its own damage the friendly unit it is meant for (`@friendly_damage_spells`)?"
+  @spec destroys_friend?(non_neg_integer()) :: boolean()
+  def destroys_friend?(spell4_id), do: spell4_id in @friendly_damage_spells
 
   # Road Kill's two spells (`BezgelorWorld.Zone.RunOver`): what kills the one run over, and what that costs the vehicle, which
   # its pilot casts on themselves in the vehicle's place.
   @run_over_kill 38_731
   @run_over_wear 45_009
 
-  # (Not for a class pet, which no quest means.)
+  # (Not for a class pet, which no quest means, nor for a player: a press can name its own caster as the target.)
   defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
 
   defp friendly_hit?(victim, spell4),
-    do: spell4.id in [@run_over_wear | @friendly_damage_spells] and Unit.attackable?(victim) and victim.alive? and victim.health > 0
+    do:
+      (spell4.id == @run_over_wear or (destroys_friend?(spell4.id) and Map.get(victim, :type) != :player)) and
+        Unit.attackable?(victim) and victim.alive? and victim.health > 0
 
   # Spells whose Damage row does a class pet none. Experiment X-89's Shattering Shockwave (47271): "Shattering Shockwave no
   # longer damages pets" (patch notes of 31 July 2014). It still aims at a pet the boss fights.
@@ -9842,11 +10968,27 @@ defmodule BezgelorWorld.Spell.Caster do
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
   # Nor is what a vehicle runs over (`Zone.RunOver`): each one touched dies in the recordings.
+  # Nor what a unit's own activate spell does to the unit a player used (`own_use?/3`).
   defp killing_row?(_victim, _caster_unit, %{id: @run_over_kill}), do: true
 
   # (A creature never deflects one, also where the player could fight it: a Roughback Grazer, a kill target.)
   defp killing_row?(victim, caster_unit, spell4),
-    do: friendly_hit?(victim, spell4) and (Map.get(victim, :type) != :player or not can_damage?(victim, caster_unit))
+    do:
+      own_use?(victim, caster_unit, spell4) or
+        (friendly_hit?(victim, spell4) and
+           (Map.get(victim, :type) != :player or not can_damage?(victim, caster_unit)))
+
+  # Is `spell4` one of the activate spells of the creature `victim`, cast by a player? (That the cast is its use is not
+  # asked.) Its damage is the use's work, no
+  # attack: the charge a player lays on a Hellfire Tank ("Heavy Armor" 5583, Spell4 35719: 200 % of its health, 3 s after
+  # the use) destroys it also when the player has run on by then, as in the recordings
+  # (https://www.youtube.com/watch?v=YA0Gyn870aI&t=509). So the unit does not deflect it, and it needs no line of sight as
+  # it lands (`on_impact/6`). Designed (docs/design/designed-values.md, Combat).
+  defp own_use?(%{type: :creature, creature_id: creature_id}, %{type: :player}, %{id: spell4_id})
+       when is_integer(creature_id),
+       do: AuraEffects.activated_with?(creature_id, spell4_id)
+
+  defp own_use?(_victim, _caster_unit, _spell4), do: false
 
   defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
        when victim != caster,
@@ -9951,10 +11093,10 @@ defmodule BezgelorWorld.Spell.Caster do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
     source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
 
-    # Gamma Rays' three beams have different spell and cast IDs but share one activation.
+    # One activation for Gamma Rays' three beams or all the foes of a Psychic Frenzy blade.
     source =
       case {caster_unit, opts[:cast_root]} do
-        {%{class: 4}, root} when is_integer(root) -> Map.put(source, :cast_root, root)
+        {%{class: class}, root} when class in [3, 4] and is_integer(root) -> Map.put(source, :cast_root, root)
         _ -> source
       end
 
@@ -10018,7 +11160,8 @@ defmodule BezgelorWorld.Spell.Caster do
             announce_cast_id: if(announce_damage_effect?(effect), do: opts[:announce_cast_id])
           }
 
-          {Map.put(info, :hit_result, d.combat_result), [{:resolve_hit, victim.guid, hit}]}
+          {Map.merge(info, %{hit_result: d.combat_result, multi_hit?: is_map_key(d, :multi_hit)}),
+           [{:resolve_hit, victim.guid, hit}]}
         else
           pvp_factor = BezgelorWorld.Pvp.Combat.damage_factor(caster_unit, victim)
           d = pvp_scale(d, pvp_factor)
@@ -10064,11 +11207,13 @@ defmodule BezgelorWorld.Spell.Caster do
         :combat_level,
         :health,
         :max_health,
+        :shield,
+        :max_shield,
         :threat_transfers,
         :personal_mods
       ])
       |> Map.put(:properties, properties),
-      Map.take(effect, [:id, :effectType, :threatMultiplier, :dataBits05]),
+      Map.take(effect, [:id, :effectType, :threatMultiplier, :dataBits01, :dataBits05]),
       %{id: spell4.id}
     }
   end
@@ -10078,11 +11223,15 @@ defmodule BezgelorWorld.Spell.Caster do
     fields = [
       :guid,
       :type,
+      # (whom a Transference heals: `drains/3`)
+      :creature_id,
       :level,
       :combat_level,
       :properties,
       :health,
       :max_health,
+      :shield,
+      :max_shield,
       :threat_transfers,
       :personal_mods,
       :pvp_team,
@@ -10114,15 +11263,14 @@ defmodule BezgelorWorld.Spell.Caster do
     d = DamageCalculator.apply_hit_modifiers(d, caster, victim, opts)
     d = victim |> DamageCalculator.apply_shield(d) |> pvp_scale(pvp_factor)
 
-    {_damage, dealt, actions} =
+    {_damage, _dealt, actions} =
       hit_actions(victim, caster, effect, spell4, d, source,
         defer_hit: true,
-        announce_cast_id: hit.announce_cast_id
+        announce_cast_id: hit.announce_cast_id,
+        drain_to: opts[:drain_to]
       )
 
-    if effect.effectType == @effect_transference,
-      do: actions ++ transfer_heal(caster, effect, dealt, spell4, false),
-      else: actions
+    actions
   end
 
   @doc false
@@ -10143,6 +11291,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp hit_actions(victim, caster_unit, effect, spell4, d, source, opts) do
     cast_data = &damage_cast_data(caster_unit, victim, spell4, &1)
     {d, dealt} = DamageCalculator.land(victim, d)
+    drains = drains(caster_unit, effect, d)
     d = quiet_node_break(d, victim)
     dealt = swat_closes(spell4, victim, dealt)
     absorbed = d.absorbed_amount
@@ -10152,6 +11301,9 @@ defmodule BezgelorWorld.Spell.Caster do
     periodic? = Keyword.get(opts, :periodic, false)
     deferred? = Keyword.get(opts, :defer_hit, false)
     announce_cast_id = opts[:announce_cast_id]
+    # The caster with the health and shield it has now, where they are known. (A tick strikes with the caster as it was
+    # when its aura landed: `opts[:caster_unit]` is the caster now.)
+    drain_to = opts[:drain_to] || opts[:caster_unit] || caster_unit
 
     packets =
       cond do
@@ -10160,8 +11312,10 @@ defmodule BezgelorWorld.Spell.Caster do
           result = d |> Map.delete(:multi_hit) |> Map.put(:killed_target, killed)
           [announce_effect_result(announce_cast_id, effect.id, victim.guid, result) | multi_log(d, cast_data)]
 
-        not periodic? and Map.get(effect, :effectType) == @effect_transference ->
-          [transference_log(effect, d, cast_data, caster_unit, dealt) | multi_log(d, cast_data)]
+        # (a tick too: the client shows no number for a plain damage entry, and makes one from this)
+        Map.get(effect, :effectType) == @effect_transference ->
+          [transference_log(d, cast_data, drain_to, drains) | multi_log(d, cast_data)] ++
+            multi_drain_log(drain_to, spell4, drains)
 
         periodic? or deferred? or Map.get(effect, :effectType) not in @client_hit_results ->
           log =
@@ -10223,6 +11377,8 @@ defmodule BezgelorWorld.Spell.Caster do
         do: consumed ++ [{:consume_shield, victim.guid, shielded}],
         else: consumed
 
+    # (A hit in flight keeps its caster without a class, `damage_impact_snapshot/4`, so none is asked for here.
+    # Only Gamma Rays' refund answers such a hit, `Spell.Procs` `event_allowed?/3`; an Esper's sets off nothing.)
     damage_source =
       if dealt == 0 and not periodic? and is_map_key(source, :cast_root) and
            match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
@@ -10246,22 +11402,20 @@ defmodule BezgelorWorld.Spell.Caster do
        crit_procs(d, caster_unit, victim, source) ++ took_crit_procs(d, caster_unit, victim, source, periodic?) ++
        multi_procs(d, caster_unit, victim, source) ++
        glance_procs(d, caster_unit, victim, source, periodic: periodic?) ++
-       cc_breaks(victim, dealt)}
+       cc_breaks(victim, dealt) ++
+       drain_heal(caster_unit, drains)}
   end
 
-  # The Transference entry of a direct hit: the damage and, for a player caster, the heal its hit gives
-  # (`transfer_heal/5`), capped at the health the caster misses as it struck.
-  defp transference_log(effect, d, cast_data, caster_unit, dealt) do
-    amount = transfer_amount(caster_unit, effect, dealt)
-
-    missing =
-      max((Map.get(caster_unit, :max_health) || 0) - (Map.get(caster_unit, :health) || 0), 0)
-
-    healed = min(amount, missing)
+  # The Transference entry of a hit or a tick (type 15, FloaterTransference in the client): the damage and, for a
+  # caster it heals, the heal it gives (`drains/3`): what the caster misses of the vital as it struck, and the rest as
+  # overheal. At full health that is all of it, with an amount of 0, as the retail servers logged it. It has no
+  # periodic mark; the client's table for it holds none.
+  defp transference_log(d, cast_data, caster_unit, {vital, amount, _multi} = drains) do
+    {{healed, overheal}, _multi} = drain_split(caster_unit, drains)
 
     heals =
-      if healed > 0,
-        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: @vital_health}],
+      if amount > 0,
+        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: overheal, vital: vital}],
         else: []
 
     log =
@@ -10415,7 +11569,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # does not change what a hit is worth (designed; Zone.CreatureShield).
   defp threat(%{type: :creature} = victim, caster, effect, dealt, shielded) when dealt + shielded > 0 do
     multiplier =
-      (Map.get(effect, :threatMultiplier, 1.0) || 1.0) *
+      row_threat(effect) *
         (Map.get(Map.get(caster, :properties, %{}), @property_threat_multiplier, 1.0) || 1.0)
 
     total = (dealt + shielded) * multiplier
@@ -10434,60 +11588,94 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp threat(_victim, _caster, _effect, _dealt, _shielded), do: []
 
-  defp transfer_heal(caster, effect, dealt, spell4, log? \\ true),
-    do: self_heal(caster, transfer_amount(caster, effect, dealt), spell4, log?)
+  # The Geist's own attacks, tiers 1 to 9 ("Esper - Pet - Geist - Auto Attack #1").
+  @geist_attacks [36_174 | Enum.to_list(55_896..55_903)]
 
-  # What a Transference hit heals its player caster: the damage dealt times dataBits05 (a float, 1.0).
-  defp transfer_amount(%{type: :player}, effect, dealt) when dealt > 0 do
+  # A pet stands on no threat list: its hits count for its owner (`Zone.Pets`). The raised threat of the Geist's rows
+  # ("Geist generates 400% Threat", text 291623) would draw enemies onto the Esper it is meant to keep them off, so its
+  # hits count for what they dealt (designed). The Bruiser Bot's stays with its Engineer, who tanks with it.
+  defp row_threat(%{spellId: spell}) when spell in @geist_attacks, do: 1.0
+  defp row_threat(effect), do: Map.get(effect, :threatMultiplier, 1.0) || 1.0
+
+  # The creatures a Transference of their own heals. The rule is the client's for every caster, but what it does to a
+  # fight has to be seen in numbers first, so each joins the list by name: Elyona the Mad (52295), whose Afflicted Soil
+  # heals her in a recording of the live game (GitHub #3673).
+  @healed_creatures [52_295]
+
+  # What a Transference's hit and its Multi-Hit each heal their caster, a player or a creature of the list: all that the
+  # hit did to the target, to its health, its shield and its absorb, without the overkill, times dataBits05 (a float,
+  # 1.0), rounded down. No other effect drains. dataBits01 says what it restores: 1 the health, 2 the shield (Energy
+  # Siphon 82335 and three more rows), which are the Vitals 1 and 3. `{vital, hit, multi}`.
+  @drains_to_shield 2
+  defp drains(%{type: type} = caster, %{effectType: @effect_transference} = effect, d)
+       when type == :player or (type == :creature and caster.creature_id in @healed_creatures) do
     ratio =
       case <<Map.get(effect, :dataBits05, 0) || 0::unsigned-32>> do
         <<f::float-32>> when f > 0 -> f
         _ -> 1.0
       end
 
-    round(dealt * ratio)
-  end
+    drain = fn hit, shield ->
+      trunc((hit.adjusted_damage - hit.overkill_amount + hit.absorbed_amount + shield) * ratio)
+    end
 
-  defp transfer_amount(_caster, _effect, _dealt), do: 0
-
-  # A heal of the caster by its own hit (a Transference's drain): `{:heal, guid,
-  # amount}` and, when it restores health, the CombatLogHeal a Heal sends
-  # (Spell.SupportEffects.heal_target/6, its layout checked by the client oracle), which the
-  # client shows as a heal number. Before, the health rose with no number, and players took
-  # Nano Virus's drain for nothing (player reports,
-  # 2026-12-02). The number is capped at the health the caster misses as it struck; the zone
-  # caps the heal itself (`Zone.Instance` heal_player).
-  defp self_heal(_caster, amount, _spell4, _log?) when amount <= 0, do: []
-
-  defp self_heal(caster, amount, spell4, log?) do
-    missing = max((Map.get(caster, :max_health) || 0) - (Map.get(caster, :health) || 0), 0)
-    healed = min(amount, missing)
-
-    log =
-      if healed > 0 and log? do
-        [
-          {:to_all, :server_combat_log,
-           encode(%ServerCombatLog{
-             entry:
-               {:heal,
-                %{
-                  amount: healed,
-                  overheal: amount - healed,
-                  effect_type: @effect_heal,
-                  cast_data: %{
-                    caster_id: caster.guid,
-                    target_id: caster.guid,
-                    spell4_id: Map.get(spell4, :id, 0),
-                    combat_result: @combat_result_hit
-                  }
-                }}
-           })}
-        ]
-      else
-        []
+    # (a creature's shield takes its part of a Multi-Hit too, a player's does not)
+    multi =
+      case d do
+        %{multi_hit: %{adjusted_damage: _} = multi} -> drain.(multi, multi.shield_absorb_amount)
+        _ -> 0
       end
 
-    log ++ [{:heal, caster.guid, amount}]
+    vital = if Map.get(effect, :dataBits01) == @drains_to_shield, do: @vital_shield, else: @vital_health
+    {vital, drain.(d, d.shield_absorb_amount), multi}
+  end
+
+  defp drains(_caster, _effect, _d), do: {@vital_health, 0, 0}
+
+  # Each drain as {healed, overheal}, by what the caster misses of the vital as it struck: the Multi-Hit's gets what the
+  # hit's has left. The zone caps the heal itself (`Zone.Instance` heal_player, `Zone.PlayerResources.heal_shield/3`).
+  defp drain_split(caster, {vital, main, multi}) do
+    {has, most} = if vital == @vital_shield, do: {:shield, :max_shield}, else: {:health, :max_health}
+    missing = max((Map.get(caster, most) || 0) - (Map.get(caster, has) || 0), 0)
+    healed = min(main, missing)
+    more = min(multi, missing - healed)
+    {{healed, main - healed}, {more, multi - more}}
+  end
+
+  # The shield goes up as by any shield heal, a broken one too, and its reboot time runs on.
+  defp drain_heal(_caster, {_vital, main, multi}) when main + multi <= 0, do: []
+  defp drain_heal(caster, {@vital_shield, main, multi}), do: [{:heal_shield, caster.guid, main + multi}]
+  defp drain_heal(caster, {_vital, main, multi}), do: [{:heal, caster.guid, main + multi}]
+
+  # The unit with what `actions`, those of its cast so far, restore to it, the hits still to land with them.
+  defp restored_by(%{guid: guid} = unit, actions) do
+    Enum.reduce(actions, unit, fn
+      {:heal, ^guid, amount}, unit -> restored(unit, :health, :max_health, amount)
+      {:heal_shield, ^guid, amount}, unit -> restored(unit, :shield, :max_shield, amount)
+      {:impact, _ms, _target, landed, _blocked}, unit -> restored_by(unit, landed)
+      _action, unit -> unit
+    end)
+  end
+
+  defp restored(unit, has, most, amount) do
+    now = Map.get(unit, has) || 0
+    Map.put(unit, has, min(now + amount, max(Map.get(unit, most) || 0, now)))
+  end
+
+  # The Multi-Hit's drain, after its damage: the client's CombatLogMultiHeal (type 13). It names no vital, and a shield's
+  # is no HealShields entry either: WildStar Logs, which tells those apart, has none among Energy Siphon's.
+  defp multi_drain_log(_caster, _spell4, {_vital, _main, multi}) when multi <= 0, do: []
+
+  defp multi_drain_log(caster, spell4, drains) do
+    {_main, {healed, overheal}} = drain_split(caster, drains)
+    cast_data = damage_cast_data(caster, caster, spell4, @combat_result_hit)
+
+    log =
+      encode(%ServerCombatLog{
+        entry: {:multi_heal, %{amount: healed, overheal: overheal, effect_type: @effect_heal, cast_data: cast_data}}
+      })
+
+    [{:to_all, :server_combat_log, log}]
   end
 
   # Periodic Proxy rows on their own caster whose ticks go at that caster as their target: a tick with no target hits
@@ -10524,7 +11712,10 @@ defmodule BezgelorWorld.Spell.Caster do
       ServerSpellEffectResultAnnounce instead of the log (`announced?/2`).
       With `damage_allowed?: false`, the tick produces no actions.
     * heal over time (`:heal`, Mending Probes): the combat log and
-      `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
+      `{:heal, guid, amount}` (`SupportEffects.heal_target/6`); with
+      `caster_present: true`, a tick of a single cast's aura goes as
+      ServerSpellEffectResultAnnounce instead of its first log entry
+      (`announced_cast?/1`), and the client draws its number from that;
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
       aura's caster casting `periodic.spell4_id` (at the holder when that is
       another unit), which the zone runs. Its descendants keep the periodic
@@ -10553,13 +11744,15 @@ defmodule BezgelorWorld.Spell.Caster do
         else: %{target_id: victim.guid}
 
     if Map.get(victim, :alive?, true) and periodic_proxy_enabled?(aura, victim) and
-         periodic_proxy_holds?(Map.get(p, :effect, %{}), victim, Keyword.get(opts, :caster_unit)),
+         periodic_proxy_holds?(Map.get(p, :effect, %{}), victim, Keyword.get(opts, :caster_unit)) and
+         periodic_chance_met?(aura, victim, opts),
       do: [
         {:proxy_tick, aura.caster_guid,
          Map.merge(
            %{spell4_id: p.spell4_id, user_initiated: false, periodic_origin: true},
            target
-         )}
+         )
+         |> own_ability_of(aura)}
       ],
       else: []
   end
@@ -10594,7 +11787,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   def periodic_tick(%{periodic: %{kind: :heal} = p} = aura, victim, opts) do
     if victim.alive? and victim.health > 0 and Transfusion.heals?(p.effect, opts[:caster_unit]) do
-      {_info, actions} =
+      {info, actions} =
         SupportEffects.heal_target(
           p.effect,
           aura.effect_unique_id,
@@ -10604,7 +11797,9 @@ defmodule BezgelorWorld.Spell.Caster do
           [periodic: true] ++ opts
         )
 
-      actions
+      if Keyword.get(opts, :caster_present, false) and announced_cast?(aura),
+        do: announce_heal_tick(actions, aura, p.effect, victim, info),
+        else: actions
     else
       []
     end
@@ -10618,24 +11813,9 @@ defmodule BezgelorWorld.Spell.Caster do
       {info, actions} =
         damage_target(victim, p.caster, p.effect, p.spell4, info, [periodic: true] ++ opts)
 
-      actions =
-        if caster_present? and announced?(aura, p.effect),
-          do: announce_tick(actions, aura, p.effect, victim, info),
-          else: actions
-
-      if Map.get(p.effect, :effectType) == @effect_transference do
-        dealt =
-          actions
-          |> Enum.map(fn
-            {:damage, _, n, _} -> n
-            _ -> 0
-          end)
-          |> Enum.sum()
-
-        actions ++ transfer_heal(p.caster, p.effect, dealt, p.spell4)
-      else
-        actions
-      end
+      if caster_present? and announced?(aura, p.effect),
+        do: announce_tick(actions, aura, p.effect, victim, info),
+        else: actions
     else
       []
     end
@@ -10648,11 +11828,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # cast's waits for both, but its ticks are still told in the combat log), an effect type the client
   # builds a damage object for (0x140718120: Damage 8,
   # DistanceDependentDamage 12, DistributedDamage 33, 138; not Transference 5), and a caster still
-  # in the zone (the zone says, `caster_present:`). Any other tick keeps its combat log entry.
-  defp announced?(aura, effect) do
-    Map.get(aura, :single_cast, false) and (Map.get(aura, :cast_id) || 0) > 0 and
-      announce_damage_effect?(effect)
-  end
+  # in the zone (the zone says, `caster_present:`). Any other tick keeps its combat log entry (a
+  # Transference's is the one the client makes its number from, `transference_log/4`).
+  defp announced?(aura, effect), do: announced_cast?(aura) and announce_damage_effect?(effect)
+
+  defp announced_cast?(aura),
+    do: Map.get(aura, :single_cast, false) and (Map.get(aura, :cast_id) || 0) > 0
 
   # A captured Blade tick must not build Rage once the cutoff holds or Blade
   # has already been removed. 37374 is the cutoff proc's prerequisite.
@@ -10683,6 +11864,14 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp announce_tick(actions, _aura, _effect, _victim, _info), do: actions
+
+  # A tick of a heal over time is told as a delayed direct heal is (`resolve_health_heal/3`): its result, in place of
+  # the first combat log entry, which is that heal's own. For the entry alone the client shows no number. The
+  # shield's part of the heal and a Multi-Heal keep their entries, in their order.
+  defp announce_heal_tick([{:to_all, :server_combat_log, _} | rest], aura, effect, victim, %{damage: result}),
+    do: [announce_effect_result(aura.cast_id, effect.id, victim.guid, result) | rest]
+
+  defp announce_heal_tick(actions, _aura, _effect, _victim, _info), do: actions
 
   defp announce_effect_result(cast_id, effect_id, target, result) do
     announce =
@@ -10812,6 +12001,45 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp timed_rows(target, _cast, _spell4, _world), do: target
 
+  # A cast with a telegraph whose rows for the primary target alone (targetFlags 0x2) are all Fluff, and whose
+  # other effects are for its telegraph targets (0x4): the Sim-Turret's Charging (86978) puts a Fluff on whom it
+  # aims at, wherever they stand, and hurts who stands in its line. A primary target the telegraph did not take
+  # was not hit: it is marked, and its entry goes without 0x4 (`target_info_flags/3`), so the client plays no hit
+  # reaction and no impact on it. One it did take has a second entry, with 0x4. The missile does not go by the
+  # flag (0x140545760). Not a ground cast's field unit, nor a unit listed for its visuals (`target_shown`).
+  defp outside_telegraph(targets, spell4, [_ | _]) do
+    if fluff_for_primary?(spell4) do
+      Enum.map(targets, fn
+        %{flags: @target_primary, unit: unit} = t ->
+          if Map.get(t, :target_shown, false) or FieldUnit.field_unit?(unit),
+            do: t,
+            else: Map.put(t, :not_hit, true)
+
+        t ->
+          t
+      end)
+    else
+      targets
+    end
+  end
+
+  defp outside_telegraph(targets, _spell4, _telegraphs), do: targets
+
+  defp fluff_for_primary?(%{id: id}) do
+    {for_primary, others} =
+      id
+      |> Store.get_spell4_effects()
+      |> Enum.split_with(&(Bitwise.band(Map.get(&1, :targetFlags, 0) || 0, @target_primary) != 0))
+
+    for_primary != [] and
+      Enum.all?(for_primary, &(effect_type(&1) == @fluff and not aimed_at_telegraph?(&1))) and
+      Enum.any?(others, &(effect_type(&1) != @fluff and aimed_at_telegraph?(&1)))
+  end
+
+  defp fluff_for_primary?(_spell4), do: false
+
+  defp aimed_at_telegraph?(row), do: Bitwise.band(Map.get(row, :targetFlags, 0) || 0, @target_telegraph) != 0
+
   # The targets ServerSpellGo leaves out because every effect on them was dropped, when one of
   # those was deflected: 0x07FB names them for the cast with miss reason 0 (Dodge), which the
   # client hands to its miss display for each such target (Packets.World.ServerSpellMissed; the
@@ -10883,6 +12111,47 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp late_buff_times(targets, _spell4, _unit), do: targets
+
+  # A stacking, delayed telegraph proxy (Concentrated Blade) has no lasting aura. List the
+  # wait on the cast that owns it, only on the foe for whom the child was actually scheduled.
+  # Each Go then has its own timer even when a second blade leaves before the first hits.
+  defp timed_proxies(targets, _spell4, []), do: targets
+
+  defp timed_proxies(targets, spell4, actions) do
+    waits =
+      for {:delayed_cast, ms, %{spell4_id: child, target_id: guid}} when ms > 0 <- actions,
+          into: %{},
+          do: {{guid, child}, ms}
+
+    if map_size(waits) > 0 and
+         match?(%{type: 3, cap: cap} when cap > 1, BezgelorWorld.Spell.Auras.rule(spell4.id)) do
+      Enum.map(targets, fn target ->
+        effects =
+          Enum.map(target.effects, fn
+            %{
+              proxy: true,
+              entry: %{
+                effectType: @effect_proxy,
+                targetFlags: @target_telegraph,
+                delayTime: delay,
+                dataBits00: child
+              }
+            } = effect when delay > 0 ->
+              case Map.fetch(waits, {target.unit.guid, child}) do
+                {:ok, ms} -> effect |> Map.delete(:proxy) |> Map.put(:time_remaining, ms)
+                :error -> effect
+              end
+
+            effect ->
+              effect
+          end)
+
+        %{target | effects: effects}
+      end)
+    else
+      targets
+    end
+  end
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
   # was dropped (deflected) are left out; proxy effects aren't listed. After a
@@ -10957,7 +12226,8 @@ defmodule BezgelorWorld.Spell.Caster do
   spell landing on the caster, or a spell whose every effect row aims at the caster (Absorption
   Shield, Tactical Retreat: target visuals and no other target). A spell that hits a unit and
   also gives the caster something (Brawler Rush, Relentless Strikes' Kinetic Energy) leaves the
-  caster's entry at 0x1, so the hit reactions don't play on the caster. Designed (#394):
+  caster's entry at 0x1, so the hit reactions don't play on the caster. Nor does a primary target get
+  it that the cast's telegraph did not take and only a Fluff reached (`not_hit`, #1622). Designed (#394):
   NexusForever writes 1 for every entry, which the client never plays target visuals for.
   """
   @spec target_info_flags(map(), non_neg_integer(), boolean()) :: non_neg_integer()
@@ -10970,6 +12240,9 @@ defmodule BezgelorWorld.Spell.Caster do
         else: role
 
     cond do
+      Map.get(t, :not_hit, false) ->
+        role
+
       guid != caster_guid ->
         Bitwise.bor(role, @target_telegraph)
 
@@ -11038,15 +12311,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp later(nil, time), do: time
   defp later(current, time), do: max(current, time)
-
-  # Hold global cooldown `channel` until at least `until` (nothing for a nil channel).
-  defp hold_channel(global_cooldowns, nil, _until), do: global_cooldowns
-
-  defp hold_channel(global_cooldowns, channel, until),
-    do: Map.put(global_cooldowns, channel, later(Map.get(global_cooldowns, channel), until))
-
-  defp first_step_at(%{steps: [%{at: at} | _]}) when is_integer(at), do: at
-  defp first_step_at(_schedule), do: 0
 
   defp cast_result(client_cast_id, spell4_id, result) do
     {:to_caster, :server_spell_cast_result,
@@ -11199,7 +12463,14 @@ defmodule BezgelorWorld.Spell.Caster do
   @initial_primary_target 0x2
   @initial_caster 0x1
 
-  defp start_initial_positions(unit, request) do
+  defp start_initial_positions(%{type: :creature} = unit, spell4, request, telegraphs) do
+    case creature_aim(unit, spell4, request, telegraphs) do
+      nil -> [initial_position(unit)]
+      aim -> creature_positions(unit, aim)
+    end
+  end
+
+  defp start_initial_positions(unit, _spell4, request, _telegraphs) do
     case {aimed_at(unit, request), aimed_field(unit, request)} do
       {nil, nil} ->
         if Map.get(unit, :type) == :player,
@@ -11207,11 +12478,81 @@ defmodule BezgelorWorld.Spell.Caster do
           else: [initial_position(unit)]
 
       {nil, field} ->
-        aimed_initial_positions(unit, field.guid, field.position)
+        aimed_initial_positions(unit, field.guid, field.position, field_yaw(unit, request))
 
       {target, _field} ->
         aimed_initial_positions(unit, target, Map.get(request, :target_position))
     end
+  end
+
+  # The other unit a creature's cast is aimed at, `%{guid, position, yaw}` where it stood when the cast began, or nil: for
+  # a cast at itself, at a field unit, or at a unit whose place is not known. The client places the rows on the primary
+  # target (targetTypeFlags 0x2 or 0) that have telegraphDamageFlags 0x1000, and the effect models of the target, at the
+  # InitialPosition of that unit: with the creature named as both (0x3), Fire Storm's (34074) circles lay under the
+  # creature and its fire had no place. A cast that is placed again at each execution from its caster (`repeat_ms`,
+  # `turning`, `track`) names its caster alone, as its telegraphs lie there.
+  defp creature_aim(%{guid: guid} = unit, spell4, request, telegraphs) do
+    placed_again? =
+      is_integer(Map.get(request, :repeat_ms)) or Map.get(request, :turning, false) or Map.get(request, :track, false)
+
+    with false <- placed_again? or Map.has_key?(request, :field_unit),
+         false <- self_cast?(unit, spell4) and not drawn_at_target_place?(spell4),
+         target when is_integer(target) and target != guid <- primary_target(unit, request),
+         {_, _, _} = position <- Map.get(request, :target_position) do
+      # (its telegraphs kept where its parent drew them, `keep_drawn/2`: so is its target)
+      case request do
+        %{drawn_at: %{guid: ^target} = drawn, drawn_telegraphs: [_ | _] = kept} ->
+          if Enum.any?(telegraphs, &(&1 in kept)), do: drawn, else: aim(target, position, unit, request)
+
+        _ ->
+          aim(target, position, unit, request)
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  # Has the spell a circle the client leaves at its primary target's InitialPosition? A "Self" spell with one is cast at
+  # somebody all the same (Mnemesis' Derez 47741, Flash Freeze 76556): its hit falls there (`telegraphs/4`).
+  @telegraph_at_telegraph_position 0x4000
+  defp drawn_at_target_place?(spell4) do
+    Enum.any?(Store.get_spell4_telegraphs(spell4.id), fn td ->
+      flags = Map.get(td, :telegraphDamageFlags) || 0
+
+      at_target?(td) and not TelegraphRows.hidden?(td) and Bitwise.band(flags, @telegraph_at_initial_position) != 0 and
+        Bitwise.band(flags, @telegraph_at_telegraph_position) == 0
+    end)
+  end
+
+  defp aim(target, position, unit, request),
+    do: %{guid: target, position: position, yaw: Map.get(request, :target_yaw) || yaw(unit)}
+
+  defp creature_positions(unit, aim) do
+    [
+      Map.put(initial_position(unit), :target_flags, @initial_caster),
+      %{unit_id: aim.guid, target_flags: @initial_primary_target, position: aim.position, yaw: aim.yaw}
+    ]
+  end
+
+  # The yaw the target rows of a creature's ground-locked cast at another unit are placed with: that unit's, as its
+  # InitialPosition has it. nil: placed as any other cast's.
+  defp locked_aim_yaw(spell4, unit, request) do
+    with true <- ground_locked?(spell4),
+         %{yaw: yaw} <- creature_aim(unit, spell4, request, []) do
+      yaw
+    else
+      _ -> nil
+    end
+  end
+
+  # Has the spell a telegraph the client leaves where it was first drawn: at an InitialPosition (telegraphDamageFlags
+  # 0x1000), at a TelegraphPositions entry (0x4000) or at the field position (targetTypeFlags 0x8)?
+  @telegraph_locked 0x5000
+  defp ground_locked?(spell4) do
+    Enum.any?(
+      Store.get_spell4_telegraphs(spell4.id),
+      &(at_field?(&1) or Bitwise.band(Map.get(&1, :telegraphDamageFlags) || 0, @telegraph_locked) != 0)
+    )
   end
 
   # A player's cast whose primary target is a field unit (`Spell.FieldUnit`): the cast that placed it, or one proxied
@@ -11221,6 +12562,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # start of the cast until over a second after the goop lands (https://www.youtube.com/watch?v=RmmguYW-61w&t=289).
   defp aimed_field(%{type: :player}, %{field_unit: %{guid: guid, position: _} = field, target_id: guid}), do: field
   defp aimed_field(_unit, _request), do: nil
+
+  # The yaw at a cast's field position: its caster's, but for the field a trap laid, which faces as the trap does.
+  defp field_yaw(unit, request) do
+    if aimed_field(unit, request), do: yaw(placed_unit(unit, request)), else: yaw(unit)
+  end
 
   # A player's cast the server makes at another unit: a proxy row's spell cast at the unit the
   # proxy hit. Its primary target is that unit (`primary_target/2`), and its InitialPositions name
@@ -11265,25 +12611,63 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp follow_point(_cast, _unit, _world), do: nil
 
-  defp aimed_initial_positions(unit, _target, nil),
+  defp aimed_initial_positions(unit, target, position, yaw \\ nil)
+
+  defp aimed_initial_positions(unit, _target, nil, _yaw),
     do: [Map.put(initial_position(unit), :target_flags, @initial_caster)]
 
-  defp aimed_initial_positions(unit, target, {_, _, _} = position) do
+  defp aimed_initial_positions(unit, target, {_, _, _} = position, yaw) do
     [
       Map.put(initial_position(unit), :target_flags, @initial_caster),
-      %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw(unit)}
+      %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw || yaw(unit)}
     ]
   end
 
   # ServerSpellGo's InitialPositions: the caster (0x3), or for a player's cast at another unit
   # (`aimed_at/2`) the caster and that unit where it now stands, or for one at a field unit the caster and the point.
-  defp go_initial_positions(unit, cast, aim) do
+  # A creature's: those of its start for a ground-locked spell, whose telegraphs stay there (each Go overwrites them, and
+  # the effects of a later phase are placed at them); else where the caster and the target are now. A cast whose
+  # telegraphs are placed again (`repeat_ms`, `turning`, `track`, `follow_target`, `follows_target`) moves with them.
+  defp go_initial_positions(unit, %{start_positions: [_ | _] = began} = cast, _aim, followed?, world) do
+    moves? =
+      followed? or repeats?(cast) or Enum.any?([:turning, :track, :follow_target], &(Map.get(cast, &1, false) == true))
+
+    cond do
+      not moves? and ground_locked?(cast.spell4) ->
+        began
+
+      match?([_, _], began) ->
+        [_, target] = began
+        creature_positions(unit, target_now(target, world))
+
+      true ->
+        [initial_position(unit)]
+    end
+  end
+
+  defp go_initial_positions(unit, cast, aim, _followed?, _world) do
     case {Map.get(cast, :aimed_at), aimed_field(unit, cast)} do
       {nil, nil} -> [initial_position(unit)]
-      {nil, field} -> aimed_initial_positions(unit, field.guid, field.position)
+      {nil, field} -> aimed_initial_positions(unit, field.guid, field.position, field_yaw(unit, cast))
       {target, _field} -> aimed_initial_positions(unit, target, aim)
     end
   end
+
+  # Where the target of a start is now, or where it was when it is gone.
+  defp target_now(%{unit_id: guid} = began, world) do
+    with lookup when is_function(lookup, 1) <- Map.get(world || %{}, :unit),
+         %{position: {_, _, _} = position} = target <- lookup.(guid) do
+      %{guid: guid, position: position, yaw: yaw(target)}
+    else
+      _ -> %{guid: guid, position: began.position, yaw: began.yaw}
+    end
+  end
+
+  # The InitialPositions of the Go a field sends for who came in: a creature's ground-locked field stays where it was laid.
+  defp field_go_positions(unit, %{start_positions: [_ | _] = began, spell4: spell4} = cast),
+    do: if(ground_locked?(spell4) and not repeats?(cast), do: began, else: [initial_position(unit)])
+
+  defp field_go_positions(unit, _cast), do: [initial_position(unit)]
 
   # TelegraphDamage.targetTypeFlags 0x2: the shape is placed on the spell's
   # target, not its caster (designed reading of the client table: 1 on cones
@@ -11330,12 +12714,17 @@ defmodule BezgelorWorld.Spell.Caster do
   0x100, whatever their target flag: the client shows them at the aimed point while the player aims).
   The Mark IX Rocket Bike's Rocket Barrage (36177, row
   9327: no flag, a 5 m circle) landed under the pilot instead of where it was aimed.
+
+  `target_yaw` is given for a creature's ground-locked cast at another unit: the rows on the target face that way (as the
+  creature does, or as the warning before it did), and those with no target flag, which the client draws on the primary
+  target, are at it too.
   """
-  @spec telegraphs(map(), map()) :: [BezgelorCore.Telegraph.t()]
-  def telegraphs(spell4, unit, target_position \\ nil) do
+  @spec telegraphs(map(), map(), tuple() | nil, float() | nil) :: [BezgelorCore.Telegraph.t()]
+  def telegraphs(spell4, unit, target_position \\ nil, target_yaw \\ nil) do
     # The caster's own hit radius comes off a cone's start and goes onto its radius
-    # (NexusForever Telegraph.casterHitRadius): a unit against the caster's body is in the cone.
-    opts = [caster_hit_radius: Map.get(unit, :hit_radius) || 0.0]
+    # (NexusForever Telegraph.casterHitRadius): a unit against the caster's body is in the cone. A creature's cone ends where
+    # the client draws it all the same (`BezgelorCore.Telegraph.inside?/3`).
+    opts = [caster_hit_radius: Map.get(unit, :hit_radius) || 0.0, whole_lane_edge: players_lane?(unit)]
     # (and the field row of a trap placed ahead of its caster: `Traps.placed_ahead?/1`)
     at_point? =
       target_position != nil and
@@ -11346,21 +12735,42 @@ defmodule BezgelorWorld.Spell.Caster do
       target_position != nil and Map.get(unit, :type) == :player and
         Store.spell4_target_type(spell4) == @target_type_field
 
-    spell4.id
-    |> Store.get_spell4_telegraphs()
-    |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
-    |> Enum.map(fn td ->
+    place = fn td ->
       flags = Map.get(td, :targetTypeFlags) || 0
 
       if target_position != nil and
            (Bitwise.band(flags, @telegraph_at_target) != 0 or (field_at_point? and at_field?(td)) or
+              (target_yaw != nil and flags == 0) or
               (at_point? and
                  (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
                     ground_reticle?(td)))),
-         do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
+         do:
+           BezgelorCore.Telegraph.new(
+             td,
+             target_position,
+             if(flags in [0, @telegraph_at_target], do: target_yaw || yaw(unit), else: yaw(unit)),
+             opts
+           ),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
-    end)
+    end
+
+    spell4.id
+    |> Store.get_spell4_telegraphs()
+    |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
+    |> Enum.map(place)
+    |> then(&if(CastMethod.of(spell4) == CastMethod.multiphase(), do: TelegraphRows.mark_segments(&1), else: &1))
+    |> then(&if(opts[:whole_lane_edge], do: &1, else: TelegraphRows.drawn_by(&1, Enum.map(parent_rows(unit), place))))
   end
+
+  defp parent_rows(%{cast_by_spell: id}), do: Store.get_spell4_telegraphs(id)
+  defp parent_rows(_unit), do: []
+
+  # Whose lanes take a unit's whole hit radius at their edge, and whose cones may reach past what the client draws
+  # (`BezgelorCore.Telegraph.inside?/3`): a player's, also from a
+  # vehicle they ride, and their class pet's. Every other creature's take half of it: a scripted boss's, an enemy
+  # vehicle's or turret's, and those of a helper that a spell called (`Zone.Summons`), whoever called it.
+  defp players_lane?(%{type: :creature} = unit), do: Map.get(unit, :owner_guid) != nil
+  defp players_lane?(_unit), do: true
 
   # A spell for a point (`@target_type_field`) with a row the client draws at its field position.
   defp field_at_point?(spell4) do
@@ -11427,14 +12837,64 @@ defmodule BezgelorWorld.Spell.Caster do
   # A creature's warning on its target is often followed by a spell it proxies at execution that
   # carries the same TelegraphDamage and the damage (Girrok's Hurl Boulder 45260 -> 58752). That
   # spell must land where the warning was drawn, not where the target has stepped to since.
-  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs}, %{type: :creature}) do
-    case Enum.filter(telegraphs, &at_target?(&1.telegraph_damage)) do
-      [] -> request
-      drawn -> Map.put(request, :drawn_telegraphs, drawn)
+  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs} = cast, %{type: :creature}) do
+    case Enum.filter(telegraphs, &laid_at_target?(&1.telegraph_damage, cast.spell4)) do
+      [] ->
+        request
+
+      drawn ->
+        request = request |> Map.put(:drawn_telegraphs, drawn) |> shown_where_drawn(drawn, cast)
+
+        case Map.get(cast, :start_positions) do
+          [_, %{unit_id: guid, position: at, yaw: yaw}] ->
+            # (rows of its own at that target face as the warning did, not as the target has turned since: Tri-Shot
+            # 39037 -> 74369, whose outer circles lie 8 m to each side)
+            request = if Map.get(request, :target_id) == guid, do: Map.put(request, :target_yaw, yaw), else: request
+            Map.put(request, :drawn_at, %{guid: guid, position: at, yaw: yaw})
+
+          _ ->
+            request
+        end
     end
   end
 
   defp with_drawn_telegraphs(request, _cast, _unit), do: request
+
+  # That spell has the client draw its circle there too (`drawn_at/3`, `creature_aim/4`), when all its rows at the
+  # target are the warning's: the Warbot's Missile Swarm 38589 -> 38625. One with rows of its own lands there as well when it
+  # has no cast time and the client left the warning in its place: Tri-Shot 39037 -> 74369, Marauder Mortar 46782 -> 52767.
+  # With one, it is a warning of its own.
+  defp shown_where_drawn(%{target_id: id} = request, drawn, %{target_id: id, target_position: {_, _, _} = warned} = cast) do
+    with {:ok, spell4} <- Store.get(:spells, request.spell4_id),
+         [_ | _] = own <- Enum.filter(Store.get_spell4_telegraphs(spell4.id), &laid_at_target?(&1, spell4)),
+         kept = Enum.map(drawn, & &1.telegraph_damage),
+         true <- Enum.all?(own, &(&1 in kept)) or lands_at_once?(spell4, kept, cast) do
+      Map.put(request, :target_position, warned)
+    else
+      _ -> request
+    end
+  end
+
+  defp shown_where_drawn(request, _drawn, _cast), do: request
+
+  # (a cast that goes with its target has its circles where that is, and so has a warning the client draws on the target, with
+  # neither 0x1000 nor 0x4000: Golgox's 56877 -> 76817, Mortar Barrage 51960 -> 52010)
+  defp lands_at_once?(spell4, warned, cast) do
+    drawn = Enum.reject(warned, &TelegraphRows.hidden?/1)
+
+    (Map.get(spell4, :cast_time) || 0) == 0 and drawn != [] and Enum.all?(drawn, &left_in_place?/1) and not repeats?(cast) and
+      not Enum.any?([:turning, :track, :follow_target], &(Map.get(cast, &1, false) == true))
+  end
+
+  defp left_in_place?(td), do: Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_locked) != 0
+
+  # Does the row lie at the target of a creature's cast (`telegraphs/4`)? One with no target flag does for a ground-locked
+  # spell and for one at a point.
+  defp laid_at_target?(td, spell4) do
+    at_target?(td) or
+      ((Map.get(td, :targetTypeFlags) || 0) == 0 and
+         (ground_locked?(spell4) or Store.spell4_target_type(spell4) == @target_type_ground))
+  end
 
   # Of a cast's own telegraphs, those its parent already drew keep the parent's place and facing.
   defp keep_drawn(telegraphs, nil), do: telegraphs
@@ -11460,10 +12920,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # telegraphs at the landing point: the proxy takes the caster's place and facing as the parent went off.
   # A proxy at or after the ForcedMove (Leap 43051's landing hit 43046 at 700 ms) is placed where the
   # caster then stands, as before.
-  # The client's own move only counts from this far (metres); a smaller one is a caster still standing.
-  @moved_at_least 0.5
-
-  defp with_pre_move_origin(request, spell4, unit, proxy_delay_ms) when proxy_delay_ms > 0 do
+  defp with_pre_move_origin(request, spell4, unit, proxy_delay_ms, now) when proxy_delay_ms > 0 do
     move_at =
       spell4.id
       |> Store.get_spell4_effects()
@@ -11473,27 +12930,41 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
 
     if is_integer(move_at) and proxy_delay_ms < move_at,
-      do: Map.put(request, :pre_move_origin, %{position: unit.position, yaw: yaw(unit)}),
+      do: Map.put(request, :pre_move_origin, %{position: unit.position, yaw: yaw(unit), at: now}),
       else: request
   end
 
-  defp with_pre_move_origin(request, _spell4, _unit, _proxy_delay_ms), do: request
+  defp with_pre_move_origin(request, _spell4, _unit, _proxy_delay_ms, _now), do: request
+
+  # A landing farther than this (metres) beside the pressed path is not on it. A run to the side takes the caster 2.7 m
+  # off it in the 390 ms of `@walked_at_most`.
+  @beside_path 3.0
 
   # The proxy's telegraphs placed where the caster stood and faced when the parent went off. The dash
-  # rectangle (damageShapeEnum 7) is cut to the distance the caster has covered when the client has
-  # already moved it, so a blink that stopped at a wall stuns nothing past the wall; a caster the
-  # client has not moved yet (a slow link) keeps the whole path.
-  defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw}, ground) do
-    traveled = Telegraph.distance(origin, unit.position)
-
+  # rectangle (damageShapeEnum 7) is cut to how far along it the client has landed, when it has already reported
+  # the dash, so a blink that stopped at a wall stuns nothing past the wall. The path stays whole for a caster whose
+  # client has not reported a blink since (a run is none: cut to a step of it, Gate stunned nobody when it was
+  # pressed on the move, GitHub #1230), and for one who landed beside it: turned just before the blink, the client
+  # went another way, which says nothing about a wall on this one. So does one who is hardly ahead of the press: the
+  # server moved the player meanwhile (a pull), and the next report is a long step back.
+  defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw, at: pressed}, ground, blinked) do
     placed =
       unit
       |> Map.merge(%{position: origin, rotation: {origin_yaw, 0.0, 0.0}})
       |> then(&telegraphs(spell4, &1, ground))
 
-    if traveled > @moved_at_least,
-      do: Enum.map(placed, &clamp_to_traveled(&1, traveled)),
-      else: placed
+    with {at, landing} when at >= pressed <- blinked,
+         {ahead, beside} when ahead > @walked_at_most and abs(beside) <= @beside_path <- along(origin, origin_yaw, landing) do
+      Enum.map(placed, &clamp_to_traveled(&1, ahead))
+    else
+      _ -> placed
+    end
+  end
+
+  # How far `position` lies ahead of `origin` along `yaw`, and how far beside that line, in the plane.
+  defp along({ox, _, oz} = origin, yaw, {x, _, z}) do
+    {ax, _, az} = Telegraph.point_for_telegraph(origin, yaw + :math.pi() / 2, 1.0)
+    {(x - ox) * (ax - ox) + (z - oz) * (az - oz), (x - ox) * (az - oz) - (z - oz) * (ax - ox)}
   end
 
   defp clamp_to_traveled(%Telegraph{telegraph_damage: %{damageShapeEnum: 7} = td} = t, traveled) do
@@ -11507,13 +12978,15 @@ defmodule BezgelorWorld.Spell.Caster do
   defp field_origin(%{position: {_, _, _} = position} = unit), do: %{position: position, yaw: yaw(unit)}
   defp field_origin(_unit), do: nil
 
-  # A player's Multiphase cast keeps its field rows (targetTypeFlags 0x8) where it began, in every
-  # phase: the client draws them at the spell's field position (`@telegraph_at_field`), which our
+  # A player's Multiphase or channeled cast keeps its field rows (targetTypeFlags 0x8) where it began, in every
+  # phase or pulse: the client draws them at the spell's field position (`@telegraph_at_field`), which our
   # ServerSpellStart gives as the caster's place and facing then. Tier 8 Bum Rush (58512) Snares along
   # its 20 m rush with four 5 m segments, one per phase, 0 to 15 m ahead of the start, and moves the
   # caster in the first of them: placed at the caster again, the other three lay past the landing point.
+  # A channel's pulses are the same: Annihilation's field (41624) stands where the Medic cast it.
   # Rows on the caster (0x1) or on a target (0x2) are placed at each execution, as before.
-  defp field_rows_at_origin(telegraphs, spell4, %{kind: :multiphase, field_origin: %{} = origin}, unit, placement) do
+  defp field_rows_at_origin(telegraphs, spell4, %{kind: kind, field_origin: %{} = origin}, unit, placement)
+       when kind in [:multiphase, :channel] do
     began = placed_at(unit, origin)
 
     telegraphs
@@ -11532,6 +13005,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # The caster as a Go's InitialPositions name it. The client draws the lane of a line that stays where the dash
   # began (`@once_per_cast_lines`) at that position: its drawn row 1304 has telegraphDamageFlags 0x1000 without
   # 0x4000 (see `initial_position/1`), and by the first Go the dash has put the unit at its landing point.
+  # A player's channel that is a standing field (`standing_field?/1`) names where it began too: the client lays a new
+  # copy of the field's visual at that position on every pulse, so the caster's present place strewed them along the way.
+  defp line_start(%{type: :player} = unit, spell4, %{kind: :channel, field_origin: %{} = origin}),
+    do: if(standing_field?(spell4), do: placed_at(unit, origin), else: unit)
+
   defp line_start(unit, spell4, %{field_origin: %{} = origin}),
     do: if(once_per_cast_line?(spell4), do: placed_at(unit, origin), else: unit)
 
@@ -11555,7 +13033,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp with_subdue_at(%{cc_state: 24} = aura, {_, _, _} = at), do: Map.put(aura, :subdue_at, at)
   defp with_subdue_at(aura, _at), do: aura
   # A cast at a point of a ProxyLinearAE line (`proxy_point`) places its telegraphs there, facing
-  # along the line, as if cast from that point; any other cast places them at its caster.
+  # along the line, as if cast from that point; any other cast places them at its caster. So does the field a trap
+  # lays (`Zone.Traps.request/2`), at the trap, facing as it does.
   defp placed_unit(unit, %{proxy_point: %{position: {_, _, _} = position, yaw: yaw}}) do
     rotation =
       case Map.get(unit, :rotation) do
@@ -11568,16 +13047,61 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp placed_unit(unit, _cast_or_request), do: unit
 
+  # ... and, of a creature's, by which spell it was cast, which may draw what it strikes with (`telegraphs/3`).
+  defp drawing_unit(unit, cast_or_request), do: unit |> placed_unit(cast_or_request) |> with_parent(cast_or_request)
+
+  defp with_parent(%{type: :creature} = unit, %{parent_spell4_id: id}) when is_integer(id) and id > 0,
+    do: Map.put(unit, :cast_by_spell, id)
+
+  defp with_parent(unit, _cast_or_request), do: unit
+
   defp point_of(%{proxy_point: %{position: {_, _, _} = position}}), do: position
   defp point_of(_request), do: nil
 
-  defp telegraph_position(%BezgelorCore.Telegraph{} = t, unit) do
+  # telegraphDamageFlags 0x4000: the client draws the row only at a TelegraphPositions entry.
+  @telegraph_at_sent_position 0x4000
+
+  # Is the spell a field that stands where it was cast: are all its rows field rows (targetTypeFlags 0x8) that the
+  # client draws only where the server says (0x4000)? Of the players' channels, Annihilation's field alone (Spell4Base
+  # 25820, every tier).
+  defp standing_field?(spell4) do
+    rows = Store.get_spell4_telegraphs(spell4.id)
+    rows != [] and Enum.all?(rows, &at_sent_field_position?/1)
+  end
+
+  defp standing_field(spell4, unit, placement),
+    do: if(standing_field?(spell4), do: telegraphs(spell4, unit, placement), else: [])
+
+  defp at_sent_field_position?(td),
+    do: at_field?(td) and Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_at_sent_position) != 0
+
+  # The client looks up the entry of a row it draws only at one (telegraphDamageFlags 0x4000) by row and unit: unit 0 for
+  # a field row (targetTypeFlags 0x8; an entry with any other unit is not found and the row is not drawn; WildStar64.exe
+  # 0x140547091 and 0x140547111), else the unit of an InitialPosition whose TargetFlags share a bit with the row's
+  # targetTypeFlags, 0x2 for a row with none (0x140547394 to 0x1405473c3). `positions` are the InitialPositions of the
+  # same packet.
+  defp telegraph_position(%BezgelorCore.Telegraph{} = t, unit, positions) do
+    td = t.telegraph_damage
+
     %{
-      telegraph_id: t.telegraph_damage.id,
-      attached_unit_id: unit.guid,
+      telegraph_id: td.id,
+      attached_unit_id: if(at_sent_field_position?(td), do: 0, else: placed_at_unit(td, unit, positions)),
       position: t.position,
       yaw: t.yaw
     }
+  end
+
+  defp placed_at_unit(td, unit, positions) do
+    wanted =
+      case Map.get(td, :targetTypeFlags) || 0 do
+        0 -> @initial_primary_target
+        flags -> flags
+      end
+
+    Enum.find_value(positions, unit.guid, fn position ->
+      flags = Map.get(position, :target_flags, @initial_caster + @initial_primary_target)
+      if Bitwise.band(flags, wanted) != 0, do: position.unit_id
+    end)
   end
 
   # ServerSpellGo's TelegraphPositions. A player's channeled cast lists none: the client already
@@ -11585,9 +13109,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # left a second, fixed copy where the first pulse went off for the rest of the channel (player
   # report, 2026-12-01: one telegraph stood where the cast began while the one doing the damage,
   # placed at each pulse from where the player then was, followed them). Creatures', and players'
-  # other casts, keep them.
+  # other casts, keep them. (A channel that is a standing field has them in its start, and the client
+  # keeps those for the life of the cast: a Go only adds entries, 0x14053e7a0.)
   # A cast with `draw_telegraphs: false` lists none either.
-  defp go_telegraph_positions(telegraphs, cast, unit) do
+  defp go_telegraph_positions(telegraphs, cast, unit, positions) do
     cond do
       Map.get(cast, :draw_telegraphs, true) == false ->
         []
@@ -11596,7 +13121,7 @@ defmodule BezgelorWorld.Spell.Caster do
         []
 
       true ->
-        Enum.map(telegraphs, &telegraph_position(&1, unit))
+        Enum.map(telegraphs, &telegraph_position(&1, unit, positions))
     end
   end
 

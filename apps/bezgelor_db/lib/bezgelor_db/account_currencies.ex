@@ -192,6 +192,27 @@ defmodule BezgelorDb.AccountCurrencies do
     {max(gained || 0, 0), count || 0}
   end
 
+  # Gains nobody collected: a game master's, a tester's, an administrator's, and what a failed character creation gave back.
+  @not_collected ["gm", "tester", "admin_portal", "character_create_refund"]
+
+  @doc """
+  All an account ever collected of each of `currency_ids`, `%{currency_id => amount}`: the sum of its gains, whatever was
+  spent since. Without what a game master, a tester or an administrator gave.
+  """
+  @spec collected(integer(), [integer()]) :: %{integer() => pos_integer()}
+  def collected(account_id, currency_ids) do
+    AccountCurrencyTransaction
+    |> where(
+      [t],
+      t.account_id == ^account_id and t.currency_id in ^currency_ids and t.delta > 0 and
+        t.reason not in ^@not_collected
+    )
+    |> group_by([t], t.currency_id)
+    |> select([t], {t.currency_id, type(sum(t.delta), :integer)})
+    |> Repo.all()
+    |> Map.new()
+  end
+
   # The row exists and is locked for this transaction (the lock serialises changes
   # of one balance; different currencies and accounts don't wait for each other).
   defp lock_balance(account_id, currency_id) do

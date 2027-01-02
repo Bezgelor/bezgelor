@@ -3,6 +3,26 @@ defmodule BezgelorCrypto.PasswordTest do
 
   alias BezgelorCrypto.Password
 
+  describe "verify_password/4" do
+    test "takes the right password only" do
+      {salt, verifier} = Password.generate_salt_and_verifier("a@b.test", "secret")
+
+      assert Password.verify_password("A@b.test", "secret", salt, verifier)
+      refute Password.verify_password("a@b.test", "Secret", salt, verifier)
+    end
+
+    test "an account without a password refuses every password" do
+      none = "handoff:no-password"
+
+      for password <- ["", "secret", none], do: refute(Password.verify_password("a@b.test", password, none, none))
+    end
+
+    test "a verifier made with a salt that is no hex text is refused as well" do
+      verifier = Base.encode16(BezgelorCrypto.SRP6.generate_verifier("no hex", "a@b.test", "secret"))
+      refute Password.verify_password("a@b.test", "secret", "no hex", verifier)
+    end
+  end
+
   describe "generate_salt_and_verifier/2" do
     test "returns salt and verifier as hex strings" do
       {salt, verifier} = Password.generate_salt_and_verifier("test@example.com", "password123")

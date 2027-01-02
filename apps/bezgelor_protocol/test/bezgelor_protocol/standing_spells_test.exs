@@ -81,6 +81,40 @@ defmodule BezgelorProtocol.StandingSpellsTest do
     assert ServerEntityCreate.from_creature(state).spell_inits == StandingSpells.spell_inits(@jabbit, @guid)
   end
 
+  test "a captive of the Globellum wears Psionic Bondage until it is taken off, and is no frozen animal" do
+    for id <- 52_900..52_911 do
+      assert [
+               %{
+                 spell4_id: 70_359,
+                 caster_id: @guid,
+                 targets: [%{effects: [%{spell4_effect_id: 178_395}]}]
+               }
+             ] = StandingSpells.spell_inits(id, @guid)
+
+      refute StandingSpells.thaws?(id)
+    end
+
+    assert StandingSpells.thaws?(@jabbit)
+    refute StandingSpells.thaws?(19_951)
+
+    state = %{
+      entity: %Entity{
+        guid: @guid,
+        type: :creature,
+        creature_id: 52_906,
+        position: {0.0, 0.0, 0.0}
+      },
+      template: %{display_info: 1, max_health: 100, level: 1},
+      ai: %{state: :idle}
+    }
+
+    assert ServerEntityCreate.from_creature(state).spell_inits ==
+             StandingSpells.spell_inits(52_906, @guid)
+
+    assert ServerEntityCreate.from_creature(Map.put(state, :thawed, true)).spell_inits ==
+             []
+  end
+
   # SHA-256 of what the writer made of these packets before it knew the list (an empty count of 9 bits in its place).
   @before [
     "f6af218ed3d35ea4b2c183235126f17d77c2444d2c6b70f38e1ed9657f0df05d",

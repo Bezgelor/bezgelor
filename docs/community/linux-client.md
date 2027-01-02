@@ -158,6 +158,30 @@ Detected by: `FAIL  Vulkan driver (32) ...`, `WARN  vulkaninfo`, `WARN  Session`
 * On Wayland the client runs under XWayland. If the window stays black or does not take input, start it with
   `PROTON_ENABLE_WAYLAND=0 bezgelor-launcher play`.
 
+### The login screen, character creation and the world are mostly black
+
+Not detected by the doctor: every line can say `PASS`.
+
+The menus are readable, but the picture behind them is black or has the wrong colors. This was reported with NVIDIA
+GeForce GTX 1070 Ti and 1080 Ti cards and driver 580.196.07 on Linux Mint 22.3 and Ubuntu 24.04. Start the game with
+Direct3D 9 in place of Direct3D 11:
+
+```bash
+bezgelor-launcher play -dx9
+```
+
+`play` hands options it does not know to the client. The application menu entry starts the game without the option,
+so use the command each time.
+
+### Some texts show in a serif font (Times New Roman)
+
+Detected by: `WARN  Interface font`.
+
+The client brings its interface font, Segoe UI, along. Proton replaces that name by Times New Roman in each new
+prefix and again after each Proton update. `bezgelor-launcher play` takes the replacement out before the game
+starts. After a Proton update, or when `play` itself made the prefix, close the game and start it a second time.
+No other fonts have to be installed.
+
 ### The client closes with an access violation, or the log names another server
 
 Detected by: `WARN  Client crash reports`, `WARN  NcPlatform.log`.

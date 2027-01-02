@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Scripts.Sulak do
 
   @crew_faction 1233
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(44_661)
 
   @boss_name "Sulak the Xenophage"
@@ -212,7 +212,9 @@ defmodule BezgelorWorld.Scripts.Sulak do
     if state(ctx).phase == nil do
       :ok
     else
-      players = Enum.shuffle(for p <- Context.players(ctx), p.alive?, do: p.guid)
+      # (Mutant Bloom and Binding reach 3 and 5 m: a cast at a player far off is wasted)
+      near = Context.within_reach(ctx, BossKit.group_within(ctx, 40.0))
+      players = for p <- Enum.shuffle(near), do: p.guid
 
       casts =
         for {guid, i} <- Enum.with_index(living(ctx, :crew)),

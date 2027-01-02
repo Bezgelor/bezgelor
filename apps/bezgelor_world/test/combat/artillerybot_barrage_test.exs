@@ -74,6 +74,11 @@ defmodule BezgelorWorld.Combat.ArtillerybotBarrageTest do
     near = foe(world_id, 25.0)
     far = foe(world_id, 34.0)
     summon(zone, engineer)
+
+    # The foe beside the bot fights its owner, whom the bot has begun to help on Assist: Passive, and its shots land.
+    Instance.pet_order(zone, engineer, {:stance, 0, 4})
+    Process.sleep(1_000)
+    before = lost(zone, beside_bot)
     Instance.set_target(zone, engineer, npc)
     cast(zone, engineer, @artillerybot, npc, 2)
 
@@ -82,7 +87,9 @@ defmodule BezgelorWorld.Combat.ArtillerybotBarrageTest do
     assert count in 6..7, "Barrage hit the foe 5 m from its target #{count} times"
     assert lost(zone, npc) > 0, "Barrage did not hit its target"
     assert lost(zone, far) == 0, "Barrage hit a foe 14 m from its target"
-    assert lost(zone, beside_bot) == 0, "Barrage hit a foe beside the bot, 15 m from its target"
+
+    assert lost(zone, beside_bot) == before,
+           "Barrage hit a foe beside the bot, 15 m from its target"
   end
 
   test "pressed with no unit targeted, the bot fires at the foe the press found", %{
@@ -98,6 +105,28 @@ defmodule BezgelorWorld.Combat.ArtillerybotBarrageTest do
     count = hits(zone, near, 5_000)
     assert count in 6..7, "Barrage hit the foe beside the one it found #{count} times"
     assert lost(zone, npc) > 0, "Barrage did not hit the foe it found"
+  end
+
+  # Stay keeps the bot out of the fight (text 563861); its button is an order.
+  test "on Stay the bot fires its Barrage when told to, and nothing after it", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    npc = foe(world_id, 20.0)
+    near = foe(world_id, 25.0)
+    summon(zone, engineer)
+    Instance.pet_order(zone, engineer, {:stance, 0, 2})
+    Instance.set_target(zone, engineer, npc)
+    cast(zone, engineer, @artillerybot, npc, 2)
+
+    count = hits(zone, near, 5_000)
+    assert count in 6..7, "Barrage hit the foe 5 m from its target #{count} times"
+
+    before = lost(zone, npc)
+    assert before > 0, "Barrage did not hit its target"
+    Process.sleep(4_000)
+    assert lost(zone, npc) == before, "the bot on Stay went on with its own attack"
   end
 
   test "pressed with a friend selected, the bot fires at the foe the press found", %{

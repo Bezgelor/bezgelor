@@ -43,8 +43,9 @@ Step 8 leaves out the creatures at places where recordings show nobody (`clear_p
 has no Creature2 row for because the client's name carries its plural (`add_plural_names`, `PLURAL_NAMES`).
 Step 11 thins out units that shared their places and got a spawn each, and puts those that stay on their spots
 (`share_places`, `SHARED_PLACES`). Step 12, which runs before step 5, leaves out what an ability makes for a while: tether
-anchors, mines, vortexes (`leave_out_transients`).
-`--share-only` runs step 12, steps 5 to 8, 10 and 11 on the file as it is.
+anchors, mines, vortexes, and the plants a harvest brings out now and then (`leave_out_transients`). Step 13 leaves out the
+units of the Beryl Forest that the minimaps of four recordings do not show (`leave_out_unseen`, `UNSEEN`).
+`--share-only` runs step 12 and steps 5 to 8, 10, 11 and 13 on the file as it is.
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit

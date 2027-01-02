@@ -94,7 +94,7 @@ the fact store has nothing; the mechanics below are **read from the kit's toolti
 | Mechanic | Spell4 | How | Label |
 |---|---|---|---|
 | Icy Headwinds | 80234 | three 8 x 30 m strips (0 and +-30 degrees) and a ring, 3 s of warning: magic damage, a push and Ice Encrusted (82210: "difficult to get your footing", 10 s); the pipeline's | derived |
-| Multiple Flash Freeze | 82355 -> 80268 -> 80265 | cooldown 45 s; 7 m circles that freeze into Ice Sheets (60 s). The module puts three sheets under random players (at most six), which give Ice Encrusted to whoever stands in them | derived; the count is a guess |
+| Multiple Flash Freeze | 82355 -> 80268 -> 80265 | cooldown 45 s; 7 m circles that freeze into Ice Sheets (60 s). The module puts three sheets under random players within 40 m (at most six), which give Ice Encrusted to whoever stands in them | derived; the count is a guess |
 | Machine cycle | 80322, 80324, 80379, 80327, 80341, 80362, 82756, 82768, 82837, 71814 | at 60 s and then every 150 s the Power Crystal (71814) appears 20 m from him and the Glacial Wall ("Immune to all damage") stands for 93 s; "The Engineered Harmonic Stabilizer begins feeding power to the Tower-Engineer's machines!" | tooltips and texts derived; the cycle is a guess |
 | Engineered Elementals | 82491 (cooldown 9 s), 70582 | one forms every 9 s, up to six (level 45) | derived cooldown; the cap is a guess |
 | Amplification | 80420, 80381, 70584 | after the machines' 60 s charge the elementals become Amplified Elementals and the next ones form amplified ("converted into augmented elementals") | derived |

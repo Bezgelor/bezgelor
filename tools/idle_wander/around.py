@@ -210,8 +210,9 @@ class Around:
             data = captured.load(name)
             rows = data if isinstance(data, list) else data['spawns']
             extra += [{'creature': s['creature_id'], 'position': s['position'], 'type': s.get('entity_type') or 0,
-                       'display': s.get('display_info') or 0, 'route': False, 'world': world}
+                       'display': s.get('display_info') or 0, 'route': False, 'world': world, 'faction': s.get('faction1') or 0}
                       for s in rows if s.get('world_id') == world and s.get('position')]
+        self.factions = {(u['creature'], *u['position']): u['faction'] for u in units + extra}
         for u in units + extra:
             p = tuple(u['position'])
             if u['type'] in SERVICE_TYPES or u['creature'] in crypts or serves(u):

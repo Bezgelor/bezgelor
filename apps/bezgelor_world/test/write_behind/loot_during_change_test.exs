@@ -13,6 +13,7 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
 
   import Ecto.Query, only: [from: 2]
 
+  alias BezgelorData.ScaledItems
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.{Mail, Repo, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
@@ -36,6 +37,7 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   @plasm 14_781
   @yellowbell 14_426
   @serum 14_978
+  @scalpels 91_695
 
   @satchel_row "SELECT 1 FROM character_supply_satchel WHERE character_id = $1 FOR UPDATE"
   @bag_row "SELECT 1 FROM inventory_items WHERE character_id = $1 AND item_id = 81821 FOR UPDATE"
@@ -312,8 +314,8 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   end
 
   # Loot planned from the bags as they are now; the function it returns queues the write.
-  defp planned_loot(id, count) do
-    {:ok, model} = Inventory.create(Inventory.load(id), @iron, count, :loot)
+  defp planned_loot(id, count, item_id \\ @iron, opts \\ []) do
+    {:ok, model} = Inventory.create(Inventory.load(id), item_id, count, :loot, opts)
 
     fn ->
       {:ok, packets} = Inventory.commit(model, emit: false, write_behind: true)
@@ -373,6 +375,23 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
     assert {stacks(id), loaded(id)} == {[], 0}
     assert [%{sender_name: "Loot", attachments: [%{item_id: @iron, quantity: 3}]}] = Mail.list_inbox(id)
     assert told_items() == [server_item_delete: guid]
+  end
+
+  # A veteran dungeon's own item, whose level is on the copy.
+  test "an item with a level of its own keeps it when its place was taken, and in the mail", %{id: id} do
+    {:ok, level} = ScaledItems.at_level(@scalpels, 80)
+
+    write = planned_loot(id, 1, @scalpels, attrs: level)
+    {:ok, _} = fill(id, [0])
+    write.()
+    assert [moved] = for(i <- DbInventory.get_items(id), i.item_id == @scalpels, do: i)
+    assert {moved.slot, Map.take(moved, ScaledItems.fields())} == {1, level}
+
+    write = planned_loot(id, 1, @scalpels, attrs: level)
+    {:ok, _} = fill(id, 2..15)
+    write.()
+    assert [%{attachments: [%{item_id: @scalpels} = sent]}] = Mail.list_inbox(id)
+    assert Map.take(sent, ScaledItems.fields()) == level
   end
 
   # Another item in each of these places of the bags.

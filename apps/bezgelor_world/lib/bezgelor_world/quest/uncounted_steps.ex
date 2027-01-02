@@ -23,10 +23,18 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
   public events spawn. (The world boss script brings one quest unit more, Tower-Engineer Renhakul 70445, who is not asked
   for: his quest, Tundra Tyrants 10059 and 10060, has another of its bosses from an event.) A quest that takes the player
   there is not handed out either while a required step names units and too few of them stand, or while nobody who takes
-  the quest stands (`unplaced/1`). "The Secret of Shiverskull Tower" (10433, 10440) is one: the console 72286 and its
+  the quest stands (`unplaced/2`). "The Secret of Shiverskull Tower" (10433, 10440) is one: the console 72286 and its
   receivers stand nowhere. Such a quest comes back by itself, too, once its units have a place.
 
-  Not asked for any other world: elsewhere a script, a spell or an instance's document may bring the units, and a missing
+  The Techno-Core (world 1982) is such a world too, and nothing stands in it yet: "Breaching the Core" (8356) and "With
+  Great Power" (8357) of Western Grimvault are handed in there. "Rotten to the Core" (8355) is not, and stays offered.
+
+  "Journey into OMNICore-1" (9716, 9729) has its steps in Western Grimvault, but the people it names, Belle Walker 67337
+  and Axis Pheydra 67338, stand in no world. (Those who take it, 62807 and 62809, do not either, but it is handed in over
+  the datachron.) For these two quests what stands is asked of all worlds (`@asked_of_all_worlds`), and they come back
+  once their people have a place.
+
+  Not asked for any other world or quest: elsewhere a script, a spell or an instance's document may bring the units, and a missing
   unit is a fault to repair. `Quest.UnservedDailies` lists the rotating dailies whose units or receivers do not stand.
   Designed (docs/design/designed-values.md, Quests).
   """
@@ -106,39 +114,52 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
       OpeningDoors.scripted_objective?(id)
   end
 
-  # Arcterra. The Halon Ring (1068) is as empty, but no player can get there.
-  @placed_worlds [3335]
+  # Arcterra and the Techno-Core. The Halon Ring (1068) is as empty, but no player can get there.
+  @placed_worlds [3335, 1982]
+
+  # Journey into OMNICore-1 (Exile, Dominion): the people it names stand in no world.
+  @asked_of_all_worlds [9716, 9729]
 
   @doc """
   What a quest of a world that holds only what we placed is waiting for: its required steps whose units do not stand
-  there, and `:receiver` when nobody who takes it does. Empty for a quest of any other world.
+  there, and `:receiver` when nobody who takes it does. For the quests of `@asked_of_all_worlds` the same of every world.
+  Empty for any other quest.
+
+  `standing` says how many of each creature stand in a world, or in `:all` of them.
   """
-  @spec unplaced(Info.t()) :: [map() | :receiver]
-  def unplaced(%Info{objectives: objectives} = info) do
+  @spec unplaced(Info.t(), (non_neg_integer() | :all -> %{non_neg_integer() => pos_integer()})) ::
+          [map() | :receiver]
+  def unplaced(%Info{objectives: objectives} = info, standing \\ &standing/1) do
     receiver_world = world_of(Info.field(info, :WorldLocation2IdReceiver))
     worlds = [receiver_world | Enum.map(objectives, &step_world/1)]
 
-    case Enum.find(@placed_worlds, &(&1 in worlds)) do
-      nil ->
-        []
+    if info.id in @asked_of_all_worlds do
+      missing(info, objectives, true, standing.(:all))
+    else
+      case Enum.find(@placed_worlds, &(&1 in worlds)) do
+        nil ->
+          []
 
-      world ->
-        standing = standing(world)
-
-        steps =
-          for o <- objectives,
-              not Info.optional?(o),
-              not Info.undriven?(o),
-              step_world(o) in [nil, world],
-              # A step that something else does wants no unit ("Complete the challenge Diabolic Drift Dash", 21134).
-              not counted?(o),
-              not enough_stand?(o, units(o), standing),
-              do: o
-
-        if receiver_world == world and not taken_back?(info, standing),
-          do: steps ++ [:receiver],
-          else: steps
+        world ->
+          there = Enum.filter(objectives, &(step_world(&1) in [nil, world]))
+          missing(info, there, receiver_world == world, standing.(world))
+      end
     end
+  end
+
+  defp missing(info, objectives, receiver?, standing) do
+    steps =
+      for o <- objectives,
+          not Info.optional?(o),
+          not Info.undriven?(o),
+          # A step that something else does wants no unit ("Complete the challenge Diabolic Drift Dash", 21134).
+          not counted?(o),
+          not enough_stand?(o, units(o), standing),
+          do: o
+
+    if receiver? and not taken_back?(info, standing),
+      do: steps ++ [:receiver],
+      else: steps
   end
 
   # A checklist step ("Access the Holo-Scroll Terminals", 4 of them) counts each unit once.
@@ -156,11 +177,17 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
   end
 
   # How many of each creature stand in the world: the placed ones, and the ones its public events spawn.
-  defp standing(world) do
-    placed = for spawn <- DesignedSpawns.for_world(world), do: spawn.creature_id
+  defp standing(:all) do
+    placed = Enum.flat_map(Map.keys(DesignedSpawns.all()), &DesignedSpawns.for_world/1)
+    count_standing(placed, Map.values(Definitions.all()))
+  end
 
+  defp standing(world),
+    do: count_standing(DesignedSpawns.for_world(world), Definitions.for_world(world))
+
+  defp count_standing(placed, definitions) do
     from_events =
-      for definition <- Definitions.for_world(world),
+      for definition <- definitions,
           specs <- [
             definition.spawns
             | Map.values(definition.objective_spawns) ++ Map.values(definition.phase_spawns)
@@ -169,7 +196,7 @@ defmodule BezgelorWorld.Quest.UncountedSteps do
           creature <- List.duplicate(spec.creature_id, spec.count),
           do: creature
 
-    Enum.frequencies(placed ++ from_events)
+    Enum.frequencies(Enum.map(placed, & &1.creature_id) ++ from_events)
   end
 
   # QuestObjectiveTypes whose `data` is a creature (KillCreature, TalkTo, ActivateEntity, SucceedCSI), and those whose

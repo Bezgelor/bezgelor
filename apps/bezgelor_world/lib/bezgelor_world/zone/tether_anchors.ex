@@ -36,7 +36,8 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
       the player dies or leaves the zone (`tick/3`, `aura_events/4`, `left/2`).
 
   Scripted encounters (Invulnotron) place their own anchors and are left alone: their casts name
-  the unit they come from.
+  the unit they come from. One that has none asks for it (the cast's `place_tether_anchor:`, an ability's `"anchor": true`:
+  the Datascape's Ice).
 
   ## A player's Tether (the Warrior's Tether Bolt, Spell4Base 32720)
 

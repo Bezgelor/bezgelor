@@ -14,6 +14,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   types (22, 23, 33-36), or another prerequisite (11) made of those
   (`BezgelorWorld.Spell.Prerequisite`). A gate with any other condition (a level, a
   faction, a public event) is not generally applied and the unit stays in view, as before.
+  One that asks only whether a challenge runs (69) is applied from the player's challenges
+  (`challenge_index/1`): what belongs to a challenge stands there for who runs it.
   A Soldier beacon for one faction (prerequisite 18 the Dominion, 19 the Exiles) is an exception: the zone
   sends it to that faction only (`faction_limited/1`). The Fiery Distraction flame (16726) is another:
   prerequisite 8589 reads objective 1's checklist bit on the individual spawn, so the zone evaluates it per
@@ -42,7 +44,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
-  Eleven creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  Thirteen creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
   above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
   "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
   checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
@@ -58,6 +60,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   shows during the second step until its own bit is set.
   And what is in the medical refrigerators of the crashed ships (51030, 8025; 51319, 8848): the bit of its refrigerator
   set in the hidden count of the opened ones and its own in the step clear, so nobody takes it from a closed one.
+  The Power Conduits "World" (45720, 52383) of "Undermining Operation" (8785): their gates (22776, 22782) show them to a
+  player who does not have the quest, or has done it, or whose bit of the hidden steps 15894 and 15895 is set. A player on
+  the quest sees the "Personal" copies in their place, which the steps have it destroy (52373, 52384, gate 22777; #1961).
   The Elect-Bomb (54651) of "Wield the Lightning" (Exile 6169, Dominion 6501) lies on the arm of each Power Drill with its
   index (`BezgelorWorld.Quest.RiggedDrills`); its gate (24629) is an OR of the two quests' gates: the unit's bit in the first
   step set, and the quest neither achieved nor completed.
@@ -73,9 +78,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
-  objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
-  condition the server does not read; and a gate that shows a unit only once its bit is set (the
-  Power Conduits of 8785, which the step itself uses).
+  objective that names no unit (4947, 5917, 6620) or is no checklist (5627); and a gate with a
+  condition the server does not read.
 
   A gate can also read the bits of a path mission (PlayerPathMissionObjectiveIsCompleted, 220): the
   Eldan Generator Controllers (56563, 64849) of the Scientist's "Power of the Resonator" (3242) are
@@ -102,6 +106,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   conditions), for units of one creature that show at different steps: the three Trained Ravenok (33660) beside Dio, one for
   each Escaped Ravenok returned (12414 to 12416: at least 1, 2 and 3 of "Raving Ravenok", 6597, or the quest achieved or
   completed). Such an entry's creature has no gate on its own bit.
+
+  A designed unit can have a gate of its own beside others of its creature: the green lights by the three Godwood Nodes of
+  "Primal Extraction" (47189, 6995) go node by node as its defence is won (`gone_with` in `designed_scenery.json`:
+  `{:unit, unit_id} => {{:not, prerequisite_id}, nil}` in `checklist_index/1`, for a prerequisite `quest_gate?/1` accepts).
 
   A few units have no visibility prerequisite in their Creature2 row but are shown only past a
   quest step all the same (`@designed`): the unit stands for a state of the world the player has
@@ -132,6 +140,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   accepted), which the client's table has for the two quests' Lead Singers. The two Desynced Singers (65056 and 64887), who go
   round one ring, have no client gate; a recording of 9621 shows one name there, not two, so they are parted the
   same way (GitHub #3061).
+
+  Judge Kain of Gallow (17216, Algoroc) is the only giver of "Alpha Strike" (3939) and "Beyond the Realm of Medicine"
+  (4719), and his own gate (7594) hides him once the servomotor of "A Call to Arm" (4294) is found. 3939 and 4294 open
+  together, so a player who did 4294 first could never take 3939, nor "The Final Showdown" (3930) and "Gallow's Savior"
+  (5425) after it. He stays until both are taken; then his gate decides. Our reading: the client has no other giver and
+  no communicator call for them (#1626).
 
   The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
   (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
@@ -196,9 +210,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
-  At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
-  placement objective done or quest turned in. The empty pedestal uses the inverse of that gate
-  when the museum displays are enabled, so the two units cannot both show on a return visit.
+  In the museums of Thayd and Illium each of the 16 filled relic displays uses its client gate:
+  placement objective done or quest turned in. The empty pedestal (`@replaced_by`) uses the inverse
+  of that gate when the museum displays are enabled, so the two units do not both show on a return
+  visit. The gate of the Genesis Prime Figurine (53850) also opens with 9148 completed, a quest of
+  another relic: its pedestal then stays for a player who still has to use it (`stand_ins/3`).
 
   A unit can also be shown only from one step of a quest on (`{:from_step, quest, index}`: while that
   objective is the player's current step, and while the quest is achieved, until it is handed in):
@@ -220,6 +236,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       still there once step 16347 ("Enter the Harmonious Portal") is credited on arrival (a place
       objective, `ObjectiveRules.location_objective?/1`). Its row has no visibility prerequisite, so
       the gate is this one (`designed_spawns.json`, rule `portal_link`).
+    * 54658, 54661 and 54662, the M.A.C.s (Mechanized Ability Coach) of Settler's Reach, Crimson Isle and Levian
+      Bay (GitHub #1306): each gives and takes in "Ability Training 101" only (8944, 9166, 9034), which the client
+      keeps from everyone (Prerequisite 6232, "level < 1", on the quests and on 54658 and 54662 themselves). They
+      are the only placed units with the ability trainer's activation flag (Creature2 `activationFlags` 16), and the
+      client's window for it throws an error when it closes (AbilityVendor.lua:88). Each is shown while its quest is
+      held: a character with 8944 from 1.2.1 or 1.2.2 can still hand it in.
     * 31923, Brinlanya Moonstone of "Data Loss" (6810): her kill (11573) comes after "Recover the stolen
       data" (11572), and the stolen data (31924) is offered only while no 31923 is within 128 m
       (its `prerequisiteIdAnimState` 11604, CreatureWithinDistance not equal). Her designed spawn stands
@@ -233,6 +255,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       12815) inside the outpost, so they were there for everyone, the quest held or not (GitHub #2153). Shown
       while the kill is the player's current step: the attack comes when the player has fallen back. No other
       spawn has these creatures. `step_gates_off: [17359, ...]` turns each off.
+
+    * 22128, the Snowshadow Saboteurs of "Hot on the Icy Trail" (5079, GitHub #2651): the ambush of its hidden,
+      optional steps (7781, three kills; 16089, "Trip the ambush trigger"). No capture has them; their designed
+      spawns stood round the giver in Thermock Hold for everyone. They now stand at the third clue, and show while
+      finding it (7424, index 2) is the player's current step: when and where retail's ambush came is not known. No
+      other quest or spawn has this creature. `step_gates_off: [22128]` turns it off.
 
     * 46525, the Loving Mutation of "An All-Consuming Passion" (Exile 8806, Dominion 8818, #969): what the
       Dazed Mutation becomes once she has devoured her mate ("Once there, she lovingly devoured him before
@@ -319,6 +347,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Prerequisites that ask for the player's faction alone: 18 the Dominion, 19 the Exiles.
   @beacon_factions %{18 => 166, 19 => 167}
   @designed %{
+    # Judge Kain of Gallow (#1626): his own gate (7594), and from 4786 (6951) until both quests only he gives are taken.
+    17_216 => {:any, [7594, {:all, [6951, {:untaken, [3939, 4719]}]}]},
+    # Sergeant Kormak of Tremor Ridge (#1626): until 3765 is achieved (6904) and both quests only he gives are taken, then
+    # the later copy (6910).
+    16_664 => {:any, [6904, {:untaken, [3785, 4952]}]},
+    21_263 => {:all, [6910, {:not, {:untaken, [3785, 4952]}}]},
     # The earlier Exo-Lab Artemis Zin: hidden once 50949's gate (19189) is met (one copy stands).
     26_072 => {:not, 19_189},
     # The Exo-Lab A37 Caretaker: A until Security Sync and Fragmented Memory are completed, then B.
@@ -372,6 +406,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The parked taxi on Annihilator Silo N22, after the same quest: its client gate 12883 is not applied.
     34_343 => 12_096
   }
+  # The later copy of an NPC on the spot of the earlier one, and that earlier one: Sergeant Kormak of Tremor Ridge
+  # (#1626). While the earlier one stays for a quest only he takes in (`stand_ins/3`), the later one is out of view.
+  @one_at_a_time %{21_263 => 16_664}
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
   # open from the accept).
@@ -385,6 +422,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     31_923 => {:objective_active, 6810, 1},
     # The Harmonious Portal of Power Uncorrupts (bez-933): shown while the quest is held.
     59_643 => {:quest_held, 9068},
+    # The M.A.C. ability trainers (#1306): while their "Ability Training 101" is held.
+    54_658 => {:quest_held, 8944},
+    54_661 => {:quest_held, 9166},
+    54_662 => {:quest_held, 9034},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
     33_560 => 13_084,
     # The Stormwing attackers of Skywatch Must Hold (#2153): while their kill (6538, index 1) is the step.
@@ -393,6 +434,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     22_312 => {:objective_active, 4733, 1},
     22_313 => {:objective_active, 4733, 1},
     22_318 => {:objective_active, 4733, 1},
+    # The ambush of Hot on the Icy Trail (#2651): while the third clue (7424, index 2) is the step.
+    22_128 => {:objective_active, 5079, 2},
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4},
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
@@ -430,7 +473,26 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
-  @replaced_by %{53_739 => 53_740, 53_756 => 53_757}
+  # The empty pedestal of each relic quest (9092, 9093, 9129, 9136 to 9148; the unit its one objective
+  # names) and the filled display that takes its place ("Relic Quest End Q9092" and so on).
+  @replaced_by %{
+    53_434 => 53_570,
+    53_610 => 53_612,
+    53_703 => 53_704,
+    53_739 => 53_740,
+    53_756 => 53_757,
+    53_803 => 53_824,
+    53_813 => 53_814,
+    53_816 => 53_817,
+    53_834 => 53_841,
+    53_836 => 53_843,
+    53_837 => 53_835,
+    53_838 => 53_847,
+    53_848 => 53_850,
+    53_856 => 53_857,
+    53_859 => 53_860,
+    53_877 => 53_853
+  }
 
   # Exo-Lab Prime places both variants at each marker. Only the discovered
   # Creature2 row owns the lore entry. Its companion carries Activate (1817).
@@ -443,6 +505,28 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     48_447 => {575, true},
     48_448 => {575, false}
   }
+
+  @type unit_gates :: %{non_neg_integer() => {non_neg_integer(), non_neg_integer()}}
+
+  @doc """
+  The placed units that only who has done a step of a quest sees, by unit id: `{quest, step}` (`"shown_after_step"` of
+  `designed_scenery.json`). For a creature that stands elsewhere for everybody: the Psionic Portals a player's dynamo
+  opens in the camps ("Psychic Rescue in Progress" 9063, 9122) are the Creature2 of the ways out of the Mind.
+  """
+  @spec unit_index(map()) :: unit_gates()
+  def unit_index(%{creatures: creatures}),
+    do: for({unit, %{spawn_def: %{shown_after: gate}}} <- creatures, into: %{}, do: {unit, gate})
+
+  def unit_index(_zone_creatures), do: %{}
+
+  @doc "The units of `unit_index/1` that a player with quest log `log` does not see."
+  @spec unit_hidden(unit_gates(), QuestLog.t()) :: MapSet.t(non_neg_integer())
+  def unit_hidden(gates, log) do
+    for {unit, {quest_id, step}} <- gates,
+        not QuestLog.objective_complete?(log, quest_id, step),
+        into: MapSet.new(),
+        do: unit
+  end
 
   @type datacube_gates :: %{non_neg_integer() => {non_neg_integer(), boolean()}}
 
@@ -477,6 +561,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           | {:quest_held, non_neg_integer()}
           | {:from_step, non_neg_integer(), non_neg_integer()}
           | {:all_completed, [non_neg_integer()]}
+          | {:untaken, [non_neg_integer()]}
           | LiveEventGivers.giver_gate()
           | {:not, gate()}
           | {:any, [gate()]}
@@ -599,8 +684,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
   # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power", the
   # Exile Battle Standards of "Striking Morale", the Flank Point Arrow of "Gates of Fire" and the Psi-Pository Deployment
-  # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", and the bombs on the
-  # Power Drills of "Wield the Lightning" (`Quest.RiggedDrills`).
+  # Target of "Rocket Surgery", the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", the Power Conduits
+  # "World" of "Undermining Operation", and the bombs on the Power Drills of "Wield the Lightning" (`Quest.RiggedDrills`).
   @whole_gates [
     39_841,
     39_904,
@@ -612,6 +697,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     52_686,
     51_030,
     51_319,
+    45_720,
+    52_383,
     54_651
   ]
 
@@ -748,7 +835,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
   @spec checklist_index(map()) :: %{
           (non_neg_integer() | {:unit, non_neg_integer()}) =>
-            non_neg_integer() | {non_neg_integer(), non_neg_integer() | nil}
+            non_neg_integer() | {gate(), non_neg_integer() | nil}
         }
   def checklist_index(%{creatures: creatures}) do
     ids =
@@ -762,7 +849,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       for id <- ids,
           gate = checklist_gate(id) || whole_gate(id),
           gate != nil,
-          into: %{},
+          into: leaving(creatures),
           do: {id, gate}
 
     placed =
@@ -776,6 +863,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def checklist_index(_zone_creatures), do: %{}
+
+  # A designed unit with a `gone_with` of its own (`BezgelorWorld.DesignedSpawns`) is there until that prerequisite is met.
+  defp leaving(creatures) do
+    for {unit_id, %{spawn_def: %{gone_with: id}}} <- creatures,
+        quest_gate?(id),
+        into: %{},
+        do: {{:unit, unit_id}, {{:not, id}, nil}}
+  end
 
   # The units of `creature_id` paired with the nearest unit that every objective of the gate counts,
   # when each of them has such a unit within @follow_radius; else none.
@@ -835,7 +930,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
            {gate, idx} = key <- unit_gate(gates, unit_id, creature) do
         met =
           Map.put_new_lazy(met, key, fn ->
-            Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
+            unit_gate_met?(gate, idx, log)
           end)
 
         {if(met[key], do: hidden, else: MapSet.put(hidden, unit_id)), met}
@@ -847,6 +942,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def checklist_hidden(_zone_creatures, _gates, _log), do: MapSet.new()
+
+  defp unit_gate_met?({:not, gate}, idx, log), do: not unit_gate_met?(gate, idx, log)
+
+  defp unit_gate_met?(gate, idx, log),
+    do: Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
 
   defp gated_units({:unit, unit_id}, _units), do: [unit_id]
   defp gated_units(creature_id, units), do: Map.keys(Map.get(units, creature_id, %{}))
@@ -899,6 +999,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     do:
       match?(%QuestLog{}, log) and
         Enum.all?(quest_ids, &(QuestLog.quest_state(log, &1) == @completed))
+
+  # One of the quests still to take: neither held nor handed in (the only giver of a quest, who stays for it).
+  def shown?({:untaken, quest_ids}, log),
+    do:
+      match?(%QuestLog{}, log) and
+        Enum.any?(
+          quest_ids,
+          &(QuestLog.quest_state(log, &1) not in [@accepted, @achieved, @completed])
+        )
 
   # Held: accepted, or achieved and not yet handed in (completed, 3, is no longer held).
   def shown?({:quest_held, quest_id}, log),
@@ -1004,8 +1113,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         |> MapSet.reject(&is_map_key(@step_gates, &1))
         |> stand_ins(shown, log)
 
-      for id <- gated_out,
-          not MapSet.member?(stay, id),
+      twins = for {later, earlier} <- @one_at_a_time, MapSet.member?(stay, earlier), do: later
+
+      for id <- twins ++ MapSet.to_list(MapSet.difference(gated_out, stay)),
           {unit_id, _} <- Map.get(units, id, %{}),
           not own_copy?(zone.creatures[unit_id]),
           into: MapSet.new(),
@@ -1025,11 +1135,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   A gate shows the copy of an NPC for one step of a story, and the next step's copy takes over
   (Sergeant Kormak of Tremor Ridge is 16664 until "He's the Brains" 3765 is achieved, then 21263,
-  who takes it in). Where the zone does not have the copy for the player's step (the captured
-  world has no spawn of 21263, nor of 53295, Rogum's escort copy for "Touring Woodhaven" 9087),
-  the copy it has stands in for it, as it did before the gates were applied, so the step can
-  still be done. Designed (docs/design/designed-values.md, Quests:
-  "Quest-state copies of an NPC").
+  who takes it in; `designed_scenery.json` has him, GitHub #1626). Where the zone does not have the copy for the
+  player's step (53295, Rogum's escort copy for "Touring Woodhaven" 9087, comes with the tour only), the copy it has
+  stands in for it, as it did before the gates were applied, so the step can still be done. A giver has no stand-in.
+  One who stays for a hand-in keeps the later copy on his spot out of view (`@one_at_a_time`). Designed
+  (docs/design/designed-values.md, Quests: "Quest-state copies of an NPC").
   """
   @spec stand_ins(MapSet.t(), MapSet.t(), struct()) :: MapSet.t()
   def stand_ins(hidden_ids, shown_ids, log) do
@@ -1133,6 +1243,58 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def path_index(_zone_creatures), do: %{}
+
+  # PrerequisiteType ChallengeRequirement: the challenge runs (or, NotEqual, does not).
+  @challenge_running 69
+
+  @doc """
+  The units of `zone_creatures` whose client gate asks only whether a challenge runs, `%{unit_id => prerequisite}`: the
+  Thayd Vinds (53365) of "Bursting Their Bubble" (1004). The zone indexes them when it loads.
+  """
+  @spec challenge_index(map()) :: %{non_neg_integer() => non_neg_integer()}
+  def challenge_index(%{creatures: creatures}) do
+    gates =
+      for id <- creatures |> Enum.map(fn {_, c} -> creature_id(c) end) |> Enum.uniq(),
+          id != nil,
+          {:ok, row} <- [Store.get_creature_full(id)],
+          gate = Map.get(row, :prerequisiteIdVisibility, 0),
+          is_integer(gate) and gate > 0,
+          challenge_only?(gate),
+          into: %{},
+          do: {id, gate}
+
+    for {unit_id, creature} <- creatures,
+        gate = gates[creature_id(creature)],
+        into: %{},
+        do: {unit_id, gate}
+  end
+
+  def challenge_index(_zone_creatures), do: %{}
+
+  @doc """
+  The units of `gates` (`challenge_index/1`) a player does not see; `view` is what is known of their challenges
+  (`BezgelorWorld.Zone.PlayerChallenges.unit_view/2`).
+  """
+  @spec challenge_hidden(map(), map()) :: MapSet.t()
+  def challenge_hidden(gates, view) do
+    view = Map.put(view, :type, :player)
+
+    for {unit_id, gate} <- gates,
+        not Prerequisite.met?(gate, view),
+        into: MapSet.new(),
+        do: unit_id
+  end
+
+  defp challenge_only?(id) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        conditions = conditions(entry)
+        conditions != [] and Enum.all?(conditions, &match?({@challenge_running, _, _, _}, &1))
+
+      _ ->
+        false
+    end
+  end
 
   @doc """
   The units of `gates` (`path_index/1`) a player does not see; `view` is what the player's path holds
