@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   Order: deflect roll -> base damage (stat parameters + entity parameters, scaled
   by the effect's multiplier and the attacker's damage-dealt multiplier) ->
+  the difference of level (`level_factor/2`) ->
   variance (95-102%) and Vigor -> armor mitigation -> crit -> glance -> shield absorb.
 
   Units are maps:
@@ -97,6 +98,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @entity_type_ghost 23
 
   @target_health_parameters [@target_max_health, @target_current_health, @target_missing_health]
+  @target_shield_parameters [@target_shield_capacity, @target_max_shield_capacity, @target_missing_shields]
   @stat_parameters [@brutality, @finesse, @tech, @moxie, @insight, @grit, @assault_power, @support_power]
 
   # Property
@@ -358,6 +360,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
         |> creature_scaled(attacker, victim)
         |> swing_scaled(attacker, victim, effect)
+        |> level_scaled(attacker, victim, effect)
 
       damage = trunc(base * (random.(95, 103) / 100) * vigor_factor(attacker))
       # Strikethrough beyond the victim's deflect pierces armor.
@@ -597,6 +600,57 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       _ -> false
     end
   end
+
+  # 5 % a level, at most 25 % (docs/design/designed-values.md, "A hit is worth 5 % less ...").
+  @per_level_apart 0.05
+  @most_levels_apart 5
+
+  @doc """
+  What the difference of level makes of a hit between a player's side (a player, its pet, the vehicle it fights in)
+  and a creature: 5 % more for each level the attacker stands above its target, 5 % less for each below, up to
+  5 levels. 1.0 at equal level, between two players' sides, between creatures and when a level is unknown.
+
+  Measured in retail recordings for a player's side hitting creatures, from one level above to three below. The
+  rest is designed: the limit, the larger differences and the size for a creature's hit on a player, of which the
+  patch notes say only that a higher one hurts more. The client's damage and rating formulas compare no levels: the rule
+  was the server's.
+  """
+  @spec level_factor(unit(), unit()) :: float()
+  def level_factor(attacker, victim) do
+    with true <- player_side?(attacker) != player_side?(victim),
+         from when is_integer(from) <- fighting_level(attacker),
+         to when is_integer(to) <- fighting_level(victim) do
+      apart = (from - to) |> max(-@most_levels_apart) |> min(@most_levels_apart)
+      1.0 + @per_level_apart * apart
+    else
+      _ -> 1.0
+    end
+  end
+
+  # A creature's share of its target's health, alone or with a share of its shield, is left as its row has it
+  # (designed): such rows are mostly an encounter's own mechanics, and one meant to kill would spare a player a few
+  # levels above. The recordings' vehicle spells are shares of health too, and those do follow the levels.
+  defp level_scaled(base, attacker, victim, effect) do
+    if not player_side?(attacker) and share_of_target?(effect),
+      do: base,
+      else: round(base * level_factor(attacker, victim))
+  end
+
+  # Nothing but shares of the target's health and shield, at least one of them of its health. (`health_share?/1`,
+  # health alone, also decides on armor and critical hits.)
+  defp share_of_target?(effect) do
+    types = for {type, value} <- parameters(effect), value != 0.0, do: type
+
+    Enum.any?(types, &(&1 in @target_health_parameters)) and
+      Enum.all?(types, &(&1 in @target_health_parameters or &1 in @target_shield_parameters))
+  end
+
+  defp player_side?(unit), do: not npc?(unit) or owned?(unit)
+
+  # A class pet's own level is its owner's real one; `:owner_level` is the one the owner plays at
+  # (`Zone.Pets.with_owner_side/2`).
+  defp fighting_level(unit),
+    do: Map.get(unit, :owner_level) || Map.get(unit, :combat_level) || Map.get(unit, :level)
 
   @doc "The realm's creature damage multiplier (`creature_scaled/3`); 1.0 when unset."
   @spec creature_damage_multiplier() :: float()
@@ -1296,7 +1350,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       pct = datafloat02 + k * e * cos(e / (e + datafloat03) * pi / 2),  e = rating - t
 
   and the value is `min(pct / 100 + base, dataint01 / 100)`, never below 0.
-  `level` is the unit's own level (the client has no attacker-versus-victim term).
+  `level` is the unit's own level: the client's rating routine compares no two levels. What the difference of
+  level makes of a hit is a rule of the server's (`level_factor/2`).
   """
   @spec rating_value(non_neg_integer(), pos_integer(), number(), number()) :: float()
   def rating_value(formula_id, level, rating, base) do

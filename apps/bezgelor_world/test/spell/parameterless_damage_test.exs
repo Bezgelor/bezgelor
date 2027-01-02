@@ -75,8 +75,10 @@ defmodule BezgelorWorld.Spell.ParameterlessDamageTest do
       me = player(24, %{})
       fixed = fn _low, high -> high - 1 end
 
-      expected = DamageCalculator.auto_attack_damage(yeti, me)
-      assert expected > 0
+      attack = DamageCalculator.auto_attack_damage(yeti, me)
+      assert attack > 0
+      # (from far below the player's level: `DamageCalculator.level_factor/2`)
+      expected = round(attack * 0.75)
 
       assert {:hit, %{raw_damage: ^expected}} =
                DamageCalculator.calculate(yeti, me, @parameterless, random: fixed)

@@ -2819,7 +2819,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
 
     refute BezgelorCore.AI.in_combat?(now.().ai)
 
-    # Orbital Strike: 6% of its health, and it walks on. (The zone's first ground cast may take seconds.)
+    # Orbital Strike: its 6% of the Osun's health, a quarter less for this level 20 player, and it walks on.
+    # (The zone's first ground cast may take seconds.)
     full = now.().entity.health
     assert press(key, guid, set, 0, at.()) == :cast
     assert again_until(
