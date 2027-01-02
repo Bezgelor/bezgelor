@@ -1397,14 +1397,15 @@
     },
     "196": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 1,
+      "routes": {
+        "evaluated": 1
+      },
       "rows": 40,
-      "unhandled_count": 40,
+      "unhandled_count": 39,
       "unhandled_sample": [
         10374,
         19197,
-        19458,
         19914,
         19914,
         19935,
@@ -1426,7 +1427,8 @@
         30557,
         30884,
         30884,
-        31051
+        31051,
+        39932
       ]
     },
     "199": {
