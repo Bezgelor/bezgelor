@@ -221,7 +221,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         state = put_in(state.player_info[guid], HouseBar.entered(state.player_info[guid]))
         HousingProps.introduce(state, connection)
         HousingMicrophone.entered(state, guid, connection)
-        HousingBuffs.entered(state)
+        HousingBuffs.entered(state, guid)
 
       _ ->
         state
@@ -335,12 +335,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end
   end
 
-  # The usable decor's props follow the decor, when the decor changed (a term compare that is
-  # instant while the map is the same one).
+  # The usable decor's props and the decor's buffs follow the decor, when the decor changed (a term
+  # compare that is instant while the map is the same one).
   defp reconcile_props(state, decor_before) do
     case residence(state) do
       %{decor: ^decor_before} -> state
-      _ -> HousingProps.reconcile(state, decor_before)
+      _ -> state |> HousingProps.reconcile(decor_before) |> HousingBuffs.decor_changed()
     end
   end
 
@@ -1403,7 +1403,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp do_call(state, _r, :snapshot), do: {{:ok, snapshot(state)}, state}
 
-  # The harvest nodes the zone holds for a plot, the interior buffs of the players inside
+  # The harvest nodes the zone holds for a plot, the decor buffs of the players here
   # and the usable-decor units (the portal's inspector and the tests).
   defp do_call(state, _r, {:plug_nodes, index}) do
     nodes =

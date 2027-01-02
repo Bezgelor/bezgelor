@@ -5,6 +5,9 @@ defmodule BezgelorProtocol.Packets.World.ServerUnitAware do
   show it sent when a creature is first hit, before ServerUnitTagOwner, with the hitter as
   the second word (quanticascience); the client does not use that word.
 
+  The client also ends the visual effects the creature appeared with, those of a unit that is nothing else included, so
+  the zone sends it only for a creature that fights (`BezgelorWorld.Zone.Loot`).
+
   `unit_id` uint32, `other_id` uint32.
   """
   @behaviour BezgelorProtocol.Packet.Writable

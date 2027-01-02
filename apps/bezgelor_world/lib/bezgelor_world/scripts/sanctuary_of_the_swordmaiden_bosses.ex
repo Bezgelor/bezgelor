@@ -132,7 +132,11 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.Chime do
         s = state(ctx)
         now = Context.now(ctx)
 
-        case if(s.ready_at == nil or now >= s.ready_at, do: Enum.filter(Context.players_in_range(ctx, position, @touch), & &1.alive?), else: []) do
+        # (a player in the Void touches nothing: Resonance would not reach them, and the map script would count it)
+        near = Context.reached(ctx, Context.players_in_range(ctx, position, @touch))
+        ready? = s.ready_at == nil or now >= s.ready_at
+
+        case Enum.filter(near, &(ready? and &1.alive?)) do
           [player | _] ->
             {[{:apply_aura, player.guid, @resonance, me.guid}, {:signal, :map, "resonance", player.guid}, {:timer, :poll, @poll_ms}],
              %{s | ready_at: now + @cooldown_ms}}
@@ -173,7 +177,7 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.ReverberationUnit do
         [{:despawn, :self}]
 
       players ->
-        target = Enum.random(players)
+        target = Enum.random(Context.within_reach(ctx, players))
 
         [
           {:set_flags, :self, %{passive: true, stationary: true, invulnerable: true}},
@@ -223,7 +227,7 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.Ondu do
         :ok
 
       players ->
-        radiant = Enum.random(players)
+        radiant = Enum.random(Context.within_reach(ctx, players))
         owner = ctx.owner
 
         Bezgelor.Events.emit(:encounter_mechanic, %{character_id: radiant.character_id, name: "Ondu Lifeweaver", mechanic: "creeping_blight", outcome: "radiant"})
@@ -300,7 +304,8 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.BlightBomb do
   def on_timer(:poll, _data, ctx) do
     case Context.owner(ctx) do
       %{position: position, alive?: true} ->
-        near_player = Enum.any?(Context.players_in_range(ctx, position, @touch), & &1.alive?)
+        near = Context.reached(ctx, Context.players_in_range(ctx, position, @touch))
+        near_player = Enum.any?(near, & &1.alive?)
         near_boss = match?(%{position: p} when p != nil, ondu(ctx)) and Context.distance(position, ondu(ctx).position) <= @reach
 
         if near_player or near_boss,
@@ -362,11 +367,11 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.MoldwoodGrowth do
   @impl true
   def on_timer(:hatch, _data, ctx) do
     case Context.owner(ctx) do
-      %{alive?: true, position: position, creature_id: id, level: level} ->
+      %{alive?: true, position: position, creature_id: id, level: level, add_of: skash} ->
         gaze = if id == 70_950, do: 40_404, else: 40_402
         Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Moldwood Overlord Skash", mechanic: "egg", outcome: "hatched"})
         # (its egg brings it, not Skash, and he lays eggs as long as the fight lasts: no experience)
-        [{:spawn, gaze, position, tag: :gazes, aggro: true, faction: 978, level: level, experience: false}, {:despawn, :self}]
+        [{:spawn, gaze, position, tag: :gazes, aggro: true, faction: 978, level: level, experience: false, fight_of: skash}, {:despawn, :self}]
 
       _ ->
         :ok

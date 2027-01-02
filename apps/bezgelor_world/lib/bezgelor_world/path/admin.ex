@@ -142,7 +142,7 @@ defmodule BezgelorWorld.Path.Admin do
     missions =
       for episode <- episodes,
           row <- PathData.episode_missions(episode, faction),
-          do: mission_row(row, Map.get(path.missions, row.id) || Missions.new(row))
+          do: mission_row(row, Map.get(path.missions, row.id) || Missions.new(row), faction)
 
     %{
       online?: online?,
@@ -154,8 +154,8 @@ defmodule BezgelorWorld.Path.Admin do
     }
   end
 
-  defp mission_row(row, progress) do
-    needed = Missions.needed_for(row)
+  defp mission_row(row, progress, faction) do
+    needed = Missions.needed_for(row, faction)
     style = Missions.style(row)
 
     done =
@@ -224,9 +224,13 @@ defmodule BezgelorWorld.Path.Admin do
         {:error, :not_found}
 
       character ->
-        row = PathData.for_player(row, character.faction_id)
         progress = Missions.new(row)
-        progress = if op == :complete, do: Missions.complete(progress, row), else: progress
+
+        progress =
+          if op == :complete,
+            do: Missions.complete(progress, row, character.faction_id),
+            else: progress
+
         Store.impl().save_mission(character_id, progress)
     end
   end

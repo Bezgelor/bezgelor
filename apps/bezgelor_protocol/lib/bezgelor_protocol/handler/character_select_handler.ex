@@ -17,7 +17,7 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
 
   @behaviour BezgelorProtocol.Handler
   alias BezgelorProtocol.Packets.World.{ClientCharacterSelect, ServerCharacterSelectFail}
-  alias BezgelorProtocol.{Connection, MapEntry, PacketReader, PacketWriter}
+  alias BezgelorProtocol.{Connection, EntryHandover, MapEntry, PacketReader, PacketWriter}
   alias BezgelorDb.Characters
   alias BezgelorCore.Zone
 
@@ -46,26 +46,66 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
       Logger.warning("Character select attempted without authenticated account")
       {:error, :not_authenticated}
     else
-      # Read the position and announce the unit id on the same side of a world change.
-      Connection.with_world_lock(state.session_data, fn ->
-        do_select(account_id, packet.character_id, state)
-      end)
+      select_of_account(account_id, packet.character_id, state)
     end
   end
 
-  defp do_select(account_id, character_id, state) do
-    # A quick relog: the last session's queued writes land first (BezgelorDb.WriteBehind). While they can't, the character
-    # would be read as it was before them.
-    case is_integer(character_id) and BezgelorDb.WriteBehind.flush(character_id) do
-      {:error, :timeout} -> refuse(state)
-      _ -> select_stored(account_id, character_id, state)
+  # Only a character of this account on this realm has a claim to the others' place in the world.
+  defp select_of_account(account_id, character_id, state) do
+    this_realm_id = BezgelorCore.Realm.id()
+
+    case stored(character_id, fn -> Characters.ids_and_realms(account_id) end) do
+      {:error, :unavailable} ->
+        refuse(state)
+
+      characters ->
+        case List.keyfind(characters, character_id, 0) do
+          {_, ^this_realm_id} ->
+            ids = for {id, _realm_id} <- characters, do: id
+            state = Connection.leave_other(state, character_id)
+            select_free(account_id, character_id, ids, state, EntryHandover.deadline())
+
+          # (not of this account, or of another realm: it is told so there)
+          _ ->
+            select_stored(account_id, character_id, state)
+        end
+    end
+  end
+
+  # Another connection that has this character gives it up first, and one that has another of the account's signs that out.
+  # What they were at is stored before this one is read. All that before the lock is taken; one that made its choice
+  # meanwhile is asked as well. When it takes too long the client is told to try again in a minute.
+  defp select_free(account_id, character_id, ids, state, deadline) do
+    standing =
+      EntryHandover.take_over(
+        account_id,
+        character_id,
+        state.session_data[:taken_over] || [],
+        deadline
+      )
+
+    state = if standing == [], do: state, else: put_in(state.session_data[:taken_over], standing)
+    :ok = EntryHandover.sign_out_others(account_id, character_id, standing, deadline)
+
+    with :ok <- EntryHandover.settle(account_id, character_id, ids, deadline),
+         # Read the position and announce the unit id on the same side of a world change.
+         :taken <-
+           Connection.with_world_lock(state.session_data, fn ->
+             if EntryHandover.free?(account_id, character_id, ids, standing),
+               do: select_stored(account_id, character_id, state),
+               else: :taken
+           end) do
+      select_free(account_id, character_id, ids, state, deadline)
+    else
+      {:error, :timeout} -> refuse(state, ServerCharacterSelectFail.in_world())
+      selected -> selected
     end
   end
 
   defp select_stored(account_id, character_id, state) do
     this_realm_id = BezgelorCore.Realm.id()
 
-    case stored_character(account_id, character_id) do
+    case stored(character_id, fn -> Characters.get_character(account_id, character_id) end) do
       {:error, :unavailable} ->
         refuse(state)
 
@@ -92,8 +132,8 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
   end
 
   # A database that is away is no reason to lose the connection: the player can choose again.
-  defp stored_character(account_id, character_id) do
-    Characters.get_character(account_id, character_id)
+  defp stored(character_id, read) do
+    read.()
   rescue
     error in DBConnection.ConnectionError ->
       Logger.error("Character #{character_id} not read: #{Exception.message(error)}")
@@ -148,9 +188,10 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
     end
   end
 
-  # ServerCharacterSelectFail (Failed); the connection stays open on the character select.
-  defp refuse(state) do
-    {:ok, writer} = ServerCharacterSelectFail.write(ServerCharacterSelectFail.failed(), PacketWriter.new())
+  # ServerCharacterSelectFail; the connection stays open on the character select.
+  defp refuse(state, why \\ ServerCharacterSelectFail.failed()) do
+    {:ok, writer} = ServerCharacterSelectFail.write(why, PacketWriter.new())
+    state = Connection.release_taken_over(state)
     {:reply_world_encrypted, :server_character_select_fail, PacketWriter.to_binary(writer), state}
   end
 

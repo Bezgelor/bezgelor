@@ -13,10 +13,11 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
 
   alias BezgelorDb.{Accounts, Characters, Guilds, Realms}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityVisualUpdate}
   alias BezgelorWorld.Guild.{Manager, Result}
   alias BezgelorWorld.{CombatCase, MailFixtures}
   alias BezgelorWorld.TestClient
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag :database
   @moduletag timeout: 400_000
@@ -224,7 +225,47 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     TestClient.send_packet(client, :client_guild_bank_tab_open, payload)
   end
 
+  defp modify_standard(client, gid, background, foreground, scan_lines) do
+    payload =
+      PacketWriter.new()
+      |> identity(gid)
+      |> part([background, 0, 0, 0])
+      |> part([foreground, 0, 0, 0])
+      |> part([scan_lines, 0, 0, 0])
+      |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_guild_standard_modify, payload)
+  end
+
+  # ClientGuildHolomarkUpdate: left, right and back hidden, near
+  defp holomark_choice(client, bits) do
+    payload =
+      Enum.reduce(bits, PacketWriter.new(), &PacketWriter.write_bits(&2, &1, 1))
+      |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_guild_holomark_update, payload)
+  end
+
   ## Server messages
+
+  # The next ServerEntityVisualUpdate of `guid` whose item visuals in the seven GuildStandard* slots are `expected`.
+  defp expect_holomark(client, guid, expected) do
+    {client, payload} = TestClient.expect(client, :server_entity_visual_update, 10_000)
+    {:ok, update, _} = ServerEntityVisualUpdate.read(PacketReader.new(payload))
+
+    if update.unit_id == guid and holomark(update.item_visuals) == expected,
+      do: client,
+      else: expect_holomark(client, guid, expected)
+  end
+
+  defp holomark(visuals),
+    do:
+      for(
+        {slot, display, _, _} <- visuals,
+        slot in [52, 54, 55, 56, 61, 62, 63],
+        do: {slot, display},
+        into: %{}
+      )
 
   # ServerGuildResult: identity, reference id u32, name, result 8
   defp parse_result(payload) do
@@ -395,6 +436,55 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     {a, _} = TestClient.expect(a, :server_guild_remove, 10_000)
     assert Manager.guild(gid) == nil
     assert Guilds.get(gid).deleted_at
+
+    TestClient.close(a)
+    TestClient.close(b)
+    Process.sleep(300)
+  end
+
+  test "a member wears the guild's holomark, where the player wants it, until the guild is gone",
+       ctx do
+    alpha = ctx.alpha.character
+    guid = BezgelorCore.EntityId.player(alpha.id)
+    a = enter(ctx.port, ctx.alpha)
+    b = enter(ctx.port, ctx.beta)
+
+    # -- The founder wears it at once: the parts 4, 5 and 6 of GuildStandardPart, the projector, and
+    #    the back and both shoulders seen from afar. The founder and the other player both see it.
+    a = register(a, "Bright Banner", npc(@registrar))
+    a = expect_result(a, :you_created)
+    gid = Manager.guild_ids(alpha.id) |> hd()
+
+    worn = %{52 => 2961, 54 => 2634, 55 => 2635, 56 => 5411, 61 => 5580, 62 => 5581, 63 => 5582}
+    a = expect_holomark(a, guid, worn)
+    b = expect_holomark(b, guid, worn)
+
+    # -- Left shoulder off, near: kept in the character's flags (0x20 and 0x200), the other flags stay
+    {:ok, _} = Characters.set_flag(alpha.id, 0x8, true)
+    # (the flags told at the map's entry are still in the client's inbox)
+    {a, entered} = TestClient.expect(a, :server_character_flags_updated, 10_000)
+    assert entered == <<0::little-32>>
+    a = holomark_choice(a, [1, 0, 0, 1])
+    {a, flags} = TestClient.expect(a, :server_character_flags_updated, 10_000)
+    assert flags == <<0x228::little-32>>
+    near = %{52 => 2961, 54 => 2634, 55 => 2635, 56 => 5411, 61 => 7163, 63 => 7165}
+    b = expect_holomark(b, guid, near)
+
+    # -- Another background (part 61 is GuildBanner_IconBack_019)
+    :ok = Manager.add_influence(gid, 1_000)
+    a = modify_standard(a, gid, 61, 5, 6)
+    a = expect_result(a, :standard_changed)
+    changed = %{near | 54 => 5474}
+    b = expect_holomark(b, guid, changed)
+
+    # -- Who comes later sees it in the player's create
+    character = :sys.get_state(Instance.via_tuple(@world_id, 1)).player_info[guid].character
+    assert holomark(ServerEntityCreate.player_visuals(character)) == changed
+
+    # -- No guild, no holomark
+    a = operation(a, gid, 1)
+    {a, _} = TestClient.expect(a, :server_guild_remove, 10_000)
+    b = expect_holomark(b, guid, %{})
 
     TestClient.close(a)
     TestClient.close(b)

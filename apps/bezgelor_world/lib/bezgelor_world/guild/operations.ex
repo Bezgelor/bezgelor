@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Guild.Operations do
 
   import Bitwise
 
-  alias BezgelorWorld.Guild.{Core, Permissions, Result}
+  alias BezgelorData.Store
+  alias BezgelorWorld.Guild.{Core, Permissions, Result, Rules}
   alias BezgelorWorld.Social.{Friends, Presence}
 
   @doc """
@@ -83,10 +84,16 @@ defmodule BezgelorWorld.Guild.Operations do
   end
 
   defp run(state, cid, gid, :purchase_perk, op, now) do
-    Core.purchase_perk(state, cid, gid, op.data, completed_achievements(gid), now)
+    if charged_for_nothing?(state, cid, gid, op.data, :purchase_perk),
+      do: no_effect_yet(state, cid, gid, op.data, "bought"),
+      else: Core.purchase_perk(state, cid, gid, op.data, completed_achievements(gid), now)
   end
 
-  defp run(state, cid, gid, :activate_perk, op, now), do: Core.activate_perk(state, cid, gid, op.data, now)
+  defp run(state, cid, gid, :activate_perk, op, now) do
+    if charged_for_nothing?(state, cid, gid, op.data, :activate_perk),
+      do: no_effect_yet(state, cid, gid, op.data, "activated"),
+      else: Core.activate_perk(state, cid, gid, op.data, now)
+  end
 
   defp run(state, cid, gid, :recruitment_description, op, _now),
     do: Core.recruitment(state, cid, gid, :description, op.text)
@@ -107,6 +114,37 @@ defmodule BezgelorWorld.Guild.Operations do
 
   defp run(state, _cid, gid, operation, _op, _now) do
     {state, [{:log, :debug, "[Guild] operation #{inspect(operation)} on guild #{gid} is not handled here"}]}
+  end
+
+  # A member who may spend the guild's influence asks for a perk that does nothing yet (`Rules.perk_works?/1`). Every other
+  # request is the core's to answer: from someone who may not, for an unknown perk, to buy one again, to activate one the
+  # guild does not have.
+  defp charged_for_nothing?(state, cid, gid, perk_id, operation) do
+    with %{type: 1, perks: perks} = guild <- Core.guild(state, gid),
+         true <- Core.can?(guild, cid, :spend_influence),
+         {:ok, perk} <- Store.get_guild_perk(perk_id) do
+      asked? =
+        case operation do
+          :purchase_perk ->
+            not Map.has_key?(perks, perk_id)
+
+          :activate_perk ->
+            Map.has_key?(perks, perk_id) and Map.get(perk, :activateInfluenceCost, 0) > 0
+        end
+
+      asked? and not Rules.perk_works?(perk_id)
+    else
+      _ -> false
+    end
+  end
+
+  defp no_effect_yet(state, cid, gid, perk_id, what) do
+    {state,
+     [
+       {:system_message, cid,
+        "This guild perk doesn't work yet, so it can't be #{what}. No influence was spent."},
+       {:log, :info, "[Guild] perk #{perk_id} not #{what} for guild #{gid}: it has no effect yet"}
+     ]}
   end
 
   # The guild's completed achievement ids (perks that need one).

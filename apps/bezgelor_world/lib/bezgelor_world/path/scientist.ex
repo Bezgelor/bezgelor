@@ -358,27 +358,61 @@ defmodule BezgelorWorld.Path.Scientist do
   # lasting visual of that size.
   @instead %{34_686 => 34_687}
 
+  # Spell4Effects effect types that change what a unit is: FactionSet, UnitPropertyModifier, ChangeDisplayName, DespawnUnit.
+  @changes_the_unit [0x09, 0x0B, 0x52, 0x61]
+  @on_caster 0x1
+
   @doc """
-  The cast a scan's buff `spell` is, `{spell, unit}`: at the unit of `buff_target/3`, or for a spell whose
-  look is not shown to a player (`@instead`) the one that takes its place, on the scientist.
+  The cast a scan's buff `spell` is, `{caster, spell, unit}`: the scientist's, at the unit of `buff_target/3`, or for a
+  spell whose look is not shown to a player (`@instead`) the one that takes its place, on the scientist.
+
+  A spell aimed at its own caster that changes what its caster is (a row on the caster, targetFlags 1, with a side, a
+  property, a name, or its leaving) is cast by the scanned unit on itself: "Domesticate Timber Raven" (43453: the raven
+  turns friendly and flies off), the battlebot turned "against the Exiles" (30955), the ice deposit that bursts (41451),
+  the Eldan construct whose "Shield is disabled." (40607). Cast by the scientist, 43453 made the scientist friendly to
+  every creature until the effect was taken off, and 40607 left them without a shield.
   """
   @spec buff_cast(non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
-          {non_neg_integer(), non_neg_integer()}
+          {non_neg_integer(), non_neg_integer(), non_neg_integer()}
   def buff_cast(spell, scientist, scanned) do
     case @instead do
-      %{^spell => other} -> {other, scientist}
-      _ -> {spell, buff_target(spell, scientist, scanned)}
+      %{^spell => other} ->
+        {scientist, other, scientist}
+
+      _ ->
+        target = buff_target(spell, scientist, scanned)
+        caster = if target == scanned and changes_its_caster?(spell), do: scanned, else: scientist
+        {caster, spell, target}
     end
   end
 
+  defp changes_its_caster?(spell) do
+    Enum.any?(Store.get_spell4_effects(spell), fn row ->
+      Map.get(row, :effectType) in @changes_the_unit and
+        Bitwise.band(Map.get(row, :targetFlags) || 0, @on_caster) != 0
+    end)
+  end
+
+  # Datacubes that stand nowhere here: neither the client's tables nor the capture say where "Questionable Omniscience"
+  # (61, Whitevale), "Destructive Conclusion" (610, the Southern Grimvault) and "Negative Consequences" (665, Blighthaven)
+  # were. No mission asks for one until it has a place (`datacube_places_test.exs` says when to take it out of this list).
+  @no_place [61, 610, 665]
+
+  @doc "The datacubes with a unit that stands nowhere in our world, so that no player can find them."
+  @spec datacubes_without_place() :: [non_neg_integer()]
+  def datacubes_without_place, do: @no_place
+
   @doc """
   The datacubes a DatacubeDiscovery mission (objectId = PathScientistDatacubeDiscovery)
-  counts: Datacube rows of type 0 in its zone that a creature holds. With a `side` (1 Exile, 2 Dominion) only those for
-  both sides and for that one, as the client counts them: it keeps a list for each side (loader `0x1404a8d30`), and a cube
-  that is not on the player's own is no progress (`0x1404a7b30`).
+  counts for a player of `faction_id` (a Faction2 id; nil: both factions'): Datacube rows of
+  type 0 in its zone that a creature holds and that are for everybody or for that faction
+  (`datacubeFactionEnum`). Whitevale, Farside and the Southern Grimvault have datacubes of each
+  faction, which the other one never sees. One that stands nowhere yet is left out (`datacubes_without_place/0`).
   """
-  @spec zone_datacubes(non_neg_integer(), 0..2) :: [non_neg_integer()]
-  def zone_datacubes(discovery_id, side \\ 0) do
+  @spec zone_datacubes(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
+  def zone_datacubes(discovery_id, faction_id \\ nil) do
+    faction = PathData.faction_enum(faction_id) || 0
+
     with %{worldZoneId: zone} <- PathData.row(:datacube_discovery, discovery_id) do
       held =
         for {_creature, datacube} <- PathData.datacube_creatures(),
@@ -387,8 +421,9 @@ defmodule BezgelorWorld.Path.Scientist do
 
       for d <- Store.get_zone_datacubes(zone),
           Map.get(d, :datacubeTypeEnum, 0) == 0,
-          Lore.for_faction?(d, side),
           MapSet.member?(held, d.id),
+          Lore.for_faction?(d, faction),
+          d.id not in @no_place,
           do: d.id
     else
       _ -> []
@@ -396,19 +431,40 @@ defmodule BezgelorWorld.Path.Scientist do
     |> Enum.sort()
   end
 
-  @doc "The step activating a datacube creature makes on a discovery mission, or nil."
-  @spec datacube_step(map(), non_neg_integer(), MapSet.t()) :: tuple() | nil
-  def datacube_step(%{pathMissionTypeEnum: @datacube, objectId: object} = row, creature_id, found) do
+  @doc """
+  The step activating a datacube creature makes on a discovery mission of a player of
+  `faction_id` who has the datacubes `found`, or nil: how many of the zone's they have with it, whenever and on
+  whatever path the others were read.
+  """
+  @spec datacube_step(map(), non_neg_integer(), MapSet.t(), non_neg_integer() | nil) ::
+          tuple() | nil
+  def datacube_step(row, creature_id, found, faction_id \\ nil)
+
+  def datacube_step(
+        %{pathMissionTypeEnum: @datacube, objectId: object},
+        creature_id,
+        found,
+        faction_id
+      ) do
+    cubes = zone_datacubes(object, faction_id)
+
     with datacube when is_integer(datacube) <- PathData.datacube_for_creature(creature_id),
-         true <- datacube in zone_datacubes(object, Map.get(row, :side, 0)),
-         false <- MapSet.member?(found, datacube) do
-      {:add, 1}
+         true <- datacube in cubes do
+      {:count, Enum.count(cubes, &(&1 == datacube or MapSet.member?(found, &1))), length(cubes)}
     else
       _ -> nil
     end
   end
 
-  def datacube_step(_row, _creature, _found), do: nil
+  def datacube_step(_row, _creature, _found, _faction_id), do: nil
+
+  @doc "The datacubes the character has read (`BezgelorWorld.Lore.Datacubes`), while it is online."
+  @spec read_datacubes(integer() | nil) :: MapSet.t(non_neg_integer())
+  def read_datacubes(character_id) do
+    for {{:datacube, id}, _progress} <- BezgelorWorld.Progress.PlayerCache.datacubes(character_id),
+        into: MapSet.new(),
+        do: id
+  end
 
   @code_length 4
   @scan_mission_types [@scan, @scan_checklist, @field_study, @specimen_survey]

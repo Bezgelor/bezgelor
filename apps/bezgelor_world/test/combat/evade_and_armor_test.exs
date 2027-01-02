@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Combat.EvadeAndArmorTest do
   alias BezgelorProtocol.Packets.World.ServerCombatLog
 
   @kick 38017
+  @dot 38_441
   @pos {1000.0, 10.0, 1000.0}
 
   setup do
@@ -101,6 +102,52 @@ defmodule BezgelorWorld.Combat.EvadeAndArmorTest do
     assert c.entity.health == 2_000
     assert c.ai.threat_table == %{}
     assert Map.get(c, :auras, %{}) == %{}
+  end
+
+  # 38441: damage every second for 10 s.
+  test "a creature that gives up at its own spot loses a damage over time, heals, and no later tick pulls it back", ctx do
+    player = enter_player(ctx.zone, 4, position: @pos, health: 100_000, luck: false)
+    creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 10.0), health: 100_000)
+
+    :ok =
+      BezgelorWorld.Zone.Instance.update_creature(
+        ctx.zone,
+        creature,
+        &Map.merge(&1, %{auto_attack: false, script_flags: %{stationary: true}})
+      )
+
+    BezgelorWorld.Zone.Instance.cast_spell(ctx.zone, player, %{
+      spell4_id: @dot,
+      target_id: creature,
+      client_cast_id: 0,
+      user_initiated: false
+    })
+
+    ticking? = fn c -> Enum.any?(Map.values(Map.get(c, :auras) || %{}), &(&1.spell4_id == @dot)) end
+
+    eventually(
+      fn ->
+        c = creature(ctx.zone, creature)
+        c.ai.state == :combat and c.entity.health < 100_000 and ticking?.(c)
+      end,
+      3_000,
+      "no damage over time on it, or no fight"
+    )
+
+    # The player leaves its view; the damage over time has most of its time left.
+    move(ctx.zone, player, ahead(@pos, :math.pi(), 400.0))
+    eventually(fn -> creature(ctx.zone, creature).ai.state == :idle end, 2_000, "it did not give up")
+
+    # (its next three ticks and more)
+    for _ <- 1..40 do
+      c = creature(ctx.zone, creature)
+      refute ticking?.(c), "it kept the damage over time"
+      assert c.ai.state == :idle, "a tick pulled it back into combat"
+      assert c.entity.health == 100_000
+      Process.sleep(100)
+    end
+
+    assert_consistent(ctx.zone)
   end
 
   test "the immune entry is a CombatLogImmune the client reads" do

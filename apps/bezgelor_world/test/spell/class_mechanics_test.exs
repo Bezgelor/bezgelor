@@ -266,7 +266,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
     # proxies its damage spell, itself multiphase (phases 0-3, damage in 1-3).
     @pulse_blast 26468
 
-    test "Pulse Blast: ServerSpellGo phases 0 and 1, ServerSpellFinish, damage in the damage spell's phases 1-3" do
+    test "Pulse Blast: all phases go, but a foe in all three lanes takes only the centre hit" do
       target = creature(1, ahead(5.0))
 
       {_c, _unit, timed} =
@@ -279,15 +279,44 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       # the single execution, -1, of the Volatility spell).
       assert Enum.reject(go_phases(timed), &(&1 == -1)) == [0, 1, 0, 1, 2, 3]
       assert count(timed, :server_spell_finish) == 2
-      # Three damage rows (79090, 79092, 79093), one per phase 1-3, each hitting
-      # the target once per telegraph it stands in (NexusForever selects a unit
-      # once per telegraph): the same count in every phase, smaller each time.
-      damage = for {t, {:damage, _, amount, _}} <- timed, do: {t, amount}
-      per_phase = damage |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)) |> Enum.sort() |> Enum.map(&elem(&1, 1))
-      assert length(per_phase) == 3
-      assert per_phase |> Enum.map(&length/1) |> Enum.uniq() |> length() == 1
-      [first, second, third] = Enum.map(per_phase, &hd/1)
-      assert first > second and second > third
+      # All three lanes contain this foe. Only the strongest row (79090) hits it.
+      assert [amount] = for {_, {:damage, _, amount, _}} <- timed, do: amount
+      assert amount > 0
+    end
+
+    test "Mortar Strike takes each foe once, including one across the two rings" do
+      primary = creature(1, ahead(5.0))
+      boundary = creature(2, ahead(8.0))
+      outer = creature(3, ahead(10.0))
+      request = %{spell4_id: 41_457, target_id: primary.guid, user_initiated: false}
+
+      {_, _, timed} =
+        run(Caster.new(), request, player(2, %{}), 0, world([primary, boundary, outer]))
+
+      hits = for {_, {:damage, guid, amount, _}} <- timed, do: {guid, amount}
+      assert [{first, centre}, {second, centre}, {third, rim}] = Enum.sort(hits)
+      assert [first, second, third] == [primary.guid, boundary.guid, outer.guid]
+      assert centre > rim and rim > 0
+    end
+
+    test "Mortar Strike takes four other foes besides its target, and its target only once at the last tier" do
+      primary = creature(1, ahead(5.0))
+      others = for n <- 2..6, do: creature(n, ahead(4.0 + n * 0.6))
+      units = [primary | others]
+
+      for spell4_id <- [41_457, 55_516] do
+        request = %{spell4_id: spell4_id, target_id: primary.guid, user_initiated: false}
+        {_, _, timed} = run(Caster.new(), request, player(2, %{}), 0, world(units))
+
+        hits = for {_, {:damage, guid, _, %{spell4_id: ^spell4_id}}} <- timed, do: guid
+        assert length(hits) == 5, "Spell4 #{spell4_id} hit #{length(hits)} foes, not its target and four others"
+        assert Enum.uniq(hits) == hits
+        assert primary.guid in hits
+
+        # The last tier's burn (77145), which a Proxy row of each ring casts at the primary target as well.
+        burned = for {_, {:apply_aura, guid, %{spell4_id: 77_145}}} <- timed, do: guid
+        assert Enum.sort(burned) == if(spell4_id == 55_516, do: Enum.sort(hits), else: [])
+      end
     end
 
     test "Pulse Blast builds 15 Volatility in combat (Spell.DesignedLinks: 42148, InCombat)" do
@@ -832,24 +861,21 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       end
     end
 
-    test "the last surged shot's reset still covers a completed normal chain" do
+    test "a normal chain after a surged one starts its cooldown: its first tap takes the surged reset off" do
       unit = player(7, %{9 => 100.0})
       surged_taps = [{0, @surged_rapid_fire}, {1_000, 76_860}, {2_500, 76_877}]
       {caster, unit} = rapid_fire_chain(Caster.new(), unit, [47_439], surged_taps)
 
-      # The opening reset expires at 8 s, but the last surged shot refreshes
-      # it through 10.5 s. The normal chain closes between those times.
+      # The last surged shot holds cooldown 212 at zero through 10.5 s, and the normal chain closes before
+      # that. Its first tap (row 227674) removes spell group 708, the surged taps: both timers start (#3995).
       normal_taps = [{6_500, 51_392}, {7_500, 51_401}, {8_500, 51_420}]
       {normal, normal_unit} = rapid_fire_chain(caster, unit, [], normal_taps)
-      for auras <- [[], [47_439]] do
-        {_, actions} = Caster.cast(normal, @rapid_fire, %{normal_unit | auras: auras}, 9_250)
-        assert Enum.any?(actions, &match?({:schedule, _, _}, &1))
-      end
+      assert normal.cooldowns[51_392] == 13_500
+      assert normal.shared_cooldowns[@rapid_fire_group] == {51_392, 13_500}
+      {_, actions} = Caster.cast(normal, @rapid_fire, %{normal_unit | auras: []}, 9_750)
+      refute Enum.any?(actions, &match?({:schedule, _, _}, &1))
 
-      refute Map.has_key?(normal.cooldowns, 51_392)
-      refute Map.has_key?(normal.shared_cooldowns, @rapid_fire_group)
-
-      # At the last shot's exact expiry, a normal chain starts both timers.
+      # So does one that closes at the reset's end.
       late_taps = [{8_500, 51_392}, {9_500, 51_401}, {10_500, 51_420}]
       {late, _} = rapid_fire_chain(caster, unit, [], late_taps)
       assert late.cooldowns[51_392] == 15_500
@@ -1189,9 +1215,10 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {c, for({:delayed_cast, 140, %{spell4_id: @gate_stun} = request} <- acts, do: request)}
     end
 
-    # Casts the proxy with the caster standing at `at`, runs it and lists who it stunned.
+    # Reports the caster at `at` in one step, casts the proxy, runs it and lists who it stunned.
     defp gate_stunned(request, c, unit, at, world) do
       moved = %{unit | position: at}
+      {c, []} = Caster.moved(c, unit.guid, {100, unit.position, at})
       {c, actions} = Caster.cast(c, request, moved, 140)
       {_c, acts} = execute_scheduled(c, actions, moved, world)
       for {:apply_aura, g, %{spell4_id: @gate_stun}} <- actions ++ acts, do: g

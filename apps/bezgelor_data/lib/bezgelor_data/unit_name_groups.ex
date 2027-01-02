@@ -75,7 +75,17 @@ defmodule BezgelorData.UnitNameGroups do
     # another quest, a hoverbike, a transmitter, deleted creatures), so they stand for nothing.
     959 => [],
     1113 => [],
-    1159 => []
+    1159 => [],
+    # The Soldier missions "DEMOLITION: Transistor Tampering" (2240, group 6780) and "Transistor Tamperin'" (2450,
+    # group 6815), "Overload the Transistors": the eight Eldan Transistors of each, which the client's own label
+    # names for the mission ("M2240 - Transistor 1") and which stand in a ring around its cannon. Their spell 74602
+    # is labelled for both missions. Not an Arkship Elevator 48760 and the deleted creature 48878.
+    6780 => [41_700, 48_338, 48_339, 48_340, 48_341, 48_342, 48_343, 48_344],
+    6815 => [48_546, 48_547, 48_548, 48_549, 48_550, 48_551, 48_552, 48_553],
+    # The Explorer hunts "Searching For Scrap" (2204 clue 322, 2382 clue 357), "Some warpigs made off with usable
+    # parts": the wild warpigs of Southern Grimvault, Corpsetusk Bull, Trampler and Squealer, the only ones in the
+    # circle of either clue. Not a Shadow Webwalker of Celestion 47435 and a Holobot of the arkship 47436.
+    7050 => [46_406, 46_571, 62_123]
   }
 
   @doc """

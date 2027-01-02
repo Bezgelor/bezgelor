@@ -60,7 +60,6 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   @tolben 71_764
   @contaminated 23_837
   @contamination 29_516
-  @medicine 29_487
   @heal 231
   @find_medbay 1438
   # A healed shiphand bursts into flesh 1.4 s after the heal and the parasites stand 0.3 s later (a community tester on
@@ -108,6 +107,66 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {:patrol, {0.35, -497.18, 113.74, 177.45}, {-0.64, -499.99, 88.87}},
     {:patrol, {-7.62, -500.00, 84.35, 89.15}, {9.47, -500.01, 83.53}}
   ]
+
+  # The Cargo Bay's (the first three) run over its floors, not through the walkway: from the dock and the walkway round the
+  # opening to two flights of stairs, down those to the landing in the west, and by the ramp to the bay's floor under the
+  # walkway. The heights and edges are the client's own floors (tools/terrain/extract_floors.py), each stretch walked past
+  # its walls, rails and props with tools/traversal/world_trace.py: a prop lies across the north flight but for its south
+  # edge, and a crate stands at the landing's edge south of the ramp. The cargo patrol walks and runs over them too.
+  # The Medical Bay's, the dock's and the Blue Sparrow's parasites and the vents' groups have the same floors, and keep the
+  # usual 40 m: the stairs between the dock and the Blue Sparrow, and the slope in the Medical Bay, are nearer than that.
+  @bay_parasites [0, 1, 2]
+  @bay_floors [
+    # the way through the Blue Sparrow's cockpit door, its round deck, the stairs up from it and their gate (4 m wide)
+    {{-1.5, 1.5}, {-16.0, 23.0}, -499.88},
+    {{-22.0, 24.0}, {23.0, 92.8}, -500.05},
+    {{-2.0, 2.0}, {92.8, 98.0}, {:z, -500.05, -497.25}},
+    {{-2.0, 2.0}, {98.0, 103.5}, -497.25},
+    # the dock and the way from there, its gate (6 m wide), the walkway, the heads of the north and the south flight
+    {{-5.0, 10.0}, {103.5, 146.0}, -497.25},
+    {{-53.0, -5.0}, {136.0, 144.0}, -497.25},
+    {{-42.0, -22.0}, {127.0, 136.0}, -497.25},
+    {{-57.0, -53.0}, {136.0, 142.0}, -497.25},
+    {{-72.0, -57.0}, {107.0, 171.0}, -497.25},
+    {{-87.0, -72.0}, {108.0, 117.5}, -497.25},
+    {{-87.0, -72.0}, {160.0, 169.0}, -497.25},
+    # the north flight, past the prop, and the south flight; the floor at their feet
+    {{-100.0, -87.0}, {112.0, 118.5}, {:x, -503.75, -497.25}},
+    {{-113.0, -100.0}, {118.0, 118.8}, {:x, -510.25, -503.75}},
+    {{-113.0, -87.0}, {160.0, 169.0}, {:x, -510.25, -497.25}},
+    {{-115.5, -113.0}, {118.0, 118.8}, -510.25},
+    {{-115.5, -113.0}, {160.0, 169.0}, -510.25},
+    # the landing, the head of the ramp, the ramp, the bay
+    {{-135.0, -115.5}, {100.0, 178.0}, -510.25},
+    {{-115.5, -112.0}, {127.0, 146.0}, -510.12},
+    {{-112.0, -102.0}, {127.0, 146.0}, {:x, -510.12, -512.88}},
+    {{-102.0, -76.0}, {124.0, 156.0}, -512.88},
+    # through the bay's door (6 m wide) into the hall and the corridor behind it, down that to the Medical Bay's door
+    # (as wide) and in: the dock lies over the corridor, so without these a player there would count as on the dock
+    {{-76.0, -70.0}, {136.0, 142.0}, -512.88},
+    {{-70.0, -62.0}, {133.5, 145.0}, -512.88},
+    {{-62.0, -57.0}, {137.0, 143.0}, {:x, -512.88, -514.15}},
+    {{-57.0, -46.0}, {137.0, 143.0}, -514.15},
+    {{-46.0, -37.0}, {137.0, 143.0}, {:x, -514.15, -515.45}},
+    {{-37.0, -27.0}, {118.0, 143.0}, -515.45},
+    {{-43.0, -27.0}, {92.0, 118.0}, {:z, -522.6, -515.45}},
+    {{-43.0, -27.0}, {90.0, 92.0}, -522.6},
+    {{-37.0, -31.0}, {84.0, 90.0}, -522.65},
+    # the Medical Bay's upper half, the slope down across its corner (it runs diagonally: a strip of it), the lower half
+    {{-38.5, -10.0}, {40.0, 84.0}, -522.65},
+    {{-50.0, -38.5}, {54.0, 84.0}, -522.65},
+    {{-51.0, -38.5}, {42.5, 45.5}, {:x, -525.6, -522.65}},
+    {{-54.0, -51.0}, {8.0, 45.5}, -525.6},
+    {{-74.0, -54.0}, {8.0, 80.0}, -525.6},
+    {{-51.0, -26.0}, {8.0, 34.0}, -525.6}
+  ]
+  # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
+  @bay_leash 60.0
+  @bay %{floor_plan: @bay_floors, leash: @bay_leash}
+  # The two groups that stand on the landing (the instance document's spawns, by their middles) run over them too. They
+  # keep the usual 40 m: the longest class spell reaches 40 m, and the way to a player that near ends within 38 m.
+  @landing_groups [{-126.50, 137.88}, {-132.34, 106.77}]
+  @landing_group_range 4.0
 
   @medbay_door {-34.13, -522.84, 86.57}
   @behind_medbay_door {-34.19, -522.65, 82.23}
@@ -221,7 +280,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   @impl true
   def on_load(ctx) do
-    {patrol(ctx) ++ veteran_cargo(ctx) ++ [{:timer, :tick, @tick_ms}],
+    {landing_groups(ctx) ++ patrol(ctx) ++ veteran_cargo(ctx) ++ [{:timer, :tick, @tick_ms}],
      %{breaches: Enum.take_random(@breach_places, @breaches), opened: 0, victims: %{}, flags: MapSet.new(), meters: %{}, closed: MapSet.new()}}
   end
 
@@ -267,19 +326,12 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   def on_public_event_objective(@event, 4698, :succeeded, _count, ctx), do: {door(ctx, :open), current(ctx)}
 
-  # 231 opens with the supplies: Administering Medicine on the tracker, and the shiphands (phase 3, spawned with it) take
-  # on their contamination once they are in.
+  # 231 opens with the supplies: the shiphands (phase 3, spawned with it) take on their contamination once they are in.
+  # Administering Medicine on the tracker is the definition's (`abilities`), which gives it to whoever joins later too.
   def on_public_event_objective(@event, @heal, :active, _count, _ctx),
-    do: [{:event_ability, :players, @medicine, @heal, true}, {:timer, :contaminate, 500}]
-
-  def on_public_event_objective(@event, @heal, status, _count, _ctx) when status in [:succeeded, :failed],
-    do: [{:event_ability, :players, @medicine, @heal, false}]
+    do: [{:timer, :contaminate, 500}]
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
-
-  @impl true
-  def on_public_event_finish(@event, _how, _ctx), do: [{:event_ability, :players, @medicine, @heal, false}]
-  def on_public_event_finish(_event, _how, _ctx), do: :ok
 
   # Administering Medicine reached a unit (Scripts.InfestationMedicine): a contaminated shiphand not yet healed loses its
   # contamination and counts for 231.
@@ -310,11 +362,15 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # A healed shiphand: a Lashing Horror and two Scuttling Shredders burst out of them (a community tester on retail).
+  # A healed shiphand: a Lashing Horror and two Scuttling Shredders burst out of them (a community tester on retail). They
+  # run over the ship's floors, and follow as far as the bay's parasites: a shiphand stands on the walkway, and the way
+  # from there to a player who jumped down into the bay leads 48 m off.
   defp out_of_shiphand(ctx, {x, y, z}) do
+    opts = Map.merge(@bay, %{level: level(ctx), faction: 218, aggro: true})
+
     for {cid, dx} <- [{creature(ctx, 36_506, 69_021), 0.0}, {creature(ctx, 36_505, 69_020), 1.5},
                       {creature(ctx, 36_505, 69_020), -1.5}],
-        do: {:spawn, cid, {x + dx, y, z}, %{level: level(ctx), faction: 218, aggro: true}}
+        do: {:spawn, cid, {x + dx, y, z}, opts}
   end
 
   @impl true
@@ -422,8 +478,10 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       for {parasite, i} <- Enum.with_index(@parasites) do
         {x, y, z, yaw} = elem(parasite, 1)
 
+        way = if i in @bay_parasites, do: @bay, else: %{floor_plan: @bay_floors}
+
         {:spawn, creature(ctx, 22_669, 69_018), {x, y, z},
-         %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height}}
+         Map.merge(way, %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height})}
       end
 
     spawns ++ [{:timer, :parasites_walk, 500}, {:say, {:creature_id, @bardlet}, {:line, @bardlet_last}}, {:timer, :bardlet_dies, 1_500}]
@@ -463,7 +521,13 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       {[
          vent,
          {:spawn, creature(ctx, 36_506, 69_021), @dock_vent.place,
-          %{tag: :dock_vent_horror, level: level(ctx), faction: 218, aggro: true}},
+          %{
+            tag: :dock_vent_horror,
+            level: level(ctx),
+            faction: 218,
+            aggro: true,
+            floor_plan: @bay_floors
+          }},
          {:timer, :dock_vent_reset, @dock_vent_reset_ms}
        ], s |> mark(:dock_vent) |> mark(:dock_vent_spawned)}
     else
@@ -489,6 +553,14 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     for d <- Context.creatures(ctx, @door), Context.distance(d.position, @medbay_door) <= 1.0, do: {:door, d.guid, how}
   end
 
+  # (told by their places: the groups beside the vents are the same creatures, off this plan)
+  defp landing_groups(ctx) do
+    for cid <- [creature(ctx, 36_505, 69_020), creature(ctx, 36_506, 69_021)],
+        at <- @landing_groups,
+        guid <- Context.placed_at(ctx, cid, at, @landing_group_range),
+        do: {:set_floor_plan, guid, @bay_floors}
+  end
+
   defp patrol(ctx) do
     [a, b] = @patrol
 
@@ -498,7 +570,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       tag = :"cargo_patrol_#{i}"
       route = [shift(a, dz), shift(b, dz)]
 
-      {:spawn, cid, hd(route), %{tag: tag, level: level(ctx), faction: 218, yaw: :math.pi() / 2}}
+      {:spawn, cid, hd(route), Map.merge(@bay, %{tag: tag, level: level(ctx), faction: 218, yaw: :math.pi() / 2})}
     end
   end
 
@@ -651,7 +723,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   defp vent_groups(ctx) do
     for at <- @vent_groups, {cid, p} <- Enum.zip(vent_group(ctx), ring(at, 2.0, @vent_group_size)) do
-      {:spawn, cid, p, %{level: level(ctx), faction: 218}}
+      {:spawn, cid, p, %{level: level(ctx), faction: 218, floor_plan: @bay_floors}}
     end
   end
 
@@ -670,7 +742,9 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # no table names it: 42376, the poison at 100, only deals damage).
   defp overflow_group(ctx, at) do
     for {cid, p} <- Enum.zip(vent_group(ctx), ring(at, 3.0, @vent_group_size)),
-        do: {:spawn, cid, p, %{level: level(ctx), faction: 218, aggro: true}}
+        do:
+          {:spawn, cid, p,
+           %{level: level(ctx), faction: 218, aggro: true, floor_plan: @bay_floors}}
   end
 
   defp ring({x, y, z}, r, n) do

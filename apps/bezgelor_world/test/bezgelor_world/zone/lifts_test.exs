@@ -80,8 +80,11 @@ defmodule BezgelorWorld.Zone.LiftsTest do
       assert lift_def.lift["spline"] == @spline
     end
 
-    test "other worlds have none" do
-      assert Lifts.spawn_defs(22) == []
+    test "another world has its own, and a world without a record has none" do
+      # MAU 9000's lift
+      assert [%{creature_id: 33_250, lift: %{"spline" => 9_835}}] = Lifts.spawn_defs(22)
+      assert Lifts.for_world(870) == []
+      assert Lifts.spawn_defs(870) == []
     end
 
     test "it is created for the client as a Platform unit with the explicit state, nothing to fight" do

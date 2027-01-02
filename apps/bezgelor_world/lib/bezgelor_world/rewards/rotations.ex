@@ -23,6 +23,10 @@ defmodule BezgelorWorld.Rewards.Rotations do
   a half times it as the essence bonus, each shown on the notice (ServerAccountCurrencyGrant):
   a world boss at ×5 paid 1250 + 625 + 6875 = 8750, at ×15 26250; an expedition at ×5 3500.
   The rotation's item (RewardRotationItem: its count of an account currency) is paid with it.
+  A random normal dungeon has no such event (content 46, the one MatchTypeRewardRotationContent names for
+  it: its item, 1000 Violet Essence, each day): the group finder's own end of the run pays it
+  (`claim_content_behind/5`), from the level the client's tables ask (`minPlayerLevel`, 50).
+
   Then the group finder shows the bonus done: ServerRewardRotationLockedAdd and
   ServerRewardRotationLockedUpdate (flags 1, and 0x80000001 for the essence), and the locked
   list (`BezgelorDb.RewardRotationClaims`, kept across restarts) until the rotation turns over.
@@ -83,15 +87,20 @@ defmodule BezgelorWorld.Rewards.Rotations do
   paid would be gone.
   """
   @spec claim(integer(), integer(), integer(), DateTime.t()) :: {:ok, [struct()]} | :none
-  def claim(character_id, account_id, event_id, now \\ DateTime.utc_now()) do
-    case offered(event_id, now) do
-      nil ->
-        :none
+  def claim(character_id, account_id, event_id, now \\ DateTime.utc_now()),
+    do: claim_offered(character_id, account_id, offered(event_content(event_id), now), now)
 
-      offer ->
-        {:ok, result} = Repo.transaction(fn -> claim_offer(character_id, account_id, offer, now) end)
-        result
-    end
+  @doc "`claim/4` for finishing RewardRotationContent `content` at `level`: only the rows the client's tables give that level."
+  @spec claim_content(integer(), integer(), integer(), pos_integer(), DateTime.t()) ::
+          {:ok, [struct()]} | :none
+  def claim_content(character_id, account_id, content, level, now \\ DateTime.utc_now()),
+    do: claim_offered(character_id, account_id, offered(content, level, now), now)
+
+  defp claim_offered(_character_id, _account_id, nil, _now), do: :none
+
+  defp claim_offered(character_id, account_id, offer, now) do
+    {:ok, result} = Repo.transaction(fn -> claim_offer(character_id, account_id, offer, now) end)
+    result
   end
 
   @doc """
@@ -102,13 +111,24 @@ defmodule BezgelorWorld.Rewards.Rotations do
   @spec claim_behind(integer(), integer(), integer(), ([struct()] -> term())) :: :ok
   def claim_behind(character_id, account_id, event_id, told) do
     now = DateTime.utc_now()
+    behind(character_id, account_id, offered(event_content(event_id), now), now, told)
+  end
 
-    if offered(event_id, now) do
+  @doc "`claim_content/5` for a zone, as `claim_behind/4`."
+  @spec claim_content_behind(integer(), integer(), integer(), pos_integer(), (list() -> term())) ::
+          :ok
+  def claim_content_behind(character_id, account_id, content, level, told) do
+    now = DateTime.utc_now()
+    behind(character_id, account_id, offered(content, level, now), now, told)
+  end
+
+  defp behind(character_id, account_id, offer, now, told) do
+    if offer do
       # The job and its `:after` run in the same process, one right after the other's commit; a batch can hold several.
       key = {__MODULE__, make_ref()}
 
       job = fn ->
-        Process.put(key, claim(character_id, account_id, event_id, now))
+        Process.put(key, claim_offered(character_id, account_id, offer, now))
         :ok
       end
 
@@ -122,15 +142,36 @@ defmodule BezgelorWorld.Rewards.Rotations do
     end
   end
 
-  # What event `event_id`'s content offers at `now`: `{content, type, ends, rows}`, or nil.
-  defp offered(event_id, now) do
-    with content when is_integer(content) and content > 0 <- event_content(event_id),
-         {type, ends, [_ | _] = rows} <- current(content, now) do
+  # What `content` offers at `now`: `{content, type, ends, rows}`, or nil.
+  defp offered(content, now) when is_integer(content) and content > 0 do
+    with {type, ends, [_ | _] = rows} <- current(content, now), do: {content, type, ends, rows}
+  end
+
+  defp offered(_content, _now), do: nil
+
+  # The same for a character of `level`. A bonus (type 3) alone, with nothing to raise, is no offer.
+  defp offered(content, level, now) do
+    with {content, type, ends, rows} <- offered(content, now),
+         rows = Enum.filter(rows, &(min_level(&1) <= level)),
+         true <- Enum.any?(rows, &(&1.reward_type in [1, 2])) do
       {content, type, ends, rows}
     else
       _ -> nil
     end
   end
+
+  defp min_level(%{reward_type: 1, reward_id: id}),
+    do: Map.get(client_row("RewardRotationItem", id) || %{}, "minPlayerLevel", 0)
+
+  defp min_level(%{reward_type: 2, reward_id: id}) do
+    case BezgelorData.Store.get_reward_rotation_essence(id) do
+      {:ok, row} -> Map.get(row, :minPlayerLevel, 0)
+      _ -> 0
+    end
+  end
+
+  defp min_level(%{reward_type: 3, reward_id: id}),
+    do: Map.get(client_row("RewardRotationModifier", id) || %{}, "minPlayerLevel", 0)
 
   defp claim_offer(character_id, account_id, {content, type, ends, rows}, now) do
     with :ok <- RewardRotationClaims.take(character_id, content, ends, now) do
@@ -202,7 +243,8 @@ defmodule BezgelorWorld.Rewards.Rotations do
         _ -> []
       end
 
-    {%{essence: base + signature + bonus, item?: item != []}, essence ++ item}
+    {%{essence: if(essence == [], do: 0, else: base + signature + bonus), item?: item != []},
+     essence ++ item}
   end
 
   defp modifier_value(id) do

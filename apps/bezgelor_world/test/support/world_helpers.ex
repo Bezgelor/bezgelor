@@ -124,6 +124,22 @@ defmodule BezgelorWorld.TestHelpers do
     receive do: ({:DOWN, ^ref, :process, _, _} -> :ok)
   end
 
+  @doc """
+  The calling process has `character_id` in a test, and another one selects it: says that it stands by, as a
+  connection does (`BezgelorProtocol.EntryHandover`), and keeps all it had, for a test of what a replaced
+  connection's late message comes to: nothing. (One that does not answer is ended.)
+  """
+  @spec stand_by(integer()) :: :ok
+  def stand_by(character_id) do
+    receive do
+      {:stand_down, pid, ^character_id} ->
+        send(pid, {:standing_by, self(), character_id, []})
+        :ok
+    after
+      5_000 -> flunk("nobody asked for character #{character_id}")
+    end
+  end
+
   defp do_wait(fun, deadline) do
     cond do
       fun.() ->

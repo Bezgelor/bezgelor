@@ -80,7 +80,7 @@ Shared pieces (this batch):
 | Neutralize 82967 | 12 s | 20 s | 1.75 s | cone 270 degrees, 6 m; magic damage; Lethargic (Proxy 82929) |
 | Upheaval 82950 | 25 s | 35 s | 2.5 s | circle 6 m and rings 13-17, 23-27, 33-37, 43-47 m (jump: #274) |
 | Forlorn Rage 82939 | 30 s | 45 s | | 6 m circle tracks a player 2 s; Isolation Barrier 71981 stands 7.1 s; knockdown |
-| Languid Spores 82980 | 20 s | 50 s | 3.0 s | 10 x 45 m line, burns 30 s from the cast's end: magic, 1.0 x support power a second |
+| Languid Spores 82980 | 20 s | 50 s | 3.0 s | 5 x 45 m line, burns 30 s from the cast's end: magic, 1.0 x support power a second |
 | Contaminated Containment 82916 | 45 s | 120 s | 30 s | Containment Vein 71976 (450,014 health) and Barrier 71978 30 m toward a player; bubble 23 m for 30 s, magic damage every 2 s, Lethargic inside; the Vein casts Euthanize 82979 (27 s): alive at the end, everyone inside is killed; killed, the bubble ends at once |
 
 Lethargic (82929: CC state 21, less damage dealt) has no duration in the tables and the retail game removes it with a dash

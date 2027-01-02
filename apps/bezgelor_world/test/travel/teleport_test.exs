@@ -448,6 +448,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
         Task.async(fn ->
           original = log_in(state, character)
           send(parent, {:registered, self()})
+          TestHelpers.stand_by(character.id)
 
           receive do
             {:run_old, fun} -> fun.(original)
@@ -541,6 +542,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
         end)
 
       first = current.session_data.entity_guid
+      TestHelpers.stand_by(ctx.character.id)
       assert_receive {:selected, ^first}, 5_000
       assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
       refute changed_to(packets) == first
@@ -598,6 +600,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
           end
         end)
 
+      TestHelpers.stand_by(ctx.character.id)
       assert_receive {:selected, ^first}, 5_000
       assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
       refute changed_to(packets) == first
@@ -624,6 +627,79 @@ defmodule BezgelorWorld.Travel.TeleportTest do
       assert state.session_data.entity_guid == changed_to(out)
       assert EntityId.player(character.id) == changed_to(out)
     end
+  end
+
+  # World A with the event 154 at the character's place, running, and the character in it.
+  defp log_in_to_event(state, character) do
+    events =
+      BezgelorWorld.PublicEvent.Definitions.parse(%{
+        "events" => [
+          %{
+            "id" => 154,
+            "start" => %{"kind" => "script"},
+            "anchor" => [10.0, 20.0, 30.0],
+            "radius" => 40,
+            "units" => [%{"objective" => 371, "creature_ids" => [12_526]}],
+            "cooldown_ms" => 600_000
+          }
+        ]
+      })
+
+    {:ok, _pid} =
+      InstanceSupervisor.start_instance(@world_a, 1, %{
+        id: @world_a,
+        name: "Teleport test",
+        public_events: Map.values(events)
+      })
+
+    state = log_in(state, character)
+    assert :ok = Instance.activity({@world_a, 1}, {:start, 154, :gm})
+    assert_receive {:"$gen_cast", {:send_packet, :server_public_event_start, _}}, 2_000
+    state
+  end
+
+  # The leave message of event 154 is among `packets`, before the change of world.
+  defp assert_left_first(packets) do
+    leave = %BezgelorProtocol.Packets.World.ServerPublicEventLeave{event_id: 154, reason: 3}
+    {:ok, writer} = leave.__struct__.write(leave, PacketWriter.new())
+    left = {:server_public_event_leave, PacketWriter.to_binary(writer)}
+
+    assert left in packets, inspect(opcodes(packets))
+    order = opcodes(packets)
+
+    assert Enum.find_index(order, &(&1 == :server_public_event_leave)) <
+             Enum.find_index(order, &(&1 == :server_world_enter))
+  end
+
+  # The client's change of world (0x1403b6de0) resets its public events without telling its tracker, and it
+  # refuses a leave message for an event that is not running: the leave has to come first (issue 1329).
+  test "teleport to another world: the client is told it left the public event before it changes world",
+       %{character: character, state: state} do
+    state = log_in_to_event(state, character)
+
+    {:ok, packets, _state} =
+      Teleport.teleport_to(state, %{world_id: @world_b, position: {1.0, 2.0, 3.0}})
+
+    assert_left_first(packets)
+  end
+
+  test "a world change back into the same instance: the event is left first, and starts again on entry",
+       %{character: character, state: state} do
+    state = log_in_to_event(state, character)
+
+    {:ok, packets, state} =
+      Teleport.teleport_to(state, %{
+        world_id: @world_a,
+        position: {12.0, 20.0, 30.0},
+        world_change: true
+      })
+
+    assert_left_first(packets)
+    refute_received {:"$gen_cast", {:send_packet, :server_public_event_start, _}}
+
+    enter_world(state)
+    assert Map.has_key?(Instance.scripts({@world_a, 1}, :public_events), 154)
+    assert_receive {:"$gen_cast", {:send_packet, :server_public_event_start, _}}, 5_000
   end
 
   test "the number the client draws its rotating quests from stays the one of the login",
@@ -1243,10 +1319,83 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert Map.has_key?(state.session_data, :pending_teleport)
     # (it has the key when a spell of its own is on cooldown)
     state = put_in(state.session_data[:carried_cooldowns], %{1 => 1})
+    state = put_in(state.session_data[:translocate], translocate_place(character))
 
     state = Connection.leave_world(state, :logout)
-    for key <- [:pending_teleport, :carried_cooldowns, :in_world], do: refute(Map.has_key?(state.session_data, key))
+
+    for key <- [:pending_teleport, :carried_cooldowns, :in_world, :translocate],
+        do: refute(Map.has_key?(state.session_data, key))
+
+    # What the zone had still to say of the place comes too late.
+    {:noreply, state} =
+      Connection.handle_info({:translocate, translocate_place(character)}, state)
+
+    refute Map.has_key?(state.session_data, :translocate)
   end
+
+  describe "the place of the Translocate Beacon" do
+    # On the way back the zone names the place it was, and gives it up.
+    defp back(place),
+      do: {:teleport_to, Map.merge(to(@world_a), %{source: :spell, translocate: place})}
+
+    defp saved(state, character) do
+      place = translocate_place(character)
+      {:noreply, state} = Connection.handle_info({:translocate, place}, %{state | client: self()})
+      {state, place}
+    end
+
+    defp place_of(zone, state), do: live_info(zone, state.session_data.entity_guid)[:translocate]
+
+    test "goes along to the next world, and is used up when the player is on the way back",
+         %{character: character, state: state} do
+      {state, place} = state |> log_in(character) |> saved(character)
+      {:ok, _, state} = Teleport.teleport_to(state, to(@world_b))
+      state = enter_world(state)
+      assert place_of({@world_b, 1}, state) == place
+
+      {:noreply, state} = Connection.handle_info(back(place), state)
+      assert %{location: %{world_id: @world_a}} = state.session_data.pending_teleport
+      refute Map.has_key?(state.session_data, :translocate)
+      assert place_of({@world_a, 1}, enter_world(state)) == nil
+    end
+
+    test "is the player's again when the way back is refused", %{
+      character: character,
+      state: state
+    } do
+      {state, place} = state |> log_in(character) |> saved(character)
+      {:ok, _, state} = Teleport.teleport_to(state, to(@world_b))
+      state = enter_world(state)
+      # Used in the zone, as `Zone.Translocate` does it; the connection cannot take a dead player along.
+      :sys.replace_state(Instance.via_tuple(@world_b, 1), fn zone ->
+        update_in(zone.player_info[state.session_data.entity_guid], &Map.delete(&1, :translocate))
+      end)
+
+      dead = put_in(state.session_data[:control_guid], 0x6000_0001)
+      {:noreply, dead} = Connection.handle_info(back(place), dead)
+      assert dead.session_data.translocate == place
+      refute Map.has_key?(dead.session_data, :pending_teleport)
+      assert place_of({@world_b, 1}, dead) == place
+    end
+
+    test "is not lost when the player is already on the way to another world",
+         %{character: character, state: state} do
+      {state, place} = state |> log_in(character) |> saved(character)
+      {:ok, _, state} = Teleport.teleport_to(state, to(@world_b))
+      {:noreply, state} = Connection.handle_info(back(place), state)
+      assert %{location: %{world_id: @world_b}} = state.session_data.pending_teleport
+      assert place_of({@world_b, 1}, enter_world(state)) == place
+    end
+  end
+
+  defp translocate_place(character),
+    do: %{
+      character_id: character.id,
+      world_id: @world_a,
+      zone_id: 0,
+      position: {1.0, 2.0, 3.0},
+      rotation: {0.0, 0.0, 0.0}
+    }
 
   @tag class: 7
   test "Regenerative Pulse keeps the original window on the new unit across worlds",
@@ -1280,10 +1429,10 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     state = log_in(state, character)
     guid = EntityId.player(character.id)
     now = System.monotonic_time(:millisecond)
-    active_resets = %{212 => now + 8_000}
+    active_resets = %{{212, 76_834} => now + 8_000}
 
     :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
-      put_in(zone.player_info[guid].caster.shared_cooldown_resets, Map.put(active_resets, 271, now - 1))
+      put_in(zone.player_info[guid].caster.shared_cooldown_resets, Map.put(active_resets, {271, 88_570}, now - 1))
     end)
 
     assert {:ok, _, state} =
@@ -1563,6 +1712,39 @@ defmodule BezgelorWorld.Travel.TeleportTest do
       assert {:noreply, ^other} = Connection.handle_info({:teleport_to, waiting}, other)
       refute_receive {:teleport_to, _}, 500
     end
+  end
+
+  # Security Hub Sigma (1310) lies below Olyssia (3030); the client reported it at its entrance. WorldLocation2 20019
+  # is Olyssia's, outside the circle of every marker of the hub: a teleport inside one is a move within the hub
+  # (`BezgelorProtocol.WorldZone.teleported/2`).
+  @tag :zone_map
+  test "a teleport within the world ends the interior the client reported where it stood", %{
+    character: character,
+    state: state
+  } do
+    on_exit(fn -> InstanceSupervisor.stop_instance(1387, 1) end)
+    {x, y, z} = {-1767.0, -1047.5, -6025.3}
+
+    {:ok, character} =
+      Characters.update_position(character, %{
+        world_id: 1387,
+        location_x: x,
+        location_y: y,
+        location_z: z,
+        level: 3
+      })
+
+    state = state |> log_in(character) |> BezgelorProtocol.WorldZone.reported(3030, 1310)
+    assert %{zone_id: 1310, zone_reported: true} = state.session_data
+
+    assert {:ok, _packets, state} =
+             Teleport.teleport_to(state, %{
+               world_id: 1387,
+               position: {-1834.3, -956.8, -6235.2},
+               source: :gm
+             })
+
+    assert %{zone_id: 3030, zone_reported: false, zone_reported_over: []} = state.session_data
   end
 
   test "a quest step's move waits out a world change that is loading" do

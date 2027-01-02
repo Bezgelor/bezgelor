@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Spell.DelayDeathZoneTest do
 
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
+  @kinetic_energy 6
   @hold 600
 
   setup do
@@ -43,6 +44,7 @@ defmodule BezgelorWorld.Spell.DelayDeathZoneTest do
   end
 
   defp kill(zone, guid), do: Instance.death_admin(zone, guid, :kill)
+  defp kinetic_energy(zone, guid), do: zone_state(zone).player_info[guid].vitals[@kinetic_energy]
   defp health(zone, guid), do: player(zone, guid).health
 
   defp dead?(zone, guid) do
@@ -59,9 +61,12 @@ defmodule BezgelorWorld.Spell.DelayDeathZoneTest do
 
   test "a mode 0 DelayDeath saves its holder, who lives on after the hold", %{zone: zone} do
     guid = holder(zone, 1, 0, @hold)
+    Instance.change_vital(zone, guid, @kinetic_energy, 500)
 
     kill(zone, guid)
     assert health(zone, guid) == 1
+    # A Warrior who does not die keeps its Kinetic Energy.
+    assert kinetic_energy(zone, guid) == 500.0
 
     # Nothing kills it during the hold.
     kill(zone, guid)
@@ -73,12 +78,15 @@ defmodule BezgelorWorld.Spell.DelayDeathZoneTest do
 
   test "a mode 2 DelayDeath holds its holder and then it dies", %{zone: zone} do
     guid = holder(zone, 2, 2, @hold)
+    Instance.change_vital(zone, guid, @kinetic_energy, 500)
 
     kill(zone, guid)
     assert health(zone, guid) == 1
     refute dead?(zone, guid)
+    assert kinetic_energy(zone, guid) == 500.0
 
     eventually(fn -> dead?(zone, guid) end, @hold + 2_000, "the mode 2 holder never died")
+    assert kinetic_energy(zone, guid) == 0.0
   end
 
   test "a mode 2 DelayDeath with no hold does not keep its holder alive", %{zone: zone} do

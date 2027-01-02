@@ -85,6 +85,9 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
     before = for key <- keys, do: {key, Application.fetch_env(:bezgelor_world, key)}
 
+    scheduled = LiveEvents.scheduled()
+    prior_mode = Map.get(LiveEvents.overrides(), "winterfest", :auto)
+
     # The pay goes through the quest store, which the test helper keeps in memory: here it is the server's own, so
     # that the database shows what a player really has.
     store = Application.fetch_env!(:bezgelor_world, :quest_store)
@@ -92,6 +95,11 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
 
     on_exit(fn ->
       Application.put_env(:bezgelor_world, :quest_store, store)
+
+      # Midnight clears the configured events too. Restore the effective schedule
+      # through the zone notifications before putting its two sources back.
+      :ok = LiveEvents.schedule(scheduled)
+      :ok = LiveEvents.override("winterfest", prior_mode)
 
       for {key, value} <- before do
         case value do
@@ -101,6 +109,9 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       end
     end)
 
+    # A running capital may have lost its units while the setting was restored
+    # to :on. Force a transition so that even this capital hears the start.
+    :ok = LiveEvents.override("winterfest", :off)
     :ok = LiveEvents.override("winterfest", :on)
   end
 

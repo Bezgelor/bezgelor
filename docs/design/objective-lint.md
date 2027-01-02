@@ -14,7 +14,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 
 | Rule | Severity | Findings | Quests | What it finds |
 |---|---|---:|---:|---|
-| `no-spawn` | 61 blocker, 4 note | 65 | 49 | No creature of the objective has a spawn |
+| `no-spawn` | 60 blocker, 4 note | 64 | 48 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
 | `marker-world` | 5 warning | 5 | 4 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 248 | 212 | |
+| **Total** | | 247 | 212 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -49,6 +49,7 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 4904 Garr Boss Disposal | 6899 | blocker | creatures 18456: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 4985 WANTED: The Canimid Problem [GROUP 2+] | 7121 | note | creatures 1922: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 5607 Capture the Mercenary | 8295 | note | creatures 30705: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
+| 6625 Flush the Ambush | 10299 | blocker | creatures 30600: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6901 The Reaper's Harvest | 12933 | blocker | creatures 4024: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 12875 | blocker | creatures 50312: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 6992 Rise and Shine | 19154 | blocker | creatures 54184: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
@@ -69,8 +70,6 @@ The objective is credited by creatures (its `data` or TargetGroup), and none of 
 | 9165 The Amenities of Lightreach | 16587 | blocker | creatures 7031: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9170 Touring Bloodfire Village | 16591 | note | creatures 54707: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9306 An Earnest Request | 17791 | blocker | creatures 7052, 54896: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 9310 Coming Up Roses | 17796 | blocker | creatures 54653: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
-| 9311 The Windswept Precipice of Galeras | 17798 | blocker | creatures 54653: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9313 Sticks and Moonstones | 17801 | blocker | creatures 44377, 61839, 62099, 62104: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9314 Egg-sterminator | 17805 | blocker | creatures 55051: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |
 | 9315 A Hop, Skip, and Jump | 18072 | blocker | creatures 6921: no spawn in `creature_spawns.json`, `designed_spawns.json` or the instance definitions |

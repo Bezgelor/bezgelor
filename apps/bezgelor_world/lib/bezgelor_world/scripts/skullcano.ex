@@ -368,11 +368,13 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     # (Tugga is optional: without him the diet challenge is not earned)
     {diet, state} = if state.tugga, do: {[], state}, else: fail(state, @obj_tugga_diet, "Tugga was not killed", ctx)
 
+    # (the timed challenge and the timer bonus first: when Mordechai's objective is the last required one it ends the event by
+    # itself, after which nothing can be advanced)
     actions =
       diet ++
-        ensure(ctx, @obj_mordechai) ++
         [{:public_event, :advance, @event, @obj_time, 1}] ++
         if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+        ensure(ctx, @obj_mordechai) ++
         [{:public_event, :complete, @event, :success}, {:cancel_timers}]
 
     {actions, %{state | complete: true, gauntlet: :done}}

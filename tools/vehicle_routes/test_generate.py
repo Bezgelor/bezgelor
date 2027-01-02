@@ -206,6 +206,11 @@ class RealData(unittest.TestCase):
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
 
+    def test_a_vehicle_of_several_stands_flies_from_the_one_with_a_way(self):
+        # Three Deadrock Patrol Copters; the first in the spawns has no spline by it.
+        copter = self.routes[37464]
+        self.assertEqual((copter['spline_ids'], copter['at']), ([11288], [1465.5, -997.28, -200.5]))
+
     def test_one_vehicle_takes_its_rider_in_the_air(self):
         taken = [r for r in self.routes.values() if r.get('taken_in_air') and 'hover_ms' not in r]
         self.assertEqual([(r['creature_id'], r['spline_ids'], r['speed'], r['objective_id'], r['passenger_spell4_id'])
@@ -249,6 +254,12 @@ class RealData(unittest.TestCase):
         self.assertEqual({c: self.routes[c].get('spline_ids') for c in (29977, 25119, 25120) if c in self.routes},
                          {29977: [9513], 25119: [10591], 25120: [10590]})
 
+    def test_the_vehicles_of_priorities_ride_as_recorded(self):
+        for cid in (25119, 25120):
+            route = self.routes[cid]
+            self.assertEqual((route['speed'], route['from_start'], route['seat_height'], route['provenance']),
+                             (30.0, True, 2.0, 'guess'), cid)
+
     def test_a_hovering_end_lands_on_the_units_ground(self):
         # 9066 ends 8.7 m above the Shrine of the Guardian: the captured 69093 stands on its ground, at -879.148.
         self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.148, places=2)
@@ -282,6 +293,28 @@ class RealData(unittest.TestCase):
         self.assertEqual((kurg['spline_ids'], kurg['objective_id']), ([10473], 12987))
         # As the recording has it, not the model's runLand 10.
         self.assertEqual((kurg['speed'], kurg['from_start']), (15.0, True))
+
+    def test_the_ikthian_controls_send_a_disc_off_from_either_end(self):
+        # Two copies of one unit: each disc starts at the one beside its spline.
+        lower, upper = self.routes[36693], self.routes[36696]
+        self.assertEqual((lower['boarded_from'], lower['spline_ids'], lower['at']),
+                         (34958, [10535], [-1124.975, -739.411, -3566.684]))
+        self.assertEqual((upper['boarded_from'], upper['spline_ids'], upper['at']),
+                         (34958, [10536], [-966.927, -641.202, -3436.564]))
+        self.assertEqual((lower['also_from'], upper.get('also_from')), ([30844], None))
+        self.assertEqual((lower['also_quest_id'], lower['also_objective_id']), (6635, 10395))
+        for route in (lower, upper):
+            self.assertNotIn('quest_id', route)
+            self.assertEqual(route['speed'], gen.OWN_TIMES)
+
+    def test_two_hoverbikes_are_rides_of_no_quest(self):
+        # Their questions name the WorldZone where the spline ends: the Gas 'n' Guzzle (1092), Grimveil Enclave (1577).
+        free = {c: (r['boarded_from'], r['spline_ids']) for c, r in self.routes.items()
+                if 'quest_id' not in r and 'asked_by' not in r and r['boarded_from'] != 34958}
+        self.assertEqual(free, {54751: (20136, [5457]), 60248: (60247, [20065])})
+        # As the recorded ride of the same model (25119), not its runLand 16.
+        for c in free:
+            self.assertEqual((self.routes[c]['speed'], self.routes[c]['from_start']), (30.0, True))
 
     def test_each_housing_tram_takes_its_own_timed_path(self):
         # {the Taxi: (the tram it is boarded from, the Spline2)}

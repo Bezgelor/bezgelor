@@ -56,7 +56,7 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
 
           <p class="text-base-content/70 mb-6">
             To disable two-factor authentication, please enter your current password
-            and a code from your authenticator app.
+            and a code from your authenticator app, or one of your backup codes.
           </p>
 
           <.form method="post" for={@form} phx-submit="disable" class="space-y-4">
@@ -72,11 +72,8 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
             <.input
               field={@form[:code]}
               type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              maxlength="6"
-              label="Authenticator Code"
-              placeholder="000000"
+              maxlength="11"
+              label="Authenticator or backup code"
               required
               autocomplete="one-time-code"
               class="font-mono tracking-widest"

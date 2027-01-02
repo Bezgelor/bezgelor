@@ -203,6 +203,10 @@ defmodule BezgelorWorld.Tutorial.NpeTurretTelegraphTest do
     {to_go, from_go} = Enum.split_while(packets, &(not go_of?(&1, cast_id)))
     assert from_go != [], "no ServerSpellGo of the Charging"
 
+    # The shot lists the player for its Fluff alone, without 0x4: the client plays no hit reaction (#1622).
+    {:server_spell_go, go} = hd(from_go)
+    assert [0x2] = for(%{unit_id: ^guid, flags: flags} <- SpellPacketDecode.go(go).targets, do: flags)
+
     {window, rest} =
       Enum.split_while(packets, &(not (finish_of?(&1, cast_id) or charging_start_of?(&1, turret, cast_id))))
 

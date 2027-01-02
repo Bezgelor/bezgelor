@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Zone.ChecklistVisibilityTest do
     # Q5917 Archaeologist (26308): its gate reads a bit of objective 1, which other units count.
     assert VisibilityGates.checklist_gate(26_308) == nil
 
-    # Power Conduit Alpha (45720, Q8785): shown only once its bit is set, and it is what the step uses.
+    # Power Conduit Alpha World (45720, Q8785): an OR with a bit that must be set; read whole (`@whole_gates`).
     assert VisibilityGates.checklist_gate(45_720) == nil
     # Field Journal Page (48500, Q7752): its gate holds a condition the server does not read.
     assert VisibilityGates.checklist_gate(48_500) == nil

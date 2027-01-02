@@ -15,6 +15,19 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
   defp row(id), do: PathData.mission(id)
 
+  defp item_name(id) do
+    with {:ok, item} <- BezgelorData.Store.get(:virtual_items, id),
+         do: BezgelorData.Names.text(item.localizedTextIdName),
+         else: (_ -> nil)
+  end
+
+  defp spell_name(id) do
+    with {:ok, spell} <- BezgelorData.Store.get(:spells, id),
+         {:ok, base} <- BezgelorData.Store.get_spell4_base(spell.base_spell_id),
+         do: BezgelorData.Names.text(base.localizedTextIdName),
+         else: (_ -> :unnamed)
+  end
+
   describe "style and needed (client GetNumCompleted / GetNumNeeded)" do
     test "each starter type" do
       cases = [
@@ -535,6 +548,58 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Missions.tool_spell(row(665)) == nil
     end
 
+    test "the tool of a SWAT mission is the spell with the name of the mission's virtual item, where one of its spells has it" do
+      # "SWAT: Eyes and Ears Everywhere" (2424, Illium, #2444): its item is the "WE-75 Mark II" (VirtualItem 933), and so
+      # is 42385; 42373 "Spied Upon" is what counts, not what the Soldier throws.
+      assert %{spell: 42_385, other_spells: [42_373], provenance: "derived"} =
+               PathData.soldier_mission(2424)
+
+      assert Missions.tool_spell(row(2424)) == 42_385
+
+      named =
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <-
+              BezgelorData.Store.list(:path_missions),
+            %{spell: tool, other_spells: others} when is_integer(tool) <- [
+              PathData.soldier_mission(mission.id)
+            ],
+            item = item_name(PathData.target(mission).virtualItemIdDisplay),
+            Enum.any?([tool | others], &(spell_name(&1) == item)),
+            do: {mission.id, spell_name(tool), item}
+
+      assert length(named) > 20
+
+      for {mission, tool, item} <- named,
+          do: assert(tool == item, "#{mission}: #{tool}, not #{item}")
+    end
+
+    test "a mission one of its own spells increments is counted by its tool, one without a target by its tool's uses, the rest by kills" do
+      # Spell4 42373 has the client's effect 119 (PathMissionIncrement) for mission 2424. The only other row with it is
+      # 47614 for 3085, which a proc of that mission's shield starts, not the tool as it lands: 3085 counts kills.
+      assert {:tool, %{creature2Id: 41_146, count: 5}} = Missions.driver(row(2424))
+
+      by_tool =
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <-
+              BezgelorData.Store.list(:path_missions),
+            not match?({:kill, _}, Missions.driver(mission)),
+            do: mission.id
+
+      # (3256's row names neither a creature nor a group: it counts the uses of its stimpack)
+      assert Enum.sort(by_tool) == [2424, 3256]
+      assert {:use, %{count: 10}} = Missions.driver(row(3256))
+      assert Missions.tool_spell(row(3256)) == 63_262
+
+      # The tool holds the unit it lands on with one row, and the client lets it be aimed at that unit alone.
+      assert [%{targetFlags: 2, durationTime: 60_000}] =
+               for(
+                 row <- BezgelorData.Store.get_spell4_effects(42_385),
+                 row.effectType == 17,
+                 do: row
+               )
+
+      assert BezgelorWorld.Spell.CastGroups.groups()[42_385] == 5282
+      assert PathData.target_group_creatures(5282) == [41_146]
+    end
+
     test "a beacon mission waits for its beacon; holdouts and other paths don't" do
       progress = Missions.new(row(3181))
       assert Missions.awaits_beacon?(row(3181), progress)
@@ -636,37 +701,51 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       cubes = Scientist.zone_datacubes(6)
       assert length(cubes) == 15
       {creature, cube} = Enum.find(PathData.datacube_creatures(), fn {_c, d} -> d in cubes end)
-      assert Scientist.datacube_step(row(2136), creature, MapSet.new()) == {:add, 1}
-      assert Scientist.datacube_step(row(2136), creature, MapSet.new([cube])) == nil
+      assert Scientist.datacube_step(row(2136), creature, MapSet.new()) == {:count, 1, 15}
+      # Read again it is counted once; the others count whenever they were read, and none of another zone does.
+      assert Scientist.datacube_step(row(2136), creature, MapSet.new([cube])) == {:count, 1, 15}
+      [one, two | _] = cubes -- [cube]
+
+      assert Scientist.datacube_step(row(2136), creature, MapSet.new([one, two, 999_999])) ==
+               {:count, 3, 15}
     end
 
-    # The client keeps a list of a zone's datacubes for each side (0x1404a8d30) and GetNumNeeded (0x14056d330) answers its
-    # size: the Datacube rows of type 0 that are for both sides (0) or for this one.
-    test "each side's datacube discovery needs the cubes of that side" do
-      needed =
-        for mission <- BezgelorData.Store.list(:path_missions),
-            mission.pathMissionTypeEnum == 24,
-            {faction, side} <- [{167, 1}, {166, 2}],
-            mission.pathMissionFactionEnum in [0, side] do
-          %{worldZoneId: zone} = PathData.row(:datacube_discovery, mission.objectId)
+    test "a count that is known as a whole: kept when it is less, finished when it is all" do
+      new = Missions.new(row(2136))
+      assert Missions.advance(new, row(2136), {:count, 0, 15}) == new
+      three = Missions.advance(new, row(2136), {:count, 3, 15})
+      assert %{objective_flags: 3, completed: false} = three
+      assert Missions.started?(three)
+      assert Missions.advance(three, row(2136), {:count, 2, 15}) == three
 
-          cubes =
-            for cube <- BezgelorData.Store.list(:datacubes),
-                cube.worldZoneId == zone and cube.datacubeTypeEnum == 0,
-                cube.datacubeFactionEnum in [0, side],
-                do: cube
+      assert %{objective_flags: 15, completed: true} =
+               Missions.advance(three, row(2136), {:count, 15, 15})
+    end
 
-          row = PathData.for_player(mission, faction)
+    # Whitevale (3103), Farside (2241) and the Southern Grimvault (2470) have datacubes of each faction. A ZoneCompletion
+    # row says how many each has there: what the client's own count reads (0x1404a85e0). A datacube that stands nowhere
+    # here is not asked for: one each of Whitevale's and the Grimvault's Dominion ones, and one of Blighthaven (3212).
+    test "datacube discovery counts the datacubes of the player's own faction" do
+      {exile, dominion} = {167, 166}
 
-          assert Missions.needed_for(row) == max(length(cubes), 1),
-                 "mission #{mission.id}, side #{side}"
+      for {id, all, exiles, dominions} <- [
+            {3103, 30, 23, 23},
+            {2241, 19, 15, 15},
+            {2470, 8, 7, 6},
+            {1936, 14, 14, 14},
+            {3212, 6, 6, 6}
+          ] do
+        counts = for f <- [nil, exile, dominion], do: Missions.needed_for(row(id), f)
+        assert {id, counts} == {id, [all, exiles, dominions]}
+      end
 
-          {{mission.id, side}, length(cubes)}
-        end
+      cubes = &MapSet.new(Scientist.zone_datacubes(row(3103).objectId, &1))
+      [other | _] = MapSet.to_list(MapSet.difference(cubes.(dominion), cubes.(exile)))
+      {creature, _} = Enum.find(PathData.datacube_creatures(), fn {_c, d} -> d == other end)
+      assert Scientist.datacube_step(row(3103), creature, MapSet.new(), exile) == nil
 
-      # Farside, Southern Grimvault and Whitevale have cubes of one side: 19, 9 and 31 in all.
-      assert %{{2241, 1} => 15, {2241, 2} => 15, {2470, 1} => 7, {2470, 2} => 7, {3103, 1} => 23, {3103, 2} => 24} =
-               Map.new(needed)
+      assert Scientist.datacube_step(row(3103), creature, MapSet.new(), dominion) ==
+               {:count, 1, 23}
     end
   end
 
@@ -725,6 +804,170 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert price.(2215, 1, nil, :again) == []
     end
 
+    # Issue #3080: the three bars of the Expansion mission's window. Tempest Refuge (hub 21): at most
+    # 39 economy, 49 security, 49 quality of life, and a mission of 137.
+    test "a contribution fills its own avenue up to the hub's maximum, and the mission by as much" do
+      hub = PathData.row(:settler_hub, 21)
+      mission = row(334)
+      assert Settler.avenue_maxima(hub) == {39, 49, 49}
+
+      p = Missions.new(mission)
+      assert Settler.avenues(p, hub) == {0, 0, 0}
+
+      p = Missions.advance(p, mission, {:contribute, 1, 22})
+      assert Settler.avenues(p, hub) == {0, 22, 0}
+      p = Missions.advance(p, mission, {:contribute, 0, 18})
+      p = Missions.advance(p, mission, {:contribute, 2, 20})
+      assert Settler.avenues(p, hub) == {18, 22, 20}
+      assert p.objective_flags == 60
+
+      # 21 of these 32 points fill the bar; the rest, and the whole of the next build, count for nothing.
+      p = Missions.advance(p, mission, {:contribute, 0, 32})
+      assert Settler.avenues(p, hub) == {39, 22, 20}
+      assert p.objective_flags == 81
+      p = Missions.advance(p, mission, {:contribute, 0, 32})
+      assert Settler.avenues(p, hub) == {39, 22, 20}
+      assert %{objective_flags: 81, completed: false} = p
+
+      # A build that adds nothing says so; one that adds a part of its points does not.
+      assert Settler.full_avenue_line(p, hub, 0, 18) =~ "Economy bar"
+      assert Settler.full_avenue_line(p, hub, 1, 200) == nil
+
+      # What the client reads of the state is still "started" and nothing else, and the rest fits a bigint.
+      assert band(p.state_flags, 0xFFFF_FFFF) == 1
+      assert p.state_flags < bsl(1, 62)
+
+      # The mission is done with the last bar, not before.
+      p = Missions.advance(p, mission, {:contribute, 1, 30})
+      assert %{objective_flags: 108, completed: false} = p
+      p = Missions.advance(p, mission, {:contribute, 2, 28})
+      assert %{objective_flags: 136, completed: false} = p
+      p = Missions.advance(p, mission, {:contribute, 2, 20})
+      assert %{objective_flags: 137, completed: true} = p
+      assert Settler.avenues(p, hub) == {39, 49, 49}
+    end
+
+    # A full bar stops counting, so a mission needs every bar: at each hub, what can be built at the depots
+    # that stand in the world must fill them all, at the first tier (building one again counts too).
+    test "every hub with a depot in the world: what can be built there does the mission" do
+      placed = placed_creatures()
+
+      {open, closed} =
+        Enum.split_with(hubs_with_missions(), fn hub -> buildable(hub, placed) != [] end)
+
+      # Arcterra (317 to 320), Halon Ring and the others: no depot of theirs is in the spawn data.
+      assert closed |> Enum.map(& &1.id) |> Enum.sort() ==
+               [104, 106, 180, 238, 239, 312, 317, 318, 319, 320]
+
+      for hub <- open, [mission | _] = PathData.hub_missions(hub.id) do
+        groups = buildable(hub, placed)
+
+        done =
+          Enum.reduce(1..10, Missions.new(mission), fn _, p ->
+            Enum.reduce(groups, p, fn g, p ->
+              step = {:contribute, g.settlerAvenueTypeEnum, Settler.contribution(g, 0)}
+              Missions.advance(p, mission, step)
+            end)
+          end)
+
+        assert done.completed, "hub #{hub.id}: #{done.objective_flags} of #{hub.missionCount}"
+      end
+    end
+
+    # A hub's improvements whose depot stands in the world.
+    defp buildable(hub, placed) do
+      for g <- PathData.improvement_groups(hub.id),
+          Settler.tier(g, 0),
+          MapSet.member?(placed, g.creature2IdDepot),
+          do: g
+    end
+
+    # Every creature the zones spawn, in the worlds that have hubs.
+    defp placed_creatures do
+      for world <- [22, 51, 426, 870, 990, 1061, 1387, 1421],
+          {creature_id, spawns} <- BezgelorWorld.DayOne.Knowledge.spawns(world),
+          Enum.any?(spawns, & &1.live),
+          into: MapSet.new(),
+          do: creature_id
+    end
+
+    # Its one improvement belongs to an avenue without a bar: it counts whole, so the mission is not stuck.
+    test "hub 180 counts its only improvement, which has no bar" do
+      hub = PathData.row(:settler_hub, 180)
+      [mission | _] = PathData.hub_missions(180)
+      assert Settler.avenue_maxima(hub) == {0, 0, 50}
+      groups = PathData.improvement_groups(180)
+      assert Enum.all?(groups, &(&1.settlerAvenueTypeEnum == 0))
+      p = Missions.advance(Missions.new(mission), mission, {:contribute, 0, 5})
+      assert p.objective_flags == 5
+      assert Settler.avenues(p, hub) == {0, 0, 0}
+    end
+
+    test "progress saved before the avenues were kept starts them at 0; a done mission has them full" do
+      hub = PathData.row(:settler_hub, 21)
+      mission = row(334)
+      old = %{Missions.new(mission) | objective_flags: 100, state_flags: 1}
+
+      assert Settler.avenues(old, hub) == {0, 0, 0}
+      p = Missions.advance(old, mission, {:contribute, 1, 22})
+      assert Settler.avenues(p, hub) == {0, 22, 0}
+      assert p.objective_flags == 122
+      assert Settler.avenues(%{old | completed: true}, hub) == {39, 49, 49}
+      assert Settler.avenues(Missions.complete(old, mission), hub) == {39, 49, 49}
+    end
+
+    test "every hub: a build of any tier adds to its avenue, no bar falls, and all are full when the mission is done" do
+      for hub <- hubs_with_missions(),
+          [mission | _] = PathData.hub_missions(hub.id),
+          groups = PathData.improvement_groups(hub.id),
+          groups != [] do
+        builds =
+          for g <- groups,
+              tier <- 0..3,
+              Settler.tier(g, tier),
+              do: {g.settlerAvenueTypeEnum, Settler.contribution(g, tier)}
+
+        Enum.reduce(builds, Missions.new(mission), fn {avenue, n}, p ->
+          before = Settler.avenues(p, hub)
+          next = Missions.advance(p, mission, {:contribute, avenue, n})
+          now = Settler.avenues(next, hub)
+          assert avenue in 0..2 and elem(now, avenue) <= elem(Settler.avenue_maxima(hub), avenue)
+
+          for i <- 0..2,
+              do: assert(elem(now, i) >= elem(before, i), "hub #{hub.id}: avenue #{i} fell")
+
+          next
+        end)
+
+        done = Missions.complete(Missions.new(mission), mission)
+        assert Settler.avenues(done, hub) == Settler.avenue_maxima(hub)
+      end
+    end
+
+    # In 53 of the 68 hubs with a mission its count is the sum of the three maxima. Of the others 13 have
+    # no maximum at all (the window draws no bar, only the count); 13 and 180 are odd rows.
+    test "the hubs whose mission isn't the sum of their bars" do
+      sums =
+        for hub <- hubs_with_missions(),
+            do: {hub.id, Tuple.sum(Settler.avenue_maxima(hub)), hub.missionCount}
+
+      assert length(sums) == 68
+      odd = for {id, sum, count} <- sums, sum != count, do: {id, sum}
+
+      assert Enum.sort(for {id, 0} <- odd, do: id) ==
+               [46, 47, 48, 102, 104, 106, 116, 128, 130, 153, 154, 155, 312]
+
+      assert Enum.sort(for {id, sum} <- odd, sum > 0, do: {id, sum}) == [{13, 86}, {180, 50}]
+    end
+
+    defp hubs_with_missions,
+      do:
+        for(
+          hub <- BezgelorData.Store.list(:path_settler_hubs),
+          PathData.hub_missions(hub.id) != [],
+          do: hub
+        )
+
     test "civil service tasks at a depot, public safety quests" do
       mayor = row(2121)
 
@@ -778,7 +1021,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     end
 
     test "a project's resources and depot" do
-      assert %{depot: 35_818, count: 30, resources: [{0, 35_819, 39_524, 1}]} =
+      assert %{depot: 35_818, count: 30, resources: [{0, [35_819], 39_524, 1}]} =
                Settler.project(row(1980))
     end
   end

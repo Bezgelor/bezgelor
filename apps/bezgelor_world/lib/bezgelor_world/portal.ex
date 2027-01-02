@@ -239,6 +239,18 @@ defmodule BezgelorWorld.Portal do
     end)
   end
 
+  @doc "Announce a restart in `minutes` to everybody online, with a countdown (`BezgelorWorld.RestartNotice`)."
+  @spec announce_restart(term()) :: {:ok, non_neg_integer()} | {:error, :minutes | :unavailable}
+  def announce_restart(minutes), do: BezgelorWorld.RestartNotice.announce(minutes)
+
+  @doc "Call an announced restart off and tell everybody online."
+  @spec cancel_restart() :: {:ok, non_neg_integer()} | {:error, :not_announced | :unavailable}
+  def cancel_restart, do: BezgelorWorld.RestartNotice.cancel()
+
+  @doc "The minutes until the announced restart, 0 for a while once the time is up, or nil."
+  @spec restart_minutes_left() :: non_neg_integer() | nil
+  def restart_minutes_left, do: BezgelorWorld.RestartNotice.minutes_left()
+
   # ============================================================================
   # Zone instances
   # ============================================================================

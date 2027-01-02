@@ -13,8 +13,8 @@ defmodule BezgelorWorld.DayOne.ScenarioKit do
       shoulder, feet, hands), its primary weapon, and the four support slots (shield, weapon attachment,
       support system, implant);
     * per slot the candidates are items of the slot's Item2 type, quality Average or Good (ids 2 and 3,
-      white and green: what levelling yields; no blue or better), wearable by the class (`class_required`
-      0 or the class), without a race or faction requirement, with a required level in `level-3..level`
+      white and green: what levelling yields; no blue or better), wearable by the class
+      (`BezgelorCore.ItemClass.allows?/2` on `class_required`), without a race or faction requirement, with a required level in `level-3..level`
       (widened to `level-6..level` when that is empty). Items of required level 0 are not candidates
       (they are test and event items, not levelling gear);
     * the choice prefers an item a player can get (a quest reward or sold by a vendor: the `obtainable` set),
@@ -28,6 +28,7 @@ defmodule BezgelorWorld.DayOne.ScenarioKit do
   (`moves/2` pairs the kit with the bag items).
   """
 
+  alias BezgelorCore.ItemClass
   alias BezgelorData.Store
 
   @start_level 3
@@ -101,7 +102,7 @@ defmodule BezgelorWorld.DayOne.ScenarioKit do
   def select(_class, _level, _items, _obtainable), do: []
 
   defp eligible?(item, class) do
-    item.quality_id in @qualities and item.class_required in [0, class] and
+    item.quality_id in @qualities and ItemClass.allows?(item.class_required, class) and
       (Map.get(item, :race_required) || 0) == 0 and (Map.get(item, :faction_required) || 0) == 0 and
       (item.required_level || 0) > 0
   end

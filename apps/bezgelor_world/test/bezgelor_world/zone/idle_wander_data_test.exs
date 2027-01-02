@@ -70,7 +70,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     "our choice: critter" => {0.12, false},
     "our choice: flyer" => {0.12, false},
     "our choice: named" => {0.5, false},
-    "our choice: close" => {0.12, false}
+    "our choice: close" => {0.12, false},
+    "our choice: restless" => {0.12, false}
   }
 
   test "who walks by our choice is a plain creature or a guard" do
@@ -95,6 +96,9 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   # The Everstar Flitterfly: its script catches it where it is, not where it was captured.
   @flitterfly 28_977
+  # The Suspicious Bush, for the same reason (`BezgelorWorld.Scripts.SuspiciousBushes`): it walks in retail recordings, with the
+  # animation of its own.
+  @bush 31_054
 
   test "the small animals players catch move, and only the flitterflies fly" do
     count = units() |> Enum.frequencies_by(fn {_world, {id, _, _, _}, _entry} -> id end)
@@ -112,6 +116,13 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   # Hypnotized, caught in a cyclone, famished, a pack's food, plants and props: they have a speed by their look and stand.
   @look_stands [31_561, 31_562, 30_808, 59_261, 27_490, 27_491, 45_344, 52_367, 30_057]
+
+  test "only the Suspicious Bushes are hardly ever at rest" do
+    bushes = for {51, {@bush, _, _, _}, entry} <- units(), do: entry
+    assert length(bushes) == 19
+    assert Enum.all?(bushes, &(&1.radius == 5.0 and &1.speed == 3.0))
+    for {_world, {id, _, _, _}, entry} <- units(), do: assert(entry.restless == (id == @bush), "#{id}")
+  end
 
   test "every walker has a speed, by its model or, where its row names none, by its look" do
     for {_world, {id, _, _, _}, entry} <- units(), not entry.fly, uniq: true do
@@ -151,7 +162,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
       assert (row[:prerequisiteIdVisibility] || 0) == 0, "#{id} is a quest scene's"
       refute Vendor.offered?(id), "#{id} is a vendor"
-      refute id != @flitterfly and MapSet.member?(scripted, id), "#{id} is a script's"
+      refute id not in [@flitterfly, @bush] and MapSet.member?(scripted, id), "#{id} is a script's"
       refute Map.has_key?(Hazards.all(), id), "#{id} is a hazard"
       assert BezgelorData.RestCycles.get(id) == nil, "#{id} has a rest cycle"
     end
@@ -188,6 +199,7 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "nobody walks who plays an animation of its own there, by our choice" do
     for {_world, {id, _, _, _}, %{evidence: :ours}} <- units(),
+        id != @bush,
         {:ok, row} <- [Store.get_creature_full(id)],
         i <- 0..4,
         do: assert((row[:"modelSequenceIdAnimationPriority0#{i}"] || 0) == 0, "#{id}")

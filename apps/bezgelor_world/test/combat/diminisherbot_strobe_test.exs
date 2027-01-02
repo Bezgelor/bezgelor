@@ -234,9 +234,15 @@ defmodule BezgelorWorld.Combat.DiminisherbotStrobeTest do
     # Out of the button's 25 m, but inside a 10 m circle round nobody the bot goes to.
     behind = foe(world_id, -8.0)
     summon(zone, engineer)
+
+    # The foe fights its owner, whom the bot has begun to help on Assist: Passive, and its shots land.
+    Instance.pet_order(zone, engineer, {:stance, 0, 4})
+    Process.sleep(1_000)
+    before = lost(zone, behind)
     strobe(zone, engineer, 0)
 
-    assert hits(zone, behind, 3_000) == 0, "Strobe hit a foe the button did not find"
+    Process.sleep(3_000)
+    assert lost(zone, behind) == before, "Strobe hit a foe the button did not find"
     refute snare(zone, behind)
   end
 end

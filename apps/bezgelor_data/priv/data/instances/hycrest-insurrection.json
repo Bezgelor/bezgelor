@@ -9040,7 +9040,7 @@
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 5200,
+        "linger_ms": 8600,
         "level": 15,
         "faction": 691,
         "damage_scale": 1.0
@@ -9098,7 +9098,7 @@
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 5200,
+        "linger_ms": 8600,
         "level": 15,
         "faction": 691,
         "damage_scale": 1.0
@@ -9156,7 +9156,7 @@
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 5200,
+        "linger_ms": 8600,
         "level": 15,
         "faction": 691,
         "damage_scale": 1.0

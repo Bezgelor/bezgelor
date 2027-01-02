@@ -184,13 +184,18 @@ pictures.
   `filter_url` as the type needs, and `title` / `body` objects keyed by `en`, `de`, `fr`, `ch` (always
   include `en`). The full reading of the client is in #2071.
 - **Crash reports**: the client posts them to `/errors.php`. Each is kept in
-  `crash-reports/<hash>/<date and time>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
+  `crash-reports/<hash>/<date and time>-<number>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
   crash share the hash folder. At most 1,000 reports and 2 GB of them are kept, and each may be up
   to 64 MB. When the store is full, the oldest report of the most frequent crash makes room for a new one; the last
   report of a crash stays. For one sender that is done at most ten times an hour. From four fifths on, the server's
   log says so, at most once a day. Two uploads are read at once, for 60 seconds at most; a further one is answered
-  503. A report is deleted after 90 days, once a day; the bug report it filed stays. Only the account the server runs
-  as can open the folder and the files in it.
+  503. A report is deleted after 90 days, once a day; the bug report it filed stays. The same daily run, the first one
+  ten minutes after the server starts, brings a store of more than 1,000 reports or 2 GB back down to that, as far as
+  this rule allows: the oldest report of the most frequent crash first, never the last one of a crash.
+  **If you copy reports back into the folder, the next daily run deletes those over 90 days old and any surplus for
+  good, which can include reports that were already there. Keep a copy somewhere else first.** The copied files must
+  belong to the account the server runs as, or it cannot delete them. Only that account can open the folder and the
+  files in it.
   The client sends a report over plain HTTP only, even when the address it was given says `https://`, and does not
   send it again after a redirect. A web server in front that redirects everything to HTTPS must therefore pass
   `POST /errors.php` on to the portal over plain HTTP, with `X-Forwarded-Proto: https`; the Caddy site file of the

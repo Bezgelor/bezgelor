@@ -20,6 +20,10 @@ defmodule BezgelorWorld.Appearance.Pets do
     * the unlock set sends only the real bit indexes (1-375): NexusForever also
       sets bit 0 for every flair with a single index.
 
+  A ground mount's side flair (38 rows) has two unlock bits, one per side, and the client shows how many the player has.
+  Like NexusForever, the server keeps a flair as unlocked or not, so one of them counts for both sides (designed): the
+  world entry sends both bits, and an unlock tells the client of both at once.
+
   Names are 1-#{24} characters of letters, digits, spaces, apostrophes and
   hyphens (designed: NexusForever uses the text filter, which isn't ported).
   """
@@ -34,6 +38,7 @@ defmodule BezgelorWorld.Appearance.Pets do
   }
 
   alias BezgelorProtocol.AbilityPackets
+  alias BezgelorWorld.Zone.Stored
 
   require Logger
 
@@ -54,17 +59,39 @@ defmodule BezgelorWorld.Appearance.Pets do
   @doc "Unlock a flair. Packets: ServerUnlockPetFlair (the client fires PetFlairUnlocked)."
   @spec unlock_flair(integer(), integer()) :: {:ok, [struct()]} | {:error, :unknown_flair | :already_unlocked}
   def unlock_flair(character_id, flair_id) do
-    with {:ok, _flair} <- known_flair(flair_id) do
-      case PetCustomisations.unlock_flair(character_id, flair_id) do
-        :ok ->
-          Logger.info("[Pet] flair #{flair_id} unlocked", character_id: character_id)
-          :telemetry.execute([:bezgelor, :pet, :flair_unlocked], %{count: 1}, %{flair_id: flair_id})
-          {:ok, [%ServerUnlockPetFlair{pet_flair_id: flair_id}]}
+    with {:ok, _flair} <- known_flair(flair_id),
+         do: flair_answer(character_id, flair_id, PetCustomisations.unlock_flair(character_id, flair_id))
+  end
 
-        :already ->
-          {:error, :already_unlocked}
-      end
+  @doc "`unlock_flair/2` for a zone (`Zone.Stored.write/4`): `told` gets the answer once it is saved."
+  @spec unlock_flair_behind(
+          integer(),
+          integer(),
+          ({:ok, [struct()]} | {:error, :unknown_flair | :already_unlocked} -> term())
+        ) :: term()
+  def unlock_flair_behind(character_id, flair_id, told) do
+    case known_flair(flair_id) do
+      {:ok, _flair} ->
+        Stored.write(
+          "pet flair #{flair_id}",
+          character_id,
+          fn -> PetCustomisations.unlock_flair(character_id, flair_id) end,
+          &told.(flair_answer(character_id, flair_id, &1))
+        )
+
+      error ->
+        told.(error)
     end
+  end
+
+  defp flair_answer(_character_id, _flair_id, :already), do: {:error, :already_unlocked}
+
+  # The client counts the ServerUnlockPetFlair messages (WildStar64.exe 1.7.8.16042, 0x1403a8e10) and offers a ground
+  # mount's side flair only with a count of two (`unlockBitIndex01`): one message for each bit the world entry sends.
+  defp flair_answer(character_id, flair_id, :ok) do
+    Logger.info("[Pet] flair #{flair_id} unlocked", character_id: character_id)
+    :telemetry.execute([:bezgelor, :pet, :flair_unlocked], %{count: 1}, %{flair_id: flair_id})
+    {:ok, for(_bit <- unlock_bits([flair_id]), do: %ServerUnlockPetFlair{pet_flair_id: flair_id})}
   end
 
   @doc """

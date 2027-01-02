@@ -174,14 +174,14 @@ defmodule BezgelorData.CreatureAbilitiesTest do
   test "a pause is one of the creature's own abilities, longer than the general pace, and recorded" do
     CreatureAbilities.reload()
     with_pauses = for {id, %{"pauses" => _} = rec} <- shipped()["creatures"], do: {String.to_integer(id), rec}
-    assert [{51_042, _}] = with_pauses
+    assert with_pauses |> Enum.map(&elem(&1, 0)) |> Enum.sort() == [22_945, 51_042]
 
     for {id, rec} <- with_pauses do
       pauses = CreatureAbilities.pauses(id)
       assert map_size(pauses) == map_size(rec["pauses"])
       assert Map.keys(pauses) -- rec["abilities"] == []
       assert Enum.all?(pauses, fn {_spell, ms} -> ms in 10_001..120_000 end)
-      assert rec["basis"] =~ "median gap"
+      assert rec["basis"] =~ ~r/median gap|not cast again/
     end
 
     assert CreatureAbilities.pauses(51_042) == %{82_282 => 26_653}

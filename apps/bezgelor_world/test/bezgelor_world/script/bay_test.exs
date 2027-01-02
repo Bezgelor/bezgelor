@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Script.BayTest do
   @moduledoc """
   The Bay of Betrayal to Level 2: the data (every boss, rival and kit labelled and bound once, the spells and creatures exist, the events against the client's
-  objectives and the credit rules that make each objective reachable, the places against the client's anchors) and the pure parts (the charge of
-  Technopathy, the corridors, the rival teams and the medal rules).
+  objectives and the credit rules that make each objective reachable, the places against the client's anchors) and the pure parts (the Logic Charge
+  of Technopathy, the corridors, the rival teams and the medal rules).
   """
   use ExUnit.Case, async: false
 
@@ -75,25 +75,119 @@ defmodule BezgelorWorld.Script.BayTest do
       m = Enum.find(doc()["encounters"], &(&1["id"] == "varmintron")) |> script_of() |> get_in(["extra", "canimid"])
 
       calidor =
-        [c["point"]["spell"], c["siphon"]["spell"], c["blast"]["cast"], c["fracture_end"]] ++ c["blast"]["by_undrained"] |> Enum.map(&to_int/1)
+        ([c["point"]["spell"], c["siphon"]["spell"], c["blast"]["cast"], c["fracture_end"]] ++
+           c["blast"]["by_undrained"])
+        |> Enum.map(&to_int/1)
 
       fracture = for {_t, f} <- c["fracture"], x <- [f["cast"], f["strike"]], do: x
       canimid = [m["susceptible"], m["recuperate"], m["dig"]]
-      interact = for {_id, i} <- adv()["interactables"], k <- ["spell", "aura", "expend"], spell = i[k], do: spell
+
+      interact =
+        for {_id, i} <-
+              Map.to_list(adv()["interactables"]) ++ Map.to_list(adv()["technopathy"]["units"]),
+            k <- ["spell", "aura", "expend"],
+            spell = i[k],
+            do: spell
+
       corridors = for cr <- adv()["corridors"], k <- ["warn", "spell"], do: cr[k]
       flood = adv()["canimids"]["battery"]["flood_spells"]
-      tech = for k <- ["aura", "after_drain", "after_expend"], do: adv()["technopathy"][k]
 
-      for spell <- calidor ++ fracture ++ canimid ++ interact ++ corridors ++ flood ++ tech, do: assert(BezgelorData.Store.get(:spells, spell) != :error, "spell #{spell}")
+      tech =
+        for k <- ["spell", "drain", "expend", "aura", "after_drain", "after_expend"],
+            do: adv()["technopathy"][k]
+
+      for spell <- calidor ++ fracture ++ canimid ++ interact ++ corridors ++ flood ++ tech,
+          do: assert(BezgelorData.Store.get(:spells, spell) != :error, "spell #{spell}")
     end
 
     test "the creatures exist: every spawn, every unit, every add, hazard and drop" do
-      for s <- doc()["spawns"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(first_id(s["creature_id"])), "spawn #{s["id"]}")
-      for {id, _} <- adv()["interactables"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(String.to_integer(id)), "interactable #{id}")
-      for id <- adv()["hostile"] ++ adv()["bosses"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(id), "creature #{id}")
+      for s <- doc()["spawns"],
+          do:
+            assert(
+              {:ok, _} = BezgelorData.Store.get_creature_full(first_id(s["creature_id"])),
+              "spawn #{s["id"]}"
+            )
+
+      for id <- Map.keys(adv()["interactables"]) ++ Map.keys(adv()["technopathy"]["units"]),
+          do:
+            assert(
+              {:ok, _} = BezgelorData.Store.get_creature_full(String.to_integer(id)),
+              "interactable #{id}"
+            )
+
+      for id <- adv()["hostile"] ++ adv()["bosses"],
+          do: assert({:ok, _} = BezgelorData.Store.get_creature_full(id), "creature #{id}")
+
       assert {:ok, _} = BezgelorData.Store.get_creature_full(adv()["hazard"]["creature"])
       kit = Enum.find(doc()["trash"], &(&1["id"] == "bay-security-sentinel"))
-      assert [%{"spawn" => 67_933}] = script_of(kit)["on_death"], "a Security Sentinel leaves a Battery Pack"
+
+      assert [%{"spawn" => 67_933}] = script_of(kit)["on_death"],
+             "a Security Sentinel leaves a Battery Pack"
+    end
+
+    test "a unit is used by a press only when it has an activate spell; the others are the units the client's Technopathy is for" do
+      activate = fn id ->
+        {:ok, row} = BezgelorData.Store.get_creature_full(id)
+
+        for(
+          i <- 0..3,
+          spell = Map.get(row, String.to_atom("spell4IdActivate0#{i}")),
+          is_integer(spell),
+          spell > 0,
+          do: spell
+        )
+      end
+
+      for {id, i} <- adv()["interactables"],
+          do: assert(activate.(String.to_integer(id)) == [i["spell"]], "#{i["name"]} #{id}")
+
+      # (Spell4 76094's targets, and the ones of its two channels: Draining Energies and Communing)
+      [all, drained, controlled] =
+        for group <- [12_193, 12_167, 12_168],
+            do: BezgelorData.Paths.target_group_creatures(group)
+
+      for {id, u} <- adv()["technopathy"]["units"], id = String.to_integer(id) do
+        assert id in all, "#{u["name"]} #{id}"
+
+        group =
+          if u["kind"] in ~w(source room_battery siphon_battery pack),
+            do: drained,
+            else: controlled
+
+        assert id in group, "#{u["name"]} #{id} (#{u["kind"]})"
+        # the teleporter's panel is both: charged with Technopathy, then used
+        assert activate.(id) == [] or u["kind"] == "teleporter", "#{u["name"]} #{id}"
+      end
+
+      # everything the run places to be used is one or the other
+      known = Map.keys(adv()["interactables"]) ++ Map.keys(adv()["technopathy"]["units"])
+
+      for s <- doc()["spawns"],
+          s["role"] == "interactable",
+          do: assert(to_string(first_id(s["creature_id"])) in known, "spawn #{s["id"]}")
+    end
+
+    test "Technopathy's numbers are the client's rows, and its button is on the tracker for the whole run" do
+      t = adv()["technopathy"]
+
+      for {key, range} <- [{"drain", "drain_range"}, {"expend", "expend_range"}] do
+        {:ok, spell} = BezgelorData.Store.get(:spells, t[key])
+        assert spell.max_range == t[range]
+        # ten pulses in five seconds
+        assert div(spell.channel_max_time, spell.channel_pulse_time) * t["pulse"] == t["max"]
+      end
+
+      assert %{meterMaxValue: 100} = BezgelorWorld.Hazard.entry(t["hazard"])
+      main = Definitions.get(673)
+      assert %{4358 => %{spell4_id: 76_094, creatures: []}} = main.abilities
+
+      assert Enum.find(BezgelorData.PublicEvents.template(673).objectives, &(&1.id == 4358)).initial?
+    end
+
+    test "a rival team that is missed does not lose the run; the race does" do
+      may_fail = Definitions.get(673).may_fail
+      for o <- [4360, 4361, 4629], do: assert(o in may_fail)
+      refute 4638 in may_fail
     end
 
     test "the figures of the archived pages: Calidor 1,175,000, the rivals' own, the trash of the zone's pages" do
@@ -101,7 +195,16 @@ defmodule BezgelorWorld.Script.BayTest do
       assert script_of(by_id["calidor"])["tuning"]["veteran"]["health"] == 1_175_000
       assert script_of(by_id["calidor"])["tuning"]["normal"]["health"] == 1_175_000
 
-      for {id, hp} <- %{"bay-rival-barek" => 284_060, "bay-rival-zekoza" => 405_880, "bay-rival-lonia" => 353_520, "bay-rival-jeck" => 338_840, "bay-hill-runner" => 329_980, "bay-security-sentinel" => 171_000} do
+      for {id, hp} <- %{
+            "bay-rival-barek" => 284_060,
+            "bay-rival-zekoza" => 405_880,
+            "bay-rival-lonia" => 353_520,
+            "bay-rival-jeck" => 338_840,
+            "bay-hill-runner" => 329_980,
+            "bay-security-sentinel" => 171_000,
+            "bay-darkclaw-alpha" => 227_020,
+            "bay-star-comm-shaman" => 151_430
+          } do
         assert script_of(by_id[id])["tuning"]["veteran"]["health"] == hp, id
         assert script_of(by_id[id])["tuning"]["normal"]["damage_scale"] == 1.0
       end
@@ -174,6 +277,106 @@ defmodule BezgelorWorld.Script.BayTest do
       assert Enum.find(doc()["entrances"], &(&1["kind"] == "start"))["position"] == anchors[49_003]
     end
 
+    test "a player who dies wakes where the part of the run the group is in begins, whether they were there for its events or came later" do
+      wake = fn done, at ->
+        {:ok, location, _label} =
+          BezgelorWorld.HoloCrypt.instance(
+            %{world_id: 3176, position: at, faction_id: 167},
+            &(&1 in done)
+          )
+
+        location.position
+      end
+
+      place = &List.to_tuple(adv()["places"][&1])
+      part = &List.to_tuple(adv()["teleports"][&1])
+
+      # the intro, the trials of Will and Cunning: the start
+      assert wake.([], place.("herald")) == place.("arrive")
+      assert wake.([4713], place.("hall_c")) == place.("arrive")
+      # Sublevel Theta, also for one whose body lies behind
+      assert wake.([4713, 4714], place.("theta_out")) == part.("tunnel")
+      assert wake.([4713, 4714], place.("hall_c")) == part.("tunnel")
+      # the vault, from its door to the gauntlet
+      for at <- ["vault_in", "vault_mid", "panel"],
+          do: assert(wake.([4713, 4714, 4435], place.(at)) == part.("breach"))
+
+      # Security Hub Sigma, on the way to it (event 676 runs) and from its entrance on (676 and its objectives are gone)
+      assert wake.([4713, 4714, 4435, 4369], place.("race")) == part.("panel")
+
+      for at <- ["race", "confront", "boss"],
+          do: assert(wake.([4713, 4714, 4715], place.(at)) == part.("panel"))
+
+      # behind Calidor, nearer to where Sublevel Theta begins than to where the hub does
+      assert wake.([4713, 4714, 4715], {-1766.0, -1050.0, -6080.0}) == part.("panel")
+    end
+
+    test "the Holo-Crypts are the client's arrival markers, the ones the group is teleported to" do
+      crypts = doc()["routes"]["holocrypts"]
+      assert crypts["provenance"] == "guess" and is_binary(crypts["basis"])
+
+      assert Enum.map(crypts["stations"], & &1["position"]) ==
+               for(wl <- [49_003, 48_412, 48_419, 48_408, 48_408], do: anchors()[wl])
+
+      t = adv()["teleports"]
+
+      assert [t["tunnel"], t["breach"], t["panel"]] ==
+               for(wl <- [48_412, 48_419, 48_408], do: anchors()[wl])
+
+      # one part's opens when the one before it closes
+      stations = crypts["stations"]
+
+      for [a, b] <- Enum.chunk_every(stations, 2, 1, :discard),
+          do: assert(hd(List.wrap(a["until"])) == b["after"], "#{a["name"]} to #{b["name"]}")
+
+      refute List.first(stations)["after"]
+      refute List.last(stations)["until"]
+    end
+
+    test "the security room: what a player has to use stands on its floor, within the 3 m the client allows; its red floors lie between the pillars" do
+      # (the floor of the room in the client's map: -1330.77 in the middle, -1330.38 in its two doorways)
+      floor = -1330.77
+      units = Map.new(doc()["spawns"], &{&1["id"], &1["position"]})
+      panels = for id <- ["bay-676-23-0", "bay-676-24-0", "bay-676-25-0"], do: units[id]
+      assert Enum.sort(panels) == Enum.sort(Map.values(adv()["places"]["panels"]))
+      pillars = for id <- ["bay-676-27-0", "bay-676-28-0", "bay-676-29-0"], do: units[id]
+      for [_, y, _] <- panels ++ pillars, do: assert(abs(y - floor) < 0.5)
+
+      for {spell, id} <- [{77_819, 68_625}, {77_819, 68_626}, {77_819, 68_628}] do
+        assert adv()["interactables"][to_string(id)]["spell"] == spell
+        {:ok, row} = BezgelorData.Store.get_creature_full(id)
+        assert row.activateSpellMaxRange == 3.0
+      end
+
+      for {c, pillar} <-
+            Enum.zip(Enum.filter(adv()["corridors"], &(&1["kind"] == "red_floor")), pillars) do
+        assert c["control"]["at"] == [pillar]
+
+        for [x, y, z] <- c["points"],
+            do:
+              assert(
+                y == floor and x < -2684 and x > -2739 and abs(z - Enum.at(pillar, 2)) < 16.0
+              )
+      end
+    end
+
+    test "Team Alpha waits among six markers of the client's a walk of 45 s from the den, as Team Beta does among the next six" do
+      centre = fn wls ->
+        for i <- 0..2,
+            do:
+              wls
+              |> Enum.map(&Enum.at(anchors()[&1], i))
+              |> Enum.sum()
+              |> Kernel./(6)
+      end
+
+      posts = adv()["rivals"]["posts"]
+
+      for {team, wls} <- [{"alpha", 48_602..48_607}, {"beta", 48_608..48_613}],
+          {at, middle} <- Enum.zip(posts[team]["at"], centre.(wls)),
+          do: assert_in_delta(at, middle, 0.02, team)
+    end
+
     test "Level 1: the start, the exits, no lockout, the levels, the group size, the loot tier of the bosses" do
       assert doc()["lockout"]["period"] == "none"
       assert doc()["group_size"]["max"] == 5
@@ -198,40 +401,95 @@ defmodule BezgelorWorld.Script.BayTest do
         assert labelled?(s["provenance"]) and is_binary(s["basis"])
       end
 
-      assert Enum.count(doc()["spawns"], &(&1["phase"] == sigma and first_id(&1["creature_id"]) == 68_997)) == 4
+      assert Enum.count(
+               doc()["spawns"],
+               &(&1["phase"] == sigma and first_id(&1["creature_id"]) == 68_997)
+             ) == 4
+
       assert Enum.count(doc()["spawns"], &(first_id(&1["creature_id"]) == 67_701)) == 1
     end
   end
 
   describe "Technopathy: the charge" do
-    @cfg %{"full_ms" => 20_000, "decay_ms" => 60_000}
+    @cfg %{"max" => 100, "pulse" => 10, "full_ms" => 20_000, "decay_per_s" => 2}
 
-    test "full for 20 s, then it runs out over 60: 80 s in all (a negative clock, as the zone's, included)" do
-      charges = Technopathy.fill(%{}, 1, -5_000)
-      assert Technopathy.charged?(charges, 1, -5_000 + 79_999, @cfg)
-      refute Technopathy.charged?(charges, 1, -5_000 + 80_000, @cfg)
-      assert Technopathy.level(charges, 1, -5_000 + 10_000, @cfg) == 100.0
-      assert_in_delta Technopathy.level(charges, 1, -5_000 + 50_000, @cfg), 50.0, 0.01
-      assert Technopathy.remaining_ms(%{}, 1, 0, @cfg) == 0
+    defp drained(pulses, now, left \\ 1_000, pack? \\ false),
+      do:
+        Enum.reduce(1..pulses, %{}, fn _, meters ->
+          Technopathy.drain(meters, 1, left, now, @cfg, pack?) |> elem(1)
+        end)
+
+    test "ten pulses fill it, an eleventh finds no room; a source gives no more than it has" do
+      assert Technopathy.level(%{}, 1, 0, @cfg) == 0
+      assert Technopathy.level(drained(3, 0), 1, 0, @cfg) == 30
+      full = drained(10, 0)
+      assert Technopathy.level(full, 1, 0, @cfg) == 100
+      assert {0, ^full} = Technopathy.drain(full, 1, 50, 0, @cfg)
+      assert {4, meters} = Technopathy.drain(drained(3, 0), 1, 4, 0, @cfg)
+      assert Technopathy.level(meters, 1, 0, @cfg) == 34
+      assert {0, _} = Technopathy.drain(meters, 1, 0, 0, @cfg)
     end
 
-    test "spending takes the charge and says for how long it lasts; with none it says so" do
-      charges = Technopathy.fill(%{}, 7, 1_000)
-      assert {:ok, 70_000, rest} = Technopathy.spend(charges, 7, 11_000, @cfg)
-      assert rest == %{}
-      assert :empty = Technopathy.spend(rest, 7, 11_000, @cfg)
-      assert :empty = Technopathy.spend(charges, 7, 1_000 + 80_000, @cfg)
+    test "nothing is lost for 20 s after the last pulse, then two a second: a full one is empty after 70 s (a negative clock, as the zone's, included)" do
+      meters = Technopathy.fill(%{}, 1, -5_000, @cfg)
+      assert Technopathy.level(meters, 1, 15_000, @cfg) == 100
+      assert Technopathy.level(meters, 1, 16_000, @cfg) == 98
+      assert Technopathy.level(meters, 1, 40_000, @cfg) == 50
+      assert Technopathy.level(meters, 1, 64_000, @cfg) == 2
+      assert Technopathy.level(meters, 1, 65_000, @cfg) == 0
+      assert Technopathy.lasts_ms(100, @cfg) == 70_000
+      # another pulse starts the 20 s anew
+      {10, meters} = Technopathy.drain(meters, 1, 100, 40_000, @cfg)
+      assert Technopathy.level(meters, 1, 60_000, @cfg) == 60
     end
 
-    test "charges that have run out are forgotten" do
-      charges = %{1 => 0, 2 => 70_000}
-      assert Technopathy.prune(charges, 90_000, @cfg) == %{2 => 70_000}
+    test "a pulse of Communing takes ten; with none it says so" do
+      assert {10, 0, meters} = Technopathy.give(drained(2, 0), 1, 0, @cfg)
+      assert {10, 0, meters} = Technopathy.give(meters, 1, 0, @cfg)
+      assert meters == %{}
+      assert :empty = Technopathy.give(meters, 1, 0, @cfg)
+      assert :empty = Technopathy.give(drained(1, 0), 1, 25_000, @cfg)
+    end
+
+    test "the points of a Battery Pack are told apart, and are given first" do
+      {10, meters} = Technopathy.drain(drained(2, 0), 1, 100, 0, @cfg, true)
+      assert Technopathy.packed(meters, 1, 0, @cfg) == 10
+      assert {10, 10, meters} = Technopathy.give(meters, 1, 0, @cfg)
+      assert {10, 0, _} = Technopathy.give(meters, 1, 0, @cfg)
+      # what is lost with the time is never more than what is left
+      assert Technopathy.packed(drained(5, 0, 100, true), 1, 40_000, @cfg) == 10
+    end
+
+    test "a machine is held for as long as what it was given lasts in a meter, and no longer than a full one" do
+      assert Technopathy.hold_until(nil, 10, 0, @cfg) == 25_000
+
+      until =
+        Enum.reduce(0..9, nil, fn i, until -> Technopathy.hold_until(until, 10, i * 500, @cfg) end)
+
+      assert until in 69_000..75_000
+      assert Technopathy.hold_until(1_000_000, 10, 0, @cfg) == 70_000
+      # (a clock below zero)
+      assert Technopathy.hold_until(nil, 10, -50_000, @cfg) == -25_000
+    end
+
+    test "meters that have run out are forgotten" do
+      meters =
+        Map.merge(Technopathy.fill(%{}, 1, 0, @cfg), Technopathy.fill(%{}, 2, 60_000, @cfg))
+
+      assert Technopathy.prune(meters, 90_000, @cfg) |> Map.keys() == [2]
     end
   end
 
   describe "the corridors" do
     test "a corridor is held only while every machine of it is controlled; a clock below zero does not control anything" do
-      c = %{"control" => %{"creature" => 68_565, "at" => [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]], "need" => "all"}}
+      c = %{
+        "control" => %{
+          "creature" => 68_565,
+          "at" => [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]],
+          "need" => "all"
+        }
+      }
+
       units = [%{guid: 1, position: {0.5, 0.0, 0.0}}, %{guid: 2, position: {10.0, 0.0, 1.0}}]
       refute Corridor.held?(c, units, %{}, -1_000)
       refute Corridor.held?(c, units, %{1 => 5_000}, 0)

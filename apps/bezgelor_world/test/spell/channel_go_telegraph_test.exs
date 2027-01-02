@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Spell.ChannelGoTelegraphTest do
   A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
   the channel's telegraph on the caster, and a position in the Go left a second, fixed copy
   where the channel began (`Caster.go_telegraph_positions/3`). Creatures' casts and a
-  player's other casts keep them.
+  player's other casts keep them. (Annihilation's channel names its field's in its start:
+  annihilation_field_test.exs.)
   """
   # The switch that restores the positions is application config.
   use ExUnit.Case, async: false

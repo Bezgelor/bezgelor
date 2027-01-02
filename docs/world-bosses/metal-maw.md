@@ -106,7 +106,7 @@ The Reloaded kit removed Afterburner and the breath attacks, so neither is cast.
 
 | Mechanic | Spell4 | How | Label |
 |---|---|---|---|
-| Thrust Blitz and Shockwave | 40797, proxy 80142 | circle 12 m with knockback (cast 3.5 s), then the ring 10 to 40 m; the pipeline's | derived; the jump that avoids the ring is not built (#274) |
+| Thrust Blitz and Shockwave | 40797, proxy 80142 | circle 12 m with knockback (cast 3.5 s), then the ring 10 to 40 m; the pipeline's | derived; in the client's rows a jump avoids the ring's push (211742), not its damage (211744), and players are not pushed yet (#274) |
 | Foot Stomp, both hands | 80143 then 80144 | the left hand follows the right (2.0 s cast, 3.8 s channel) | derived spells, guess order |
 | Drone Missile on up to five players | 80146 (proxy 80156) | a hazard unit under each player casts the 3 s tracking circle; the script spawns a Defender Drone (56918) where it lands | derived; designed delivery |
 | Plasma Beam, twice in a row | 41304 | the pipeline draws the line; the script keeps it as a zone for 12 s (Laser Move's Fluff) and burns whoever stands in it with Plasma Burns (40793: tech DoT 1.5 x assault power per 2 s); the second beam follows 3.2 s later | derived values, designed delivery |
@@ -115,7 +115,7 @@ The Reloaded kit removed Afterburner and the breath attacks, so neither is cast.
 | Cadences | | Thrust Blitz 45 s, Foot Stomp 40 s, Plasma Beam 55 s, Release Drones 75 s, Reckless Bombardment 100 s | guess |
 | Damage scale 0.4, leash 100 | | Kraggar's, for about 20 players; not simulated (#278) | guess |
 
-Not built: the jump that avoids the Shockwave (#274), a warning before the missiles (#273: the pipeline
+Not built: the pushes on players (#274), a warning before the missiles (#273: the pipeline
 executes an instant cast at once), the Data Cache summon and a respawn that survives a restart (#181).
 
 

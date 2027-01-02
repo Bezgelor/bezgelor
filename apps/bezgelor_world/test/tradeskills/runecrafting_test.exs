@@ -10,9 +10,11 @@ defmodule BezgelorWorld.RunecraftingTest do
   use ExUnitProperties
 
   alias BezgelorData.Runes
-  alias BezgelorProtocol.Packets.World.NetworkItem
+  alias BezgelorDb.AccountCurrencies
+  alias BezgelorProtocol.Packets.World.{NetworkItem, ServerAccountCurrencyGrant}
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{Crafting, Inventory, ItemProperties, Runecrafting, Tradeskills}
+  alias BezgelorWorld.Storefront.Mode
 
   # Gear: Sturdy Titanium Breastplate 1219 (heavy chest, excellent: 2 default slots, at most 3);
   # The Stormsword 15053 (fixed sockets Life, Logic, Fusion). Runes: 78240 Fire (crit), 78241 Fire (reflect),
@@ -26,6 +28,11 @@ defmodule BezgelorWorld.RunecraftingTest do
   @water 78_242
   @life 78_250
   @fusion_rune 81_190
+  # Set runes (Striker: Multi-Hit, Strikethrough) and two runes with a special (Full Strength, Shredder).
+  @set_multi_hit 78_596
+  @set_strikethrough 78_597
+  @full_strength 80_982
+  @shredder 80_983
   @air 1
   @water_slot 2
   @fire_slot 4
@@ -177,18 +184,12 @@ defmodule BezgelorWorld.RunecraftingTest do
       s = st([4, 4, 2], [0, 0, 0])
       assert {:error, :invalid_slot} = Runecrafting.plan_install(s, [@water, 0, 0], owned)
 
-      assert {:error, :duplicate_rune} =
+      # one in the bags, two asked for
+      assert {:error, :missing_rune} =
                Runecrafting.plan_install(s, [@fire_crit, @fire_crit, 0], owned)
 
       assert {:error, :missing_rune} =
                Runecrafting.plan_install(st([4, 4, 7], [0, 0, 0]), [@fire_crit, 0, @life], owned)
-
-      assert {:error, :duplicate_rune} =
-               Runecrafting.plan_install(
-                 st([4, 4, 2], [@fire_crit, 0, 0]),
-                 [@fire_crit, @fire_crit, 0],
-                 owned
-               )
 
       assert {:error, :rune_exists} =
                Runecrafting.plan_install(
@@ -200,6 +201,56 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert {:error, :invalid_item} = Runecrafting.plan_install(s, [14_426, 0, 0], owned)
       assert {:error, :invalid_slot} = Runecrafting.plan_install(s, [@fire_crit], owned)
       assert {:error, :invalid_item} = Runecrafting.plan_install(st([], []), [], owned)
+    end
+
+    # The client's own rule (its list of runes for a slot, and the patch notes of 21 October 2015).
+    test "a plain rune goes in as often as it fits; a set rune once per item; one rune with a special per item" do
+      owned =
+        Map.new(
+          [@fire_crit, @set_multi_hit, @set_strikethrough, @full_strength, @shredder],
+          &{&1, 3}
+        )
+
+      fusion = st([7, 7, 7], [0, 0, 0])
+      plan = &Runecrafting.plan_install(&1, &2, owned)
+
+      assert {:ok, %{consume: %{@fire_crit => 3}}} =
+               plan.(fusion, [@fire_crit, @fire_crit, @fire_crit])
+
+      assert {:ok, %{consume: %{@fire_crit => 1}}} =
+               plan.(st([7, 7, 7], [@fire_crit, 0, 0]), [@fire_crit, 0, @fire_crit])
+
+      assert {:ok, _} = plan.(fusion, [@set_multi_hit, @set_strikethrough, @full_strength])
+
+      for {first, second} <- [
+            {@set_multi_hit, @set_multi_hit},
+            {@full_strength, @full_strength},
+            {@full_strength, @shredder}
+          ] do
+        assert {:error, :duplicate_rune} = plan.(fusion, [first, 0, second])
+
+        assert {:error, :duplicate_rune} =
+                 plan.(st([7, 7, 7], [0, 0, first]), [second, 0, first])
+      end
+
+      # What an item already has stays, whatever it is, and another rune still goes beside it.
+      assert {:ok, %{installed: [@full_strength, @shredder, @fire_crit]}} =
+               plan.(st([7, 7, 7], [@full_strength, @shredder, 0]), [
+                 @full_strength,
+                 @shredder,
+                 @fire_crit
+               ])
+    end
+
+    test "every rune with a special is of the one type, and none counts towards a set" do
+      for rune <- [@full_strength, @shredder, @fusion_rune],
+          do: assert(Runes.special?(rune) and not Runes.set?(rune))
+
+      for rune <- [@set_multi_hit, @set_strikethrough],
+          do: assert(Runes.set?(rune) and not Runes.special?(rune))
+
+      for rune <- [@fire_crit, @fire_reflect, @water, @life],
+          do: refute(Runes.set?(rune) or Runes.special?(rune))
     end
 
     property "an accepted plan conserves the runes: what it consumes is what it adds" do
@@ -227,8 +278,7 @@ defmodule BezgelorWorld.RunecraftingTest do
             added = installed |> Enum.reject(&(&1 == 0)) |> Enum.frequencies()
             assert added == consume
 
-            assert installed |> Enum.reject(&(&1 == 0)) |> Enum.uniq() |> length() ==
-                     length(Enum.reject(installed, &(&1 == 0)))
+            assert Enum.count(installed, &Runes.special?/1) <= 1
 
             for {rune, n} <- consume, do: assert(n <= Map.fetch!(owned, rune))
 
@@ -241,21 +291,19 @@ defmodule BezgelorWorld.RunecraftingTest do
         end
       end
     end
+  end
 
-    test "costs follow the item's level and the quality's multiplier" do
-      {:ok, r} = BezgelorData.Store.get(:items, @gear)
-      s = %{row: Map.put(r, :id, @gear)}
-      # power level 21, excellent quality (multiplier 0.75)
-      assert Runecrafting.cost(:recover, s) == round(21 * 0.75 * 20)
-      assert Runecrafting.cost(:add, s, 2) == round(21 * 0.75 * 100 * 3)
-      assert Runecrafting.cost(:reroll, s) == round(21 * 0.75 * 60)
-    end
+  defp price(action, item_id) do
+    {:ok, row} = BezgelorData.Store.get(:items, item_id)
+    {:ok, copper} = BezgelorWorld.Runecrafting.Prices.credits(action, row)
+    copper
   end
 
   describe "the messages" do
     setup do
-      {_account, character} = account_with_character()
-      %{c: %{id: character.id, name: character.name}, cid: character.id}
+      {account, character} = account_with_character()
+
+      %{c: %{id: character.id, name: character.name}, cid: character.id, account: account.id}
     end
 
     # No station in reach: the session has no world (engraving gear needs none, production report 4).
@@ -385,9 +433,9 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert count(cid, @fire_crit) == 0
 
       # recovering needs credits
-      cost = Runecrafting.cost(:recover, Runecrafting.state(%{id: guid, item_id: @gear}, nil))
+      cost = price(:recover, @gear)
 
-      assert {:error, :insufficient_fund} =
+      assert {:error, {:cannot_pay, :recover, {:credits, ^cost}}} =
                Runecrafting.clear(ctx(c), %{
                  item_guid: guid,
                  slot_index: 1,
@@ -412,7 +460,7 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert count(cid, @water) == 1
       assert %{"installed" => [0, 0, 0]} = stored(cid, @gear).runes
 
-      # an empty slot, and the Service Token path
+      # an empty slot
       assert {:error, :invalid_slot} =
                Runecrafting.clear(ctx(c), %{
                  item_guid: guid,
@@ -420,28 +468,21 @@ defmodule BezgelorWorld.RunecraftingTest do
                  recover: false,
                  use_group_currency: false
                })
-
-      assert {:error, :insufficient_fund} =
-               Runecrafting.clear(ctx(c), %{
-                 item_guid: guid,
-                 slot_index: 0,
-                 recover: true,
-                 use_group_currency: true
-               })
     end
 
-    test "add slot: random element for credits, up to the quality's maximum; choosing needs Service Tokens",
+    test "add slot: random element for credits, up to the quality's maximum",
          %{c: c, cid: cid} do
       give(cid, @gear, 1, engraved([4, 2], [0, 0]))
       guid = stored(cid, @gear).id
 
-      assert {:error, :insufficient_fund} =
+      cost = price(:add, @gear)
+
+      assert {:error, {:cannot_pay, :add, {:credits, ^cost}}} =
                Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: false, rune_type: 0})
 
-      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 100_000)
+      assert %{"slots" => [4, 2]} = stored(cid, @gear).runes
 
-      assert {:error, :insufficient_fund} =
-               Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: true, rune_type: 10})
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 100_000)
 
       assert {:ok, packets, false} =
                Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: false, rune_type: 0})
@@ -450,17 +491,28 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert %{"slots" => [4, 2, type], "installed" => [0, 0, 0]} = stored(cid, @gear).runes
       assert type in 1..6
 
-      assert credits(cid) ==
-               100_000 -
-                 Runecrafting.cost(
-                   :add,
-                   %{row: elem(BezgelorData.Store.get(:items, @gear), 1)},
-                   2
-                 )
+      assert credits(cid) == 100_000 - cost
 
       # the quality's maximum (3) is reached
       assert {:error, :rune_slot_limit} =
                Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: false, rune_type: 0})
+    end
+
+    test "an item made with a power core costs by the core's level, as the window shows it",
+         %{c: c, cid: cid} do
+      # Artisan's Prototype Brand, level 42 in its row, with a core of level 8.
+      brand = 81_446
+      circuit = %{"props" => [], "charges" => [], "core" => 84_106, "level" => 8}
+      give(cid, brand, 1, Map.put(engraved([4], [0]), :circuit, circuit))
+      guid = stored(cid, brand).id
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 200_000)
+
+      assert price(:add, brand) == 96_800
+
+      assert {:ok, _packets, false} =
+               Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: false, rune_type: 0})
+
+      assert credits(cid) == 200_000 - 2_200
     end
 
     test "fixed-socket gear adds a slot up to the client's limit (Rune Rundown shoulders, production report 5)",
@@ -546,16 +598,287 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert {:error, :invalid_slot} =
                Runecrafting.reroll(ctx(c), %{item_guid: guid, slot_index: 0, rune_type: 0})
 
-      assert {:error, :insufficient_fund} =
-               Runecrafting.reroll(ctx(c), %{item_guid: guid, slot_index: 1, rune_type: 9})
-
       assert {:ok, packets, false} =
                Runecrafting.reroll(ctx(c), %{item_guid: guid, slot_index: 1, rune_type: 0})
 
       encodes!(packets)
       assert %{"slots" => [4, new, 7]} = stored(cid, @gear).runes
       assert new in 1..6 and new != 2
-      assert credits(cid) < 10_000
+      assert credits(cid) == 10_000 - price(:reroll, @gear)
+    end
+
+    test "the slot is the one the client names, counted from 0", %{c: c, cid: cid} do
+      give(cid, @gear, 1, engraved([4, 2, 7], [0, @water, 0]))
+      guid = stored(cid, @gear).id
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 10_000)
+
+      # Slot 1 holds a rune, slot 2 none: neither is taken for the one before it.
+      assert {:error, :invalid_slot} =
+               Runecrafting.reroll(ctx(c), %{item_guid: guid, slot_index: 1, rune_type: 0})
+
+      assert {:error, :invalid_slot} =
+               Runecrafting.clear(ctx(c), %{
+                 item_guid: guid,
+                 slot_index: 2,
+                 recover: false,
+                 use_group_currency: false
+               })
+
+      assert %{"slots" => [4, 2, 7], "installed" => [0, @water, 0]} = stored(cid, @gear).runes
+      assert credits(cid) == 10_000
+    end
+
+    test "a price that can't be paid is said in the chat, and nothing changes; with the last copper it goes through",
+         %{c: c, cid: cid} do
+      give(cid, @gear, 1, engraved([4, 2], [@fire_crit, 0]))
+      item = stored(cid, @gear)
+      run = &BezgelorWorld.Handler.TradeskillHandler.run(ctx(c), &1, &2)
+
+      asks = [
+        add:
+          {:client_crafting_rune_slot_add, %{item_guid: item.id, not_fusion: false, rune_type: 0}},
+        reroll:
+          {:client_crafting_rune_slot_reroll, %{item_guid: item.id, slot_index: 1, rune_type: 0}},
+        recover:
+          {:client_crafting_rune_slot_clear,
+           %{item_guid: item.id, slot_index: 0, recover: true, use_group_currency: false}}
+      ]
+
+      for {action, {opcode, message}} <- asks do
+        cost = price(action, @gear)
+        before = stored(cid, @gear)
+
+        {:ok, %{gold: ^cost}} =
+          BezgelorDb.Inventory.modify_currency(cid, :gold, cost - credits(cid))
+
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, -1)
+
+        assert {:ok, [line, %P.ServerTradeskillSigilResult{result: 1}] = packets} =
+                 run.(opcode, message)
+
+        encodes!(packets)
+        silver = cost |> div(100) |> rem(100)
+        assert line.text =~ "#{div(cost, 10_000)} gold" or cost < 10_000
+        assert line.text =~ "#{silver} silver" or silver == 0
+        assert line.text =~ "Nothing was changed."
+        assert stored(cid, @gear).runes == before.runes
+        assert credits(cid) == cost - 1
+        assert count(cid, @fire_crit) == 0
+
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 1)
+        assert {:ok, packets} = run.(opcode, message)
+        assert %P.ServerTradeskillSigilResult{result: 0} = List.last(packets)
+        assert credits(cid) == 0
+      end
+
+      assert count(cid, @fire_crit) == 1
+    end
+
+    test "two clicks at once: what only one can be paid for happens once", %{c: c, cid: cid} do
+      give(cid, @gear, 1, engraved([4], [0]))
+      guid = stored(cid, @gear).id
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, price(:add, @gear))
+
+      add = fn ->
+        Runecrafting.add_slot(ctx(c), %{item_guid: guid, not_fusion: false, rune_type: 0})
+      end
+
+      results = [Task.async(add), Task.async(add)] |> Task.await_many(30_000)
+
+      assert [{:error, {:cannot_pay, :add, {:credits, _}}}, {:ok, _, false}] =
+               Enum.sort_by(results, &elem(&1, 0))
+
+      assert %{"slots" => [4, _]} = stored(cid, @gear).runes
+      assert credits(cid) == 0
+    end
+
+    # Gear of Superb quality (4): a chosen slot 10 + 5 x 2 tokens, another element 3 + 3 x 2; a green rune of no set 5.
+    @asks [
+      {:add, 20, :client_crafting_rune_slot_add, %{not_fusion: true, rune_type: 11}},
+      {:reroll, 9, :client_crafting_rune_slot_reroll, %{slot_index: 1, rune_type: 12}},
+      {:recover, 5, :client_crafting_rune_slot_clear,
+       %{slot_index: 0, recover: true, use_group_currency: true}}
+    ]
+
+    test "a chosen element, and a rune recovered from the group currency, cost the account's service tokens",
+         %{c: c, cid: cid, account: account} do
+      give(cid, @gear, 1, engraved([4, 2], [@fire_crit, 0]))
+      guid = stored(cid, @gear).id
+      ctx = ctx(c, %{session: %{account_id: account}})
+
+      for {action, cost, opcode, message} <- @asks do
+        run = fn ->
+          BezgelorWorld.Handler.TradeskillHandler.run(
+            ctx,
+            opcode,
+            Map.put(message, :item_guid, guid)
+          )
+        end
+
+        # One token short: refused with the price, and nothing changes.
+        before = stored(cid, @gear).runes
+        {:ok, _} = AccountCurrencies.set(account, 9, cost - 1, "test")
+        written = length(AccountCurrencies.transactions(account))
+
+        assert {:ok, [line, %P.ServerTradeskillSigilResult{result: 1}] = packets} = run.()
+        encodes!(packets)
+        assert line.text =~ "costs #{cost} service tokens"
+        assert line.text =~ "Nothing was changed."
+        assert stored(cid, @gear).runes == before, "#{action}"
+        assert AccountCurrencies.balance(account, 9) == cost - 1
+        assert length(AccountCurrencies.transactions(account)) == written
+        assert count(cid, @fire_crit) == 0
+
+        # With enough: taken once, and the client hears the new balance.
+        {:ok, _} = AccountCurrencies.set(account, 9, cost + 3, "test")
+        assert {:ok, packets} = run.()
+        encodes!(packets)
+
+        assert [%ServerAccountCurrencyGrant{type: 9, new_amount: 3}] =
+                 Enum.filter(packets, &is_struct(&1, ServerAccountCurrencyGrant))
+
+        assert %P.ServerTradeskillSigilResult{result: 0} = List.last(packets)
+        assert AccountCurrencies.balance(account, 9) == 3
+
+        assert [%{delta: delta, reason: "runecrafting"} | _] =
+                 AccountCurrencies.transactions(account)
+
+        assert delta == -cost
+      end
+
+      # Logic (11) was added and Life (12) took Water's place; the credits were not touched.
+      assert %{"slots" => [4, 6, 5], "installed" => [0, 0, 0]} = stored(cid, @gear).runes
+      assert count(cid, @fire_crit) == 1
+      assert credits(cid) == 0
+    end
+
+    test "what the window doesn't offer is refused and takes no tokens", %{
+      c: c,
+      cid: cid,
+      account: account
+    } do
+      give(cid, @gear, 1, engraved([4, 2, 7], [0, 0, 0]))
+      guid = stored(cid, @gear).id
+      ctx = ctx(c, %{session: %{account_id: account}})
+      {:ok, _} = AccountCurrencies.set(account, 9, 500, "test")
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 1_000_000)
+      before = stored(cid, @gear).runes
+
+      # Fusion, numbers that name no element, the element the slot has already, and one slot too many.
+      for type <- [13, 1, 6, 31] do
+        assert {:error, :invalid_slot} =
+                 Runecrafting.reroll(ctx, %{item_guid: guid, slot_index: 1, rune_type: type})
+      end
+
+      assert {:error, :invalid_slot} =
+               Runecrafting.reroll(ctx, %{item_guid: guid, slot_index: 1, rune_type: 8})
+
+      for {type, reason} <- [{13, :invalid_slot}, {2, :invalid_slot}, {8, :rune_slot_limit}] do
+        assert {:error, ^reason} =
+                 Runecrafting.add_slot(ctx, %{item_guid: guid, not_fusion: true, rune_type: type})
+      end
+
+      assert stored(cid, @gear).runes == before
+      assert AccountCurrencies.balance(account, 9) == 500
+      assert credits(cid) == 1_000_000
+    end
+
+    test "a random slot goes by its bit: the number beside it is the slot's", %{
+      c: c,
+      cid: cid,
+      account: account
+    } do
+      give(cid, @gear, 1, engraved([4, 2], [0, 0]))
+      guid = stored(cid, @gear).id
+      {:ok, _} = AccountCurrencies.set(account, 9, 500, "test")
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, price(:add, @gear))
+
+      assert {:ok, _, false} =
+               Runecrafting.add_slot(ctx(c, %{session: %{account_id: account}}), %{
+                 item_guid: guid,
+                 not_fusion: false,
+                 rune_type: 3
+               })
+
+      assert AccountCurrencies.balance(account, 9) == 500
+      assert credits(cid) == 0
+    end
+
+    # (on one database connection: runecrafting_race_test.exs has them on two)
+    test "two clicks at once take the tokens for one, and give one slot", %{
+      c: c,
+      cid: cid,
+      account: account
+    } do
+      give(cid, @gear, 1, engraved([4], [0]))
+      guid = stored(cid, @gear).id
+      {:ok, _} = AccountCurrencies.set(account, 9, 39, "test")
+
+      add = fn ->
+        Runecrafting.add_slot(ctx(c, %{session: %{account_id: account}}), %{
+          item_guid: guid,
+          not_fusion: true,
+          rune_type: 9
+        })
+      end
+
+      results = [Task.async(add), Task.async(add)] |> Task.await_many(30_000)
+
+      assert [{:error, {:cannot_pay, :add, {:tokens, 20}}}, {:ok, _, false}] =
+               Enum.sort_by(results, &elem(&1, 0))
+
+      assert %{"slots" => [4, 3], "installed" => [0, 0]} = stored(cid, @gear).runes
+      assert AccountCurrencies.balance(account, 9) == 19
+    end
+
+    test "a free store takes no tokens", %{c: c, cid: cid, account: account} do
+      :ok = Mode.put(:free)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :storefront_mode) end)
+      give(cid, @gear, 1, engraved([4], [0]))
+      guid = stored(cid, @gear).id
+
+      assert {:ok, packets, false} =
+               Runecrafting.add_slot(ctx(c, %{session: %{account_id: account}}), %{
+                 item_guid: guid,
+                 not_fusion: true,
+                 rune_type: 9
+               })
+
+      refute Enum.any?(packets, &is_struct(&1, ServerAccountCurrencyGrant))
+      assert %{"slots" => [4, 3]} = stored(cid, @gear).runes
+      assert AccountCurrencies.transactions(account) == []
+    end
+
+    test "bags too full for the rune: nothing is taken", %{c: c, cid: cid, account: account} do
+      give(cid, @gear, 1, engraved([4, 2], [@fire_crit, 0]))
+      guid = stored(cid, @gear).id
+      {:ok, _} = AccountCurrencies.set(account, 9, 500, "test")
+      fill_bags(cid)
+
+      assert {:error, :item_inventory_full} =
+               Runecrafting.clear(ctx(c, %{session: %{account_id: account}}), %{
+                 item_guid: guid,
+                 slot_index: 0,
+                 recover: true,
+                 use_group_currency: true
+               })
+
+      item = Enum.find(BezgelorDb.Inventory.get_items(cid), &(&1.id == guid))
+      assert %{"installed" => [@fire_crit, 0]} = item.runes
+      assert AccountCurrencies.balance(account, 9) == 500
+    end
+
+    defp fill_bags(cid) do
+      model = Inventory.load(cid)
+
+      case Inventory.create(model, @gear, 1, :admin) do
+        {:ok, model} ->
+          {:ok, _} = Inventory.commit(model)
+          fill_bags(cid)
+
+        {:error, _} ->
+          :ok
+      end
     end
 
     test "fixed sockets cannot be rerolled; at the client's limit no slot can be added", %{

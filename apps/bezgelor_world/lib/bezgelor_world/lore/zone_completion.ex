@@ -26,8 +26,9 @@ defmodule BezgelorWorld.Lore.ZoneCompletion do
       against `episodeQuestCount + taskQuestCount`. **Approximate**: how the
       client splits episode and task quests is not in a table (Quest2.type is
       not it), so only the total is compared;
-    * challenges: `0` of the goal until the challenge system exists
-      (`challenges_done` in the context is the hook).
+    * challenges: challenges completed at least once whose Challenge
+      `worldZoneId` is in the zone. **Approximate** like the quests: the table
+      has a few more challenges for a zone than the client's goal.
 
   `ZoneCompletion.characterTitleIdReward` is 0 in all 28 rows, so no title
   comes with completing a zone.
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Lore.ZoneCompletion do
 
   `lore` is `%{datacubes: ..., zone_map: ...}` (a `Progress.Engine` state's
   `lore`); `context` may carry `:completed_quests` (Quest2 ids) and
-  `:challenges_done` (`%{map_zone_id => n}`).
+  `:completed_challenges` (Challenge ids).
   """
   @spec all(map(), 0..2, map()) :: [row()]
   def all(lore, faction_enum, context \\ %{}) do
@@ -65,7 +66,7 @@ defmodule BezgelorWorld.Lore.ZoneCompletion do
     faction = z.zoneCompletionFactionEnum
     counts = Datacubes.zone_counts(lore.datacubes, z.mapZoneId, faction)
     quests = quests_done(Map.get(context, :completed_quests, []), z.mapZoneId, faction)
-    challenges = get_in(context, [:challenges_done, z.mapZoneId]) || 0
+    challenges = challenges_done(Map.get(context, :completed_challenges, []), z.mapZoneId)
     exploration = ZoneMap.percent(lore.zone_map, z.mapZoneId)
 
     goals = %{
@@ -121,6 +122,17 @@ defmodule BezgelorWorld.Lore.ZoneCompletion do
 
         :error ->
           false
+      end
+    end)
+  end
+
+  @doc "Completed challenges that count towards a map zone: Challenge rows whose `worldZoneId` lies in it."
+  @spec challenges_done([non_neg_integer()], non_neg_integer()) :: non_neg_integer()
+  def challenges_done(completed, map_zone_id) do
+    Enum.count(completed, fn challenge_id ->
+      case BezgelorData.Store.get(:challenges, challenge_id) do
+        {:ok, c} -> Lore.map_zone_of_world_zone(c.worldZoneId) == map_zone_id
+        :error -> false
       end
     end)
   end

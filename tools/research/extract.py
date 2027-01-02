@@ -12,7 +12,8 @@ tabs = ['World', 'WorldZone', 'WorldLocation2', 'InstancePortal', 'Creature2', '
         'Achievement', 'LiveEvent', 'Prerequisite', 'Quest2', 'SpellCoolDown', 'Spell4Thresholds',
         'Spell4SpellTypes', 'Spell4Visual', 'Spell4VisualGroup', 'UnitProperty2', 'Spell4Tag',
         'PublicEventTeam', 'WorldSocket', 'ZoneCompletion', 'Creature2Affiliation', 'Item2', 'VeteranTier',
-        'SpellEffectType', 'Spell4EffectGroupList', 'MapZoneWorldJoin', 'Spell4CCConditions', 'CCStates']
+        'SpellEffectType', 'Spell4EffectGroupList', 'MapZoneWorldJoin', 'Spell4CCConditions', 'CCStates', 'SpellPhase',
+        'Spell4AoeTargetConstraints']
 out = {}
 for t in tabs:
     try:
