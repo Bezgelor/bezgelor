@@ -14495,6 +14495,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Constructs in Security Hub Sigma) had none in Sigma at all and gets five;
   since 2026-12-27 (#3788) they stand where Jabbithole's users saw them.
   Status: designed.
+- **The Eldan Constructs of Security Hub Sigma stand in all their camps** (2027-01-01, GitHub #1427, #4468): five units, as
+  many as the step of Seizing Control (5859) counts, left the hub empty but for one or two spots. The Jabbithole archive's
+  users saw the four kinds (25986, 25988, 28883, 50920) about 130 times at a settled height, in camps all over the hub. One
+  of each kind stands in every camp of its sightings (two or more, each within 12 m of the next), on the sighting in the
+  middle: 29 units, which come back after 60 s as before. The places are the archive's; that a camp has one of each kind
+  is our count, as no captured camp of the same station has two of a kind. Where: `SIGHTED_ROOM_UNITS` and `COUNTED_ROOMS`
+  of `tools/designed_spawns/generate.py`. Status: guess (the count).
 - **A Scientist scan checklist whose area the capture never saw is topped up to its count** (2026-12-14, GitHub
   #1018, player reports 1159, 1470 and 1876): a ScanChecklist path mission (14) counts one bit per scanned unit,
   each unit once, so it needs PathScientistCreatureInfo `checklistCount` of its scan targets standing. Where no

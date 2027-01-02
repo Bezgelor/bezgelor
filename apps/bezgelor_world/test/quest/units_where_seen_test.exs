@@ -67,13 +67,53 @@ defmodule BezgelorWorld.Quest.UnitsWhereSeenTest do
 
   test "units that walk stand apart, whatever their creature", %{spawns: spawns} do
     for {quest, apart} <- [{5859, 2.0}, {9001, 20.0}] do
-      places = for s <- spawns, s["quest_id"] == quest, seen?(s), do: s["position"]
+      places =
+        for s <- spawns,
+            s["quest_id"] == quest,
+            s["basis"] =~ "where its users saw this unit",
+            do: s["position"]
+
       assert length(places) > 2
 
       for a <- places,
           b <- places,
           a != b,
           do: assert(distance(a, b) > apart, "#{quest}: #{inspect({a, b})}")
+    end
+  end
+
+  # GitHub #1427: Security Hub Sigma had one small group of constructs and none elsewhere. The camps are the archive's:
+  # {x, z} of each room's, and the kinds its users saw there.
+  test "the constructs of Seizing Control stand in the camps all over Security Hub Sigma", %{
+    table: table,
+    spawns: spawns
+  } do
+    constructs = [25_986, 25_988, 28_883, 50_920]
+    units = Enum.filter(spawns, &(&1["quest_id"] == 5859 and &1["creature_id"] in constructs))
+
+    for {{x, z}, kinds} <- [
+          {{-1942.0, -5998.0}, [25_986, 50_920, 28_883]},
+          {{-1946.0, -5970.0}, [25_988, 28_883]},
+          {{-1890.0, -5907.0}, [25_986, 50_920]},
+          {{-1824.0, -5945.0}, [25_986, 50_920]},
+          {{-1802.0, -5805.0}, [25_986, 50_920]},
+          {{-1788.0, -5953.0}, [25_988, 28_883]},
+          {{-1703.0, -5940.0}, [25_986, 50_920]},
+          {{-1629.0, -5907.0}, [25_986, 50_920]},
+          {{-1598.0, -5998.0}, [25_986, 50_920]}
+        ],
+        kind <- kinds do
+      assert Enum.any?(units, fn %{"creature_id" => id, "position" => [a, _, c]} ->
+               id == kind and :math.sqrt((a - x) ** 2 + (c - z) ** 2) <= 12.0
+             end),
+             "no #{kind} in the camp at #{inspect({x, z})}"
+    end
+
+    for s <- units do
+      assert %{"places" => places} = Enum.find(table, &(key(&1) == key(s)))
+
+      assert Enum.any?(places, &(distance(&1, s["position"]) < 0.01)),
+             inspect({key(s), s["position"]})
     end
   end
 

@@ -1484,15 +1484,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     end
 
     # Security Hub Sigma (Seizing Control 5859, "Collect from the remains of Eldan Constructs", 8787,
-    # count 5), as uncaptured, had no construct at all; they stand where the archive saw them
+    # count 5), as uncaptured, had no construct at all; one of each kind stands in every camp the archive saw
     constructs =
       Enum.filter(
         DesignedSpawns.for_world(1387),
         &(&1.quest_id == 5859 and &1.creature_id in [25_986, 25_988, 28_883, 50_920])
       )
 
-    assert length(constructs) == 5
-    assert Enum.all?(constructs, &(&1.label =~ "places where its users saw this unit"))
+    assert length(constructs) == 29
+    assert Enum.all?(constructs, &(&1.label =~ "where its users saw this unit"))
+    # the enemy's own ground: they attack on sight, though their number is our count
+    refute Enum.any?(constructs, & &1.stand_in)
 
     # where the capture saw creatures on the markers, its density stands: Exo-Site 14's scientists
     # (5318, 16224) are not topped up

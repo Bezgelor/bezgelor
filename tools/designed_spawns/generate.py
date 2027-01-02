@@ -1219,6 +1219,30 @@ SIGHTED_HIDDEN_UNITS = [
 # Units of a quest inside buildings, where the terrain is no floor: quest -> (world, [(creature, role, area id, how the archive is
 # cited, places)]), each with the height of the client's floor there (its collision geometry, tools/placement_check).
 SIGHTED_ROOM_UNITS = {
+    # Seizing Control (5859): the Eldan Constructs of Security Hub Sigma, of which the captures have none. The archive's users
+    # saw them in camps all over the hub. No captured camp of the same Star-Comm Station has two of a kind, so one of each
+    # kind stands in every camp of its sightings (two or more, each within 12 m of the next), on the one in the middle.
+    5859: (1387, [
+        (25986, 'kill', 1310, 'Datacube creatures 3973, 3984 and 10445', [  # Eldan Security Construct
+            (-1940.5, -1061.23, -6001.5), (-1887.5, -1061.47, -5905.5), (-1824.5, -1053.54, -5947.5),
+            (-1807.5, -1044.88, -5803.5), (-1702.5, -1053.54, -5939.5), (-1629.5, -1061.8, -5905.5),
+            (-1595.5, -1061.81, -5998.5),
+        ]),
+        (25988, 'kill', 1310, 'Datacube creature 4019', [  # Eldan Protector
+            (-1949.5, -1061.23, -5973.5), (-1913.5, -1061.47, -5947.5), (-1819.5, -1053.32, -6046.5),
+            (-1787.5, -1053.36, -5948.5), (-1736.5, -1053.54, -5938.5), (-1607.5, -1061.81, -5963.5),
+        ]),
+        (28883, 'kill', 1310, 'Datacube creatures 3950 and 3954', [  # Eldan Defender
+            (-1942.5, -1061.47, -5967.5), (-1941.5, -1061.47, -5987.5), (-1832.5, -1053.36, -5985.5),
+            (-1822.5, -1053.32, -6028.5), (-1789.5, -1053.32, -5957.5), (-1766.5, -1044.97, -5827.5),
+            (-1614.5, -1061.8, -5924.5), (-1600.5, -1061.81, -5950.5), (-1591.5, -1061.81, -5970.5),
+        ]),
+        (50920, 'kill', 1310, 'Datacube creatures 3955 and 6583', [  # Malfunctioning Security Construct
+            (-1945.5, -1061.47, -5995.5), (-1893.5, -1061.47, -5908.5), (-1824.5, -1053.54, -5943.5),
+            (-1796.5, -1045.04, -5805.5), (-1704.5, -1053.54, -5941.5), (-1628.5, -1061.8, -5907.5),
+            (-1600.5, -1061.81, -5997.5),
+        ]),
+    ]),
     # Misery Loves Company (9015): the corrupted Pell of the Nursery. The captures have them in the Checkpoint, some of the
     # Observation Rooms and a few chambers, and none in the Transfusion Chamber and nine of the twelve rooms at the ends of the
     # element chambers, where the archive's users saw them about 600 times. The same recording's minimap shows three to six in
@@ -1387,6 +1411,7 @@ SIGHTED_ROOM_UNITS = {
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
 # Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
 COUNTED_ROOMS = {
+    (5859, 1310): 'one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind',
     (9015, 2860): 'as many for each sighting as in the Nursery Checkpoint, where the captures are fullest',
     (9015, 2859): 'five beside the captured eight, for the sightings that lie apart from those',
 }
