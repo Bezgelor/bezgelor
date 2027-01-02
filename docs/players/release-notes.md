@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these. Dates are in UTC.
 
-## 2027-01-02: 1.2.14: World boss rewards for healers, class gear in veteran dungeons and sharper combat warnings
+## 2027-01-02: 1.2.14: Worth the Fight! World boss rewards for healers, class gear in veteran dungeons and sharper combat warnings
 
 ### ✨ New Features
 
