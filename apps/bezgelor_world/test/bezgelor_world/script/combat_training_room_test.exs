@@ -30,7 +30,7 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.CombatTrainingRoomTest.Spawner
   alias BezgelorWorld.Scripts.CombatTrainingRoom
-  alias BezgelorWorld.Scripts.CombatTrainingRoom.{Healing, Tanking}
+  alias BezgelorWorld.Scripts.CombatTrainingRoom.{Assailant, Healing, Tanking}
 
   describe "the instance" do
     test "world 3406 is a valid micro instance with a start per teleporter" do
@@ -158,18 +158,18 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
       defs = BezgelorWorld.Zone.InstanceHooks.spawn_defs(Data.for_world(3406), :normal)
       mac = Enum.find(defs, &(&1.creature_id == 70_967))
       assert mac.display_info == 37_571 and mac.faction1 == 171
-      assert Enum.find(defs, &(&1.creature_id == 71_386)).faction1 == 219
+      assert Enum.find(defs, &(&1.creature_id == 71_386)).faction1 == 218
     end
 
     # Support Training: Tanking (10037, 10069) sends Exile players into the Dominion room, and
     # the Holo-Assailant there (70968) was Exile's Beloved faction 171 (Faction2Relationship 771:
     # 167 -> 171 level 10), so no Exile could hit or taunt it (the bot's objective 19138 stuck at
-    # 0/3). The tanking dummies are Friendly To All (219) instead: neutral to both player factions,
-    # and fightable because a quest asks for them (Faction.kill_target?/1).
+    # 0/3). The tanking dummies are of faction 218 instead, hostile to both player factions (a retail
+    # recording shows their names in red).
     test "every Holo-Assailant can be hit by a player of either faction" do
       defs = BezgelorWorld.Zone.InstanceHooks.spawn_defs(Data.for_world(3406), :normal)
       holos = for d <- defs, d.creature_id in [70_968, 70_975, 71_382, 71_386], do: d
-      assert length(holos) == 12
+      assert length(holos) == 24
 
       for holo <- holos, faction <- [166, 167] do
         creature = %{type: :creature, faction: holo.faction1, creature_id: holo.creature_id}
@@ -177,6 +177,103 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
         assert BezgelorWorld.Faction.units_hostile?(%{type: :player, faction: faction}, creature),
                "#{holo.creature_id} (faction #{holo.faction1}) cannot be fought by faction #{faction}"
       end
+    end
+  end
+
+  # From the recording of retail's Exile room (docs/design/designed-values.md, "Combat Training Room (#103)").
+  describe "the fights of the Healing rooms (#1331)" do
+    for {room, mac, holo, hostile_to} <- [
+          {"Exile", 70_967, 71_005, 167},
+          {"Dominion", 70_966, 71_004, 166}
+        ] do
+      test "#{room}: twelve M.A.C.s, each paired with a Holo-Assailant of his own" do
+        defs = BezgelorWorld.Zone.InstanceHooks.spawn_defs(Data.for_world(3406), :normal)
+        # (x > 0: the Tanking rooms have M.A.C.s too)
+        macs = for %{position: [x | _]} = d <- defs, d.creature_id == unquote(mac), x > 0, do: d
+        holos = for d <- defs, d.creature_id == unquote(holo), do: d
+        assert length(macs) == 12 and length(holos) == 12
+
+        world = BezgelorWorld.Zone.Creatures.new(3406)
+        {_count, cs} = BezgelorWorld.Zone.Creatures.load_spawns(world, spawns: macs ++ holos)
+        marked = cs |> BezgelorWorld.Zone.Sparring.mark() |> BezgelorWorld.Zone.Creatures.list()
+        ids = Map.new(marked, &{&1.entity.guid, &1.entity.creature_id})
+        partners = Map.new(marked, &{&1.entity.guid, Map.get(&1, :spar_partner)})
+        assert map_size(partners) == 24
+
+        for {guid, partner} <- partners do
+          assert partners[partner] == guid,
+                 "#{guid} and #{inspect(partner)} are not each other's partner"
+
+          assert ids[partner] != ids[guid]
+        end
+      end
+
+      test "#{room}: the Holo-Assailants can be fought by the room's faction, and come back" do
+        defs = BezgelorWorld.Zone.InstanceHooks.spawn_defs(Data.for_world(3406), :normal)
+
+        for holo <- defs, holo.creature_id == unquote(holo) do
+          unit = %{type: :creature, faction: holo.faction1, creature_id: holo.creature_id}
+
+          assert BezgelorWorld.Faction.units_hostile?(
+                   %{type: :player, faction: unquote(hostile_to)},
+                   unit
+                 )
+
+          assert holo.respawn_time_ms == 7_600
+        end
+      end
+    end
+  end
+
+  # From the recording of retail's Exile Tanking room (the same section).
+  describe "the fights of the Tanking rooms" do
+    for {room, mac, blue, red, side} <- [
+          {"Exile", 70_967, 70_975, 71_386, -1},
+          {"Dominion", 70_966, 70_968, 71_382, 1}
+        ] do
+      test "#{room}: twelve M.A.C.s, each paired with a level 6 Holo-Assailant, six of them Tenacious" do
+        # (the rooms: Tanking x < 0, the Dominion's z > 0)
+        defs =
+          for d <- BezgelorWorld.Zone.InstanceHooks.spawn_defs(Data.for_world(3406), :normal),
+              [x, _y, z] = d.position,
+              x < 0 and z * unquote(side) > 0,
+              d.creature_id in [unquote(mac), unquote(blue), unquote(red)],
+              do: d
+
+        assert Enum.frequencies_by(defs, & &1.creature_id) ==
+                 %{unquote(mac) => 12, unquote(blue) => 6, unquote(red) => 6}
+
+        world = BezgelorWorld.Zone.Creatures.new(3406)
+        {_count, cs} = BezgelorWorld.Zone.Creatures.load_spawns(world, spawns: defs)
+        marked = cs |> BezgelorWorld.Zone.Sparring.mark() |> BezgelorWorld.Zone.Creatures.list()
+        ids = Map.new(marked, &{&1.entity.guid, &1.entity.creature_id})
+
+        for c <- marked do
+          assert c.entity.level == 6
+          partner = Map.get(c, :spar_partner)
+          assert unquote(mac) in [ids[partner], ids[c.entity.guid]]
+          assert ids[partner] != ids[c.entity.guid]
+        end
+
+        for d <- defs, d.creature_id != unquote(mac), do: assert(d.respawn_time_ms == 7_600)
+      end
+    end
+  end
+
+  # Recording of the Exile Healing room: "Group Roles - Healer" shows on arrival (1:08).
+  test "arriving in a room sends its Group Roles tutorial: Healer 365, Tank 366" do
+    for {position, tutorial} <- [
+          {{199.9, -118.0, -242.8}, 365},
+          {{200.4, -118.0, 445.8}, 365},
+          {{-282.0, -118.0, -242.8}, 366},
+          {{-282.2, -118.0, 445.9}, 366}
+        ] do
+      assert BezgelorWorld.Lore.Tutorials.known?(tutorial)
+
+      actions =
+        CombatTrainingRoom.on_add_to_map(%{type: :player, guid: 7, position: position}, nil)
+
+      assert for({:tutorial, 7, id} <- actions, do: id) == [tutorial]
     end
   end
 
@@ -274,6 +371,7 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
             {:map, :all, CombatTrainingRoom, nil},
             {:map, :all, Spawner, nil},
             {:creature, [70_966, 70_967], Healing, nil},
+            {:creature, [71_004, 71_005], Assailant, nil},
             {:creature, [70_968, 70_975, 71_382, 71_386], Tanking, nil}
           ]
         )
@@ -334,50 +432,130 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
       end
     end
 
-    test "a Dominion Holo-Assailant hit credits the taunt objective of the Dominion quests", %{
-      zone: zone
-    } do
-      MemoryStore.save_quest(7701, quest(10_037, [1, 0, 0]))
+    test "M.A.C. healed to full: one credit, his own assailant dies, the other one and his health stay",
+         %{zone: zone} do
+      MemoryStore.save_quest(7701, quest(10_074, [1, 0]))
+      enter(zone, connection(), position: {195.0, -118.0, 446.0}, character: %{level: 6})
+
+      for {id, x} <- [{70_966, 205.0}, {71_004, 208.0}, {71_004, 225.0}],
+          do: :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {id, {x, -118.0, 446.0}}])
+
+      mac = fn -> zone |> creatures_of(70_966, {205.0, -118.0, 446.0}, 1.0) |> hd() end
+
+      alive = fn x ->
+        Enum.count(creatures_of(zone, 71_004, {x, -118.0, 446.0}, 1.0), &(&1.ai.state != :dead))
+      end
+
+      share = fn c -> c.entity.health / c.entity.max_health end
+
+      # The fight costs him health, down to the floor and no further.
+      assert eventually(fn -> share.(mac.()) < 0.13 end, 5_000)
+      Process.sleep(2_200)
+      assert_in_delta share.(mac.()), 0.12, 0.01
+      assert alive.(208.0) == 1
+
+      :ok = trigger(zone, "Spawner", :on_signal, [:heal_to_full, 70_966])
+      assert %{quest_id: 10_074, index: 1, completed: 1} = objective_update()
+      assert eventually(fn -> alive.(208.0) == 0 end, 2_000)
+      assert alive.(225.0) == 1
+
+      # (this assailant, a script's spawn, does not come back)
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 3_200
+      assert share.(mac.()) == 1.0
+    end
+
+    # A Holo-Assailant of the Tanking room 6 m in front of a Warrior (who faces -z, Dominion: a spawned 70968 is of its row's faction 171) on the quest's step `objectives`.
+    defp face_off(zone, creature_id, quest_id, objectives) do
+      MemoryStore.save_quest(7701, quest(quest_id, objectives))
 
       player =
-        enter(zone, connection(), position: {-270.0, -118.0, 446.0}, character: %{level: 6})
+        enter(zone, connection(),
+          position: {-256.0, -118.0, 452.0},
+          character: %{level: 6, class: 1, faction_id: 166}
+        )
 
-      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {70_968, {-256.0, -118.0, 446.0}}])
+      at = {-256.0, -118.0, 446.0}
+      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {creature_id, at}])
+      holo = fn -> zone |> creatures_of(creature_id, at, 30.0) |> hd() end
+      # (the script's flags are set)
+      assert eventually(fn -> Map.has_key?(holo.(), :script_flags) end, 2_000)
+      {player, holo}
+    end
 
-      [assailant] =
-        creatures_of(zone, 70_968, {-256.0, -118.0, 446.0}, 20.0) |> Enum.map(& &1.entity.guid)
+    defp taunt(zone, player, holo) do
+      BezgelorWorld.Zone.Instance.cast_spell(zone, player, %{
+        spell4_base_id: 18_578,
+        target_id: holo.().entity.guid,
+        client_cast_id: 1
+      })
+    end
 
-      damage(zone, assailant, player, 5)
+    test "a hit leaves a Holo-Assailant at its fight and credits nothing; a Taunt turns it and credits once",
+         %{zone: zone} do
+      {player, holo} = face_off(zone, 70_968, 10_037, [1, 0, 0])
+
+      damage(zone, holo.().entity.guid, player, 5)
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 800
+      assert holo.().ai.state == :idle
+
+      taunt(zone, player, holo)
       assert %{quest_id: 10_037, index: 1, completed: 1} = objective_update()
+      assert eventually(fn -> holo.().ai.state == :combat end, 1_000)
+
+      damage(zone, holo.().entity.guid, player, 5)
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 800
     end
 
-    test "a Holo-Assailant hit credits the taunt objective once, then again after it forgot", %{
-      zone: zone
-    } do
-      MemoryStore.save_quest(7701, quest(10_070, [1, 0, 0]))
+    test "threat without a Taunt turns a Holo-Assailant and credits nothing", %{zone: zone} do
+      {player, holo} = face_off(zone, 70_968, 10_037, [1, 0, 0])
+      max = holo.().entity.max_health
 
-      player =
-        enter(zone, connection(), position: {-270.0, -118.0, -243.0}, character: %{level: 6})
-
-      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {70_975, {-256.0, -118.0, -243.0}}])
-
-      [assailant] =
-        creatures_of(zone, 70_975, {-256.0, -118.0, -243.0}, 20.0) |> Enum.map(& &1.entity.guid)
-
-      damage(zone, assailant, player, 5)
-      assert %{quest_id: 10_070, index: 1, completed: 1} = objective_update()
-
-      # Hits while it is engaged don't count.
-      damage(zone, assailant, player, 5)
-      refute_receive {:sent, :server_quest_objective_update, _, _}, 1_200
-
-      # 2.5 s after the first, it has forgotten: the next hit counts.
-      Process.sleep(1_800)
-      damage(zone, assailant, player, 5)
-      assert %{quest_id: 10_070, index: 1, completed: 2} = objective_update()
+      damage(zone, holo.().entity.guid, player, ceil(max * 0.15))
+      assert eventually(fn -> holo.().ai.state == :combat end, 1_000)
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 800
     end
 
-    test "M.A.C. is hurt, and healed to full he credits the healing objective and is hurt again",
+    test "a Tenacious one refuses a Taunt; threat of 15% of its health turns it and credits once",
+         %{zone: zone} do
+      {player, holo} = face_off(zone, 71_382, 10_069, [1, 3, 0])
+      assert holo.().script_flags.taunt_immune
+      max = holo.().entity.max_health
+
+      damage(zone, holo.().entity.guid, player, floor(max * 0.1))
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 800
+      assert holo.().ai.state == :idle
+
+      damage(zone, holo.().entity.guid, player, ceil(max * 0.05) + 1)
+      assert %{quest_id: 10_069, index: 2, completed: 1} = objective_update()
+      assert eventually(fn -> holo.().ai.state == :combat end, 1_000)
+
+      damage(zone, holo.().entity.guid, player, 5)
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 800
+    end
+
+    test "the extra threat of a support action counts for a Tenacious one", %{zone: zone} do
+      {player, holo} = face_off(zone, 71_382, 10_069, [1, 3, 0])
+
+      :ok =
+        trigger(zone, "Tanking", :on_threat_gained, [
+          player,
+          ceil(holo.().entity.max_health * 0.15)
+        ])
+
+      assert %{quest_id: 10_069, index: 2, completed: 1} = objective_update()
+    end
+
+    test "M.A.C. of a Tanking room stays at full health and credits nothing", %{zone: zone} do
+      MemoryStore.save_quest(7701, quest(10_074, [1, 0]))
+      enter(zone, connection(), position: {-264.0, -118.0, 446.0}, character: %{level: 6})
+      at = {-256.0, -118.0, 446.0}
+      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {70_966, at}])
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 2_500
+      [mac] = creatures_of(zone, 70_966, at, 2.0)
+      assert mac.entity.health == mac.entity.max_health
+    end
+
+    test "M.A.C. with no assailant is hurt, and healed to full he credits the healing objective and is hurt again",
          %{zone: zone} do
       MemoryStore.save_quest(7701, quest(10_043, [1, 0]))
       enter(zone, connection(), position: {195.0, -118.0, -243.0}, character: %{level: 6})

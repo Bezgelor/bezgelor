@@ -102,6 +102,9 @@ defmodule BezgelorWorld.Script do
   points of NF's `CombatAI`): `on_add_to_map(ctx)` (spawned),
   `on_enter_combat(target_guid, ctx)`, `on_threat_add(guid, ctx)`,
   `on_threat_remove(guid, ctx)`, `on_damaged(attacker_guid, amount, ctx)`,
+  `on_taunted(player_guid, ctx)` (a player's Taunt or Intimidate landed on it; not one it refused),
+  `on_threat_gained(player_guid, amount, ctx)` (the extra threat of a player's support action, beside the damage
+  that `on_damaged` tells; also when the player is not on its threat list),
   `on_evade(ctx)` (it lost its targets or was leashed: a wipe or a reset
   starts), `on_reset(ctx)` (back home at full health), `on_death(killer_guid, ctx)`,
   `on_enter_range(player, ctx)` / `on_exit_range(player, ctx)` (with `range:`),
@@ -195,6 +198,8 @@ defmodule BezgelorWorld.Script do
   @callback on_threat_add(non_neg_integer(), Context.t()) :: result()
   @callback on_threat_remove(non_neg_integer(), Context.t()) :: result()
   @callback on_damaged(non_neg_integer(), non_neg_integer(), Context.t()) :: result()
+  @callback on_taunted(non_neg_integer(), Context.t()) :: result()
+  @callback on_threat_gained(non_neg_integer(), pos_integer(), Context.t()) :: result()
   @callback on_evade(Context.t()) :: result()
   @callback on_reset(Context.t()) :: result()
   @callback on_death(non_neg_integer() | nil, Context.t()) :: result()
@@ -280,6 +285,8 @@ defmodule BezgelorWorld.Script do
                       on_threat_add: 2,
                       on_threat_remove: 2,
                       on_damaged: 3,
+                      on_taunted: 2,
+                      on_threat_gained: 3,
                       on_evade: 1,
                       on_reset: 1,
                       on_death: 2,

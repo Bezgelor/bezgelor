@@ -1,6 +1,6 @@
 {
  "schema": "bezgelor.instance.v2",
- "generated_by": "hand-written for #103 (Support Training quests), from the client tables: World 3406 Map/CombatRolesTraining, WorldZone 4818-4822, WorldLocation2 50254 50255 50335 50336 50337 50338 50568 50569 50571 50572, Creature2 70966 70967 70968 70970 70975 71103 71122 71123 71124 71382 71386, InstancePortal 230 231 232 233, the room structure STR_Ship_ShipHand_CombatTraining_001",
+ "generated_by": "hand-written for #103 (Support Training quests), from the client tables: World 3406 Map/CombatRolesTraining, WorldZone 4818-4822, WorldLocation2 50254 50255 50335 50336 50337 50338 50568 50569 50571 50572, Creature2 70966 70967 70968 70970 70975 71004 71005 71103 71122 71123 71124 71382 71386, InstancePortal 230 231 232 233, the room structure STR_Ship_ShipHand_CombatTraining_001",
  "slug": "combat-training-room",
  "name": "Combat Training Room",
  "kind": "micro",
@@ -202,356 +202,1780 @@
  ],
  "spawns": [
   {
-   "id": "mac-healing",
+   "id": "mac-healing-1",
    "label": "M.A.C. (healing target)",
    "creature_id": 70967,
    "position": [
-    214.9,
-    -118.071,
-    -242.872
+    168.49,
+    -118.82,
+    -267.872
    ],
-   "yaw": 90,
+   "yaw": 180,
    "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
-   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup 14053; WorldLocation2 50254 (the objective's place, centre 199.7/-242.9, radius 57) is the whole room, so it stands 15 units from the arrival; three more stand a few units from it (mac-healing-2 to -4), so that the objective's count of 4 has four units to heal",
    "faction1": 171,
    "faction2": 171,
-   "provenance": "guess"
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "holo-blue-1",
-   "label": "Holo-Assailant (blue, taunt)",
-   "creature_id": 70975,
+   "id": "holo-healing-1",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
    "position": [
-    -256.258,
-    -118.78,
-    -249.5
+    168.49,
+    -118.82,
+    -264.872
    ],
-   "yaw": 90,
+   "yaw": 0,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 70975, the tanking quests' TargetGroup 14054; WorldLocation2 50571 (centre -256.3/-243.5, radius 34) is the objective's place; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
    "display_info": 25687,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
-  },
-  {
-   "id": "holo-blue-2",
-   "label": "Holo-Assailant (blue, taunt)",
-   "creature_id": 70975,
-   "position": [
-    -256.258,
-    -118.78,
-    -237.5
-   ],
-   "yaw": 90,
-   "role": "helper",
-   "level": 50,
-   "basis": "as above",
-   "display_info": 25687,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
-  },
-  {
-   "id": "holo-red-1",
-   "label": "Tenacious Holo-Assailant (red, draw attention)",
-   "creature_id": 71386,
-   "position": [
-    -308.723,
-    -118.78,
-    -249.0
-   ],
-   "yaw": 270,
-   "role": "helper",
-   "level": 50,
-   "basis": "Creature2 71386, the tanking quests' TargetGroup 14085; WorldLocation2 50572 (centre -308.7/-243.0, radius 37)",
-   "display_info": 30639,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
-  },
-  {
-   "id": "holo-red-2",
-   "label": "Tenacious Holo-Assailant (red, draw attention)",
-   "creature_id": 71386,
-   "position": [
-    -308.723,
-    -118.78,
-    -237.0
-   ],
-   "yaw": 270,
-   "role": "helper",
-   "level": 50,
-   "basis": "as above",
-   "display_info": 30639,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "mac-healing-2",
    "label": "M.A.C. (healing target)",
    "creature_id": 70967,
    "position": [
-    214.9,
-    -118.071,
-    -248.872
+    187.79,
+    -118.82,
+    -268.672
    ],
-   "yaw": 90,
+   "yaw": 180,
    "role": "helper",
-   "basis": "Creature2 70967, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50337, WorldZone 4821), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
    "faction1": 171,
    "faction2": 171,
-   "provenance": "guess"
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-2",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    187.79,
+    -118.82,
+    -265.672
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "mac-healing-3",
    "label": "M.A.C. (healing target)",
    "creature_id": 70967,
    "position": [
-    214.9,
-    -118.071,
-    -236.872
+    208.59,
+    -118.82,
+    -267.072
    ],
-   "yaw": 90,
+   "yaw": 180,
    "role": "helper",
-   "basis": "Creature2 70967, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50337, WorldZone 4821), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
    "faction1": 171,
    "faction2": 171,
-   "provenance": "guess"
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-3",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    208.59,
+    -118.82,
+    -264.072
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "mac-healing-4",
    "label": "M.A.C. (healing target)",
    "creature_id": 70967,
    "position": [
-    220.9,
-    -118.071,
-    -242.872
+    229.39,
+    -118.82,
+    -272.672
    ],
-   "yaw": 90,
+   "yaw": 180,
    "role": "helper",
-   "basis": "Creature2 70967, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50337, WorldZone 4821), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
    "faction1": 171,
    "faction2": 171,
-   "provenance": "guess"
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "mac-dominion-1",
-   "label": "M.A.C. (healing target, Dominion)",
-   "creature_id": 70966,
+   "id": "holo-healing-4",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
    "position": [
-    214.907,
-    -118.071,
-    445.791
+    229.39,
+    -118.82,
+    -269.672
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-5",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    244.59,
+    -118.82,
+    -254.072
    ],
    "yaw": 90,
    "role": "helper",
-   "basis": "Creature2 70966, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50338, WorldZone 4822), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
-   "faction1": 170,
-   "faction2": 170,
-   "provenance": "guess"
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "mac-dominion-2",
-   "label": "M.A.C. (healing target, Dominion)",
-   "creature_id": 70966,
+   "id": "holo-healing-5",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
    "position": [
-    214.907,
-    -118.071,
-    439.791
+    241.59,
+    -118.82,
+    -254.072
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-6",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    243.09,
+    -118.82,
+    -227.072
    ],
    "yaw": 90,
    "role": "helper",
-   "basis": "Creature2 70966, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50338, WorldZone 4822), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
-   "faction1": 170,
-   "faction2": 170,
-   "provenance": "guess"
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "mac-dominion-3",
-   "label": "M.A.C. (healing target, Dominion)",
-   "creature_id": 70966,
+   "id": "holo-healing-6",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
    "position": [
-    214.907,
-    -118.071,
-    451.791
+    240.09,
+    -118.82,
+    -227.072
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-7",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    226.59,
+    -118.82,
+    -216.072
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-7",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    226.59,
+    -118.82,
+    -219.072
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-8",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    207.99,
+    -118.82,
+    -217.672
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-8",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    207.99,
+    -118.82,
+    -220.672
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-9",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    190.59,
+    -118.82,
+    -218.072
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-9",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    190.59,
+    -118.82,
+    -221.072
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-10",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    169.29,
+    -118.82,
+    -213.272
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-10",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    169.29,
+    -118.82,
+    -216.272
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-11",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
+   "position": [
+    155.59,
+    -118.82,
+    -230.372
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-11",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    158.59,
+    -118.82,
+    -230.372
    ],
    "yaw": 90,
    "role": "helper",
-   "basis": "Creature2 70966, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50338, WorldZone 4822), a few units apart; the room's script credits a heal of any of them and hurts each again",
-   "display_info": 37571,
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
    "faction1": 170,
    "faction2": 170,
-   "provenance": "guess"
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "mac-dominion-4",
-   "label": "M.A.C. (healing target, Dominion)",
-   "creature_id": 70966,
+   "id": "mac-healing-12",
+   "label": "M.A.C. (healing target)",
+   "creature_id": 70967,
    "position": [
-    220.907,
-    -118.071,
-    445.791
+    155.59,
+    -118.82,
+    -251.072
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70967 'M.A.C. - Healing Training - Exile', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-12",
+   "label": "Holo-Assailant (fights M.A.C.)",
+   "creature_id": 71005,
+   "position": [
+    158.59,
+    -118.82,
+    -251.072
    ],
    "yaw": 90,
    "role": "helper",
-   "basis": "Creature2 70966, the healing quests' TargetGroup; the objective says to heal M.A.C. to full health 4 times, and an activation count is read as that many units, so four stand east of the arrival (WorldLocation2 50338, WorldZone 4822), a few units apart; the room's script credits a heal of any of them and hurts each again",
+   "basis": "Creature2 71005 'Holo-Assailant - Healing Training - Exile'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70975, which has the same Creature2DisplayGroup 28270; back 7 to 8 s after its death in the recording",
+   "display_info": 25687,
+   "faction1": 170,
+   "faction2": 170,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-1",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    168.497,
+    -118.82,
+    420.791
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
    "display_info": 37571,
    "faction1": 170,
    "faction2": 170,
-   "provenance": "guess"
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-1",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    168.497,
+    -118.82,
+    423.791
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-2",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    187.797,
+    -118.82,
+    419.991
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-2",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    187.797,
+    -118.82,
+    422.991
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-3",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    208.597,
+    -118.82,
+    421.591
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-3",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    208.597,
+    -118.82,
+    424.591
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-4",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    229.397,
+    -118.82,
+    415.991
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-4",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    229.397,
+    -118.82,
+    418.991
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-5",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    244.597,
+    -118.82,
+    434.591
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-5",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    241.597,
+    -118.82,
+    434.591
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-6",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    243.097,
+    -118.82,
+    461.591
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-6",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    240.097,
+    -118.82,
+    461.591
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-7",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    226.597,
+    -118.82,
+    472.591
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-7",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    226.597,
+    -118.82,
+    469.591
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-8",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    207.997,
+    -118.82,
+    470.991
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-8",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    207.997,
+    -118.82,
+    467.991
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-9",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    190.597,
+    -118.82,
+    470.591
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-9",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    190.597,
+    -118.82,
+    467.591
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-10",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    169.297,
+    -118.82,
+    475.391
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-10",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    169.297,
+    -118.82,
+    472.391
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-11",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    155.597,
+    -118.82,
+    458.291
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-11",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    158.597,
+    -118.82,
+    458.291
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-healing-dominion-12",
+   "label": "M.A.C. (healing target, Dominion)",
+   "creature_id": 70966,
+   "position": [
+    155.597,
+    -118.82,
+    437.591
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70966 'M.A.C. - Healing Training - Dominion', the healing quests' TargetGroup; 3 m from its Holo-Assailant on the side of the wall, facing it, as in the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11); the distance is an estimate; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-healing-dominion-12",
+   "label": "Holo-Assailant (fights M.A.C., Dominion)",
+   "creature_id": 71004,
+   "position": [
+    158.597,
+    -118.82,
+    437.591
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 71004 'Holo-Assailant - Healing Training - Dominion'; place: the red dot on the minimap of the recording https://www.youtube.com/watch?v=_IZ7qLXWSjs (PTR Drop 6, 2015-08-11), t=68.5 s, 1 px = 1 m by the room's floor (the recording is of the Exile room; the Dominion room has the same layout); display: that of 70968, which has the same Creature2DisplayGroup 32717; back 7 to 8 s after its death in the recording",
+   "display_info": 27174,
+   "faction1": 171,
+   "faction2": 171,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-1",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -313.447,
+    -118.82,
+    -267.814
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-1",
+   "label": "Tenacious Holo-Assailant (red, draw attention)",
+   "creature_id": 71386,
+   "position": [
+    -313.447,
+    -118.82,
+    -264.814
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30639,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-2",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -294.147,
+    -118.82,
+    -268.614
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-2",
+   "label": "Tenacious Holo-Assailant (red, draw attention)",
+   "creature_id": 71386,
+   "position": [
+    -294.147,
+    -118.82,
+    -265.614
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30639,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-3",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -273.347,
+    -118.82,
+    -267.014
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-1",
+   "label": "Holo-Assailant (blue, taunt)",
+   "creature_id": 70975,
+   "position": [
+    -273.347,
+    -118.82,
+    -264.014
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 25687,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-4",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -252.547,
+    -118.82,
+    -272.614
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-2",
+   "label": "Holo-Assailant (blue, taunt)",
+   "creature_id": 70975,
+   "position": [
+    -252.547,
+    -118.82,
+    -269.614
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 25687,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-5",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -237.347,
+    -118.82,
+    -254.014
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "holo-blue-3",
    "label": "Holo-Assailant (blue, taunt)",
    "creature_id": 70975,
    "position": [
-    -248.258,
-    -118.78,
-    -243.539
+    -240.347,
+    -118.82,
+    -254.014
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 25687,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-6",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -238.847,
+    -118.82,
+    -227.014
    ],
    "yaw": 90,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 70975, the tanking quests' TargetGroup 14054; WorldLocation2 50571 (WorldZone 4819) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-4",
+   "label": "Holo-Assailant (blue, taunt)",
+   "creature_id": 70975,
+   "position": [
+    -241.847,
+    -118.82,
+    -227.014
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
    "display_info": 25687,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-7",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -255.347,
+    -118.82,
+    -216.014
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-5",
+   "label": "Holo-Assailant (blue, taunt)",
+   "creature_id": 70975,
+   "position": [
+    -255.347,
+    -118.82,
+    -219.014
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 25687,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-8",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -273.947,
+    -118.82,
+    -217.614
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-6",
+   "label": "Holo-Assailant (blue, taunt)",
+   "creature_id": 70975,
+   "position": [
+    -273.947,
+    -118.82,
+    -220.614
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70975; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 25687,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-9",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -291.347,
+    -118.82,
+    -218.014
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "holo-red-3",
    "label": "Tenacious Holo-Assailant (red, draw attention)",
    "creature_id": 71386,
    "position": [
-    -316.723,
-    -118.78,
-    -243.031
+    -291.347,
+    -118.82,
+    -221.014
    ],
-   "yaw": 270,
+   "yaw": 180,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 71386, the tanking quests' TargetGroup 14085; WorldLocation2 50572 (WorldZone 4819) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
    "display_info": 30639,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "holo-blue-dominion-1",
-   "label": "Holo-Assailant (blue, taunt, Dominion)",
-   "creature_id": 70968,
+   "id": "mac-tanking-10",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
    "position": [
-    -255.862,
-    -118.78,
-    439.579
+    -312.647,
+    -118.82,
+    -213.214
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-4",
+   "label": "Tenacious Holo-Assailant (red, draw attention)",
+   "creature_id": 71386,
+   "position": [
+    -312.647,
+    -118.82,
+    -216.214
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30639,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-11",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
+   "position": [
+    -326.347,
+    -118.82,
+    -230.314
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-5",
+   "label": "Tenacious Holo-Assailant (red, draw attention)",
+   "creature_id": 71386,
+   "position": [
+    -323.347,
+    -118.82,
+    -230.314
    ],
    "yaw": 90,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 70968, the Dominion tanking quests' TargetGroup 14052; WorldLocation2 50568 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
-   "display_info": 27174,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30639,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "holo-blue-dominion-2",
-   "label": "Holo-Assailant (blue, taunt, Dominion)",
-   "creature_id": 70968,
+   "id": "mac-tanking-12",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70967,
    "position": [
-    -255.862,
-    -118.78,
-    451.579
+    -326.347,
+    -118.82,
+    -251.014
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70967 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 171,
+   "faction2": 171,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-6",
+   "label": "Tenacious Holo-Assailant (red, draw attention)",
+   "creature_id": 71386,
+   "position": [
+    -323.347,
+    -118.82,
+    -251.014
    ],
    "yaw": 90,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 70968, the Dominion tanking quests' TargetGroup 14052; WorldLocation2 50568 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
-   "display_info": 27174,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "basis": "Creature2 71386; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival; the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30639,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
-   "id": "holo-blue-dominion-3",
-   "label": "Holo-Assailant (blue, taunt, Dominion)",
-   "creature_id": 70968,
+   "id": "mac-tanking-dominion-1",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
    "position": [
-    -247.862,
-    -118.78,
-    445.579
+    -313.582,
+    -118.82,
+    420.852
    ],
-   "yaw": 90,
+   "yaw": 180,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 70968, the Dominion tanking quests' TargetGroup 14052; WorldLocation2 50568 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
-   "display_info": 27174,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "holo-red-dominion-1",
    "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
    "creature_id": 71382,
    "position": [
-    -308.458,
-    -118.78,
-    439.346
+    -313.582,
+    -118.82,
+    423.852
    ],
-   "yaw": 270,
+   "yaw": 0,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 71382, the Dominion tanking quests' TargetGroup 14082; WorldLocation2 50569 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
    "display_info": 30648,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-2",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -294.282,
+    -118.82,
+    420.052
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "holo-red-dominion-2",
    "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
    "creature_id": 71382,
    "position": [
-    -308.458,
-    -118.78,
-    451.346
+    -294.282,
+    -118.82,
+    423.052
    ],
-   "yaw": 270,
+   "yaw": 0,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 71382, the Dominion tanking quests' TargetGroup 14082; WorldLocation2 50569 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
    "display_info": 30648,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-3",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -273.482,
+    -118.82,
+    421.652
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-1",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -273.482,
+    -118.82,
+    424.652
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-4",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -252.682,
+    -118.82,
+    416.052
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-2",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -252.682,
+    -118.82,
+    419.052
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-5",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -237.482,
+    -118.82,
+    434.652
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-3",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -240.482,
+    -118.82,
+    434.652
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-6",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -238.982,
+    -118.82,
+    461.652
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-4",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -241.982,
+    -118.82,
+    461.652
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-7",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -255.482,
+    -118.82,
+    472.652
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-5",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -255.482,
+    -118.82,
+    469.652
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-8",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -274.082,
+    -118.82,
+    471.052
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-blue-dominion-6",
+   "label": "Holo-Assailant (blue, taunt, Dominion)",
+   "creature_id": 70968,
+   "position": [
+    -274.082,
+    -118.82,
+    468.052
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 70968; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 27174,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-9",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -291.482,
+    -118.82,
+    470.652
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "holo-red-dominion-3",
    "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
    "creature_id": 71382,
    "position": [
-    -316.458,
-    -118.78,
-    445.346
+    -291.482,
+    -118.82,
+    467.652
    ],
-   "yaw": 270,
+   "yaw": 180,
    "role": "helper",
-   "level": 50,
-   "basis": "Creature2 71382, the Dominion tanking quests' TargetGroup 14082; WorldLocation2 50569 (WorldZone 4820) is the objective's place; two stand 6 units either side of its centre, the third 8 units behind them away from the arrival, so that the objective's count of 3 has 3 units; level 50 so that it outlasts a level 6 player's hits",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
    "display_info": 30648,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-10",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -312.782,
+    -118.82,
+    475.452
+   ],
+   "yaw": 0,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-dominion-4",
+   "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
+   "creature_id": 71382,
+   "position": [
+    -312.782,
+    -118.82,
+    472.452
+   ],
+   "yaw": 180,
+   "role": "helper",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30648,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-11",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -326.482,
+    -118.82,
+    458.352
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-dominion-5",
+   "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
+   "creature_id": 71382,
+   "position": [
+    -323.482,
+    -118.82,
+    458.352
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30648,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "mac-tanking-dominion-12",
+   "label": "M.A.C. (fights a Holo-Assailant)",
+   "creature_id": 70966,
+   "position": [
+    -326.482,
+    -118.82,
+    437.652
+   ],
+   "yaw": -90,
+   "role": "helper",
+   "basis": "the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015): a M.A.C. fights each Holo-Assailant, 3 m from it on the side of the wall (estimate); no Creature2 row names a M.A.C. of the Tanking room, so the Healing room's 70966 stands here; height: the room's floor",
+   "display_info": 37571,
+   "faction1": 170,
+   "faction2": 170,
+   "spar": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "holo-red-dominion-6",
+   "label": "Tenacious Holo-Assailant (red, draw attention, Dominion)",
+   "creature_id": 71382,
+   "position": [
+    -323.482,
+    -118.82,
+    437.652
+   ],
+   "yaw": 90,
+   "role": "helper",
+   "basis": "Creature2 71382; place: the red dots of the minimap in the recording \"Drop 6 PTR - Support Training Instance (Tank)\" (BigDamn_Heroes, 2015), t=36 s, are those of the Healing room, seen from the arrival (the Exile room is recorded; the Dominion room has the same layout); the Tenacious ones are on the west side, the others on the east side; level 6 and back some 8 s after its death as in the recording; faction 218 (hostile to both player factions): quests 10037 and 10069 send Exile players to the Dominion room",
+   "display_info": 30648,
+   "faction1": 218,
+   "faction2": 218,
+   "comes_back_ms": 7600,
+   "spar": true,
+   "provenance": "derived"
   },
   {
    "id": "exit-healing",

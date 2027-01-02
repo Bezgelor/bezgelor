@@ -15424,19 +15424,16 @@ script.
   unit of more than about 13 m hit radius; no spawned portal, vendor, banker or crafting station is that large
   (the largest is under 8 m). Status: derived.
 - **Each room holds as many units of an objective's TargetGroup as the
-  objective's count** (M.A.C. four, each Holo-Assailant colour three), which is
+  objective's count** (M.A.C. twelve for a count of four, each Holo-Assailant colour six for a count of three), which is
   what the coverage audit reads an activation count as (one unit per
-  activation). The script credits a heal or taunt of any of them. Basis: none
-  for retail (the retail scripts are server side); the extra units stand a few
-  units from the first, in the objective's WorldLocation2. Status: designed,
-  provenance guess on every unit.
-- **The tanking dummies are Friendly To All (faction 219), whichever room they stand in.** The
+  activation). The script credits a heal or taunt of any of them. Basis: the recordings below. Status: derived.
+- **The tanking dummies are of faction 218, hostile to both player factions, whichever room they stand in.** The
   Holo-Assailants were given their colour's NPC faction (170 or 171), and each of those is Beloved to one
   player faction and hostile to the other (Faction2Relationship 685, 687, 770, 771: 166 -> 171 level 0,
   167 -> 171 level 10). So the Dominion Holo-Assailant 70968 (quests 10037 and 10069, both-faction quests that
   send Exile players to Deradune) could not be hit or taunted by an Exile, and the Algoroc ones 70975 and
-  71386 not by a Dominion player. Friendly To All is neutral to both players, and a unit some quest asks the
-  player to kill or use is fightable (`Faction.kill_target?/1`, the 2026-10-22 rule). The M.A.C. healing
+  71386 not by a Dominion player. Faction 218 is Reviled to both (Faction2Relationship 724), and the recording
+  shows the names in red. They were Friendly To All (219) before, which draws them in green. The M.A.C. healing
   targets keep their factions (a heal needs a friendly target). Where: `instances/combat-training-room.json`
   (`faction1`/`faction2` of 70968, 70975, 71382, 71386), `BezgelorWorld.Faction.units_hostile?/2`. Status:
   designed (the dummy's faction is ours; the client's view is the data's).
@@ -15454,21 +15451,50 @@ script.
   (`exit_portal`, `exit-*` spawns). Status: derived (the place, the model in the
   map) / guess (70970 as the trigger, unseen); where the .dgn places the model
   was not decoded, a test report's "the middle one is where you arrive" places it.
-- **M.A.C. (70967) stands 15 units from the Healing arrival, hurt to 25% of
-  his health; healed to full (checked each second), everybody within 80 units
-  gets the healing objectives (19143, 19174) and he is hurt again.** Basis: the
-  objective says "heal M.A.C. to full health" 4 times; nothing says how often
-  or how he is hurt. Healing a friendly creature is new (`Creatures.heal/3`,
-  the Heal effect on a creature target). Where: `scripts/combat_training_room.ex`
-  `Healing`. Status: designed.
-- **Holo-Assailants (70975 blue, 71386 red; two of each, level 50 so that
-  they outlast the player, passive and stationary) credit the taunt objectives
-  (19170/19172, 19307/19308) on a player's first hit or threat, and forget
-  their attackers 2.5 s later.** Basis: "Taunt blue Holo-Assailant" 3 times,
-  "generate threat on red" 3 times; the credit on any threat (not only a
-  Taunt) is a simplification. Positions are the objectives' markers
-  (WorldLocation2 50571 and 50572) with two assailants a few units apart.
-  Status: designed.
+- **Healing rooms: twelve M.A.C.s, each in a fight with a Holo-Assailant** (#1331). Exile room 70967
+  against 71005 (Draken), Dominion room 70966 against 71004 (Granok). Source: a recording of the Exile
+  room, BigDamn_Heroes, "Drop 6 PTR - Support Training Instance", 2015-08-11, https://www.youtube.com/watch?v=_IZ7qLXWSjs.
+  - Places: the twelve red dots on the minimap at t=68.5 s, 1 px = 1 m by the size of the room's floor in the
+    client's geometry. The Dominion room has the same layout. Status: derived. M.A.C. 3 m behind his
+    assailant, toward the wall: estimate.
+  - Healed to full: credit, his assailant dies, M.A.C. stays at full health (t=75, 78, 82, 86 s).
+    Status: reference.
+  - The assailant is back after 7.6 s: each dot is missing for 7 to 8 s. Status: reference. Its body lies
+    for half of that (`Zone.Creatures`).
+  - M.A.C.'s health: 761, 508, 474, 207 of 1.7k are seen. Ours: starts at 25%, 15% per blow, a blow every
+    2 s, never below 12%, no blow when he was healed since the last one. Status: designed.
+  - The assailant's health: 1.3k falls to 957 in about 30 s. Ours: 1.5% per blow, never below 50%.
+    Status: designed.
+  - A M.A.C. counts again once he is down to 50%. Status: designed.
+  - The blows are `Zone.Sparring`'s (`"spar": true`): no damage of their own.
+  - The assailants start no fight with players and give no loot and no experience. Status: designed.
+  - M.A.C.'s lines (CommunicatorMessages 7650-7654, 7687-7701) are played by the client: prerequisites on the
+    quest objective's count, no server-start flag. Status: derived.
+  Credit: everybody within 80 units, checked each second (objectives 19143, 19174, 19176, 19178). Healing a
+  friendly creature: `Creatures.heal/3`. Where: `scripts/combat_training_room.ex` `Healing`, `Assailant`;
+  `instances/combat-training-room.json`.
+- **Tanking rooms: twelve M.A.C.s, each in a fight with a Holo-Assailant.** Exile room 70975 and the Tenacious 71386,
+  Dominion room 70968 and the Tenacious 71382, all level 6. Source: the recording "Drop 6 PTR - Support Training Instance (Tank Version)" of the Exile
+  room, Big Damn Heroes, 2015.
+  - Places: the dots on the minimap at t=36 s are the Healing room's, seen from the arrival. Tenacious: the six on the
+    west side. Status: derived. The Dominion room has the same layout: by analogy.
+  - M.A.C.: no Creature2 row names one of the Tanking room; the Healing room's (70967, 70966) stand here, at full
+    health. Status: designed.
+  - Hits do not draw one off M.A.C. (t=218 to 222 s). A Taunt turns it at once and credits (t=139 s). Status: reference.
+  - A Tenacious one refuses Taunts: Creature2 `ccStateImmunitiesFlags` 8192 (state 13). It turned, with the credit, on
+    the first hit of a support action after about 150 damage of 1.3k (t=223 s). Ours: threat (damage and the extra
+    threat of support actions) of 15% of its health. Status: reference (the immunity, the order) / designed (the 15%).
+  - One that is not Tenacious turns at that threat too, without credit. Status: designed.
+  - Credit once per player and life of the assailant. Status: designed.
+  - Turned, it chases and attacks, and can be killed (t=140 to 145 s). Status: reference. Back after 7.6 s, as in the
+    Healing room. Status: derived.
+  - Health: 380 to 558 of 1.3k after two minutes, Tenacious 1k to 1.2k. Ours: 1.5% every 2 s, never below 35% and
+    80%. Status: designed.
+  - No loot and no experience. Status: designed.
+  Where: `scripts/combat_training_room.ex` `Tanking`; the script hooks `on_taunted` and `on_threat_gained`.
+- **Arrival sends the "Group Roles" tutorial popup** (Tutorial.tbl 365 Healer, 366 Tank), at every arrival; the
+  client does not show one it has as viewed. Basis: the recording above shows 365 on arrival (1:08). 366: the
+  recording of the Tanking room (0:27). Where: `scripts/combat_training_room.ex`. Status: reference.
 - **Arrival credits EnterZone** (4821 Healing, 4819 Tanking, by the sign of x)
   as well as ClientZoneChange does. Status: designed.
 - **Not driven:** the headless day-one bot has no support actions, so it
@@ -15477,15 +15503,9 @@ script.
   lies in the map** (no list of quest ids), and arrival credits the WorldZone of
   the map's WorldLocation2 nearest to the player.
 
-- **The Holo-Assailants never hit back** (`{:auto_attack, :self, false}`): a
-  level 50 target killed level 8 players who hit it in the first headless
-  scenario run. They keep the passive and stationary flags. Basis: none for
-  retail (the scripts are server side); the quest asks only to taunt and draw
-  attention. Where: `scripts/combat_training_room.ex` `Tanking`. Status: designed,
-  client check (should they hurt a little?).
 - **The headless bot's support actions** (test support only): the Tanking room
-  is done by hitting the dummies until the objective moves (a hit is a taunt
-  for the script); the Healing room only by classes whose slotted abilities
+  is done by taunting the Holo-Assailants and hitting the Tenacious ones until they turn, and killing each after its credit
+  (classes with a Taunt at level 6: Warrior, Engineer, Stalker); the Healing room only by classes whose slotted abilities
   have a Heal effect (Esper, Medic, Spellslinger at level 6). The bot steps onto
   the teleporters, the Dominion rooms' (WorldZones 4820, 4822) too, as a player
   must (it used ClientEntityInteract 0x24 before, which no client sends for them).
