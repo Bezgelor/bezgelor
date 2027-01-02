@@ -23,8 +23,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
       activates a creature of the objective's TargetGroup, or picks up what the kill of one
       left, or the use of one that holds the item (`BezgelorWorld.Quest.KillDrops`, `use_leaves?/2`). Hidden objectives
-      count the kill itself. Digging up a Dirt Pile (34794) does not count for 13216, what it uncovers does
-      (`passed_over?/2`).
+      count the kill itself. Digging up a Dirt Pile (34794) does not count for 13216, what it uncovers does, and
+      a shocked Plumclaw Prowler (26073) not for 8932, what it leaves when killed does (`passed_over?/2`).
       Examples include TargetGroup 4372 (crate 12919) and TargetGroup 4985
       (Frostbite and Crystal Guardian). The virtual item itself is only a
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
@@ -441,7 +441,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Aqua Hysteria (9374): the Ikthian Vent 59001, which throws its opener past the Aquaplasm Sample the step wants
   # (`BezgelorWorld.Scripts.AquaHysteria`): in a retail recording the tracker rises as the sample is taken, 1.5 s or more
   # after each opening (docs/design/designed-values.md, Ikthian Vents).
-  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619, 17_881 => 59_001}
+  # A Shocking Solution (5924): the Plumclaw Prowler 26073, whose use is the shock of the step before. "Recover Stolen
+  # Provisions from Plumclaw Prowler" names no tool: a dead one leaves them (`BezgelorWorld.Quest.KillDrops`; GitHub #4953).
+  @uncovering_units %{
+    8932 => 26_073,
+    13_216 => 34_794,
+    16_322 => 52_619,
+    16_512 => 52_619,
+    17_881 => 59_001
+  }
 
   defp passed_over?(objective_id, {:kill, creature_id}),
     do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id
