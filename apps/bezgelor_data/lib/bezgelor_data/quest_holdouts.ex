@@ -56,14 +56,18 @@ defmodule BezgelorData.QuestHoldouts do
       step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
       those who used it at the victory, by the rule of every used unit; else it stays. With `after_ms` the holdout
       begins that long after the use or the talk ("Electrical Disturbance", 7488);
+    * `public_event` is a PublicEvent row in the tracker of who takes part, from the use or the talk that starts it to
+      its end, or to the event's own time limit if that comes first ("Kain's Arrival", 242, of "The Justice Assembly"); the event's own definition has the scope "script";
     * a line is said `at_ms` after what its `on` names: the quest's `accept`, the use or the talk that starts it (`used`;
-      to who did it alone, and only with `after_ms` in its `start`; where it opens by itself, as after a lost run, to the
-      player it opens for), the `start` (the default), a player's
+      only with `after_ms` in its `start`, to who did it, or to the player it opens for where it opens by itself, as after a
+      lost run, and with a cutscene before the holdout to those who see that too), the `start` (the default), a player's
       `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
       wave comes; `bubble` keeps it out of the chat; `talking_head` sends it to the players who take part (to those near,
-      for an `approach` line) as a communicator pop-up with the creature's portrait instead. A line can name a
+      for an `approach` line) as a communicator pop-up with the creature's portrait instead. A line with a `name` (a text id) is
+      in the chat of those players alone, under that name, said by no unit (Judge Kain and Morek Throg in the cutscene of
+      "The Justice Assembly"). A line can name a
       CommunicatorMessages row (`message`) instead of a creature's text: the Datachron plays it to the same players,
       after the row's own delay, which the client keeps. A line can name a story panel's text (`panel`) in the same way:
       the window at the left shows it to them for 5 s, with nobody's name;
@@ -116,6 +120,9 @@ defmodule BezgelorData.QuestHoldouts do
       holdout does, so its record says it;
     * `through` (`[x, y, z]`) is the doorway the attackers run through, side by side, before they go for the players
       ("Breaking and Entering": straight at a player inside they would pass through the wall);
+    * `shown_after_ms` is how long after the start its ring, its `start` lines and those who are there from the start on
+      (`leavers`) come: a cutscene that began before the holdout is still on ("The Justice Assembly");
+    * `done_after_ms` is how long after the victory the step is done, where a recording shows a pause between the two;
     * `loot` (false) is for attackers who drop nothing: a recording shows none after their deaths. Their experience stays;
     * `experience` lists the attackers (Creature2 ids) whose deaths give experience, where a recording shows that the others'
       give none (of "Primal Extraction", 6995, Matron Althea alone does); without it all do;
@@ -217,6 +224,7 @@ defmodule BezgelorData.QuestHoldouts do
           also_does: [pos_integer()],
           flyover: %{creature_id: pos_integer(), spline: pos_integer(), speed: float()} | nil,
           start_after_ms: non_neg_integer(),
+          public_event: pos_integer() | nil,
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           levels: {pos_integer(), pos_integer()} | nil,
@@ -236,6 +244,8 @@ defmodule BezgelorData.QuestHoldouts do
           vigor?: boolean(),
           loot?: boolean(),
           experience: [pos_integer()] | nil,
+          shown_after_ms: non_neg_integer(),
+          done_after_ms: non_neg_integer(),
           through: {float(), float(), float()} | nil,
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
@@ -293,6 +303,7 @@ defmodule BezgelorData.QuestHoldouts do
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
               panel: pos_integer() | nil,
+              name: pos_integer() | nil,
               at_ms: non_neg_integer(),
               bubble: boolean(),
               talking_head: boolean()
@@ -539,6 +550,7 @@ defmodule BezgelorData.QuestHoldouts do
         also_does: r["also_does"] || [],
         flyover: flyover(r["flyover"]),
         start_after_ms: r["start"]["after_ms"] || 0,
+        public_event: r["public_event"],
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         levels: levels(r["levels"]),
@@ -547,6 +559,8 @@ defmodule BezgelorData.QuestHoldouts do
         vigor?: r["vigor"] == true,
         loot?: r["loot"] != false,
         experience: experience(r["experience"], r["waves"]),
+        shown_after_ms: r["shown_after_ms"] || 0,
+        done_after_ms: r["done_after_ms"] || 0,
         through: through(r["through"]),
         defend: defenders.creatures,
         defend_at: defenders.at,
@@ -1082,6 +1096,7 @@ defmodule BezgelorData.QuestHoldouts do
       text_id: l["text_id"],
       message: l["message"],
       panel: l["panel"],
+      name: l["name"],
       at_ms: l["at_ms"],
       bubble: l["bubble"] == true,
       talking_head: l["talking_head"] == true

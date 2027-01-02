@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
   "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
+  "The Justice Assembly" when Judge Kain is talked to, after the cutscene that plays on the talk,
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
   "Stop the Scouts" when the Perimeter Alarm is investigated, which also brings what the scouts come out of (`props`),
@@ -61,7 +62,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   With a use that starts it later (`after_ms`) come the lines on it (`used`) and what flies over (`flyover`): the call and
   the ship of "Supply Drop" (7443, 7442), whose two flares have a holdout each. Winning one does the other's steps too
-  (`also_does`).
+  (`also_does`). So does a cutscene (`@cutscenes`) where there is such a wait ("The Justice Assembly"): everybody alive
+  on the step within 60 m as the wait begins sees it, who uses the unit up to 10 s later can see it too (the holdout
+  then begins that much later), and it begins at once when everybody who sees it has skipped it. Without a wait the cutscene
+  comes as the holdout begins.
+
+  A record's `public_event` is in the tracker of its players from the use on (`Zone.PublicEvents`), and ends as the
+  holdout does, or at its own time limit if that comes first.
 
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
@@ -70,8 +77,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   alias BezgelorCore.Spline
   alias BezgelorData.{QuestHoldouts, Store}
-  alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}
-  alias BezgelorWorld.Cinematic.TreacherousTerritory
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow, ServerUnitInUse}
+  alias BezgelorWorld.Cinematic.{JudgeKainLosesAnArm, TreacherousTerritory}
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, StepPlaces}
@@ -81,12 +89,22 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @accepted 1
   @achieved 2
   @check_ms 2_000
+  # How long after the use the cutscene comes that plays before a holdout: the screen goes black meanwhile. Its first
+  # picture is there some 0.4 s later, 2.1 s after the talk as in the recording of "The Justice Assembly".
+  @scene_ms 1_700
+  # When the screen is black: the units that the cutscene's actors stand in for go (the client fades them out in 0.6 s).
+  @black_ms 1_100
+  # Who uses the unit up to this long after another one has opened the wait can still get the cutscene, and the holdout
+  # then waits for theirs; later than that they get the holdout without it (our choice).
+  @late_ms 10_000
+  # ChatChannelType NPCSay
+  @npc_say 20
   @return_range 20.0
   @retry_ms 10_000
   # (how long a story panel stays: "Recognition of Faith", 4.9 s in its recording)
   @panel_ms 5_000
   # The cutscene a holdout starts with, by its objective.
-  @cutscenes %{10_251 => TreacherousTerritory}
+  @cutscenes %{6634 => JudgeKainLosesAnArm, 10_251 => TreacherousTerritory}
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
   # (who got away sets off for home this long after the step is done, out of its players' view by then)
@@ -127,14 +145,20 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @doc """
   The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, to the players in its
   `to`, the Datachron call of a line that names a CommunicatorMessages row (`message`), the story panel of one that names
-  a panel's text (`panel`), or a communicator pop-up with the speaker's portrait (`talking_head`). Every living unit of its creature, or the units it names (`by`: the winners'
-  copies), says it.
+  a panel's text (`panel`), a communicator pop-up with the speaker's portrait (`talking_head`), or a chat line under a
+  name (`name`, a text id), said by no unit. A creature's line, in the chat and over the head or as a bubble, is said by
+  every living unit of the creature, or by the units it names (`by`: the winners' copies).
   """
   def say(%{message: message} = line) when is_integer(message),
     do: {:talking_head, Map.get(line, :to, []), {:message, message}}
 
   def say(%{panel: text_id} = line) when is_integer(text_id),
     do: {:packet, Map.get(line, :to, []), ServerStoryPanelCustomShow.new(:default, text_id, duration_ms: @panel_ms)}
+
+  def say(%{name: name} = line) when is_integer(name) do
+    {:packet, Map.get(line, :to, []),
+     %ServerChat{channel_type: @npc_say, from_name: text(name), text: text(line.text_id), unit_id: 0}}
+  end
 
   def say(%{talking_head: true} = line),
     do: {:talking_head, Map.get(line, :to, []), {:text, line.text_id, line.creature_id}}
@@ -143,6 +167,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     do: {:say, speaker(line), {:line, line.text_id}}
 
   def say(line), do: {:say, speaker(line), {:text_id, line.text_id}}
+
+  defp text(id) do
+    case BezgelorData.get_text(id) do
+      {:ok, text} -> text
+      _ -> ""
+    end
+  end
 
   defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
@@ -155,7 +186,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     case Enum.find(Map.get(h, :leavers, []), &(&1.on == :start and &1.creature_id == line.creature_id)) do
       %{at: at} ->
         units = for u <- Context.creatures(ctx, line.creature_id), Context.distance(u.position, at) <= @onlooker_m, do: u.guid
-        Map.put(line, :by, List.first(units, []))
+        # (the scenery can have one there too, for other players: the one these players are sent says it)
+        sent? = fn unit -> Enum.any?(List.wrap(line[:to]), &(not Context.unseen?(ctx, &1, unit))) end
+        Map.put(line, :by, Enum.find(units, List.first(units, []), sent?))
 
       nil ->
         line
@@ -185,7 +218,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
        greeted: %{},
        mutters: %{},
        waiting: MapSet.new(),
-       away: MapSet.new()
+       away: MapSet.new(),
+       scenes: %{},
+       won: MapSet.new()
      }}
   end
 
@@ -240,10 +275,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     # (one that is on already, or about to begin, is not begun again)
     begins = for %{objective_id: id} = h <- later, id not in s.waiting, not Context.running?(ctx, {:quest_holdout, id}), do: h
 
-    waits = for h <- begins, action <- open(h, guid), do: action
-
-    waiting = for h <- begins, into: s.waiting, do: h.objective_id
-    {starts ++ waits ++ round_up(ctx, guid, unit, kind), %{s | waiting: waiting}}
+    {joins, s} = Enum.flat_map_reduce(later, s, &join(ctx, &2, &1, guid))
+    {waits, s} = open_all(ctx, s, for(h <- begins, do: {h, guid}))
+    {starts ++ joins ++ waits ++ round_up(ctx, guid, unit, kind), s}
   end
 
   # A unit the player rounds up ("Rowsdower at Stake": the quest's ability, an Activate) becomes one that follows them,
@@ -306,11 +340,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
     {opened, plain} = Enum.split_with(due, fn {h, _guid} -> opening?(h) end)
 
-    starts =
-      for({h, guid} <- opened, action <- open(h, guid), do: action) ++
-        for {h, guid} <- plain, action <- start(ctx, h, guid), do: action
-
-    waiting = for {h, _guid} <- opened, into: s.waiting, do: h.objective_id
+    plain = for {h, guid} <- plain, action <- start(ctx, h, guid), do: action
+    {opens, s} = open_all(ctx, s, opened)
 
     # (nobody is greeted while the holdout runs, nor within `@retry_ms` of the last greeting, whoever it was for)
     greeted =
@@ -325,22 +356,61 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     said = for h <- greeted, into: s.greeted, do: {h.objective_id, now(ctx)}
     {muttered, mutters} = mutter(ctx, s.mutters)
 
-    {[{:timer, :check, @check_ms} | starts ++ greetings ++ muttered],
-     %{s | near: near, greeted: said, mutters: mutters, waiting: waiting}}
+    {[{:timer, :check, @check_ms} | opens ++ plain ++ greetings ++ muttered ++ trackers(ctx, s)],
+     %{s | near: near, greeted: said, mutters: mutters}}
+  end
+
+  # The screen is black, and the units are gone that its actors stand in for: the cutscene.
+  def on_timer({:scene, objective_id, guid}, _data, ctx) do
+    s = state(ctx)
+    h = QuestHoldouts.get(objective_id)
+
+    case s.scenes[objective_id] do
+      %{black: black} = scene ->
+        {cutscene(h, [guid]), put_in(s.scenes[objective_id], %{scene | black: List.delete(black, guid)})}
+
+      nil ->
+        [{:fade_end, guid}]
+    end
+  end
+
+  def on_timer({:black, objective_id, guid}, _data, ctx), do: hide(ctx, QuestHoldouts.get(objective_id), [guid], :hide_from)
+
+  # Who is there from the start on, where that is not at once (`shown_after_ms`).
+  def on_timer({:onlookers, objective_id}, _data, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}), do: appear(QuestHoldouts.get(objective_id)), else: :ok
+  end
+
+  # The victory counts for the step (`done_after_ms`): what stood there before is shown again after it, where the step
+  # leaves it in view.
+  def on_timer({:done, objective_id, guid}, _data, ctx) do
+    s = state(ctx)
+    {done(ctx, objective_id, guid), %{s | won: MapSet.delete(s.won, {objective_id, guid})}}
   end
 
   # One that begins some time after its unit was used (`start_after_ms`). If who used it is not there any more, dead or
-  # has dropped the quest, the check starts it for the next player.
+  # has dropped the quest, it begins for another one who saw its cutscene, or the check starts it for the next player.
   def on_timer({:begin, objective_id}, guid, ctx) do
     s = state(ctx)
     h = QuestHoldouts.get(objective_id)
 
-    starts =
-      if match?(%{alive?: true}, Context.player(ctx, guid)) and on_step?(ctx, guid, h),
-        do: start(ctx, h, guid),
-        else: []
+    audience = if scene = s.scenes[objective_id], do: scene.audience, else: []
+    ready = players(ctx, h, Holdout.join_range())
 
-    {starts, %{s | waiting: MapSet.delete(s.waiting, objective_id)}}
+    starter =
+      if audience == [],
+        do: if(match?(%{alive?: true}, Context.player(ctx, guid)) and on_step?(ctx, guid, h), do: guid),
+        else: Enum.find([guid | audience], &(&1 in ready))
+
+    starts = if starter, do: start(ctx, h, starter), else: []
+
+    # (nobody to begin it for: what was announced goes from the trackers)
+    ends = if starts == [] and not Context.running?(ctx, {:quest_holdout, objective_id}), do: event_over(h, :reset), else: []
+
+    # (the run hides them from who takes part)
+    shown = hide(ctx, h, audience, :show_to)
+
+    {shown ++ starts ++ ends, %{s | waiting: MapSet.delete(s.waiting, objective_id), scenes: Map.delete(s.scenes, objective_id)}}
   end
 
   # (a greeting stops when the holdout starts)
@@ -578,9 +648,24 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     escape = if result == :success, do: escape(h, players), else: []
     away = if escape == [], do: state.away, else: MapSet.put(state.away, objective_id)
 
-    {machine_leaves(h) ++
+    tracked =
+      event_over(h, case result do
+        :success -> :success
+        :script_cancel -> :reset
+        _ -> :failure
+      end)
+
+    won = if result == :success and h.done_after_ms > 0, do: for(p <- players, do: {objective_id, p}), else: []
+    later = for {id, p} <- won, do: {:timer, {:done, id, p}, Holdout.scale(h.done_after_ms), nil}
+
+    {tracked ++ later ++ machine_leaves(h) ++
        props_leave(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back ++ escape,
-     %{state | ended: Map.put(state.ended, objective_id, now(ctx)), away: away}}
+     %{
+       state
+       | ended: Map.put(state.ended, objective_id, now(ctx)),
+         away: away,
+         won: MapSet.union(state.won, MapSet.new(won))
+     }}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -771,12 +856,157 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp end_held(%{casts: %{start: nil}}, _tag), do: []
   defp end_held(_leaver, tag), do: [{:stop_casting, {:spawned, tag}}]
 
+  defp onlookers_come(%{shown_after_ms: 0} = h), do: appear(h)
+  defp onlookers_come(h), do: [{:timer, {:onlookers, h.objective_id}, Holdout.scale(h.shown_after_ms), nil}]
+
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})
 
+  # Those that begin some time after the use, each with who opens it. With a cutscene (`scenes`): who gets it, whose is
+  # not over yet, and whose screen is still black before it.
+  defp open_all(ctx, s, opened) do
+    Enum.reduce(opened, {[], s}, fn {%{objective_id: id} = h, guid}, {actions, s} ->
+      audience = audience(ctx, h, guid)
+      scene = %{opener: guid, opened: now(ctx), audience: audience, watching: audience, black: audience}
+      scenes = if @cutscenes[id], do: Map.put(s.scenes, id, scene), else: s.scenes
+      {actions ++ open(ctx, h, guid, audience), %{s | waiting: MapSet.put(s.waiting, id), scenes: scenes}}
+    end)
+  end
+
+  # Who sees and hears what comes before it: who used the unit, and with a cutscene everybody near on the step.
+  defp audience(ctx, h, guid) do
+    others = if @cutscenes[h.objective_id], do: players(ctx, h, Holdout.join_range()), else: []
+    [guid | List.delete(others, guid)]
+  end
+
   # What comes before one that begins some time after the use, and its beginning.
-  defp open(h, guid),
-    do: [{:timer, {:begin, h.objective_id}, Holdout.scale(h.start_after_ms), guid} | lines(h, :used, [guid])] ++ fly_over(h)
+  defp open(ctx, %{objective_id: id} = h, guid, audience) do
+    before = if @cutscenes[id], do: Enum.flat_map(audience, &watch(ctx, h, &1)), else: lines(h, :used, audience)
+    [begin_in(h, guid) | before] ++ fly_over(h) ++ event_on(h, audience)
+  end
+
+  defp begin_in(h, guid), do: {:timer, {:begin, h.objective_id}, Holdout.scale(h.start_after_ms), guid}
+
+  # The way into a cutscene: the screen goes black, the interface with it, and the scene ends that black by itself. Each
+  # player has the scene and its lines on timers of their own. The unit it starts with is in use until it goes from their
+  # view: with its step done the client would light it up as one to use again.
+  defp watch(ctx, %{objective_id: id} = h, guid) do
+    said = for {:timer, {:line, ^id, i}, ms, line} <- lines(h, :used, [guid]), do: {:timer, {:line, id, {i, guid}}, ms, line}
+
+    used =
+      for %{guid: unit} <- Context.living(ctx, QuestHoldouts.starter(h)), do: {:packet, guid, %ServerUnitInUse{unit_id: unit, in_use: true}}
+
+    [
+      {:fade, guid},
+      {:timer, {:black, id, guid}, Holdout.scale(@black_ms), nil},
+      {:timer, {:scene, id, guid}, Holdout.scale(@scene_ms), nil} | used ++ said
+    ]
+  end
+
+  # Who uses the unit when another one has just opened the wait gets the cutscene too, and the holdout begins that much
+  # later: nobody is attacked while they watch.
+  defp join(ctx, s, %{objective_id: id} = h, guid) do
+    case s.scenes[id] do
+      %{audience: audience, opened: opened} = scene ->
+        if guid in audience or now(ctx) - opened > Holdout.scale(@late_ms) do
+          {[], s}
+        else
+          scene = %{scene | audience: audience ++ [guid], watching: [guid | scene.watching], black: [guid | scene.black]}
+          {[begin_in(h, scene.opener) | watch(ctx, h, guid)], put_in(s.scenes[id], scene)}
+        end
+
+      nil ->
+        {[], s}
+    end
+  end
+
+  # Who leaves the zone is not waited for, and would keep the black screen before the scene in the next one. Who has won
+  # has the step done first.
+  @impl true
+  def on_remove_from_map(%{guid: guid}, ctx) do
+    s = state(ctx)
+
+    won = for {id, ^guid} <- s.won, do: id
+    s = %{s | won: MapSet.reject(s.won, &match?({_id, ^guid}, &1))}
+    done = for id <- won, action <- [{:cancel_timer, {:done, id, guid}} | done(ctx, id, guid)], do: action
+
+    {actions, s} = Enum.flat_map_reduce(s.scenes, s, fn {id, scene}, s ->
+      if guid in scene.audience, do: leave(QuestHoldouts.get(id), guid, scene, s), else: {[], s}
+    end)
+
+    {done ++ actions, s}
+  end
+
+  defp leave(%{objective_id: id} = h, guid, scene, s) do
+    off = unsaid(h, guid) ++ [{:cancel_timer, {:black, id, guid}}, {:cancel_timer, {:scene, id, guid}} | if(guid in scene.black, do: [{:fade_end, guid}], else: [])]
+
+    case Map.merge(scene, Map.new([:audience, :watching, :black], &{&1, List.delete(scene[&1], guid)})) do
+      # (nobody is left: it waits for the next one who uses the unit, or comes back)
+      %{audience: []} ->
+        {off ++ [{:cancel_timer, {:begin, id}} | event_over(h, :reset)],
+         %{s | waiting: MapSet.delete(s.waiting, id), scenes: Map.delete(s.scenes, id)}}
+
+      scene ->
+        {off ++ begin_when_over(h, scene), put_in(s.scenes[id], scene)}
+    end
+  end
+
+  # A cutscene is over, by itself or skipped (an end that comes while the screen is black before it is another one's).
+  # When it is for everybody who gets it, the holdout begins, if it was not time already.
+  @impl true
+  def on_cinematic_end(guid, module, ctx) do
+    s = state(ctx)
+
+    case Enum.find(s.scenes, fn {id, scene} -> @cutscenes[id] == module and guid in scene.watching and guid not in scene.black end) do
+      {id, scene} ->
+        h = QuestHoldouts.get(id)
+        scene = %{scene | watching: List.delete(scene.watching, guid)}
+        {unsaid(h, guid) ++ begin_when_over(h, scene), put_in(s.scenes[id], scene)}
+
+      nil ->
+        :ok
+    end
+  end
+
+  # (a scene is forgotten as its holdout begins, so this one still waits)
+  defp begin_when_over(h, %{watching: [], opener: opener}), do: [{:timer, {:begin, h.objective_id}, 1, opener}]
+  defp begin_when_over(_h, _scene), do: []
+
+  # What was still to be said to a player in their cutscene is not.
+  defp unsaid(%{objective_id: id} = h, guid),
+    do: for({%{on: :used}, i} <- Enum.with_index(h.lines), do: {:cancel_timer, {:line, id, {i, guid}}})
+
+  # The units a run takes from its players' view (`hidden`), for its cutscene too.
+  defp hide(_ctx, _h, [], _action), do: []
+
+  defp hide(ctx, h, players, action) do
+    units = for creature <- h.hidden, unit <- Context.living(ctx, creature), do: unit.guid
+    for p <- players, do: {action, p, units}
+  end
+
+  defp done(ctx, objective_id, guid) do
+    h = QuestHoldouts.get(objective_id)
+    for(id <- h.also_does ++ [objective_id], do: {:advance_objective, guid, id, 1}) ++ hide(ctx, h, [guid], :show_to)
+  end
+
+  # The public event a record names, in the tracker of these players.
+  defp event_on(%{public_event: nil}, _players), do: []
+  defp event_on(%{public_event: id}, players), do: [{:public_event, :start, id}, {:public_event, :members, id, players}]
+
+  defp event_over(%{public_event: nil}, _result), do: []
+  defp event_over(%{public_event: id}, result), do: [{:public_event, :stop, id, result}]
+
+  # Who has come or gone since: the event is in the tracker of who takes part (the dead too, and as far as the run keeps
+  # them), and before it begins in that of the players on the step who are near.
+  defp trackers(ctx, s) do
+    for %{public_event: event, objective_id: id} = h when event != nil <- QuestHoldouts.in_world(ctx.world_id),
+        runs? <- [Context.running?(ctx, {:quest_holdout, id})],
+        runs? or id in s.waiting do
+      {:public_event, :members, event, if(runs?, do: participants(ctx, id), else: players(ctx, h, Holdout.join_range()))}
+    end
+  end
+
+  defp participants(ctx, id), do: for(%{guid: p} <- Context.players(ctx), PathHoldout.takes_part?(ctx, p, id), do: p)
 
   # Do players see something before it begins (the call and the ship of "Supply Drop")? Then one that starts again by itself has that too.
   defp opening?(%{start_after_ms: ms, flyover: flyover, lines: lines}),
@@ -979,7 +1209,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for(unit <- followers, do: {:despawn, unit}) ++
         [
           {:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}
-          | appear(h) ++ deliver(h) ++ props_come(h) ++ cutscene(h, players)
+          | onlookers_come(h) ++ deliver(h) ++ props_come(h) ++ event_on(h, players) ++ if(h.start_after_ms > 0, do: [], else: cutscene(h, players))
         ]
     else
       []

@@ -497,6 +497,9 @@ CORRECTED_PLACES = {
     (1061, 50505, 0): ((539.633, -995.87, -2939.45), RING_GROUND % 'in the air, 1.7 m up'),
     (1387, 26756, 0, (-1779.485, -5933.929)): ((-1779.485, -1053.225, -5933.929), RING_GROUND % 'under the floor'),
     (1387, 26756, 0, (-1773.485, -5923.537)): ((-1773.485, -1052.505, -5923.537), RING_GROUND % 'under the floor'),
+    # (its place is the marker's; only the turn is read off the recording)
+    (51, 34932, 4784): ((3862.733, -997.694, -3872.979), "Judge Kain's Arm, turned as in a recording of the final client "
+                        '(https://www.youtube.com/watch?v=NtYtp_dlICg&t=816), seen beside ours in the client', 1.5708),
     # Units that stood in the air in the client's own map. The heights are the floor under them there
     # (tools/placement_check), each checked to be free to stand on.
     (51, 41516, 8167, (3206.1, 3090.5)): ((3218.094, -968.578, 3086.0), WALKWAY),
@@ -1103,6 +1106,10 @@ SCRIPT_SPAWNED = {
     # recording and a client test).
     (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',
     (21571, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead',
+    # The attackers of "The Justice Assembly": they come in waves once Judge Kain is talked to (GitHub #4292).
+    (17558, 4784): 'BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)',
+    (17559, 4784): 'BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)',
+    (17560, 4784): 'BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)',
     (36265, 7376): 'BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)',
     (36265, 7377): 'BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)',
     (33665, 6597): 'BezgelorWorld.Scripts.RavingRavenok spawns her once the bait lies on the Bait Rock (GitHub #3847)',
@@ -1859,12 +1866,6 @@ TERRAIN_MARKERS = {
     # there being -868.1: open ground, not a cave.
     12815: "Skywatch Must Hold (4733): the marker is 10.6 m under the terrain at Skywatch; its six foes stood 9 to 11 m "
            "under the ground and attacked from there (report 2280)",
-    # The Justice Assembly (4784), objective 6634 ("Defend Judge Kain", TargetGroup 7565): WorldLocation2 13034 (Kain's
-    # Camp, zone 2843) stands at -997.3, 2.5 m under the terrain (-994.8 at its centre). The captured Judge Kain (17215)
-    # and Justice Graybank (17633) beside it stand on the terrain (within 0.4 m): open ground. Its three Cartel thugs
-    # (17558-17560) stood 2.2 to 2.8 m under the ground, out of sight while they fought Kain (report 2044, #1267).
-    13034: "The Justice Assembly (4784): the marker is 2.5 m under the terrain at Kain's Camp, where Kain stands; its "
-           "three Cartel thugs stood 2.2-2.8 m under the ground, unseen (report 2044)",
     # Picking Up the Pieces (6155), objective 9387 (Expedition Supplies 27398): WorldLocation2 21155 (Farside, Ravenous
     # Ravine, radius 160 m) has its centre at -692.8, while the 65 units Jabbithole's users saw inside its area stand at
     # -604.5 to -585.5 (creature_spawns_jabbithole.json): a unit placed by it would stand about 92 m under the camp.

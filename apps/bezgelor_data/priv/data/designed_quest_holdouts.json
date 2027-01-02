@@ -705,6 +705,73 @@
    "basis": "Recording of the retail quest, TheRealLink, Wildstar - Algoroc Questing Part 18 (2018), https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1441 (24:01 to 24:50), read at 4 to 12 frames a second: using the console starts it, with the console's bubble; the attackers of both waves; 5.0 s from the first wave's last kill to the second, whose Augmentor comes 5.4 s after it is announced (5 s here); the console's screen, red before and after, green while it runs; the ring on the floor (Creature2 16585, as in \"Ravenous Dusk\"). The StandStates of the screen, 4 red and 3 green, were seen in the client. The place is the console's, on the floor: the ring's four plates lie round it in the recording, to 2 m. The points are read from the minimap against our own client's at known positions, to 2 m, at the height of the floor there; the scientist's, which the player's arrow hides, is set after the second console's. The scientist is 23993 and not the woman 22291, by the portrait. The red Caretaker's bubbles came 6 to 14 s apart, mostly 7 to 9, before the use and during the fight; the pauses here (6 to 9 s after a line, up to 9 s before the first, looked at every 2 s), and that somebody has to be near, are our choice. Which of the client's texts belong to which console is told from those heard (199098 to 199106 here, the first five by their order). The green Caretaker's line was heard at the second console only: that the first one's says it too, and when, is our choice."
   },
   {
+   "objective_id": 6634,
+   "quest_id": 4784,
+   "name": "The Justice Assembly",
+   "event": 93,
+   "place": [3861.09, -996.01, -3865.72],
+   "start": {
+    "on": "talk",
+    "creature_id": 17215,
+    "after_ms": 41350
+   },
+   "public_event": 242,
+   "loot": false,
+   "shown_after_ms": 3800,
+   "done_after_ms": 1800,
+   "ring": 16585,
+   "clear_pause_ms": 4900,
+   "hidden": [17215, 17633],
+   "points": {
+    "ship": [3858.5, -3857.8],
+    "northeast": [3866.4, -3872.6],
+    "south": [3865.9, -3857.0],
+    "north": [3855.1, -3878.7],
+    "west": [3851.5, -3862.0],
+    "northwest": [3854.3, -3871.0]
+   },
+   "waves": [
+    [[17560, 1, "ship"], [17558, 1, "west"]],
+    [[17560, 1, "northeast"], [17558, 1, "south"], [17558, 1, "west"]],
+    [[17559, 1, "north"], [17560, 1, "ship"], [17558, 1, "northwest"]]
+   ],
+   "lines": [
+    {"on": "used", "name": 155913, "text_id": 756636, "at_ms": 5100},
+    {"on": "used", "name": 155913, "text_id": 756637, "at_ms": 16800},
+    {"on": "used", "name": 742423, "text_id": 756638, "at_ms": 21400},
+    {"on": "used", "name": 742423, "text_id": 756639, "at_ms": 25400},
+    {"on": "used", "name": 742423, "text_id": 756640, "at_ms": 31000},
+    {"on": "used", "name": 155913, "text_id": 756641, "at_ms": 33500},
+    {"on": "used", "name": 742423, "text_id": 756642, "at_ms": 36400},
+    {"on": "used", "name": 155913, "text_id": 756643, "at_ms": 44200},
+    {"on": "wave", "wave": 1, "creature_id": 17671, "text_id": 194528, "at_ms": 300, "bubble": true},
+    {"on": "wave", "wave": 2, "creature_id": 17671, "text_id": 194533, "at_ms": 300, "bubble": true},
+    {"on": "wave", "wave": 3, "creature_id": 17671, "text_id": 194534, "at_ms": 300, "bubble": true}
+   ],
+   "leavers": [
+    {"on": "start", "creature_id": 17557, "at": [3860.0, -996.8, -3869.3], "look": [3851.1, -996.8, -3873.8], "leave_ms": 3500},
+    {"on": "start", "creature_id": 17671, "at": [3863.4, -996.4, -3867.1], "look": [3863.4, -996.4, -3857.1], "leave_ms": 3500}
+   ],
+   "field_provenance": {
+    "event": "derived",
+    "place": "derived",
+    "start": "reference",
+    "public_event": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "guess",
+    "ring": "derived",
+    "lines": "reference",
+    "hidden": "reference",
+    "leavers": "reference",
+    "loot": "reference",
+    "shown_after_ms": "reference",
+    "done_after_ms": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the final client, Menelamdir, part 9 (2018), https://www.youtube.com/watch?v=NtYtp_dlICg&t=717 (11:57 to 13:30), read at 2 to 4 frames a second. The talk with Judge Kain plays a cutscene (BezgelorWorld.Cinematic.JudgeKainLosesAnArm); the holdout's clock of 300 s reads as begun 41.35 s after it (39.3 s of the cutscene, whose first picture comes 2.1 s after the talk), before the cutscene is over, and the first wave is there as it ends. The attackers of each wave are by their name plates, the next wave comes 4.8 to 5.1 s after the last hit, and there are three. PathSoldierEvent 93 (30 s between waves, 300 s, the first after 5 s) is the only one with these times and three waves that no other step or mission names: derived. PublicEvent 242 is in the tracker, its 300 s counted from the talk. The ring, Kain and Graybank are not in the cutscene's last take, so they come as it ends. The tracker has the step done 1.6 to 2.0 s after the victory. Kain and Graybank lie on the ground from the first wave on, as Creature2 17557 and 17671, the copies whose own action sets (199, 389) have them wounded; they lie at WorldLocation2 12813 and 12985, rows no other table names, by a fit of the recording's camera to a few pixels, and Jabbithole's users saw both there (https://datacube.nexus/#/creatures/4891, https://datacube.nexus/#/creatures/4953). The attackers' points are WorldLocation2 12792, 12808, 12916, 12704, 13004 and 12984, rows of that place (PublicEvent 242 and its objective 963 name 12792, no other table names the five others); 12792, 12808, 12916 and 12704 lie within 3.5 m of where the same fit has one land, the two others are our choice for those seen to come from the west. The green beam they come in is their own action set 1282. They give no loot, as the money stays the same and nothing lies on the ground through all three waves here and in an older recording (TheGamingParadise3000, 2014, https://www.youtube.com/watch?v=1U-h0lUTm8E&t=630), where the deaths do give a player of level 9 experience. The chat's lines, their names and the three bubbles are read off it. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\", round WorldLocation2 51344, the cutscene's origin. That a lost one begins again with the cutscene is our choice."
+  },
+  {
    "objective_id": 6852,
    "quest_id": 4853,
    "name": "Last One In, Shut the Door, the second console",

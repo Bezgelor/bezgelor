@@ -13252,6 +13252,37 @@ first; everything after them is ours and gives way to any recording of the event
   - Not done: the knockback of Spell4 34312 ("Q6589 - Self Knockback From Target"), which the recording does not show.
   Where: as above, and the spirit-walkers' place in `designed_spawns.json` (`tools/designed_spawns/generate.py`,
   `CORRECTED_PLACES`). Status: designed (the designed point), the rest from the client and the recording.
+- **Quest holdout "The Justice Assembly" (2027-01-02, #4292):** the defence of 4784 (step 6634, Kain's Camp, Algoroc) runs as
+  the quest holdouts above, after a cutscene. Until then the step was a plain kill of three thugs, who stood there for good.
+  - From the client: the time between waves (30 s), the limit (300 s) and the first wave's delay (5 s) of PathSoldierEvent 93;
+    the public event 242 with its objective 963 and its 300 s; the attackers' rows ("Q4784 Holdout") and the green beam they
+    come in (Creature2ActionSet 1282); the wounded copies of Kain (17557) and Graybank (17671) with their poses (sets 199,
+    389); who sees which copy (prerequisites 13207, 23342, 14478); the cutscene's actors, takes, cameras, words and sound:
+    reference.
+  - From the recording ([Menelamdir, 2018](https://www.youtube.com/watch?v=NtYtp_dlICg&t=717), 11:57 to 13:52, read at 2 to
+    4 frames a second): the talk with Judge Kain starts the cutscene; the cutscene's first picture comes 2.1 s after it, the
+    screen black before, and the holdout's clock counts from 41.35 s after it; its ring and the two on the ground come as the
+    cutscene ends; the step is done 1.8 s after the victory; two, three
+    and three attackers, by their name plates; the next wave 4.9 s after the last hit; the event in the tracker from the
+    talk to the victory; the lines in the chat and Graybank's three bubbles; both lie on the ground from the first wave on,
+    turned as there (Kain by 1.1, Graybank by half a turn, the arm by a quarter; to some 0.1); the attackers leave no loot,
+    but give experience, as in an [older recording](https://www.youtube.com/watch?v=1U-h0lUTm8E&t=630) too:
+    reference.
+  - Derived: that the event is 93, the only one with these times and three waves that no other step or mission names; the places of the two on the
+    ground (WorldLocation2 12813 and 12985) and of four of the attackers' points (12792, 12808, 12916, 12704), checked
+    against the recording's camera: rows no other table names, but for 12792, which the public event 242 and its objective
+    name; that the cutscene changes Kain for the one without his arm at 30.7 s, when the explosion fills the picture and the
+    model of both draws the arm in; the ring's centre, the cutscene's origin (51344). The client's gates of the
+    four copies also read the public event, which the server does not evaluate: 13169 and 14478 stand in for them.
+  - Designed: that the explosion and the grenade of the cutscene, which a capture of the world holds (73052, 75145), are shown to
+    nobody outside it; the points of the attackers who come from the west (WorldLocation2 13004 and 12984); that the holdout begins at once when everybody who sees the cutscene has skipped it, and that what was still to be
+    said is then not said; that everybody alive on the step within 60 m as the wait begins sees it, and that who talks to
+    Kain up to 10 s later can get it too, which then puts the holdout off by as much; that who talks to him later than that
+    gets that holdout without the cutscene; that a lost one starts again with it, by itself for
+    who stands there or at the next talk; that who takes no part sees the wounded two of somebody else's defence beside
+    those they see there otherwise, if any.
+  Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `public_event_definitions.json`,
+  `Cinematic.JudgeKainLosesAnArm`, `Zone.VisibilityGates`. Status: reference and derived, the last point designed.
 - **Quest holdout "Trial of Strength" (2026-12-22, #1398):** the arena of 6340 in Fort Vigilance, Wilderrun (step 9747,
   event 247, marker WorldLocation2 44510) runs as the quest holdouts above, with attackers who give up instead of dying.
   - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (185 s), four

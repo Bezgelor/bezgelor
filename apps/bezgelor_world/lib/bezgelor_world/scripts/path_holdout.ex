@@ -877,6 +877,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     walks ++ poses
   end
 
+  # What is under a cutscene at the start comes as that ends (`shown_after_ms`).
+  defp scene(%{shown_after_ms: ms} = plan, position) when ms > 0,
+    do: [{:timer, :scene, Holdout.scale(ms), {%{plan | shown_after_ms: 0}, position}}]
+
   # A quest holdout's ring on the ground and the lines said from its start on.
   defp scene(%{ring: ring} = plan, position) do
     # (entity type 10, Simple: its Creature2 CreationTypeEnum)
@@ -1279,6 +1283,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer({:yield, :beaten, guid}, _line, ctx), do: beaten(guid, [], state(ctx), ctx)
   def on_timer({:yield, step, guid}, line, ctx), do: yield_step(step, guid, line, state(ctx).plan)
+
+  def on_timer(:scene, {plan, position}, _ctx), do: scene(plan, position)
 
   def on_timer(:area, _data, ctx) do
     s = state(ctx)
@@ -1831,10 +1837,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     notify = if Keyword.get(opts, :notify, true), do: s.participants, else: []
     ends = for p <- Enum.concat(notify, s.helpers), do: {:packet, p, ending(s, reason)}
 
-    rewards = if reason == :success, do: for(p <- s.participants, action <- rewards(s, p), do: action), else: []
+    # (a quest's victory can count a little later: `Scripts.QuestHoldouts` does the rest then)
+    later? = reason == :success and Map.get(s.plan, :done_after_ms, 0) > 0
+    shown = if later?, do: [], else: hidden(s, notify, :show_to)
+    rewards = if reason == :success and not later?, do: for(p <- s.participants, action <- rewards(s, p), do: action), else: []
 
     folds = if reason == :success, do: [], else: beacon_looks(s, notify, @box, ctx)
-    free = folds ++ starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
+    free = folds ++ starter_in_use(s, notify, false) ++ shown ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
 
     {ends ++ free ++ no_vigor(s, s.participants) ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ Thieves.clean_up(s.plan) ++ Burrows.clean_up(s, ctx) ++
        beacon_goes(s, reason, ctx) ++ defenders_rise(s) ++ starter_let_go(s, ctx) ++ [{:cancel_timers} | defenders_go(s, ctx)],

@@ -5,8 +5,7 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   The generator (tools/designed_spawns/generate.py) put some units on their objective's marker
   ring at the marker's height. Where the marker is above the terrain (WorldLocation2 30951 of Burn
   the Vermin Out, 5360: 2.5 m over it) or below it (WorldLocation2 12815 of Skywatch Must Hold,
-  4733: 10.6 m under the ground at Skywatch; WorldLocation2 13034 of The Justice Assembly, 4784:
-  2.5 m under the ground at Kain's Camp, #1267), the ring units stood in the air or underground.
+  4733: 10.6 m under the ground at Skywatch), the ring units stood in the air or underground.
   The storm emitters of The Storm's Power (6576) stand on posts of the client's map (#3500).
   Each unit of these creatures must stand within `@tolerance` of the terrain under it
   (`BezgelorData.Terrain`, the client's heightmap; buildings and props are not in it).
@@ -28,8 +27,6 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
      "Skywatch Must Hold (4733): the Skywatch foes"},
     {1061, [38_720], "Radiant Beta Down (7668): the Big Bored Barrel"},
     {1061, [58_758], "Yatish's Ultimatum (7404): the dead Falkrin at the bridge"},
-    {51, [17_558, 17_559, 17_560],
-     "The Justice Assembly (4784): the Cartel thugs at Kain's Camp"},
     {51,
      [17_638, 17_639, 17_640, 17_642, 17_643, 17_644, 17_659] ++
        [17_720, 17_729, 17_747, 17_760, 17_779, 17_780, 17_781],

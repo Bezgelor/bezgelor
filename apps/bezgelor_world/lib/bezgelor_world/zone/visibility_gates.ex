@@ -362,6 +362,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     59_254 => 19_435,
     # Dorian Walker of Walking into a Trap: the same.
     27_843 => 19_434,
+    # Judge Kain and Justice Graybank on their feet: gone once The Justice Assembly is achieved. Their client gate
+    # (13207) says the same beside a condition on the public event 242, and so is not applied.
+    17_215 => 13_169,
+    17_633 => 13_169,
+    # The explosion and the grenade of the cutscene "Judge Kain Loses an Arm" (GC267), captured in the world where it
+    # plays: they are its actors (`Cinematic.JudgeKainLosesAnArm`), and the one blows up before who comes to the camp.
+    73_052 => {:not, {:all_completed, []}},
+    75_145 => {:not, {:all_completed, []}},
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,
