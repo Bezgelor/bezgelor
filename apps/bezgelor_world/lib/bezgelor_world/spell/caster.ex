@@ -4785,6 +4785,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # A quest ability of castBarType 1 with several phases that `Quest.ZoneAbilities` links to a step counts in its last
   # phase. The Friendmaker tazer 38856 (at 1 s) and the Reprogrammed Nanites 29724 (at 3 s) have their rows on the
   # target in that phase. Told in each phase, one use counted as the bar began, and again for the next unit in reach.
+  # So does one for every unit in its circle, with no bar at all: the messages 41754 and 65242 play for 7 s and have
+  # their rows on the units at the end.
   defp cast_success(%{type: :player} = unit, spell4, %{kind: :multiphase, last?: false} = cast, hit, targets) do
     if counts_at_its_end?(spell4),
       do: cast_executed(unit, spell4, cast),
@@ -4795,7 +4797,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp counts_at_its_end?(spell4) do
     BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4.id) != [] and
-      match?({:ok, %{castBarType: 1}}, Store.get_spell4_base(Map.get(spell4, :base_spell_id)))
+      (BezgelorWorld.Quest.ZoneAbilities.every_unit?(spell4.id) or
+         match?({:ok, %{castBarType: 1}}, Store.get_spell4_base(Map.get(spell4, :base_spell_id))))
   end
 
   defp succeeded(unit, spell4, cast, hit, targets),

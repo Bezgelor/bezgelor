@@ -11958,6 +11958,12 @@ first; everything after them is ours and gives way to any recording of the event
     area counts every unit it hits, also one it kills. It takes only units of the area group its Spell4Base names:
     40913 (7925) group 4763, 41754 (7722, 7723) group 12175, 65242 (9376) group 8865 and 42792 (8214) group 5540,
     the last in a circle round the player, since its mechanic starts the area at the caster.
+    Such a spell with several phases counts in its last one (GitHub #4910): 41754 and 65242 play their message for 7 s,
+    and their rows on the units that listen belong to the second phase. A recording of 7722
+    ([2:11 and 3:15](https://www.youtube.com/watch?v=AKC60Y-DLUk&t=131)) shows the count unchanged while the message plays
+    and, 7 to 8 s after the cast, one more for each unit in the circle, three at once and then one — reference. A cast
+    that hit units of its step which were all counted before counts no other unit in reach — ours
+    (`Zone.Instance.only_heard_before?/5`, test/quest/area_tools_test.exs).
   - The kill no longer counts (ours). That the tool alone does these steps follows the steps' texts; one recording shows
     it, for "Nanite Negation" (5395: "Reprogrammed Nanites" below). It holds for each step of the three types with a quest ability, for those linked before
     as well, and for three whose tool is an item the quest supplies (3769, 4748, 4766: `@item_tool_steps`).

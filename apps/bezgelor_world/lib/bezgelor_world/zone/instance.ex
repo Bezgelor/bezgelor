@@ -15611,6 +15611,8 @@ defmodule BezgelorWorld.Zone.Instance do
         do: nil,
         else: zone_ability_unit(state, guid, spell4_id, hit)
 
+    unit = if only_heard_before?(state, guid, spell4_id, hit, unit), do: nil, else: unit
+
     case unit do
       {unit_id, creature_id} ->
         Logger.debug(
@@ -15639,6 +15641,15 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         ScriptHooks.spell_cast(state, guid, spell4_id, hit, &script_effect/2)
     end
+  end
+
+  # A cast for an area that hit units of its step, all of them counted before, is for none: the unit found is one beside
+  # the circle (Lucent's Message 41754, played twice to one skeech).
+  defp only_heard_before?(_state, _guid, _spell4_id, _hit, nil), do: false
+
+  defp only_heard_before?(state, guid, spell4_id, hit, {unit_id, _creature_id}) do
+    unit_id not in hit and BezgelorWorld.Quest.ZoneAbilities.every_unit?(spell4_id) and
+      Enum.any?(hit, &step_unit?(state, guid, spell4_id, &1))
   end
 
   # A cast for an area counts each unit it hit (ZoneAbilities.every_unit?/1), the first of them above and the others
