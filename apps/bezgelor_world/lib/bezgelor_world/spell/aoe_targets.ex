@@ -153,6 +153,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #   * The area tools of quest steps, each for the units of its step: the Vortex Bomb 40913 (7925) group 4763, whose
   #     despawn row would take any foe beside them away; 41754 (7722, 7723) group 12175 and 65242 (9376) group 8865,
   #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
+  #   * Jetsome's Ground Penetrating Radar 57413 (9091, base 36992) group 8081, the Radar Target 53344: it takes one unit, and
+  #     its ally mechanic could take the scientist who stands beside one.
   #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
   #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
@@ -181,7 +183,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     40_913 => 4763,
     41_754 => 12_175,
     65_242 => 8865,
-    42_792 => 5540
+    42_792 => 5540,
+    57_413 => 8081
   }
   # A group of groups (type 11) is followed this deep.
   @group_depth 3
