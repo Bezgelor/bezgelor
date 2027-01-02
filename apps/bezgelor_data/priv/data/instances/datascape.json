@@ -21055,6 +21055,16 @@
      ],
      "abilities": [
       {
+       "name": "Conflagration",
+       "spell4_id": 47663,
+       "first_ms": 8000,
+       "every_ms": 24000,
+       "jitter_ms": 0,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (Conflagration) / guess (cadence: no published timer); Spell4 47663 (cast 2.9 s) -> 72275 circles r5 for 2 s, then 47664 fire for 5 s",
+       "provenance": "guess"
+      },
+      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21076,6 +21086,7 @@
       }
      ]
     },
+    "module": "Datascape.Warmonger",
     "provenance": "guess"
    },
    "basis": "minibosses[] research block (Defeat Warmonger Agratha)",
@@ -21151,6 +21162,16 @@
      ],
      "abilities": [
       {
+       "name": "Conflagration",
+       "spell4_id": 47663,
+       "first_ms": 8000,
+       "every_ms": 24000,
+       "jitter_ms": 0,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (Conflagration) / guess (cadence: no published timer); Spell4 47663 (cast 2.9 s) -> 72275 circles r5 for 2 s, then 47664 fire for 5 s",
+       "provenance": "guess"
+      },
+      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21172,6 +21193,7 @@
       }
      ]
     },
+    "module": "Datascape.Warmonger",
     "provenance": "guess"
    },
    "basis": "minibosses[] research block (Defeat Warmonger Chuna)",
@@ -21247,6 +21269,16 @@
      ],
      "abilities": [
       {
+       "name": "Conflagration",
+       "spell4_id": 47663,
+       "first_ms": 8000,
+       "every_ms": 24000,
+       "jitter_ms": 0,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (Conflagration) / guess (cadence: no published timer); Spell4 47663 (cast 2.9 s) -> 72275 circles r5 for 2 s, then 47664 fire for 5 s",
+       "provenance": "guess"
+      },
+      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21268,6 +21300,7 @@
       }
      ]
     },
+    "module": "Datascape.Warmonger",
     "provenance": "guess"
    },
    "basis": "minibosses[] research block (Defeat Warmonger Talarii)",
@@ -46213,5 +46246,13 @@
     "provenance": "guess"
    }
   }
- ]
+ ],
+ "skip_summons": {
+  "normal": [
+   49622
+  ],
+  "veteran": [
+   49622
+  ]
+ }
 }

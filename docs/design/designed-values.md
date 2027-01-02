@@ -33178,6 +33178,9 @@ mechanic is built are ours**, labelled in the JSON.
 - `The Oculus probes are three creatures: P2-Z (31667) at objective 648's anchor 22028, TX-67 (61818) at 649's anchor 22029, ED-1 (61819) at 650's anchor 22030; a probe's death advances the objective that names it, and TX-67 and ED-1 fight with P2-Z's kit` — the objectives' texts name the probes and the three Creature2 rows ("Oculus A / B / C") carry those names (derived; the lead came from michaeln23's contributed scripts); the positions stay the anchors (guess); the shared kit is ours (the rows share tier, difficulty and model) — `tools/research/datascape.py` `PROBE_NAMES`, `Scripts.Datascape` `@probes` — derived / guess
 - `Avatus casts no Obliteration Beam` — its fire (45892) was cast without the 4 s mark (45897), and in the client he turns a third of a circle in the 12 s it burns (46172 / 46173, Spell4Effects 108068 / 108069), which is not built: without the turning the strips drawn and the damage would not be in one place — `datascape.json` — guess
 - `Exit portal 65316 beside the memory core when Avatus dies` — no spawn of it exists — `Scripts.Datascape` — guess
+- `Warmongers' Conflagration: first after 8 s, then every 24 s` — no published timer — `datascape.json` — guess
+- `Warmongers' Conflagration burns where its circle was drawn, not where the player has gone since` — the client sets circle and fire on a player and does not say that the fire follows; nobody is hit outside what was drawn — `Datascape.Warmonger` — designed
+- `Warmongers' fire elementals stand where they came, with their ring of fire` — they have two swings of their own (47668, 47670), so the original game's may have moved — `Datascape.Warmonger` — designed
 
 ## Redmoon Terror (raid, Levels 1-3)
 
