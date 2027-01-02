@@ -93,4 +93,18 @@ defmodule BezgelorWorld.Spell.SpellCounterTest do
     stopped = for {:to_caster, :server_spell_interrupted1, <<id::little-32, _::binary>>} <- actions, do: id
     assert Enum.sort(stopped) == [2, 3]
   end
+
+  # The Orbital Strike on its way (44881) and the Field Zapper's device (39141), which a Soldier's tools set off.
+  test "neither a dash nor a stun stops what a Soldier's tool has set off, which is no cast of theirs" do
+    pending =
+      for id <- [44_881, 39_141], into: %{} do
+        {:ok, spell4} = Store.get(:spells, id)
+        {id, %{spell4: spell4, user_initiated: false}}
+      end
+
+    caster = %Caster{pending: pending}
+    refute Caster.under_way?(caster)
+    assert {%{pending: ^pending}, _} = Caster.counter_own(caster, 0x101, unit(2, :player), 0)
+    assert {%{pending: ^pending}, _} = Caster.interrupt_controlled(caster, 0x101, unit(2, :player), 0)
+  end
 end

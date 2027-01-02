@@ -372,9 +372,10 @@ def octog_script():
                    'Spell4 41872, 41503 "e323 - Bosun Octog - Ink Shield - Damage Reduction Proxy" (an aura a script cannot take off a creature, so the module makes him invulnerable instead), 83307 "Ink Shield End"; '
                    'the Squirgs (Creature2 38426 / 56952, three, four on veteran) come with the cast and the shield breaks when the last is dead (Scripts.Skullcano.Octog)',
                    phases=[2], jitter=0, actions=squirgs),
-                ab('Ink Bomb', 36613, 14000, 16000, 'random_player',
-                   'derived (spell: a 2.5 m circle that leaves Noxious Ink 36614, 10 s; Blind 10 s on veteran) / reference (ink trails) / guess (cadence)',
-                   'Spell4 36613 / 36614 "e323 - Bosun Octog - Ink Bomb"', phases=[2], jitter=1500,
+                ab('Ink Bomb', 36614, 14000, 16000, 'random_player',
+                   'derived (spell: Noxious Ink, a 2.5 m circle, 10 s, a hit every half second) / reference (ink trails) / designed (one pool, no trail and no Blind) / guess (cadence)',
+                   'Spell4 36614 "e323 - Bosun Octog - Ink Bomb N", the pool 36613 drops under the player who carries it, a new one every half second while Octog holds his Ink Shield', phases=[2], jitter=1500,
+                   # (the pool itself: 36613 cast by a unit that stands lays twenty of them on one spot)
                    hazard={'creature': HAZARD, 'linger_ms': 10500, 'level': LEVEL, 'faction': HOSTILE, 'damage_scale': DAMAGE_SCALE_NORMAL}, burst={'count': nv(1, 2), 'every_ms': 1500}),
             ],
         },

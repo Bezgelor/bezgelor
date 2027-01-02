@@ -287,7 +287,16 @@ defmodule BezgelorWorld.Instances.FlowTest do
     assert state.session_data.zone_key == {@open, 1}
   end
 
-  test "a replacement login at the return point retires the expedition visit immediately",
+  # The test plays the old connection: it gives the character up when the new one asks for it, as the connection does.
+  defp gives_way(old) do
+    assert_receive {:stand_down, _new, _character_id} = ask, 5_000
+    # (its client, which is told)
+    assert {:noreply, %{standing_by: %{}}} = Connection.handle_info(ask, %{old | client: self()})
+    assert_received {:server_message, _, _, _}
+  end
+
+  # As after a drop: the old connection leaves the expedition by a logout, and the new one is within its grace.
+  test "a replacement login goes back into the expedition and is its only visitor",
        %{character: character, state: state} do
     {_, first} = log_in(state, character)
     {_, loading} = Commands.run(["enter", "#{@efte}"], first)
@@ -301,7 +310,8 @@ defmodule BezgelorWorld.Instances.FlowTest do
     second =
       Task.async(fn ->
         {packets, current} = log_in(state, character)
-        assert world_of(packets) == @open
+        assert world_of(packets) == @efte
+        assert current.session_data.zone_key == key
         send(parent, {:entered, self()})
 
         receive do
@@ -310,24 +320,78 @@ defmodule BezgelorWorld.Instances.FlowTest do
       end)
 
     pid = second.pid
+    gives_way(inside)
     assert_receive {:entered, ^pid}, 5_000
-    assert Instance.player_count({@open, 1}) == 1
-    assert Instance.player_count(key) == 0
-    assert [%{key: ^key, occupants: empty}] = Instances.list()
-    assert empty == %{}
+    assert Instance.player_count({@open, 1}) == 0
+    assert Instance.player_count(key) == 1
+    assert [%{key: ^key, occupants: now}] = Instances.list()
+    assert now == %{character.id => pid}
 
-    # The old socket stays alive at character select.
+    # The old socket leaves once more: nothing of the new visit goes with it.
     Connection.leave_world(inside)
-    assert [%{key: ^key, occupants: ^empty}] = Instances.list()
-    assert Instance.player_count({@open, 1}) == 1
-    assert %{connection_pid: ^pid, zone_id: @open} =
+    assert [%{key: ^key, occupants: ^now}] = Instances.list()
+    assert Instance.player_count(key) == 1
+
+    assert %{connection_pid: ^pid, zone_id: @efte} =
              BezgelorWorld.WorldManager.get_session(state.session_data.account_id)
 
     assert BezgelorDb.WriteBehind.session?(character.id)
-    refute BezgelorDb.Instances.get_return(character.id)
     send(pid, :logout)
     Task.await(second)
-    assert %{world_id: @open, location_x: 10.0} = Characters.get_character(character.id)
+    assert [%{key: ^key, occupants: left}] = Instances.list()
+    assert left == %{}
+    assert Instance.player_count(key) == 0
+    refute BezgelorDb.WriteBehind.session?(character.id)
+    assert %{logged_out_at: %DateTime{}} = BezgelorDb.Instances.get_return(character.id)
+  end
+
+  # One that is ended without an answer has its place kept too, as after any other drop.
+  test "a replacement of a connection that never answers goes back into the expedition",
+       %{character: character, state: state} do
+    parent = self()
+
+    old =
+      spawn(fn ->
+        {_, first} = log_in(state, character)
+        {_, loading} = Commands.run(["enter", "#{@efte}"], first)
+        inside = enter_world(loading)
+        send(parent, {:inside, self(), inside.session_data.zone_key})
+        Process.sleep(:infinity)
+      end)
+
+    monitor = Process.monitor(old)
+    assert_receive {:inside, ^old, key}, 10_000
+    assert Instance.player_count(key) == 1
+    assert [%{key: ^key, occupants: occupants}] = Instances.list()
+    assert occupants[character.id] == old
+
+    second =
+      Task.async(fn ->
+        {packets, current} = log_in(state, character)
+        assert world_of(packets) == @efte
+        assert current.session_data.zone_key == key
+        send(parent, {:entered, self()})
+
+        receive do
+          :logout -> Connection.leave_world(current)
+        end
+      end)
+
+    pid = second.pid
+    assert_receive {:entered, ^pid}, 10_000
+    assert_received {:DOWN, ^monitor, :process, ^old, :killed}
+    assert Instance.player_count({@open, 1}) == 0
+    assert Instance.player_count(key) == 1
+    assert [%{key: ^key, occupants: now}] = Instances.list()
+    assert now == %{character.id => pid}
+
+    assert %{connection_pid: ^pid, zone_id: @efte} =
+             BezgelorWorld.WorldManager.get_session(state.session_data.account_id)
+
+    assert BezgelorDb.WriteBehind.session?(character.id)
+    send(pid, :logout)
+    Task.await(second)
+    assert Instance.player_count(key) == 0
     refute BezgelorDb.WriteBehind.session?(character.id)
   end
 
@@ -401,7 +465,7 @@ defmodule BezgelorWorld.Instances.FlowTest do
     Connection.leave_world(back)
   end
 
-  test "a replacement retires the visit across a WorldManager restart and stays its sole owner",
+  test "a replacement takes the visit over across a WorldManager restart and stays its sole owner",
        %{character: character, state: state} do
     {_, first} = log_in(state, character)
     {_, loading} = Commands.run(["enter", "#{@efte}"], first)
@@ -413,7 +477,7 @@ defmodule BezgelorWorld.Instances.FlowTest do
     second =
       Task.async(fn ->
         {_, current} = log_in(state, character)
-        assert current.session_data.zone_key == {@open, 1}
+        assert current.session_data.zone_key == key
         send(parent, {:entered, self()})
 
         receive do
@@ -422,20 +486,22 @@ defmodule BezgelorWorld.Instances.FlowTest do
       end)
 
     pid = second.pid
+    gives_way(inside)
     assert_receive {:entered, ^pid}, 5_000
-    assert Instance.player_count(key) == 0
-    assert [%{key: ^key, occupants: remaining}] = Instances.list()
-    assert remaining == %{}
+    assert Instance.player_count(key) == 1
+    assert [%{key: ^key, occupants: now}] = Instances.list()
+    assert now == %{character.id => pid}
 
     # Losing the account registration again cannot revive the old visit.
     restart_world_manager()
     refute BezgelorWorld.WorldManager.owns_entry?(:visit, inside.session_data)
     Connection.leave_world(inside)
-    assert Instance.player_count({@open, 1}) == 1
+    assert Instance.player_count(key) == 1
+    assert [%{key: ^key, occupants: ^now}] = Instances.list()
     assert BezgelorDb.WriteBehind.session?(character.id)
     send(pid, :logout)
     Task.await(second)
-    assert %{world_id: @open, location_x: 10.0} = Characters.get_character(character.id)
+    assert Instance.player_count(key) == 0
     refute BezgelorDb.WriteBehind.session?(character.id)
   end
 
@@ -465,7 +531,8 @@ defmodule BezgelorWorld.Instances.FlowTest do
     Connection.leave_world(back)
   end
 
-  test "another character on the account keeps its session while this one logs out inside",
+  # An account plays one character at a time (`BezgelorProtocol.EntryHandover`): the other one's choice asks for it.
+  test "another character on the account signs this one out inside, and keeps its own session",
        %{character: character, state: state} do
     account = state.session_data.account_id
     other =
@@ -500,12 +567,14 @@ defmodule BezgelorWorld.Instances.FlowTest do
       end)
 
     pid = second.pid
-    assert_receive {:entered, ^pid}, 5_000
-    assert {:error, :not_in_world, [], ^inside} =
-             Teleport.teleport_to(inside, %{world_id: @open, position: {1.0, 2.0, 3.0}})
+    character_id = character.id
+    assert_receive {:sign_out, ^pid, ^character_id}, 5_000
+    refute_received {:entered, ^pid}
 
-    # The connection remains open at character select. No process exit cleans up for it.
+    # The connection remains open here. No process exit cleans up for it.
     Connection.leave_world(inside)
+    send(pid, {:signed_out, self(), character_id})
+    assert_receive {:entered, ^pid}, 5_000
     assert Instance.player_count(key) == 0
     assert_in_delta Characters.get_character(character.id).location_x, x + 1.0, 0.001
     assert %{logged_out_at: %DateTime{}} = BezgelorDb.Instances.get_return(character.id)

@@ -244,9 +244,10 @@ defmodule BezgelorWorld.Quest.OnToSylvanGladeTest do
     flight = %{splines: [], vehicle: %{}}
     assert VehicleRoutes.as_recorded(flight, wigwalli) == flight
 
-    # (18515: the Stinger of "Getting Out Alive", GettingOutAliveTest)
+    # (18515: the Stinger of "Getting Out Alive", GettingOutAliveTest; 25119 and 25120: "Priorities", LoanedVehicleRidesTest;
+    # 54751 and 60248: the hoverbikes a question starts, QuestionHoverbikesTest)
     as_recorded = for %{from_start: true, creature_id: c} <- Store.list(:vehicle_routes), do: c
-    assert Enum.sort(as_recorded) == Enum.sort([18_515, @rios_ravenok, @ridden_kurg])
+    assert Enum.sort(as_recorded) == Enum.sort([18_515, 25_119, 25_120, @rios_ravenok, @ridden_kurg, 54_751, 60_248])
   end
 
   defp stand_by(%{zone: zone}, id, objectives) do

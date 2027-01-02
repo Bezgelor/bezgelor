@@ -1,0 +1,439 @@
+{
+ "_comment": "The level of each open-world public event, for what it pays (BezgelorWorld.PublicEvent.Rewards.pay_level/2): the client tables have none. The rule is the highest level of the creatures its steps have the player kill, where the client's row or a captured spawn gives one; the entries that say so take the level of the place. Hand-written. The world bosses (BezgelorWorld.Loot.BossBags) and the events that pay nothing have no entry. See docs/design/designed-values.md, Public events.",
+ "events": [
+  {
+   "id": 43,
+   "name": "Tempest Refuge Invasion (Galeras)",
+   "level": 15,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 49,
+   "name": "Pikefall Expedition (Algoroc, Demonclaw Pass)",
+   "level": 9,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 96,
+   "name": "Bloodfire Blood Ritual (Deradune, Bloodfire Village)",
+   "level": 10,
+   "provenance": "guess",
+   "basis": "no creature to kill sets it (the pikes are level 1): the highest usual level of the captured creatures around it, 6 to 10"
+  },
+  {
+   "id": 100,
+   "name": "Bloodfire Arena (Deradune, Bloodfire Beach)",
+   "level": 13,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 142,
+   "name": "The Last Resistance (Crimson Isle, Megatech Station)",
+   "level": 6,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2), and its captured Warbot"
+  },
+  {
+   "id": 147,
+   "name": "Marauders have Landed! (Deradune, Bloodtalon Lowlands)",
+   "level": 10,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 154,
+   "name": "Dominion Ultrabot (Northern Wilds, Camp Icefury)",
+   "level": 6,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 163,
+   "name": "The Iron Sentry (Levian Bay, Greyshore)",
+   "level": 6,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 201,
+   "name": "Battle For Sterling Lake (Ellevar)",
+   "level": 13,
+   "provenance": "guess",
+   "basis": "no creature to kill sets it: the usual level of the captured creatures around it, 10 to 14"
+  },
+  {
+   "id": 203,
+   "name": "Assault on Kel Voreth (Southern Auroria, Ruins of Kel Voreth)",
+   "level": 22,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 221,
+   "name": "A Ravenous Rescue (Celestion, District Falls)",
+   "level": 14,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 238,
+   "name": "The Ascendant (Ellevar)",
+   "level": 12,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 245,
+   "name": "Security Avatar Shutdown (Algoroc, Exo-Lab 14)",
+   "level": 14,
+   "provenance": "guess",
+   "basis": "no creature of the event to kill: the creatures killed during it in the laboratory are level 14"
+  },
+  {
+   "id": 252,
+   "name": "Firestorm's Fury (Everstar Grove, Fort Firestorm)",
+   "level": 6,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 254,
+   "name": "Meteorite Crash (Malgrave)",
+   "level": 46,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 255,
+   "name": "Elder Stalagmight (Malgrave)",
+   "level": 44,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 256,
+   "name": "The Voice of Osiric (Malgrave)",
+   "level": 45,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 262,
+   "name": "Hidden Mine (Algoroc)",
+   "level": 8,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 263,
+   "name": "Hidden Mine (Algoroc)",
+   "level": 10,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature nearest to it, 9 and 10"
+  },
+  {
+   "id": 264,
+   "name": "Hidden Mine (Algoroc)",
+   "level": 12,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 265,
+   "name": "Hidden Cavern (Galeras)",
+   "level": 14,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 266,
+   "name": "Hidden Cavern (Galeras)",
+   "level": 14,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 267,
+   "name": "Hidden Cavern (Galeras)",
+   "level": 19,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 268,
+   "name": "Hidden Cavern (Galeras)",
+   "level": 21,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 380,
+   "name": "Absolute Power, Absolute Corruption (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2), 48 to 50"
+  },
+  {
+   "id": 401,
+   "name": "Zombie Invasion (Whitevale)",
+   "level": 25,
+   "provenance": "guess",
+   "basis": "the squirgs are level 1: the usual level of the captured zombies around them, 24 to 26"
+  },
+  {
+   "id": 437,
+   "name": "Crushing Waves! (Ellevar, Lake Sterling)",
+   "level": 13,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 484,
+   "name": "Kill the Vitara Elemental (Wilderrun)",
+   "level": 13,
+   "provenance": "guess",
+   "basis": "the elemental's row allows levels 1 to 99 and it has no captured spawn: the usual level of the captured creatures around it, 10 to 15"
+  },
+  {
+   "id": 520,
+   "name": "Organic Dismemberment (Deradune)",
+   "level": 14,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 523,
+   "name": "Guardians of the Grove (Blighthaven, Grove of Hope)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "an event of a level 50 zone"
+  },
+  {
+   "id": 532,
+   "name": "Hidden Protostar Warehouse (Whitevale)",
+   "level": 19,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 534,
+   "name": "Overrun Exo-Lab (Grimvault)",
+   "level": 49,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 535,
+   "name": "Hidden Cavern (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 537,
+   "name": "The Lost Hive (Auroria)",
+   "level": 20,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 538,
+   "name": "Hidden Cave (Auroria)",
+   "level": 15,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 539,
+   "name": "Beast Den (Wilderrun)",
+   "level": 35,
+   "provenance": "guess",
+   "basis": "the girroks standing in for its beasts are level 5 or 6: the usual level of the captured creatures around it"
+  },
+  {
+   "id": 540,
+   "name": "Osun War Room (Wilderrun)",
+   "level": 39,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 542,
+   "name": "Buzzbing Hive (Malgrave)",
+   "level": 46,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 546,
+   "name": "Abandoned Exo-Lab (Ellevar)",
+   "level": 11,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 547,
+   "name": "Hidden Lopp Vault (Whitevale)",
+   "level": 25,
+   "provenance": "guess",
+   "basis": "the girroks standing in for its beasts are level 5 or 6: the usual level of the captured creatures around it, 23 to 30"
+  },
+  {
+   "id": 548,
+   "name": "Moodie Altar (Deradune)",
+   "level": 12,
+   "provenance": "guess",
+   "basis": "the witch doctors are level 7 or 8: the usual level of the captured creatures around it, 11 and 12"
+  },
+  {
+   "id": 549,
+   "name": "Hidden DRED Lab (Deradune)",
+   "level": 10,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the captured spawns of the creature"
+  },
+  {
+   "id": 551,
+   "name": "Eldan Subterranean Facility (Farside)",
+   "level": 34,
+   "provenance": "guess",
+   "basis": "the spiders standing in for its own are level 11: the usual level of the captured creatures of Farside's surface, 29 to 34"
+  },
+  {
+   "id": 552,
+   "name": "Failing Protostar Shuttle (Farside)",
+   "level": 34,
+   "provenance": "guess",
+   "basis": "nobody to kill: the usual level of the captured creatures around it, 32 to 34"
+  },
+  {
+   "id": 553,
+   "name": "General's Quarters (Auroria)",
+   "level": 22,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 569,
+   "name": "Abandoned Hideout (Celestion)",
+   "level": 12,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 588,
+   "name": "Aggregor the Dust Eater (Crimson Badlands)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 699,
+   "name": "Watcher Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 700,
+   "name": "Archon Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 701,
+   "name": "Maker Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 702,
+   "name": "Weaver Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 703,
+   "name": "Evoker Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 704,
+   "name": "Progenitor Ward (Grimvault)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 733,
+   "name": "Snowtron Smash (Illium)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 776,
+   "name": "Snowtron Smash (Thayd)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 858,
+   "name": "The Iceblood Coven [GROUP 20+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 864,
+   "name": "Sarod the Soulstealer [GROUP 5+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 865,
+   "name": "Haknoth the Houndmaster [GROUP 5+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 866,
+   "name": "Rogan the Rash [GROUP 5+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 867,
+   "name": "Jregh the Burned [GROUP 5+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 868,
+   "name": "Glasha the Bladewitch [GROUP 5+] (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  },
+  {
+   "id": 871,
+   "name": "Mawfiends of the Megadroid (Arcterra)",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "the highest of the creatures its steps have the player kill: the creature's level in the client tables (Creature2)"
+  }
+ ]
+}

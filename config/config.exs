@@ -82,8 +82,13 @@ config :phoenix, :json_library, Jason
 
 # Request parameters left out of the logs: passwords, sign-in and password reset codes, and the
 # authorisation codes and PKCE verifiers of sign-ins to another site ("code" covers "code_verifier").
-config :phoenix, :filter_parameters, ["password", "token", "secret", "code"]
-
+#
+# A page's form arrives as one text, "login%5Bpassword%5D=…", which the log of a crashed page prints.
+# Phoenix leaves a text out when it holds one of these names and "=", so each stands here with the
+# bracket that ends a form's field too, encoded (a browser) and plain.
+config :phoenix,
+       :filter_parameters,
+       for(name <- ["password", "token", "secret", "code"], tail <- ["", "%5D", "]"], do: name <> tail)
 
 config :bezgelor_db,
   ecto_repos: [BezgelorDb.Repo]
@@ -190,7 +195,7 @@ config :bezgelor_world,
   # (BezgelorWorld.Zone.Pets; report 1344, designed-values.md).
   combat_pet_catch_up_distance: 40.0,
   # Which auras' stacks multiply their property modifiers (BezgelorWorld.Spell.PropertyModifiers; designed-values.md,
-  # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
+  # report 1314): :trailblazing (the Explorer Trailblazing and Cloudblazing flag buffs only), :all (every stacking aura) or :off (a
   # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
   stack_property_modifiers: :trailblazing,
   # Fragment Zero puts the client's exit object (Creature2 69013, "Transport from Fragment Zero", InstancePortal 185)

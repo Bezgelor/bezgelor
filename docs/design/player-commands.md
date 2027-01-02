@@ -116,7 +116,8 @@ if one agrees, the guess becomes `reference` with the source in `basis` and the 
   the zone's entry. The Holo-Crypts are the structures of the
   client's maps and the two units of the retail spawn capture, those the player's side may use; Transmat Terminals
   (`BindPoint`) stand in where a region has none (see "Death" in designed-values.md). The zone's entry is the nearest start location of the game in that world
-  (`BezgelorCore.Zone.starts/0`), else the world's first WorldLocation2, else the faction's
+  (`BezgelorCore.Zone.starts/0`), else the world's first WorldLocation2 (not in Palaver Point,
+  world 3519, which has one way in; a player who dies there wakes at its arrival), else the faction's
   starting zone. **In an instance** the instance's start comes first: a bind point would take
   the player out of the dungeon and away from the group (a deviation from the order asked for).
   **At the start** (within 15 units, `Stuck.instance_exit_radius/0`), or in an instance with no

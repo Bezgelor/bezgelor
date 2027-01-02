@@ -8,7 +8,8 @@ defmodule BezgelorProtocol.Connection do
               BezgelorWorld.Guild.Manager,
               BezgelorWorld.Zone.Instance,
               BezgelorWorld.Instances,
-              BezgelorWorld.RapidTransport
+              BezgelorWorld.RapidTransport,
+              BezgelorWorld.Trade
             ]}
 
   @moduledoc """
@@ -51,7 +52,19 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{ArrivalVoice, ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{
+    ArrivalVoice,
+    ConnectionLimits,
+    CreatureView,
+    EntryHandover,
+    Framing,
+    HeldCalls,
+    Inactivity,
+    Opcode,
+    PacketStats,
+    PacketWriter
+  }
+
   alias BezgelorProtocol.Handler.EnteredWorldHandler
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerForceKick}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
@@ -69,6 +82,10 @@ defmodule BezgelorProtocol.Connection do
   # What the client accepts of a message that has no entry in its size table (most have none)
   @client_default_message_limit 131_070
   @ability_entry_timeout_ms :timer.minutes(3)
+  # A connection that stands by outlasts the loading time of the one it waits for.
+  @standing_by_ms @ability_entry_timeout_ms + 10_000
+  # How long a connection whose place another one waits for makes its own queued writes.
+  @waited_for_flush_ms 1_000
 
   defstruct [
     :socket,
@@ -82,7 +99,9 @@ defmodule BezgelorProtocol.Connection do
     # When data last arrived (monotonic ms), for the idle timeout.
     :last_recv_at,
     # The process that plays the client of a connection without a socket (start_local/1), else nil.
-    :client
+    :client,
+    # The connection that took this one's character over, while this one waits for its entry (EntryHandover), else nil.
+    :standing_by
   ]
 
   @type connection_type :: :auth | :world
@@ -96,7 +115,8 @@ defmodule BezgelorProtocol.Connection do
           encryption: PacketCrypt.t() | nil,
           state: connection_state(),
           session_data: map(),
-          client: pid() | nil
+          client: pid() | nil,
+          standing_by: map() | nil
         }
 
   # Ranch protocol callback
@@ -254,6 +274,44 @@ defmodule BezgelorProtocol.Connection do
   end
 
   @impl GenServer
+  # Another connection has this one's character (`EntryHandover`). It serves its client no more, whatever comes, and
+  # ends with the other's entry.
+  def handle_info(msg, %{standing_by: %{pid: pid, monitor: monitor, timer: timer}} = state) do
+    case msg do
+      {:handover_over, ^pid} ->
+        {:stop, :normal, state}
+
+      # Another login took the character over from that one, before it was in the world.
+      {:stand_by_for, ^pid, other} ->
+        Process.demonitor(monitor, [:flush])
+
+        {:noreply,
+         put_in(state.standing_by, %{
+           state.standing_by
+           | pid: other,
+             monitor: Process.monitor(other)
+         })}
+
+      {:DOWN, ^monitor, :process, ^pid, _reason} ->
+        {:stop, :normal, state}
+
+      {:timeout, ^timer, :standing_by} ->
+        {:stop, :normal, state}
+
+      {:disconnect, _reason} ->
+        {:stop, :normal, state}
+
+      {:stand_down, other, character_id} ->
+        {:noreply, tap(state, fn _ -> send(other, {:not_standing_by, self(), character_id}) end)}
+
+      {:sign_out, other, character_id} ->
+        {:noreply, tap(state, fn _ -> send(other, {:signed_out, self(), character_id}) end)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   def handle_info({:tcp, socket, data}, %{socket: socket, buffer: buffer} = state) do
     # Re-enable active mode
     state.transport.setopts(socket, [{:active, :once}])
@@ -438,11 +496,67 @@ defmodule BezgelorProtocol.Connection do
     if with_world_lock(session, fn -> BezgelorWorld.WorldManager.owns_entry?(:visit, session) end) do
       {:stop, :normal, disconnect_reason(state, :zone_not_loaded)}
     else
-      {:noreply, state}
+      replaced(state)
     end
   end
 
   def handle_info({:visit_retired, _}, state), do: {:noreply, state}
+
+  # The same character is selected on another connection, which waits for the answer (`EntryHandover`). Everything
+  # this client did before has been done, or not at all; the character leaves the world as at a logout.
+  def handle_info({:stand_down, pid, character_id}, state) do
+    session = state.session_data
+
+    # (one that asked and is gone since takes nothing over)
+    if plays?(session, character_id) and Process.alive?(pid) do
+      # (a trade ends with its connection, and this one lives on)
+      BezgelorWorld.Trade.leave(character_id)
+      # Those this one took the character over from, if it was still loading, wait for the next one.
+      {others, session} = Map.pop(session, :taken_over, [])
+      EntryHandover.pass_on(others, pid)
+      state = leave_world(%{state | session_data: session}, :replaced)
+      send(pid, {:standing_by, self(), character_id, others})
+
+      standing_by = %{
+        pid: pid,
+        character_id: character_id,
+        monitor: Process.monitor(pid),
+        timer: :erlang.start_timer(@standing_by_ms, self(), :standing_by)
+      }
+
+      # (last: a client that is gone can hold up a send)
+      state = say_why(state, :replaced)
+      {:noreply, %{disconnect_reason(state, :replaced) | standing_by: standing_by}}
+    else
+      send(pid, {:not_standing_by, self(), character_id})
+      {:noreply, state}
+    end
+  end
+
+  def handle_info({:not_standing_by, _pid, _character_id}, state), do: {:noreply, state}
+
+  # Another character of the account is selected on another connection, which waits for the answer (`EntryHandover`):
+  # this one's leaves the world as at a logout, all of it written, and its client is told.
+  def handle_info({:sign_out, pid, character_id}, state) do
+    if plays?(state.session_data, character_id) and Process.alive?(pid) do
+      Logger.info(
+        "[#{server_name(state.connection_type)}] Disconnecting character #{character_id}: another character of the account is selected"
+      )
+
+      # (a trade that is being made is finished first, any other ends)
+      BezgelorWorld.Trade.leave(character_id)
+      state = leave_world(state, :other_character)
+      send(pid, {:signed_out, self(), character_id})
+      # (last: a client that is gone can hold up a send)
+      {:stop, :normal, state |> say_why(:other_character) |> disconnect_reason(:other_character)}
+    else
+      # It has left the character by itself: its row goes in a moment.
+      send(pid, {:signed_out, self(), character_id})
+      {:noreply, state}
+    end
+  end
+
+  def handle_info({:signed_out, _pid, _character_id}, state), do: {:noreply, state}
 
   # A sustained flood over the rate limits (BezgelorProtocol.RateLimit, :reject mode):
   # stop normally, so terminate/2 runs the logout path.
@@ -484,15 +598,18 @@ defmodule BezgelorProtocol.Connection do
       state.session_data
       |> update_in([:visible_creatures], &MapSet.delete(&1 || MapSet.new(), guid))
       |> update_in([:hidden_creatures], &MapSet.put(&1 || MapSet.new(), guid))
+      |> CreatureView.used_up(guid)
 
     {:noreply, %{state | session_data: session}}
   end
 
   # The same, for a unit that stays before the player until they leave it behind: the view sync takes it
   # from the client at the forget range as it does any other, and does not bring it back.
-  def handle_info({:hide_creature_later, guid}, state) do
-    {:noreply, update_in(state.session_data[:hidden_creatures], &MapSet.put(&1 || MapSet.new(), guid))}
-  end
+  def handle_info({:hide_creature_later, guid}, state),
+    do: {:noreply, update_in(state.session_data, &CreatureView.used_later(&1, guid))}
+
+  # The next of the creatures that come back to a player who left the Void (`CreatureView.planes_changed/2`).
+  def handle_info(:creature_view_portion, state), do: {:noreply, CreatureView.next_portion(state)}
 
   # The unit is of use to this player again (a quest taken again, a path mission, its
   # next life): the view sync may bring it back.
@@ -545,8 +662,7 @@ defmodule BezgelorProtocol.Connection do
   def handle_info({:logout_due, token}, state) do
     case BezgelorProtocol.Handler.LogoutConfirmHandler.due(token, state) do
       {:reply_world_encrypted, opcode, payload, new_state} ->
-        do_send_encrypted_world_packet(new_state, opcode, payload)
-        {:noreply, new_state}
+        {:noreply, do_send_encrypted_world_packet(new_state, opcode, payload)}
 
       {:ok, state} ->
         {:noreply, state}
@@ -565,11 +681,14 @@ defmodule BezgelorProtocol.Connection do
 
   # The zone moved the player itself (a ForcedMove: Gate's blink, a knockback): the
   # connection's copy of the position follows, so the movement check measures the
-  # client's next position from there.
+  # client's next position from there, and the client's answer is read as that move's flight.
   def handle_info({:server_moved, position}, state) do
     state =
       if state.session_data[:entity],
-        do: BezgelorProtocol.Handler.MovementHandler.apply_movement(state, position, nil),
+        do:
+          state
+          |> BezgelorProtocol.Handler.MovementHandler.apply_movement(position, nil)
+          |> BezgelorProtocol.Handler.EntityCommandHandler.server_moved(),
         else: state
 
     {:noreply, state}
@@ -657,6 +776,14 @@ defmodule BezgelorProtocol.Connection do
   # so a teleport can summon it again in the new map (NexusForever PendingTeleport.VanityPetId).
   def handle_info({:vanity_pet, creature_id}, state) do
     {:noreply, put_in(state.session_data[:vanity_pet], creature_id)}
+  end
+
+  # The place saved with the Translocate Beacon: the next zone is told of it. Said by a zone the player has logged out
+  # of, it is too late.
+  def handle_info({:translocate, place}, %{session_data: session} = state) do
+    if session[:entity_guid] || session[:pending_teleport],
+      do: {:noreply, put_in(state.session_data[:translocate], place)},
+      else: {:noreply, state}
   end
 
   # Teleport requested by the player's zone instance (a spell's Teleport or
@@ -832,6 +959,39 @@ defmodule BezgelorProtocol.Connection do
   defp not_let_in(state),
     do: {:stop, :normal, state |> say_why(:zone_not_loaded) |> disconnect_reason(:zone_not_loaded)}
 
+  # Another connection plays this character now, and this one was not asked first (`EntryHandover` asks those the
+  # WorldManager knows, and it may have been restarted): it ends.
+  # It owns the visit no longer, so its logout writes no place and closes nothing of the other's (`leave_world/2`).
+  defp replaced(state) do
+    Logger.info(
+      "[#{server_name(state.connection_type)}] Disconnecting character #{inspect(state.session_data[:character_id])}: " <>
+        "it entered on another connection"
+    )
+
+    {:stop, :normal, state |> say_why(:replaced) |> disconnect_reason(:replaced)}
+  end
+
+  @doc """
+  A client in the world, or on its loading screen, chooses another character without a logout: the one it has leaves the
+  world first, as at a logout.
+  """
+  @spec leave_other(map(), integer()) :: map()
+  def leave_other(%{session_data: session} = state, character_id) do
+    current = session[:character_id]
+
+    if is_integer(current) and current != character_id and plays?(session, current),
+      # (`EntryHandover.settle/4` makes sure of the queued writes)
+      do: leave_world(state, :other_character),
+      else: state
+  end
+
+  # Has this connection the character, in the world, on a loading screen or between two worlds?
+  defp plays?(session, character_id),
+    do:
+      session[:character_id] == character_id and
+        (session[:ability_entry] != nil or session[:entity_guid] != nil or
+           session[:pending_teleport] != nil)
+
   defp queued?(session) do
     Code.ensure_loaded?(BezgelorWorld.Instances) and
       BezgelorWorld.Instances.waiting_for_match?(session)
@@ -891,7 +1051,19 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The planes the player's client sees (Void Slip, and every way out of it): the message, then the creatures this
+  # plane takes out of view or brings back (BezgelorWorld.Planes).
   @impl GenServer
+  def handle_cast({:send_packet, _opcode, _payload}, %{standing_by: %{}} = state),
+    do: {:noreply, state}
+
+  def handle_cast(
+        {:send_packet, :server_plane_visibility_spell_slinger_void = opcode,
+         <<_seen_in, sees, _::binary>> = payload},
+        %{connection_type: :world} = state
+      ),
+      do: {:noreply, state |> deliver(opcode, payload) |> CreatureView.planes_changed(sees)}
+
   def handle_cast({:send_packet, opcode, payload}, state) do
     # A residence update (ServerHousingResidences) can move the house's door and its decor: a
     # decor report after it must reach the handler, not be taken for a repeat of the last one
@@ -901,8 +1073,8 @@ defmodule BezgelorProtocol.Connection do
         do: BezgelorProtocol.RateLimit.forget_decor(state),
         else: state
 
-    if stale_creature_command?(opcode, payload, state) or stale_plug?(opcode, payload, state) or
-         stale_bar?(opcode, payload, state) do
+    if stale_creature_command?(opcode, payload, state) or stale_unit_command?(opcode, payload, state) or
+         stale_plug?(opcode, payload, state) or stale_bar?(opcode, payload, state) do
       {:noreply, state}
     else
       # A communicator call just after an in-world teleport waits for the client to reach the zone
@@ -938,6 +1110,22 @@ defmodule BezgelorProtocol.Connection do
   end
 
   defp stale_creature_command?(_opcode, _payload, _state), do: false
+
+  # Movement of any other unit (another player, a mount, a taxi) for a player who is in no zone: the zone it just left
+  # sent it, and it waited here while the teleport was handled. The client has unloaded that map and does not know the
+  # unit, as above. The player's own unit is let through by the id it has now: on a change of world that is another one
+  # than the one it left with (`BezgelorCore.EntityId`).
+  defp stale_unit_command?(:server_entity_command, <<guid::little-32, _::bitstring>>, %{
+         connection_type: :world,
+         session_data: session_data
+       }) do
+    session_data[:entity_guid] == nil and not own_unit?(guid, session_data[:character_id])
+  end
+
+  defp stale_unit_command?(_opcode, _payload, _state), do: false
+
+  defp own_unit?(guid, id) when is_integer(id) and id > 0, do: guid == BezgelorCore.EntityId.player(id)
+  defp own_unit?(_guid, _id), do: false
 
   # A plug (ServerEntityCreate of entity type 15) for a player who is in no zone: the zone it just left sent it,
   # and it waited here while the teleport was handled. On the destination's map it would be a plug of another
@@ -1064,8 +1252,8 @@ defmodule BezgelorProtocol.Connection do
 
   # A teleport the zone asked for: Teleport.teleport_to/2 and its packets.
   defp teleport(location, state) do
-    {_result, packets, state} =
-      case travel(location, state) do
+    {result, packets, state} =
+      case travel(Map.delete(location, :translocate), state) do
         {:ok, packets, state} ->
           session = ArrivalVoice.started(state.session_data, location)
           {:ok, packets, %{state | session_data: session}}
@@ -1080,8 +1268,23 @@ defmodule BezgelorProtocol.Connection do
         do_send_encrypted_world_packet(acc, opcode, payload)
       end)
 
-    {:noreply, state}
+    {:noreply, translocated(state, location, result)}
   end
+
+  # The return to the place of the Translocate Beacon (`Zone.Translocate`): the place is used up once the player is on
+  # their way, and theirs again when they are not.
+  defp translocated(state, %{translocate: _place}, :ok),
+    do: %{state | session_data: Map.delete(state.session_data, :translocate)}
+
+  defp translocated(%{session_data: session} = state, %{translocate: place}, _refused) do
+    with {_, _} = zone_key <- session[:zone_key],
+         guid when is_integer(guid) <- session[:entity_guid],
+         do: BezgelorWorld.Zone.Instance.translocate_place(zone_key, guid, place)
+
+    state
+  end
+
+  defp translocated(state, _location, _result), do: state
 
   # A Rapid Transport carries its fare, taken as the trip is made.
   defp travel(%{fare: _} = location, state), do: BezgelorWorld.RapidTransport.ride(state, location)
@@ -1265,7 +1468,8 @@ defmodule BezgelorProtocol.Connection do
     case reason do
       # The send waited for the listener's send timeout (ConnectionLimits, send_timeout_ms): the
       # client is not reading, and the socket has been closed (send_timeout_close). Nothing more
-      # is sent, and the connection ends once it has been through what is already in its mailbox.
+      # is sent, none of the client's messages is handled any more, and the connection ends once
+      # it has been through what else is already in its mailbox.
       :timeout ->
         if state.state != :disconnected do
           Logger.info(
@@ -1317,6 +1521,9 @@ defmodule BezgelorProtocol.Connection do
   end
 
   defp process_packets([], state), do: {:ok, state}
+  # Nothing can be sent to this client any more, and the connection is about to end (handle_send_error/2): what the
+  # client asked for before is not done.
+  defp process_packets(_packets, %{state: :disconnected} = state), do: {:ok, state}
 
   defp process_packets([{opcode, payload} | rest], state) do
     case handle_packet(opcode, payload, state) do
@@ -1418,11 +1625,9 @@ defmodule BezgelorProtocol.Connection do
             {:ok, new_state}
 
           {:reply, reply_opcode, reply_payload, new_state} ->
-            deliver(
-              %{state | session_data: new_state.session_data},
-              reply_opcode,
-              reply_payload
-            )
+            updated_state = %{state | session_data: new_state.session_data}
+            reply = [{reply_opcode, reply_payload}]
+            new_state = replied(updated_state, new_state, reply, &deliver/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{Opcode.name(reply_opcode)} in #{Float.round(elapsed_ms, 2)}ms"
@@ -1432,11 +1637,9 @@ defmodule BezgelorProtocol.Connection do
 
           {:reply_encrypted, reply_opcode, reply_payload, new_state} ->
             # Send encrypted packet (for realm server)
-            deliver_auth_encrypted(
-              %{state | session_data: new_state.session_data},
-              reply_opcode,
-              reply_payload
-            )
+            updated_state = %{state | session_data: new_state.session_data}
+            reply = [{reply_opcode, reply_payload}]
+            new_state = replied(updated_state, new_state, reply, &deliver_auth_encrypted/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{Opcode.name(reply_opcode)} (encrypted) in #{Float.round(elapsed_ms, 2)}ms"
@@ -1448,9 +1651,7 @@ defmodule BezgelorProtocol.Connection do
             # Send multiple packets in sequence
             updated_state = %{state | session_data: new_state.session_data}
 
-            Enum.each(responses, fn {op, pl} ->
-              deliver(updated_state, op, pl)
-            end)
+            new_state = replied(updated_state, new_state, responses, &deliver/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{length(responses)} packets in #{Float.round(elapsed_ms, 2)}ms"
@@ -1462,9 +1663,7 @@ defmodule BezgelorProtocol.Connection do
             # Send multiple encrypted packets in sequence (for realm server)
             updated_state = %{state | session_data: new_state.session_data}
 
-            Enum.each(responses, fn {op, pl} ->
-              deliver_auth_encrypted(updated_state, op, pl)
-            end)
+            new_state = replied(updated_state, new_state, responses, &deliver_auth_encrypted/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{length(responses)} encrypted packets in #{Float.round(elapsed_ms, 2)}ms"
@@ -1474,11 +1673,11 @@ defmodule BezgelorProtocol.Connection do
 
           {:reply_world_encrypted, reply_opcode, reply_payload, new_state} ->
             # Send encrypted packet using ServerRealmEncrypted (for world server)
-            do_send_encrypted_world_packet(
-              %{state | session_data: new_state.session_data},
-              reply_opcode,
-              reply_payload
-            )
+            updated_state = %{state | session_data: new_state.session_data}
+            reply = [{reply_opcode, reply_payload}]
+
+            new_state =
+              replied(updated_state, new_state, reply, &do_send_encrypted_world_packet/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{Opcode.name(reply_opcode)} (world encrypted) in #{Float.round(elapsed_ms, 2)}ms"
@@ -1490,9 +1689,8 @@ defmodule BezgelorProtocol.Connection do
             # Send multiple encrypted packets using ServerRealmEncrypted (for world server)
             updated_state = %{state | session_data: new_state.session_data}
 
-            Enum.each(responses, fn {op, pl} ->
-              do_send_encrypted_world_packet(updated_state, op, pl)
-            end)
+            new_state =
+              replied(updated_state, new_state, responses, &do_send_encrypted_world_packet/3)
 
             Logger.debug(
               "[#{server_name(state.connection_type)}] #{Opcode.name(opcode_atom)} -> #{length(responses)} world encrypted packets in #{Float.round(elapsed_ms, 2)}ms"
@@ -1519,6 +1717,14 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The handler's state after its answer went out. A send that finds the client gone says so in the state it returns.
+  defp replied(state, new_state, packets, send) do
+    case Enum.reduce(packets, state, fn {opcode, payload}, acc -> send.(acc, opcode, payload) end) do
+      %{state: :disconnected} -> %{new_state | state: :disconnected}
+      _ -> new_state
+    end
+  end
+
   # Terminate callback - persist quests and position on disconnect, clean up handlers
   @impl GenServer
   def terminate(_reason, state) do
@@ -1530,7 +1736,10 @@ defmodule BezgelorProtocol.Connection do
     reason = get_in(state.session_data, [:disconnect_reason]) || :disconnect
     # Time played is saved here too: a disconnect on a loading screen leaves no unit to leave with.
     state = save_played(state)
-    _state = state |> leave_world(reason) |> flush_latency()
+    state = state |> leave_world(reason) |> flush_latency()
+    # One whose character went to another connection: unless that one has come in, the character is gone now.
+    if reason == :replaced and is_integer(state.session_data[:character_id]),
+      do: offline(state.session_data[:character_id])
 
     # The live round-trip row goes with the connection, whether or not there was a character to
     # store it for (#2498).
@@ -1610,10 +1819,18 @@ defmodule BezgelorProtocol.Connection do
     state = %{state | session_data: Map.delete(session, :ability_entry)}
     Process.cancel_timer(entry.timer)
     BezgelorProtocol.AbilityEntryGuard.release(entry.character_id)
-    state
+    release_taken_over(state)
   end
 
   def finish_ability_entry(state), do: state
+
+  @doc "The connections the character was taken over from may end (`EntryHandover`)."
+  @spec release_taken_over(map()) :: map()
+  def release_taken_over(state) do
+    {standing, session} = Map.pop(state.session_data, :taken_over, [])
+    EntryHandover.release(standing)
+    %{state | session_data: session}
+  end
 
   @doc """
   Watch the zone the player has just entered (`WorldEntryHandler`), in place of the one watched
@@ -1665,7 +1882,10 @@ defmodule BezgelorProtocol.Connection do
       session_logout(state.session_data, reason)
       BezgelorProtocol.MovementCheck.log_totals(state.session_data)
 
-      state = save_played(state)
+      # Another connection waits (`EntryHandover`), and makes sure of the queued writes itself: a slow database holds
+      # this one up no longer than a moment.
+      waited_for? = reason in [:replaced, :other_character]
+      state = save_played(state, waited_for?)
 
       character = state.session_data[:character]
 
@@ -1675,14 +1895,20 @@ defmodule BezgelorProtocol.Connection do
         if BezgelorWorld.WorldManager.owns_entry?(:visit, state.session_data) do
           # Landing moves the unit by GUID. Do it while a replacement cannot
           # enter, then take the zone's authoritative position for the save.
-          state = state |> BezgelorProtocol.TaxiFlight.land() |> leave_zone()
+          why = if reason == :replaced, do: :handover, else: :logout
+          state = state |> BezgelorProtocol.TaxiFlight.land() |> leave_zone(why)
 
           # In transit there is no unit. The transfer already saved its destination.
           if state.session_data[:entity_guid] do
             persist_position_on_logout(character, state.session_data)
           end
 
-          BezgelorDb.WriteBehind.flush(character.id)
+          BezgelorDb.WriteBehind.flush(
+            character.id,
+            :all,
+            if(waited_for?, do: @waited_for_flush_ms)
+          )
+
           BezgelorDb.WriteBehind.close_session(character.id)
 
           BezgelorWorld.Instances.logged_out(state.session_data)
@@ -1695,10 +1921,8 @@ defmodule BezgelorProtocol.Connection do
 
       if character && character.id do
         BezgelorWorld.Progress.stop(character.id, self())
-
-        # Friends are told, channels forgotten (BezgelorWorld.Social.Presence).
-        BezgelorWorld.Social.Presence.offline(character.id, self())
-        BezgelorWorld.Guild.Manager.logout(character.id, self())
+        # (The friends and the guild of a character that comes back on another connection hear nothing: `terminate/2`.)
+        if reason != :replaced, do: offline(character.id)
       end
 
       # The in-world session (chat, whispers); world entry registers it again.
@@ -1740,6 +1964,7 @@ defmodule BezgelorProtocol.Connection do
         :pending_teleport,
         :arrival_voice,
         :carried_cooldowns,
+        :translocate,
         :in_world,
         :move_state,
         :own_move_state,
@@ -1755,6 +1980,12 @@ defmodule BezgelorProtocol.Connection do
   end
 
   def leave_world(state, _reason), do: state
+
+  # Friends are told, channels forgotten (BezgelorWorld.Social.Presence). Only what still names this connection.
+  defp offline(character_id) do
+    BezgelorWorld.Social.Presence.offline(character_id, self())
+    BezgelorWorld.Guild.Manager.logout(character_id, self())
+  end
 
   # The connection's round trips, stored once and cleared (BezgelorProtocol.Latency.Flush). Runs
   # on leaving the world and when the connection ends: either may come second, and the second
@@ -1790,10 +2021,12 @@ defmodule BezgelorProtocol.Connection do
       else: state
   end
 
-  defp save_played(%{connection_type: :world} = state),
-    do: %{state | session_data: BezgelorProtocol.PlayedTime.stop(state.session_data)}
+  defp save_played(state, queued? \\ false)
 
-  defp save_played(state), do: state
+  defp save_played(%{connection_type: :world} = state, queued?),
+    do: %{state | session_data: BezgelorProtocol.PlayedTime.stop(state.session_data, queued?)}
+
+  defp save_played(state, _queued?), do: state
 
   # session.logout on the event stream: the character left the world.
   defp session_logout(session, reason) do
@@ -1818,7 +2051,7 @@ defmodule BezgelorProtocol.Connection do
 
   # Remove the player from its zone instance and adopt the zone's final entity
   # (authoritative position/rotation) for logout persistence.
-  defp leave_zone(state) do
+  defp leave_zone(state, why \\ :logout) do
     entity_guid = get_in(state.session_data, [:entity_guid])
     # Zone.Instance is keyed by world id; session_data[:zone_id] is the WorldZone.
     world_id = get_in(state.session_data, [:world_id])
@@ -1831,7 +2064,12 @@ defmodule BezgelorProtocol.Connection do
          # Only the player this connection entered: after a relog on a new connection the
          # zone holds the new one's (Zone.Instance.leave_status/3).
          {:ok, entity, place} <-
-           BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
+           BezgelorWorld.Zone.Instance.leave_status(
+             {world_id, instance_id},
+             entity_guid,
+             self(),
+             why
+           ) do
       # Let off in the air by a ride and not down yet: the place is the ground below, not where they last stood.
       now = System.monotonic_time(:millisecond)
       falling = entity != nil and BezgelorProtocol.PositionSave.falling?(state.session_data, entity.position, now)
@@ -1843,9 +2081,30 @@ defmodule BezgelorProtocol.Connection do
       _ -> state
     end
   catch
-    # Zone instance gone or busy: fall back to the connection's own copy.
-    :exit, _ -> state
+    # Zone instance busy or gone: fall back to the connection's own copy.
+    :exit, {:timeout, _} ->
+      still_in_the_zone(state.session_data)
+      state
+
+    :exit, _ ->
+      state
   end
+
+  # A zone that did not answer still has the character, and what it stores as it lets it go is newer than what is stored
+  # now. That is kept with the account until then, so that nobody reads the character before (`EntryHandover.settle/4`).
+  # (A zone that has ended has nothing of it, though another may run in its place by now.)
+  defp still_in_the_zone(%{zone_watch: {ref, _key}} = session) do
+    if Process.demonitor(ref, [:info]) and BezgelorWorld.WorldManager.owns_entry?(:visit, session),
+      do: BezgelorWorld.WorldManager.ending(session.account_id, session.character_id, self())
+  catch
+    :exit, reason ->
+      Logger.error(
+        "Character #{session.character_id} left while its zone did not answer, and that could not be kept: " <>
+          inspect(reason, limit: 5, printable_limit: 200)
+      )
+  end
+
+  defp still_in_the_zone(_session), do: :ok
 
   # Persist character position on logout. In mid-air or on a moving platform by the zone's word at the leave (see leave_zone/1): the last place it stood is written
   # if the zone knows of one and no periodic save came after it; else nothing, so that the stored place (that save's, or

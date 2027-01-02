@@ -949,7 +949,7 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
     end)
 
     assert {:ok, %{health: before}} = Instance.get_entity(zone, esper)
-    {cast_id, go} = launch_mind_burst(zone, enemy, esper)
+    {cast_id, go} = launch_mind_burst(zone, enemy, esper, ally)
     assert %{effects: effects} = Enum.find(go.targets, &(&1.unit_id == esper))
 
     damage_rows = for %{effectType: 8, id: id} <- Store.get_spell4_effects(@mind_burst), do: id
@@ -999,14 +999,14 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
   end
 
   test "Mind Burst uses the defenses present at impact, not a shield broken in flight" do
-    {zone, esper, enemy, _ally} = mind_burst_battleground()
+    {zone, esper, enemy, ally} = mind_burst_battleground()
     establish_pool(zone, esper, :shield)
     shield = pool_left(zone, esper, :shield)
     assert shield > 0
     assert pool_left(zone, esper, :absorb) == 0
     assert {:ok, %{health: before}} = Instance.get_entity(zone, esper)
 
-    {cast_id, _go} = launch_mind_burst(zone, enemy, esper)
+    {cast_id, _go} = launch_mind_burst(zone, enemy, esper, ally)
     assert pool_left(zone, esper, :shield) == shield
 
     :sys.replace_state(via(zone), fn state ->
@@ -1039,11 +1039,11 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
   end
 
   test "a battleground truce stops an in-flight hit before it reports damage or spends fresh defenses" do
-    {zone, esper, enemy, _ally} = mind_burst_battleground()
+    {zone, esper, enemy, ally} = mind_burst_battleground()
     assert pool_left(zone, esper, :absorb) == 0
     assert {:ok, %{health: health}} = Instance.get_entity(zone, esper)
 
-    {cast_id, _go} = launch_mind_burst(zone, enemy, esper)
+    {cast_id, _go} = launch_mind_burst(zone, enemy, esper, ally)
     :sys.replace_state(via(zone), &PvpHooks.set_truce(&1, true))
     establish_pool(zone, esper, :absorb)
     fresh = absorb_aura(zone, esper, esper).absorb
@@ -1065,9 +1065,11 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
     players
   end
 
-  defp launch_mind_burst(zone, enemy, esper) do
+  defp launch_mind_burst(zone, enemy, esper, ally) do
     :ok = set_multi_hit(zone, enemy, 0.0)
     :ok = Instance.update_entity_position(zone, esper, {0.0, 0.0, -15.0})
+    # (behind the caster: one who stands exactly on a cone's tip is in the cone)
+    :ok = Instance.update_entity_position(zone, ally, {0.0, 0.0, 10.0})
     Instance.change_vital(zone, enemy, 6, 1)
     assert %{vitals: %{6 => psi}} = Instance.spell_state(zone, enemy)
     assert psi >= 1

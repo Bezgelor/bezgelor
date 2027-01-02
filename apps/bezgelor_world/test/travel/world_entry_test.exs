@@ -293,6 +293,7 @@ defmodule BezgelorWorld.Travel.WorldEntryTest do
         assert id == character.id
         assert is_integer(Process.read_timer(timer))
         send(test, :first_selection_waiting)
+        TestHelpers.stand_by(character.id)
 
         receive do
           :expire_selection -> :ok

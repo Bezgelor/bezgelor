@@ -9,7 +9,6 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   use BezgelorWorld.ScriptCase
 
   alias BezgelorProtocol.{PacketReader, PacketWriter}
-  alias BezgelorWorld.BossWire
   alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Path.MemoryStore
 
@@ -143,54 +142,6 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     case mission_update(data) do
       %{id: ^mission} = update -> update
       _ -> await_mission(mission, timeout)
-    end
-  end
-
-  # The Soldier throws the tool at `target` until the mission counts it: its next ServerPathMissionUpdate. Each unit
-  # deflects 5% of the attacks on it at base, and the client is shown a deflect entry for one. The throw itself then
-  # still runs its 15 s on the target, and the client lets no second one at it before that is over (the tool's target
-  # prerequisite 6718: not under 28564). So the Soldier throws again at its ServerSpellFinish, as a player does. A throw
-  # with no answer is never repeated, and a third deflect is not taken for bad luck: at 5% each, that is 1 in 8,000.
-  defp throw_until_counted(zone, guid, target, mission, spell4_id, n \\ 1) do
-    Instance.cast_objective_ability(zone, guid, %{
-      spell4_id: spell4_id,
-      target_id: target,
-      client_cast_id: 6 + n
-    })
-
-    case await_answer(mission, {guid, target, spell4_id, 0}) do
-      :deflected when n < 3 ->
-        await_packet(:server_spell_finish, 30_000)
-        throw_until_counted(zone, guid, target, mission, spell4_id, n + 1)
-
-      :deflected ->
-        flunk("#{n} throws in a row were deflected")
-
-      update ->
-        update
-    end
-  end
-
-  defp await_answer(mission, deflect) do
-    receive do
-      {:sent, opcode, data, verdict} ->
-        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
-
-        cond do
-          opcode == :server_path_mission_update and match?(%{id: ^mission}, mission_update(data)) ->
-            mission_update(data)
-
-          opcode == :server_spell_cast_result ->
-            flunk("the throw was refused: #{Base.encode16(data)}")
-
-          deflect in BossWire.strikes([{opcode, data}]) ->
-            :deflected
-
-          true ->
-            await_answer(mission, deflect)
-        end
-    after
-      60_000 -> flunk("the throw had no answer within 60 s")
     end
   end
 
@@ -423,6 +374,23 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       # The boss, Squall-Breaker, came with the Thundercall Pell.
       assert Enum.any?(hit, fn {creature, level} -> creature == 16_913 and level == 18 end),
              inspect(hit)
+    end
+
+    # The Beryl Forest's own animals of this holdout stood round its beacon for good, as the archive had seen them
+    # (creature_spawns_jabbithole.json); none stands there now, so the holdout has to bring every one.
+    test "Grimtail Ambush (2223, the Beryl Forest) brings all of its own: four kinds of Treetoppers, then the Guardian" do
+      place = {1977.53, -921.34, -1662.61}
+      own = [39_219, 39_221, 39_229, 39_230, 43_517]
+      {:ok, farside} = BezgelorData.Store.get_creature_spawns(1421)
+      assert Enum.filter(farside.creature_spawns, &(&1.creature_id in own)) == []
+
+      {zone, guid} = start(0, 9_102_223, 2034, position: place, faction_id: 167, level: 50)
+      Instance.path_mission(zone, guid, {:start_holdout, 2223})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 120_000)
+      assert ending_reason(ending) == {420, 9}
+      assert hit |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort() == own
     end
 
     test "attackers no participant can attack are not spawned: a holdout of the faction's own people is won" do
@@ -1229,6 +1197,26 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert MemoryStore.dump(id).missions[3172].objective_flags == 0b11
     end
 
+    test "four Eldan Transistors finish Transistor Tampering (Demolition 2240, Southern Grimvault)" do
+      id = 9_101_061
+      {zone, guid} = start(0, id, 2067, faction_id: 166, level: 50)
+      beacon = spawn_beacon(zone, 41_712)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      assert %{completed: false, flags: 0, state: 1} = await_mission(2240)
+
+      for {creature, n} <- [{41_700, 1}, {48_338, 2}, {48_341, 3}] do
+        Instance.activate_unit(zone, guid, spawn_beacon(zone, creature), :cast)
+        assert %{id: 2240, completed: false, flags: ^n} = await_mission(2240)
+      end
+
+      # A transistor of the Exiles' cannon belongs to the other mission.
+      Instance.activate_unit(zone, guid, spawn_beacon(zone, 48_546), :cast)
+      refute_receive {:sent, :server_path_mission_update, _, _}, 1_000
+
+      Instance.activate_unit(zone, guid, spawn_beacon(zone, 48_344), :cast)
+      assert %{id: 2240, completed: true} = await_mission(2240)
+    end
+
     test "SWAT: Fire in the Hole (1028, Algoroc): a Burrow Buster Grenade closes a Canimid Burrow and counts it" do
       # Reports 270, 1381, 1884, 1907, 1960: the grenade played its animation, the burrow stayed and
       # the counter did not move. Beacon Creature2 23911, tool Spell4 28564, PathSoldierSWAT 27:
@@ -1256,14 +1244,21 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
               level: 12
           }
 
+          # One grenade is thrown: with the 5 % that every creature deflects the burrow would stay open now and then.
+          entity = Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0})
+
           c
           |> Map.put(:entity, entity)
           |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
         end)
 
-      assert %{id: 1028, completed: false, flags: 1} =
-               throw_until_counted(zone, guid, burrow, 1028, 28_564)
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: 28_564,
+        target_id: burrow,
+        client_cast_id: 7
+      })
 
+      assert %{id: 1028, completed: false, flags: 1} = await_mission(1028)
       assert MemoryStore.dump(id).missions[1028].objective_flags == 1
       assert (Instance.get_creature(zone, burrow) || %{entity: %{health: 0}}).entity.health == 0
     end

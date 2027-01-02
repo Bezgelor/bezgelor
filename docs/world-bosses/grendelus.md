@@ -82,7 +82,7 @@ Reference: "some of his mechanics ... drop AoEs in large areas" (Dulfy, 2014-07-
 |---|---|---|---|
 | Infuse Ground | 63215 -> 63220 | a 4 m circle under the tank that stays infused for the spell's 180 s, 1.0 x assault power a second (a zone and an Infused Ground unit, 57144); at most six pools stand | derived values; the cap is designed |
 | Augmentation Bomb | 63364 -> 63450, 63431 | a bomb (57006, 720,000 health) where a player stood; its Augmentation Explosion is a 15 s cast; unstopped it explodes (4.0 x assault power physical within 30 m); killed first it is stopped | derived spells; the explosion and "interrupt = stop it" are guesses |
-| Summon Probe | 63484, 63478 | four Grendelus Probes (56993) for 30 s, each lasering a different player with Scorching Beam (channel 30 s, 3 m) | derived |
+| Summon Probe | 63484, 63478 | four Grendelus Probes (56993) for 30 s, each lasering a different player with Scorching Beam (channel 30 s, 3 m; who is in the fight within 120 m, a bystander within 40 m) | derived |
 | Empower Tower | 63556 -> 66514, 63464 | the Empowered Eldan Tower (57042) casts Energy Overload: 5 s of warning, then 40 s of a 20 m circle and nine arcs (rings at 22.5, 34 and 45.5 m, 120 degrees apart), 1.0 x assault power tech a second (a zone) | derived shapes and times; the tower's place is a guess |
 | Cadences | | Infuse Ground 22 s, Augmentation Bomb 45 s, Summon Probe 60 s, Empower Tower 90 s | guess |
 | Damage scale 0.4, leash 100 | | Kraggar's, not simulated (#278) | guess |

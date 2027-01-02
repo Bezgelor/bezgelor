@@ -2963,16 +2963,16 @@
    ],
    "defeated_count": 3,
    "script": {
-    "basis": "derived (spells, telegraphs, creatures, Jabbithole ability lists) / reference (positions, the 60 and 20 % switches, Radiation Bath timers, Nanostrain at 15 stacks: RaidCore, LUI-BossMods, patch 05/05/2015) / guess (cadences, the shape of the fight between the switches, links, enrage); docs/raids/initialization-core-y83.md \"Encounter: Prime Evolutionary Operants\"; the switches, Strain Incubation, Nanostrain Infusion and the links are InitializationCoreY83.Operants; the fight (Radiation Bath, Transmission, the maze, the Decontamination Sequence) is InitializationCoreY83.Controller; health: set by the encounter simulator (SIM_TUNED, Level 3: a 20-bot raid kills the three in about eight minutes)",
+    "basis": "derived (spells, telegraphs, creatures, Jabbithole ability lists) / reference (positions, the 60 and 20 % switches, Radiation Bath timers, Nanostrain at 15 stacks: RaidCore, LUI-BossMods, patch 05/05/2015) / guess (cadences, the shape of the fight between the switches, links, enrage); docs/raids/initialization-core-y83.md \"Encounter: Prime Evolutionary Operants\"; the switches, Strain Incubation, Nanostrain Infusion and the links are InitializationCoreY83.Operants; the fight (Radiation Bath, Transmission, the maze, the Decontamination Sequence) is InitializationCoreY83.Controller; health: the original game's (the archived page)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2400000,
-       "damage_scale": 0.1
+       "health": 14963560,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2400000,
-       "damage_scale": 0.1
+       "health": 14963560,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 140.0,
@@ -3175,16 +3175,16 @@
    "id": "trash_68859",
    "role": "trash",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the role (derived), and the abilities archived Jabbithole lists for Phagetouched Freebot; the cadences are guesses; health: formula x 0.45 x 0.356 (the simulator's ratio for the Operants; designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the role (derived), and the abilities archived Jabbithole lists for Phagetouched Freebot; the cadences are guesses; health: the original game's (the archived page)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 681658,
-       "damage_scale": 0.1
+       "health": 4250014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 681658,
-       "damage_scale": 0.1
+       "health": 4250014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3245,16 +3245,16 @@
    "id": "trash_69130",
    "role": "trash",
    "script": {
-    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the role (derived), and the abilities archived Jabbithole lists for Phagetouched Drillbot; the cadences are guesses; health: formula x 0.45 x 0.356 (the simulator's ratio for the Operants; designed)",
+    "basis": "derived (spells) / guess (cadence); Kit: the Spell4 rows whose developer text names the role (derived), and the abilities archived Jabbithole lists for Phagetouched Drillbot; the cadences are guesses; health: the original game's (the archived page)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1363314,
-       "damage_scale": 0.1
+       "health": 8500014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1363314,
-       "damage_scale": 0.1
+       "health": 8500014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3316,10 +3316,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3373,10 +3373,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3430,10 +3430,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3487,10 +3487,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3544,10 +3544,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3601,10 +3601,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -4436,16 +4436,16 @@
    },
    "encounter": "prime_evolutionary_operants",
    "script": {
-    "basis": "derived (spells, Jabbithole: Bite 50072) / reference (Chest Burster mechanic) / guess (timing of the burst); Kit: the Spell4 rows whose developer text names the Chest Burster (Sternum Buster) (derived); cadences are guesses; health: formula x 0.45 x 0.356 (the simulator's ratio for the Operants; designed)",
+    "basis": "derived (spells, Jabbithole: Bite 50072) / reference (Chest Burster mechanic) / guess (timing of the burst); Kit: the Spell4 rows whose developer text names the Chest Burster (Sternum Buster) (derived); cadences are guesses; health: the original game's (the archived page)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 48119,
-       "damage_scale": 0.1
+       "health": 300014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 48119,
-       "damage_scale": 0.1
+       "health": 300014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 140.0,

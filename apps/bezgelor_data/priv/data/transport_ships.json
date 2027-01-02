@@ -459,6 +459,38 @@
    },
    "provenance": "derived",
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70783 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  },
+  {
+   "creature": 75406,
+   "faction": 166,
+   "to": {
+    "world_id": 22,
+    "zone_id": 1324,
+    "position": [
+     -4733.62,
+     -934.684,
+     26.279
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "basis": "The client's 'Mordechai Returns - Transit to Deradune', the way back from Palaver Point: to the transit that goes there (Creature2 75404, captured on WorldLocation2 53104), on the ground 3 m from it. Its InstancePortal row names no world and its activate spell is Activate only; the name and the pair of units give the place."
+  },
+  {
+   "creature": 75407,
+   "faction": 167,
+   "to": {
+    "world_id": 51,
+    "zone_id": 26,
+    "position": [
+     3169.274,
+     -1006.96,
+     -4381.519
+    ],
+    "yaw": 180.0
+   },
+   "provenance": "derived",
+   "basis": "The client's 'Mordechai Returns - Transit to Algoroc', the way back from Palaver Point: to the transit that goes there (Creature2 75392, captured on WorldLocation2 53105), on the ground 3 m from it. Its InstancePortal row names no world and its activate spell is Activate only; the name and the pair of units give the place."
   }
  ],
  "biome_portals": [

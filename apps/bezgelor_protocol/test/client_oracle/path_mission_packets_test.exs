@@ -295,6 +295,21 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
       check(W.ServerPathSettlerHubReward, %W.ServerPathSettlerHubReward{path_settler_hub_id: 46})
     end
 
+    # Issue #3080. The handler (0x140611eb0) copies the three values to the hub's economy, security and
+    # quality of life, in this order (hub object +0x60, +0x64, +0x68).
+    test "a hub's avenues: the hub, then economy, security and quality of life" do
+      payload =
+        check(W.ServerPathSettlerHubUpdate, %W.ServerPathSettlerHubUpdate{
+          path_settler_hub_id: 21,
+          avenue_economy: 9,
+          avenue_security: 300,
+          avenue_quality_of_life: 49
+        })
+
+      assert <<21::little-32, 9::little-32, 300::little-32, 49::little-32, _::binary>> =
+               struct_bytes(W.ServerPathSettlerHubUpdate, payload)
+    end
+
     test "improvement info on a depot, with owners and improvement names" do
       check(
         W.ServerPathSettlerAddImprovementInfoToUnit,
@@ -318,15 +333,15 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
 
       payload =
         check(W.ServerPathSettlerInfrastructureUpdated, %W.ServerPathSettlerInfrastructureUpdated{
-          path_mission_id: 1980,
+          path_settler_infrastructure_id: 50,
           state: 1,
-          percent_complete: 0.5
+          percent_complete: 33.5
         })
 
-      assert <<1980::little-32, 1::little-32, f::little-float-32, _::binary>> =
+      assert <<50::little-32, 1::little-32, f::little-float-32, _::binary>> =
                struct_bytes(W.ServerPathSettlerInfrastructureUpdated, payload)
 
-      assert f == 0.5
+      assert f == 33.5
 
       check(
         W.ServerPathSettlerInfrastructureComplete,

@@ -82,7 +82,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   **Directed platforms.** Eight jump platforms of the Exanite Resonance Tower (Explorer vista 3239, Grim Perspective:
   56907) throw a player towards a place: their spell (63395) flies its caster to the cast's target (ForcedMove kind
   15), an Invisible Jumping Target (49666) that hangs over the far side. The record names it (`jump_target_id`,
-  `jumps`: from which platform to which place). The tower's first platform (56909) is a trampoline.
+  `jumps`: from which platform to which place). The tower's first platform (56909) is a trampoline. The hoverboard
+  ramp at Falkrin Dam (71910) throws its rider in the same way, to its own target (71911) on top of the dam (82857, kind 9).
 
   **Leap runes.** The eight Torine Leap Runes of Surf's Way Up (7028; Creature2 34260, kind "leap_rune")
   throw any player who steps on one from island to island. The quest has two leaps of its own
@@ -123,7 +124,12 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       spawn's respawn time (300 s);
     * the Explorer path's trail markers (47945 Trailblazing, 49872 Skyblazing,
       60274 Cloudblazing, 54101 a Grimvault special node): each casts the spell
-      of its own internal name, for an Explorer (`path` "explorer");
+      of its own internal name, for an Explorer (`path` "explorer"). The
+      Trailblazing flags have a script that gives the same spell and takes the
+      flag out of the Explorer's view (`Scripts.ExplorerTrailblazing`), so their
+      record says `given_by_script`: a crossing touches the script
+      (`ScriptHooks.touched/4`) and casts nothing itself. With both casting, one
+      run over a flag gave two stacks (#1314);
     * the Fireflies of Nature's Nightlight (30974, quest 6680): a player who jumps through a swarm
       casts Firefly Flourish (35740) at it (`targets_unit`). The spell's own rows give the player 15 s
       of JumpHeight and MoveSpeedMultiplier (not a hoverboard rider, prerequisite 38811) and take the swarm away 250 ms later (DespawnUnit on the
@@ -181,7 +187,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           activates: boolean(),
           call_id: non_neg_integer() | nil,
           targets_unit: boolean(),
-          jump_to: non_neg_integer() | nil
+          jump_to: non_neg_integer() | nil,
+          given_by_script: boolean()
         }
 
   @doc """
@@ -376,7 +383,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   spell throws the player (`jump?/1`) has a shorter one, #{@thrown_again_ms} ms: whoever falls back on it is thrown again. In a retail recording
   an Airshroom launches the same player twice within 5.6 s, while the first launch's 7 s of low gravity still run
   (docs/design/designed-values.md, "Airshrooms and Jumpshrooms"). One who has not left the trigger waits `cooldown/1`:
-  the steps of one landing, read late by a slow zone, are one launch. Every other pad's is `cooldown/1`.
+  the steps of one landing, read late by a slow zone, are one launch. Every other pad's is `cooldown/1`, except that of
+  a pad whose spell a script casts (`given_by_script`, the Trailblazing flags): #{@default_cooldown_ms} ms, as each run through it counts.
   """
   @spec again_ms(non_neg_integer()) :: non_neg_integer()
   def again_ms(spell4_id) do
@@ -386,9 +394,9 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   end
 
   # A ForcedMove row that sends the player up an arc (`Spell.SupportEffects`: kind 11 along its facing, 14 along
-  # its way, 15 to a unit).
+  # its way, 9 and 15 to a unit).
   @forced_move 3
-  @arcs [11, 14, 15]
+  @arcs [9, 11, 14, 15]
   defp jump?(effect),
     do: Map.get(effect, :effectType) == @forced_move and Map.get(effect, :dataBits00) in @arcs
 
@@ -438,7 +446,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   A hoverboard pad fires for a mounted player, a touch pickup (`on_foot`) for
   any player, an Explorer's marker (`path` "explorer") for an Explorer only. A
   moving pad is where its creature is now; one that leaves after use (`despawn`)
-  is despawned by `despawn.(state, pad_guid)` after its cast.
+  is despawned by `despawn.(state, pad_guid)` after its cast. One whose script gives
+  the boost (`given_by_script`) casts nothing: `touched.(state, pad)` tells the script.
   """
   @spec moved(
           map(),
@@ -447,6 +456,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           tuple(),
           (map(), non_neg_integer(), non_neg_integer() -> map()),
           (map(), non_neg_integer() -> map()),
+          (map(), pad() -> map()),
           (map(), pad() -> map())
         ) :: map()
   def moved(
@@ -456,16 +466,17 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         to,
         cast,
         despawn \\ fn state, _pad_guid -> state end,
-        launched \\ fn state, _pad -> state end
+        launched \\ fn state, _pad -> state end,
+        touched \\ fn state, _pad -> state end
       ) do
     case state.player_info[guid] do
       # Carried here by a teleport (`arrived/2`): the straight line from where it was is not a path it took.
       %{speed_pad_arrived: true} = info ->
         state = put_in(state.player_info[guid], Map.delete(info, :speed_pad_arrived))
-        check_move(state, guid, to, to, cast, despawn, launched)
+        check_move(state, guid, to, to, {cast, despawn, launched, touched})
 
       _ ->
-        check_move(state, guid, from, to, cast, despawn, launched)
+        check_move(state, guid, from, to, {cast, despawn, launched, touched})
     end
   end
 
@@ -495,7 +506,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
-  defp check_move(state, guid, from, to, cast, despawn, launched) do
+  defp check_move(state, guid, from, to, effects) do
     with [_ | _] = pads <- near(state, from, to),
          %{ghost: nil} = info <- Map.get(state.player_info, guid),
          now = System.monotonic_time(:millisecond),
@@ -510,7 +521,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         |> Enum.filter(&(entered?(&1, from) and live?(state, &1)))
         |> due(info, :speed_pads, now, from)
 
-      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn, launched)
+      if fired == [], do: state, else: fire(state, guid, info, fired, effects)
     else
       _ -> state
     end
@@ -597,7 +608,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   defp located(_state, pad, _now), do: pad
 
-  defp fire(state, guid, info, fired, cast, despawn, launched) do
+  defp fire(state, guid, info, fired, {cast, despawn, launched, touched}) do
     fired_pads = Enum.map(fired, & &1.pad)
 
     Logger.debug(
@@ -614,8 +625,14 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     state = put_in(state.player_info[guid], remember(info, :speed_pads, fired))
 
     Enum.reduce(fired_pads, state, fn pad, state ->
-      target = Map.get(pad, :jump_to) || if(Map.get(pad, :targets_unit, false), do: pad.guid, else: guid)
-      state = cast.(state, pad.spell4_id, target)
+      state =
+        if Map.get(pad, :given_by_script, false) do
+          touched.(state, pad)
+        else
+          target = Map.get(pad, :jump_to) || if(Map.get(pad, :targets_unit, false), do: pad.guid, else: guid)
+          cast.(state, pad.spell4_id, target)
+        end
+
       state = if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
       if Map.get(pad, :activates, false), do: launched.(state, pad), else: state
     end)
@@ -696,6 +713,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       height = center_height(creature_id)
       position = pad_position(creature, height)
       spell4_id = spell_at(record, position)
+      given_by_script = Map.get(record, :given_by_script) == true
 
       %{
         guid: creature.entity.guid,
@@ -704,7 +722,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         position: position,
         radius: radius(creature_id),
         cooldown_ms: cooldown(spell4_id),
-        again_ms: again_ms(spell4_id),
+        # (the script knows when a new run begins, so it is told of each, however long its boost lasts)
+        again_ms: if(given_by_script, do: @default_cooldown_ms, else: again_ms(spell4_id)),
         script_opened: Map.get(record, :script_opened) == true,
         kind: Map.get(record, :kind),
         on_foot: Map.get(record, :on_foot) == true,
@@ -717,7 +736,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         activates: Map.get(record, :activates) == true,
         call_id: Map.get(record, :call_id),
         targets_unit: Map.get(record, :targets_unit) == true,
-        jump_to: nil
+        jump_to: nil,
+        given_by_script: given_by_script
       }
     else
       _ -> nil

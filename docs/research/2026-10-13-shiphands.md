@@ -47,7 +47,7 @@ or place: the ids are in the data (#242). The generators are `tools/research/shi
 
 Look for Freight Supervisor Lola's missing crew on an asteroid the Skeech infest: follow the friendly Skeech into an ambush, then follow the Life-Overseer's projections through three wings in turn (the
 Incubation Complex with Prototypes Alpha, Beta and Delta; the Biomatics Chamber with Project "Matron"; the Creche with the Life-Overseer) to Captain Hugo, and run back to the ship with him.
-Optional: the Skeech hordes, ten cargo crates, the two lost recordings, 30 Xenobite eggs, the three defence panels, the 30 minute timer (gold needs all).
+Optional: the Skeech hordes (20; on veteran 250 Skeech, 4686), ten cargo crates, the two lost recordings, 30 Xenobite eggs, the three defence panels, the 30 minute timer (gold needs all).
 
 Level 2: Fragment Zero's low gravity and space helmet on every player; the ambush root (6 s); eggs let hatchlings out; the surface refills while the hordes are the goal; Hugo's escort run with Escape Skeech
 at four anchors; the Skeech's ability kits (Shaman, Fighter, Berserker, Exploder, Trapper); the five bosses' archived abilities and health (3,012 for a prototype or Matron at level 6; the veteran 86,744 to 117,596).

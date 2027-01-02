@@ -54,6 +54,57 @@ defmodule BezgelorWorld.Ability.LoadoutTest do
 
       assert Loadout.set(st, 0).slots == %{0 => @relentless, 8 => gadget, 9 => path}
 
+      # The path ability's tier is the path level's: a set neither holds nor pays for it.
+      assert {:ok, tiered, _} =
+               Loadout.apply_request(
+                 state(),
+                 ctx,
+                 request(actions: prefix ++ [gadget, path], tiers: [{path, 2}])
+               )
+
+      assert Loadout.set(tiered, 0).tiers == %{}
+
+      # One a set still holds is dropped, and is no change to tell the client of (it would show tier 1).
+      held = state()
+
+      held =
+        put_in(held.sets[0], %{
+          Loadout.set(held, 0)
+          | slots: %{0 => @relentless, 9 => path},
+            tiers: %{path => 2}
+        })
+
+      assert {:ok, dropped, %{tiers: []}} =
+               Loadout.apply_request(held, ctx, request(actions: prefix ++ [gadget, path]))
+
+      assert Loadout.set(dropped, 0).tiers == %{}
+
+      # After a change to a path without abilities the client still names the old path's, with its tier.
+      changed =
+        Map.merge(ctx, %{
+          known: ctx.known -- [path],
+          path_bases: [],
+          inactive_path_base?: &(&1 == path)
+        })
+
+      assert {:ok, saved, %{tiers: []}} =
+               Loadout.apply_request(
+                 state(),
+                 changed,
+                 request(actions: prefix ++ [0, path], tiers: [{path, 2}])
+               )
+
+      assert Loadout.set(saved, 0).slots == %{0 => @relentless}
+      assert Loadout.set(saved, 0).tiers == %{}
+
+      # A spell of no path is still refused a tier it isn't placed for.
+      assert {:error, :bad_spell_in_action_set} =
+               Loadout.apply_request(
+                 state(),
+                 changed,
+                 request(actions: prefix, tiers: [{@kick, 2}])
+               )
+
       for actions <- [prefix ++ [@kick], prefix ++ [0, @kick], prefix ++ [path], [path]] do
         assert {:error, :bad_spell_in_action_set} =
                  Loadout.apply_request(st, ctx, request(actions: actions))
@@ -70,6 +121,24 @@ defmodule BezgelorWorld.Ability.LoadoutTest do
                Loadout.apply_request(st, ctx, request(actions: prefix ++ [0, 0]))
 
       assert Loadout.set(cleared, 0).slots == %{0 => @relentless}
+    end
+
+    test "a gadget changed or taken off while the editor was open does not refuse the save" do
+      # "Power" (Spell4Base 34496) was worn when the editor opened; "Wings" (34494) or nothing is now. 36,000 stands
+      # for anything else the slot may hold: a gadget's spell is not always of the gadgets' spell type.
+      for worn <- [34_494, nil], held <- [34_496, 36_000] do
+        ctx = Map.put(ctx(), :gadget_base, fn -> {:ok, worn} end)
+        refute held in ctx.known
+        actions = [@relentless | List.duplicate(0, 7)] ++ [held]
+
+        assert {:ok, st, _} = Loadout.apply_request(state(), ctx, request(actions: actions))
+        assert Loadout.set(st, 0).slots == %{0 => @relentless}
+
+        # So does a build that was saved with it.
+        saved = put_in(st.sets[0].slots[8], held)
+        assert {:ok, st, _} = Loadout.apply_request(saved, ctx, request(actions: actions))
+        assert Loadout.set(st, 0).slots == %{0 => @relentless}
+      end
     end
 
     test "refuses an unknown ability, a duplicate, a locked slot and too many slots" do

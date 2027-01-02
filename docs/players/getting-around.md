@@ -12,6 +12,7 @@ Hold **Shift** while you move and you sprint.
   by default; Shift adds an extra burst of speed.
 - **In combat it costs you.** The sprint meter beside your health drains while you hold Shift,
   from full to empty in about five seconds. It does not refill while you are sprinting.
+  Most abilities cannot be used until you let go; some movement abilities, such as Leap and Gate, can.
 - **Let go and it refills**, taking about 45 seconds from empty. Then you can sprint again.
 - If the meter runs out mid-sprint you slow to a normal run. Let go, wait a moment, and carry on.
 - You cannot sprint while you are dead or mounted.

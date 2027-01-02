@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.MechathornTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{Mechathorn, WorldBoss}
 
   @boss 44_195
@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Script.MechathornTest do
     assert boss.encounter.auto_attack == [82_942, 82_943]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_962, 83_112, 65_457, 66_733, 66_731, 66_640]
     assert [%{spell4_id: 83_112, hazard: %{linger_ms: 4_000}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{Mechathorn, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     # (the only world boss of Farside; the map has scripts of its quests too)
     assert [{WorldBoss, %{slug: @slug}}] = for({WorldBoss, _} = script <- Registry.lookup(:map, 1421), do: script)
@@ -205,7 +205,7 @@ defmodule BezgelorWorld.Script.MechathornTest do
     fire(zone, guid, :probes)
     assert eventually(fn -> length(creatures_of(zone, @probe, boss.position, 200.0)) == 4 end, 3_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
     assert eventually(fn -> creatures_of(zone, @probe, boss.position, 200.0) == [] and creatures_of(zone, @generator, boss.position, 200.0) == [] end, 3_000)
   end
 

@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   A walk-in portal (`walk_in?/1`) is an InstancePortal object (Creature2 CreationTypeEnum 14)
   with no activate spell and no clickable portal row, whose destination the server knows
-  (`Instances.portal/1`), or any other object with no activate spell that the instance data lists
+  (`Instances.portal/1`; the entrance of an instance the server does not have counts, and tells the
+  player so), or any other object with no activate spell that the instance data lists
   as an entrance or exit (`open_world_portal`, `housing_portal`, `exit_portal`): a teleporter pad
   of a quest map such as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
   Tideborn (world 2161, #996). An exit is a pad only inside an instanced map (`index/1`): one
@@ -163,7 +164,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
   Is Creature2 `creature_id` an instance portal a player uses by walking into it: an
   InstancePortal object, or an object the instance data lists as an entrance or exit, with no
   activate spell, whose portal row (if any) is not one the client offers a click for, and whose
-  destination the server knows.
+  destination the server knows, or the entrance of an instance it does not have (`direction: :unbuilt`).
   """
   @spec walk_in?(non_neg_integer()) :: boolean()
   def walk_in?(creature_id) do

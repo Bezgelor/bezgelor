@@ -295,8 +295,11 @@ python3 -I tools/extract/check_tables.py /var/lib/bezgelor/production/data && ec
 ```
 
 It prints one line for each check and ends with an error, the tables to extract again and what to do, when one of them is
-not right. It also notices a table that was copied with its old date, which the server would not read while the compiled
-copy in `.cache` is newer; `touch` the file then.
+not right.
+
+The server keeps parsed copies of the other tables in `.cache` too, each with the SHA-256 of the file it was made from,
+and uses a copy only for that very file. A replaced table is therefore read at the next start whatever its date, and so
+are the tables of an earlier release when you roll back to it.
 
 ## 4. Operate
 
@@ -336,13 +339,11 @@ copy in `.cache` is newer; `touch` the file then.
       --only Item2.tbl ItemColorSet.tbl ItemDisplayDye
   ```
 
-  Copy them to the instance in the same way, then `touch` and check them on the server before the restart. The server
-  keeps its parsed copy of a file unless the file is newer, so a copy that kept its old file time would leave the old
-  tables in use, and the checks would still pass. The four `jq` commands print 319, 5, 341 and 26:
+  Copy them to the instance in the same way, then check them on the server before the restart. The four `jq` commands
+  print 319, 5, 341 and 26:
 
   ```bash
   cd /var/lib/bezgelor/<i>/data
-  touch items.json ItemColorSet.json ItemDisplayDye.json
   jq '.items[] | select(.id == 447 or .ID == 447) | .color_set_id' items.json
   jq '.items[] | select(.id == 47492 or .ID == 47492) | .display_type_id' items.json
   jq '.itemcolorset | length' ItemColorSet.json

@@ -42,6 +42,16 @@ defmodule BezgelorWorld.Zone.CreaturesIndexTest do
              "index and walk differ at #{inspect(position)}, range #{range}, include_dead #{dead?}"
     end
 
+    # The living units of some creatures alone (`in_range_of/5`): the walk's, of those creatures.
+    ids = cs |> Creatures.units_by_creature() |> Map.keys() |> Enum.sort() |> Enum.take(2)
+
+    for position <- Enum.uniq(own ++ extra_points), range <- [0.5, 40.0, 95.0] do
+      walk = Creatures.in_range_walk(cs, position, range, false, now)
+
+      assert cs |> Creatures.in_range_of(ids, position, range, now) |> found() ==
+               walk |> Enum.filter(&(&1.entity.creature_id in ids)) |> found()
+    end
+
     assert Creatures.index_consistent?(cs),
            "the index is not what a rebuild from the creature map gives"
   end
@@ -266,10 +276,21 @@ defmodule BezgelorWorld.Zone.CreaturesIndexTest do
       assert writes == [],
              "the creature map is written outside Zone.Creatures:\n" <> Enum.join(writes, "\n")
     end
+
+    test "a function's head is no write, its body on the same line is one" do
+      refute writes_creatures?("  defp took_part(%Creatures{creatures: creatures}, ai) do")
+      refute writes_creatures?("  def count(%Creatures{creatures: creatures}), do: map_size(creatures)")
+      assert writes_creatures?("  def clear(state), do: %Creatures{state | creatures: %{}}")
+      assert writes_creatures?("    %Creatures{creatures: %{}}")
+      assert writes_creatures?("    %{cs | creatures: creatures}")
+    end
   end
 
-  # A line that updates a `creatures` map: a map update, a struct literal, or a Map/put_in call on it.
+  # A line that updates a `creatures` map: a map update, a struct literal, or a Map/put_in call on it. The head of a
+  # function only reads what it matches; what follows its `do:` on the same line counts.
   defp writes_creatures?(line) do
+    line = String.replace(line, ~r/^\s*defp?\s.*?(\bdo:|$)/, "")
+
     Regex.match?(
       ~r/\|\s*creatures:|\bcreatures:\s*Map\.(put|delete|pop|update|drop|replace|merge|put_new)|%Creatures\{[^}]*\bcreatures:|Map\.(put|delete|pop|update|drop|replace|merge|put_new)!?\(\s*[\w.()]*\.creatures\b|(put|update)_in\([^)]*\.creatures\b/,
       line

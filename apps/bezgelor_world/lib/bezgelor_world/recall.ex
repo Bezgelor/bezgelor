@@ -71,6 +71,10 @@ defmodule BezgelorWorld.Recall do
   @doc "Spell4 id of the recall to the residence."
   def spell_house, do: @spell_recall_house
 
+  @doc "The SpellCoolDown the recalls to the bind point share."
+  @spec cooldown_group() :: pos_integer()
+  def cooldown_group, do: @bind_cooldown_group
+
   @doc "The Recall cooldown in milliseconds (SpellCoolDown 168)."
   @spec cooldown_ms() :: pos_integer()
   def cooldown_ms, do: Store.get_spell_cooldown_time(@bind_cooldown_group) || @default_cooldown_ms

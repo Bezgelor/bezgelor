@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
     v = variants[to_string(variant)] || variants |> Enum.max_by(fn {k, _} -> k end) |> elem(1)
     spell = v["spell"]
     throw = throw(cfg, spell, :start)
-    {thrown, landings} = pushback(ctx, cfg, throw, live_players(ctx))
+    {thrown, landings} = pushback(ctx, cfg, throw, reached_players(ctx))
     # (what the last cast left on a player goes: they are thrown again)
     freed = if thrown != [] or v["hold"], do: release_all(s), else: []
     hold = if thrown != [] or v["hold"], do: [{:timer, :cycle_hold, hold_ms(spell, v["hold"], thrown != [] && throw), landings}], else: []
@@ -152,7 +152,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   defp shield(cfg, spell) do
     {aura, armor} =
       Enum.find_value(SpellRows.rows(spell, 26), {nil, nil}, fn row ->
-        if Map.get(row, :targetFlags) == 1, do: (case SpellRows.interrupt_armor(row.dataBits00) do nil -> nil; armor -> {row.dataBits00, armor} end)
+        # (a row that proxies nothing has no `dataBits00`)
+        aura = Map.get(row, :dataBits00, 0)
+        armor = Map.get(row, :targetFlags) == 1 && SpellRows.interrupt_armor(aura)
+        if armor, do: {aura, armor}
       end)
 
     shielded = (aura && SpellRows.proxy_ms(spell, aura)) || 0
@@ -282,7 +285,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
       cycle ->
         knockdown = (config(ctx)["pushback"] || %{})["knockdown"]
-        landed = for p <- live_players(ctx), at = landings[p.guid], do: {p.guid, at}
+        landed = for p <- reached_players(ctx), at = landings[p.guid], do: {p.guid, at}
         down = if knockdown && cycle[:pushback], do: for({guid, _} <- landed, do: {:apply_aura, guid, knockdown, :self}), else: []
 
         case cycle[:hold] do
@@ -421,7 +424,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
           end
 
         hurt = for {p, amount, _} <- paid, do: {:hurt, p.guid, amount, nil}
-        {thrown, _} = pushback(ctx, cfg, throw(cfg, spell, :finish), for({p, _, true} <- paid, do: p))
+        alive = for {p, _, true} <- paid, do: p
+        {thrown, _} = pushback(ctx, cfg, throw(cfg, spell, :finish), Context.reached(ctx, alive))
         boss = Context.args(ctx).encounter_id
 
         {[{:cancel_timer, :cycle_hold}, {:cancel_timer, :cycle_watch}, {:cancel_timer, :cycle_shielded}, {:cancel_timer, :cycle_armor}] ++
@@ -450,6 +454,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   defp health_pct(ctx), do: (Context.owner(ctx) || %{})[:health_pct] || 100.0
 
   defp live_players(ctx), do: Enum.filter(Context.players(ctx), & &1.alive?)
+
+  # Whom a throw and what holds a player take: not one in the Void (neither has a caster that would ask).
+  defp reached_players(ctx), do: Context.reached(ctx, live_players(ctx))
 
   defp mechanic(ctx, mechanic, outcome) do
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: Context.args(ctx).name, mechanic: mechanic, outcome: outcome})

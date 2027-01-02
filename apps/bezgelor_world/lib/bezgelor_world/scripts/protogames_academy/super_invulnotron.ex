@@ -24,10 +24,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
       he is taken past while unshielded with a lower one also reached gives no shield of its own, but its pillar
       still comes with the next: from 75% to under 25% at once, one shield and two pillars, a quadrant and the
       middle, either of which breaks it; only that one goes (a tester's reference video, 2026-12-10);
-    * two Botherbots (`extra.bots`, `first_count`) arrive `bots.first_ms` (10 s) into the fight, and three more
-      (`count`) as each Moment of Opportunity ends, at the room's walls; they stay (a tester on retail footage, 2026-12-12: two at the start, three with
-      each later wave). The first wave shows "DANGER! Botherbot defensive measures enabled!" (635016,
-      `extra.texts.first_bots`) in the client's urgent story panel, and Phineas (`extra.lines.speaker`) says
+    * two Botherbots (`extra.bots`, `first_count`) arrive as his health reaches `bots.first_below` percent (normal: 90,
+      seven retail recordings, 2015-08-31 to 2017-07-14) or, where the data gives none, `bots.first_ms` into the fight
+      (veteran: 10 s, a guess), and three more (`count`) as each Moment of Opportunity ends, at the room's walls; they
+      stay (a tester on retail footage, 2026-12-12: two at the start, three with each later wave). The first wave
+      shows "DANGER! Botherbot defensive measures enabled!" (635016, `extra.texts.first_bots`) in the client's urgent
+      story panel, and Phineas (`extra.lines.speaker`) says
       `lines.first_bots` (642042); each later wave shows "More Botherbots arrive to make your life miserable!" (635017,
       `texts.more_bots`).
 
@@ -83,16 +85,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   # `used`: the quadrants his pillars have stood in.
   defp fresh, do: %{shield: false, shields: 0, step: 0, moo: false, waves: 0, used: [], bots: %{}}
 
-  # The pull: the first Botherbots `bots.first_ms` later.
+  # The pull: the first Botherbots `bots.first_ms` later, unless his health brings them (`first_bots/1`).
   @impl true
   def on_enter_combat(target, ctx) do
     Encounter.chain(super(target, ctx), ctx, fn ctx ->
-      {[{:cancel_timer, :first_bots}, {:timer, :first_bots, num_ms(bots(ctx)["first_ms"], @first_bots_ms)}], state(ctx)}
+      timer = if first_below(ctx), do: [], else: [{:timer, :first_bots, num_ms(bots(ctx)["first_ms"], @first_bots_ms)}]
+      {[{:cancel_timer, :first_bots} | timer], state(ctx)}
     end)
   end
 
   @impl true
-  def on_damaged(attacker, amount, ctx), do: Encounter.chain(super(attacker, amount, ctx), ctx, &next_shield/1)
+  def on_damaged(attacker, amount, ctx) do
+    super(attacker, amount, ctx) |> Encounter.chain(ctx, &first_bots/1) |> Encounter.chain(ctx, &next_shield/1)
+  end
 
   # A pillar went off on him (`Scripts.ProtogamesAcademy.Generator`, its guid): the shield is broken, and that pillar
   # goes. Any other stays, his line to it too (a tester's reference video, 2026-12-10).
@@ -289,6 +294,22 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
   defp pick(choices, used) do
     {name, _} = choice = Enum.random(choices)
     {choice, used ++ [name]}
+  end
+
+  # The first Botherbots, once his health has reached `bots.first_below` percent.
+  defp first_bots(ctx) do
+    s = state(ctx)
+    below = first_below(ctx)
+
+    case Context.owner(ctx) do
+      %{health_pct: pct, alive?: true} when below != nil and pct <= below and s.phase != nil and s.waves == 0 -> bot_wave(ctx, s)
+      _ -> :ok
+    end
+  end
+
+  defp first_below(ctx) do
+    below = bots(ctx)["first_below"]
+    if is_number(below), do: below
   end
 
   # A wave of Botherbots: the first with its warning and Phineas's line, the later ones with theirs.

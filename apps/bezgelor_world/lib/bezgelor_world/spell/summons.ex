@@ -51,6 +51,14 @@ defmodule BezgelorWorld.Spell.Summons do
   active at once here. A recording of the live servers has one trail,
   along a spline of the client's: `BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar` sends it, and `actions/5` puts none.
 
+  ## The personal stations
+
+  Two items of the store put a station up for their user: the Personal Banking Terminal (spell 82069, "Summon Temporary
+  Banking Terminal") and the Personal Runecrafting Station (82386). Their spells have no SummonCreature row, only a Fluff:
+  retail's server put the unit. The client's tables name the two (Creature2 71447 "Store - Personal Bank" and 71681 "Store -
+  Personal Runecrafting Station") and their tooltips say the rest: for 3 minutes, and no other player can use them (texts
+  695524 and 703115). `station/2` puts them (docs/design/designed-values.md, "The personal stations").
+
   ## Over its spot
 
   The Aquaplasm Sample (59003) of an Ikthian Vent ("Aqua Hysteria" 9374, Spell4 69530) hangs in the air over the vent
@@ -76,6 +84,7 @@ defmodule BezgelorWorld.Spell.Summons do
 
   @type t :: %{
           optional(:keep_height) => boolean(),
+          optional(:personal) => boolean(),
           creature_id: pos_integer(),
           source_spell4_id: non_neg_integer(),
           count: pos_integer(),
@@ -87,8 +96,18 @@ defmodule BezgelorWorld.Spell.Summons do
           duration_ms: pos_integer()
         }
 
+  # The personal stations: the item's spell => its station, for how long, and how far ahead of its user (m, ours: within the
+  # 3 m the runecrafting station is used from).
+  @stations %{82_069 => 71_447, 82_386 => 71_681}
+  @station_ms 180_000
+  @station_ahead 2.5
+
   # Spells whose creatures their script puts (see the moduledoc).
   @scripted [36_715]
+
+  @doc "Does the spell put its caster's own station up (`station/2`)? It is about its caster, whatever they have targeted."
+  @spec station?(non_neg_integer() | nil) :: boolean()
+  def station?(spell4_id), do: is_map_key(@stations, spell4_id)
 
   @doc "The SummonCreature effect type."
   @spec type() :: non_neg_integer()
@@ -115,6 +134,36 @@ defmodule BezgelorWorld.Spell.Summons do
         (Map.get(effect, :dataBits00) || 0) > 0,
         do: {:summon_creature, caster.guid, summon(effect, t.unit, caster, spell4, target_position)}
   end
+
+  @doc """
+  The `{:summon_creature, caster_guid, summon}` of a spell that puts its caster's own station up, in front of them and
+  turned to them (`personal`: nobody else has it, and it keeps its own faction and level). None for any other spell. Pure.
+  """
+  @spec station(map(), map()) :: [{:summon_creature, non_neg_integer(), t()}]
+  def station(%{id: spell4_id}, %{type: :player} = caster)
+      when is_map_key(@stations, spell4_id) do
+    {x, y, z} = caster.position
+    heading = yaw(caster)
+
+    [
+      {:summon_creature, caster.guid,
+       %{
+         creature_id: @stations[spell4_id],
+         source_spell4_id: spell4_id,
+         count: 1,
+         position:
+           {x - :math.sin(heading) * @station_ahead, y, z - :math.cos(heading) * @station_ahead},
+         personal: true,
+         yaw: heading + :math.pi(),
+         angle: 0.0,
+         min_distance: 0.0,
+         max_distance: 0.0,
+         duration_ms: @station_ms
+       }}
+    ]
+  end
+
+  def station(_spell4, _caster), do: []
 
   @doc """
   Whether an instance of `world_id` at `difficulty` (0 normal, 1 veteran) puts no `creature_id` for a

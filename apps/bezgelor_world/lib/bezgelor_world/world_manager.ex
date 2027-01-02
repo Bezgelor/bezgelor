@@ -165,6 +165,87 @@ defmodule BezgelorWorld.WorldManager do
 
   def owns_entry?(_kind, _session), do: false
 
+  @doc """
+  Has another entry of the same character taken this one's visit? Read without the manager, so that a write which
+  happens often can ask. No row, or none of a session's own to compare: no.
+  """
+  @spec superseded?(map()) :: boolean()
+  def superseded?(%{account_id: account, character_id: id, map_entry_ref: ref})
+      when is_reference(ref) do
+    case :ets.lookup(@entries_table, {:visit, account, id}) do
+      [{_, _pid, other, _, _}] -> other != ref
+      _ -> false
+    end
+  rescue
+    # The supervisor itself stopped and took the table with it.
+    ArgumentError -> false
+  end
+
+  def superseded?(_session), do: false
+
+  defp row_pid(key) do
+    case :ets.lookup(@entries_table, key) do
+      [{_, pid, _, _, _}] -> pid
+      _ -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  @doc "The connections that have the character: in the world, and on a loading screen."
+  @spec holders(non_neg_integer(), non_neg_integer()) :: [pid()]
+  def holders(account_id, character_id),
+    do:
+      for(kind <- [:visit, :selection], pid = row_pid({kind, account_id, character_id}), do: pid)
+
+  @doc "The characters of an account that a connection has, in the world or on a loading screen: `[{character, pid}]`."
+  @spec account_holders(non_neg_integer()) :: [{non_neg_integer(), pid()}]
+  def account_holders(account_id) do
+    rows =
+      for kind <- [:visit, :selection],
+          do: {{{kind, account_id, :"$1"}, :"$2", :_, :_, :_}, [], [{{:"$1", :"$2"}}]}
+
+    :ets.select(@entries_table, rows)
+  rescue
+    ArgumentError -> []
+  end
+
+  @doc """
+  A connection that has a character is about to be ended by another (`BezgelorProtocol.EntryHandover`), or leaves a zone
+  that does not answer: its character, its zone (the process too: one that is started again has nothing of it) and itself
+  are kept with the account until `settled/1`.
+  """
+  @spec ending(non_neg_integer(), non_neg_integer(), pid()) :: :ok
+  def ending(account_id, character_id, pid),
+    do: GenServer.call(__MODULE__, {:ending, account_id, character_id, pid})
+
+  @doc """
+  The characters of the account whose connection was ended (`ending/3`), each with how long ago that was in
+  milliseconds: `[{character, pid, zone, ago, process}]`. The zone is nil when the character was in none, and its
+  process when it did not run.
+  """
+  @spec ended(non_neg_integer()) :: [ended()]
+  def ended(account_id) do
+    now = System.monotonic_time(:millisecond)
+
+    for {id, pid, at, zone, zone_key} <-
+          :ets.select(@entries_table, [
+            {{{:ended, account_id, :"$1"}, :"$2", :"$3", :"$4", :"$5"}, [],
+             [{{:"$1", :"$2", :"$3", :"$4", :"$5"}}]}
+          ]),
+        do: {id, pid, zone_key, now - at, zone}
+  rescue
+    ArgumentError -> []
+  end
+
+  @typedoc "A character whose connection was ended, that connection, its zone, how long ago (ms), and the zone's process."
+  @type ended :: {non_neg_integer(), pid(), zone_key() | nil, non_neg_integer(), pid() | nil}
+
+  @doc "What those connections (of `ended/1`; all of them by default) were at is over and stored."
+  @spec settled(non_neg_integer(), :all | [ended()]) :: :ok
+  def settled(account_id, ended \\ :all),
+    do: GenServer.call(__MODULE__, {:settled, account_id, ended})
+
   @doc "Release only the entry that ended, including a cancelled selection."
   @spec release_entry(entry_kind(), map()) :: :ok
   def release_entry(kind, %{account_id: account, character_id: id, character: %{id: id}, map_entry_ref: ref}) do
@@ -314,7 +395,8 @@ defmodule BezgelorWorld.WorldManager do
 
     # The old monitors died with the manager. Monitoring an owner that died
     # during the restart delivers a DOWN just like a later disconnect.
-    for {key, pid, _, _, _} <- :ets.tab2list(@entries_table) do
+    # (One that was ended, `ending/3`, is gone and has none.)
+    for {key, pid, _, _, _} <- :ets.tab2list(@entries_table), elem(key, 0) != :ended do
       # An outage logout can race this snapshot. Replace just the monitor,
       # without recreating an entry that has since been retired.
       monitor = :erlang.monitor(:process, pid, [{:tag, {:entry_down, key}}])
@@ -345,6 +427,7 @@ defmodule BezgelorWorld.WorldManager do
     # Replace the row in one write so a restart cannot lose both visits.
     demonitor_entry(previous)
     monitor_entry(key, pid, ref, zone_key)
+    if kind == :visit, do: tell_replaced(previous, pid)
 
     reply =
       case previous do
@@ -356,6 +439,42 @@ defmodule BezgelorWorld.WorldManager do
       end
 
     {:reply, reply, state}
+  end
+
+  def handle_call({:ending, account, id, pid}, _from, state) do
+    now = System.monotonic_time(:millisecond)
+
+    # (one ended before, whose zone has not let the character go yet, is still to be waited for)
+    {zone_key, at, zone} =
+      case {:ets.lookup(@entries_table, {:visit, account, id}),
+            :ets.lookup(@entries_table, {:ended, account, id})} do
+        {[{_, ^pid, _, _, zone_key}], _} when zone_key != nil ->
+          {zone_key, now,
+           BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone_key)}
+
+        {_, [{_, _, at, zone, zone_key}]} ->
+          {zone_key, at, zone}
+
+        _ ->
+          {nil, now, nil}
+      end
+
+    # (no monitor: the row stays when the connection is gone; its third field is when it was ended, its fourth the zone)
+    :ets.insert(@entries_table, {{:ended, account, id}, pid, at, zone, zone_key})
+    {:reply, :ok, state}
+  end
+
+  def handle_call({:settled, account, :all}, _from, state) do
+    :ets.match_delete(@entries_table, {{:ended, account, :_}, :_, :_, :_, :_})
+    {:reply, :ok, state}
+  end
+
+  # (one that was ended since is not among them)
+  def handle_call({:settled, account, ended}, _from, state) do
+    for {id, pid, _zone, _ago, _process} <- ended,
+        do: :ets.match_delete(@entries_table, {{:ended, account, id}, pid, :_, :_, :_})
+
+    {:reply, :ok, state}
   end
 
   def handle_call({:owns_entry, {:active, account, id}, ref}, {pid, _}, state) do
@@ -521,8 +640,18 @@ defmodule BezgelorWorld.WorldManager do
   @impl true
   def handle_info({{:entry_down, key}, monitor, :process, pid, _reason}, state) do
     :ets.match_delete(@entries_table, {key, pid, :_, monitor, :_})
-    {:noreply, state}
+    {:noreply, without_session(state, key, pid)}
   end
+
+  # A connection that was killed could not take its session down (`unregister_session/2`), and nobody else may.
+  defp without_session(state, {:account, account_id}, pid) do
+    case Map.get(state.sessions, account_id) do
+      %{connection_pid: ^pid} = session -> drop_session(state, account_id, session)
+      _ -> state
+    end
+  end
+
+  defp without_session(state, _key, _pid), do: state
 
   defp owns_entry?(key, pid, ref) do
     match?([{_, ^pid, ^ref, _, _}], :ets.lookup(@entries_table, key))
@@ -534,6 +663,12 @@ defmodule BezgelorWorld.WorldManager do
     monitor = :erlang.monitor(:process, pid, [{:tag, {:entry_down, key}}])
     :ets.insert(@entries_table, {key, pid, ref, monitor, zone_key})
   end
+
+  # The connection that had the visit: its character is in the world on another one now.
+  defp tell_replaced([{_, old_pid, old_ref, _, _}], pid) when old_pid != pid,
+    do: send(old_pid, {:visit_retired, old_ref})
+
+  defp tell_replaced(_previous, _pid), do: :ok
 
   defp drop_entry(key), do: demonitor_entry(:ets.take(@entries_table, key))
 

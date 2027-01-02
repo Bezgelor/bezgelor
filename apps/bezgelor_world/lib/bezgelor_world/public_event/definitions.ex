@@ -26,8 +26,22 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `spawns`, `objective_spawns` (`%{objective_id => [spec]}`),
       `phase_spawns` - creatures the event spawns when it starts, when an
       objective activates, or on a phase: `%{creature_id, count, radius,
-      offset, aggro, if_missing}` (offset from the anchor; `if_missing`: only when no unit of the objective stands, so
-      an objective spawn is the replacement of a static unit that was killed early).
+      offset, aggro, if_missing, yaw, respawn_ms, invulnerable, at_count, leash}` (offset from the anchor; `if_missing`: only when no
+      unit of the objective stands, so an objective spawn is the replacement of a static unit that was killed early; `yaw`: the way
+      it looks, in radians; `respawn_ms`: how long after it was taken or killed it comes back while the event runs, 0:
+      not at all; `invulnerable`: a unit to be used and not fought, nobody can hurt it and it fights nobody). `faction`: the Faction2 it
+      stands on in place of its Creature2's (a foe whose own row is a friend's). `on_floor`: it stands at the anchor's height plus its offset, on a floor that is not the terrain
+      (an altar's platform); without it a unit goes onto the terrain under its point. `solo`: `%{health, damage}`,
+      what its health and its hits are multiplied by for one player alone (the rite of a solo quest, whose foes are of
+      a group's difficulty). Only the living members who have hit it or the one before it count, and as long as
+      there is none, those whose quest waits for the event: a bystander does not. It is settled as the
+      unit comes and again whenever the unit is out of combat, never within a fight. With `aggro` such a unit turns on one of those players, not on
+      the nearest one.
+      `rewards: false`: its kill counts for the event, quests and achievements and gives no experience and no loot.
+      `at_count`, for an objective's: not when it activates but once it has counted that many, so a crowd comes in
+      groups; `leash`: how far from there it follows a player, for a unit that runs in from afar.
+    * `level` - the event's own level, for its pay (`PublicEvent.Rewards.pay_level/2`): of an open-world event, from
+      `priv/data/public_event_levels.json`. An event without one pays by the player's level alone.
     * `omit` - objective ids of the client table that this server cannot run and never builds: the event has no such
       objective, so the client is never told of it (Pikefall's "VirtualItemDeposit" supply depots, objective type 28,
       which the client's own objective enum lacks and nothing here could advance).
@@ -63,6 +77,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
       whose creatures weigh differently). A unit of `kill` that no player can fight turns hostile when the objective opens
       (`BezgelorWorld.Zone.EventFoes`).
+    * `each_use` - `[objective_id]`: activation objectives that count every use of a unit, not one for each unit and
+      player: a few units that are to be used many times (Battle For Sterling Lake: three pieces of artillery, armed
+      with ten cores). A press the unit's own prerequisites refuse (the player carries no core) is refused by the
+      zone too, as nothing else would limit it.
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a
@@ -91,9 +109,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       script plays the event as a chain of steps and ends it itself: the Crimelords of Whitevale sub-events);
     * `bonus` - objectives active from the start whatever the sequence (medal
       objectives: the timer, the crew logs);
+    * `veteran_bonus` - the `bonus` of a veteran instance, where the client has other optional objectives for it
+      (Fragment Zero asks for 250 Skeech there, 4686, in place of 20, 4416); without it the `bonus` is the same;
     * `medal` - `"bonus"`: the medal is earned from the bonus objectives;
       `"points"`: from the medal points of every objective the group passed,
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
+      `"took_part"`: one medal for everybody who took part in the kill of the event's unit (a world boss; see
+      `PublicEvent.medal_of/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
       `hidden_challenges` - challenges the group never sees: they stay Inactive (the tracker draws only
@@ -120,12 +142,20 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       when the objective opens (Fragment Zero's \"Search inside the Incubation Complex\": the marker 48521 lies outside the
       airlock, and the step opens inside it). An objective of type 6 (participants in a trigger volume) without a count still
       wants every member there (the same event's Creche);
+    * `by_turns` - `[objective_id]`: gather objectives (participants in a trigger volume) that count every member who has
+      been in the area since the step opened, not only those who stand in it at the same moment (Fragment Zero's airlocks,
+      which a group runs through one after the other);
     * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
       do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
       Project "Matron", who spawns with phase 4 before her step): a
       kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost;
     * `script_only` - `[objective_id]`: objectives that using or talking to a unit of theirs does not advance, only the script
       (Hycrest's captives, 201, who count once each, and only when their guards are down);
+    * `once_for_group` - `[objective_id]`: steps a unit counts for once for the whole group, not once for each player, where
+      the client's table has no checklist to say so (the Crew Logs of Evil from the Ether, 4947: an ActivateTargetGroup
+      whose unit the client asks about like an entry). For an event with the scope `instance`;
+    * `script_effects` - `%{name => VisualEffect id}`: rows of the client's VisualEffect table that the event's script plays
+      on units and that no spell has, by the name the script asks for (the red column of Fights of Passage, 577);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -151,7 +181,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       member joins by its faction (a battleground's temporary team factions,
       391 Red -> team 6 and 392 Blue -> team 7);
     * `no_reward` - the event pays no public event reward (a battleground's
-      reward comes from the group finder, `Pvp.Rewards`).
+      reward comes from the group finder, `Pvp.Rewards`) and gives no credit for its success either.
+    * `no_pay` - the event's success counts as any other's (quests, achievements) and pays nothing itself: its reward is
+      the quest's own.
+    * `success_spell` - a Spell4 each member casts on itself when the event succeeds (a blessing the event leaves);
+      not cast on a member who still has it.
     * `cooldown_ms` - before a proximity or zone event can start again
       (default #{60_000}).
     * `untouched_cooldown_ms` - the same after a run in which nobody killed anything or contributed
@@ -178,6 +212,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   @pvp_file "public_event_pvp.json"
   # The dungeons' events (instanced, one per run; medals by the group's medal points).
   @dungeons_file "public_event_dungeons.json"
+  # The levels of the open-world events (`level`), by event.
+  @levels_file "public_event_levels.json"
   @default_radius 100.0
 
   @doc "Every definition, by event id."
@@ -198,6 +234,16 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   @spec get(non_neg_integer()) :: map()
   def get(id), do: Map.get(all(), id, %{id: id})
 
+  @doc """
+  The definition as an instance of this difficulty plays it (`BezgelorWorld.Instances.Rules.difficulty_name/1`): on
+  veteran the `veteran_bonus` takes the place of the `bonus`.
+  """
+  @spec for_difficulty(map(), :normal | :veteran) :: map()
+  def for_difficulty(%{veteran_bonus: bonus} = definition, :veteran),
+    do: %{definition | bonus: bonus}
+
+  def for_difficulty(definition, _difficulty), do: definition
+
   @doc "Definitions of a world's events (by the client table's worldId)."
   @spec for_world(non_neg_integer()) :: [map()]
   def for_world(world_id) do
@@ -211,8 +257,40 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     end)
   end
 
+  @doc """
+  The creatures an event brings for an objective to keep alive (DefendObjectiveUnit with `objective_spawns`: the
+  citizens of A Ravenous Rescue, 221). No player can hurt them (`Faction.protected_defender?/1`).
+  """
+  @spec defended_creatures() :: MapSet.t(non_neg_integer())
+  def defended_creatures do
+    case :persistent_term.get({__MODULE__, :defended}, nil) do
+      nil ->
+        set = all() |> Map.values() |> Enum.flat_map(&defended/1) |> MapSet.new()
+        if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :defended}, set)
+        set
+
+      set ->
+        set
+    end
+  end
+
+  defp defended(%{objective_spawns: spawns} = definition) when map_size(spawns) > 0 do
+    case BezgelorData.PublicEvents.template(definition.id) do
+      %{objectives: objectives} ->
+        for %{type: :defend_objective_unit, id: id} <- objectives,
+            spec <- Map.get(spawns, id, []),
+            do: spec.creature_id
+
+      _ ->
+        []
+    end
+  end
+
+  defp defended(_definition), do: []
+
   @doc "Read the file again (the portal's reload, tests)."
   def reload do
+    :persistent_term.erase({__MODULE__, :defended})
     :persistent_term.erase({__MODULE__, :all})
     all()
   end
@@ -224,6 +302,32 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   def parse(%{"events" => events}), do: Map.new(events, &{&1["id"], parse_event(&1)})
 
   defp load do
+    levels = levels()
+
+    Map.new(read_definitions(), fn {id, definition} ->
+      case levels do
+        %{^id => level} -> {id, Map.put(definition, :level, level)}
+        _ -> {id, definition}
+      end
+    end)
+  end
+
+  @doc "The levels of the open-world events, `%{event_id => level}`."
+  @spec levels() :: %{non_neg_integer() => pos_integer()}
+  def levels do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @levels_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"events" => events}} <- Jason.decode(body) do
+      Map.new(events, &{&1["id"], &1["level"]})
+    else
+      error ->
+        Logger.error("[PublicEvent] No event levels (#{path}): #{inspect(error)}")
+        %{}
+    end
+  end
+
+  defp read_definitions do
     Enum.reduce(
       [@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file],
       %{},
@@ -275,6 +379,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
             amounts: int_map(c["amounts"], & &1)
           }
         end),
+      each_use: e["each_use"] || [],
       may_fail: e["may_fail"] || [],
       retry: e["retry"] || [],
       same_clock: int_map(e["same_clock"], & &1),
@@ -284,14 +389,18 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       script_activates: e["script_activates"] || [],
       script_counts: e["script_counts"] || [],
       scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
-      medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
+      medal: Map.get(%{"bonus" => :bonus, "points" => :points, "took_part" => :took_part}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
+      veteran_bonus: e["veteran_bonus"],
       hold_unless_failed: e["hold_unless_failed"] || [],
       hidden_challenges: e["hidden_challenges"] || [],
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
+      by_turns: e["by_turns"] || [],
       early_kills: e["early_kills"] || [],
       script_only: e["script_only"] || [],
+      once_for_group: e["once_for_group"] || [],
+      script_effects: e["script_effects"] || %{},
       resource_pool: e["resource_pool"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
@@ -305,11 +414,14 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
       takes_part: Map.get(%{"by_deed" => :by_deed}, e["takes_part"]),
+      no_pay: e["no_pay"] == true,
+      success_spell: e["success_spell"],
       advance_with:
         int_map(e["advance_with"], fn counts ->
           Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end)
         end),
       run: parse_run(e["run"]),
+      level: e["level"],
       cooldown_ms: e["cooldown_ms"] || 60_000,
       untouched_cooldown_ms: e["untouched_cooldown_ms"],
       idle_reset_ms: e["idle_reset_ms"] || idle_reset_ms(e["scope"])
@@ -368,9 +480,23 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       radius: num(s["radius"]) || 10.0,
       offset: vec(s["offset"]) || {0.0, 0.0, 0.0},
       aggro: s["aggro"] || false,
-      if_missing: s["if_missing"] || false
+      faction: s["faction"],
+      on_floor: s["on_floor"] == true,
+      solo: solo(s["solo"]),
+      rewards: s["rewards"] != false,
+      if_missing: s["if_missing"] || false,
+      yaw: num(s["yaw"]) || 0.0,
+      respawn_ms: s["respawn_ms"] || 0,
+      invulnerable: s["invulnerable"] || false,
+      at_count: s["at_count"],
+      leash: num(s["leash"])
     }
   end
+
+  defp solo(%{"health" => health, "damage" => damage}),
+    do: %{health: health / 1, damage: damage / 1}
+
+  defp solo(_none), do: nil
 
   defp ability(a),
     do: %{

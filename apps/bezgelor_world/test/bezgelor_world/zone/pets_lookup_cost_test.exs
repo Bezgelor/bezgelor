@@ -149,8 +149,10 @@ defmodule BezgelorWorld.Zone.PetsLookupCostTest do
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
           [_, name, tier] = match
-          wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
-          reference_find(fn _d, spaced -> spaced == wanted end)
+          # The Geist's have "Pet - " before the name.
+          attack = "#{name} - Auto Attack #1 - Tier #{tier}"
+          wanted = ["Esper - " <> attack, "Esper - Pet - " <> attack]
+          reference_find(fn _d, spaced -> spaced in wanted end)
 
         true ->
           nil

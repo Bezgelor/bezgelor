@@ -16,6 +16,16 @@ defmodule BezgelorAuth.Sts.Session do
 
   alias BezgelorCrypto.{SRP6, RC4}
 
+  # A crash at LOG_LEVEL=debug prints the connection's state: not the keys of the login.
+  @derive {Inspect,
+           except: [
+             :srp6_server,
+             :session_key,
+             :game_token,
+             :game_token_raw,
+             :client_encryption,
+             :server_encryption
+           ]}
   defstruct [
     :state,
     :account,
@@ -256,7 +266,7 @@ defmodule BezgelorAuth.Sts.Session do
   @spec init_encryption(t()) :: t()
   def init_encryption(%{session_key: key} = session) when is_binary(key) do
     require Logger
-    Logger.debug("[STS] Initializing RC4 encryption with key: #{Base.encode16(key)}")
+    Logger.debug("[STS] Initializing RC4 encryption")
 
     %{session |
       client_encryption: RC4.init(key),

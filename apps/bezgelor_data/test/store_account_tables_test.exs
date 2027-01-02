@@ -13,6 +13,24 @@ defmodule BezgelorData.StoreAccountTablesTest do
     assert {:ok, %{accountItemId: 165}} = Store.get_account_currency_type(9)
   end
 
+  test "resource conversions (90 rows, 64 groups): Tremor Ridge's Town Mineralogist offers 18" do
+    assert length(Store.list(:resource_conversions)) == 90
+    assert length(Store.list(:resource_conversion_groups)) == 64
+    assert {:ok, %{resourceConversionGroupId: 11}} = Store.get_creature_full(13_546)
+    assert Store.resource_conversion_group(11) == [18]
+    assert Store.resource_conversion_group(0) == []
+
+    # One Pure Loftite Fragment for 20 reputation with the Algoroc Accord.
+    assert {:ok,
+            %{
+              resourceConversionTypeEnum: 1,
+              sourceId: 6998,
+              sourceCount: 1,
+              targetId: 260,
+              targetCount: 20
+            }} = Store.get_resource_conversion(18)
+  end
+
   test "entitlements: CostumeSlots (3) is a character entitlement of at most 8" do
     assert length(Store.list(:entitlements)) == 60
     assert {:ok, %{maxCount: 8, flags: 1}} = Store.get_entitlement(3)
@@ -64,5 +82,32 @@ defmodule BezgelorData.StoreAccountTablesTest do
     assert {:ok, %{dataint0: 10}} = Store.get_game_formula(1176)
     assert {:ok, %{dataint0: 350}} = Store.get_game_formula(1203)
     assert {:ok, %{datafloat0: 1.0, datafloat01: 0.8, datafloat02: 0.7}} = Store.get_game_formula(1326)
+  end
+
+  # (the configured format is a function of bezgelor_core, which this app does not have)
+  @plain [format: "$message\n"]
+
+  describe "the start says which of the Convert button's two tables is missing" do
+    for {table, file, other} <- [
+          {:resource_conversions, "ResourceConversion.json", "ResourceConversionGroup.json"},
+          {:resource_conversion_groups, "ResourceConversionGroup.json", "ResourceConversion.json"}
+        ] do
+      test "#{file}" do
+        ets = :"bezgelor_data_#{unquote(table)}"
+        rows = :ets.tab2list(ets)
+        assert rows != []
+        on_exit(fn -> :ets.insert(ets, rows) end)
+        :ets.delete_all_objects(ets)
+
+        log = ExUnit.CaptureLog.capture_log(@plain, &Store.report_no_conversions/0)
+        assert log =~ "#{unquote(file)} is missing or empty: the Convert button works nowhere."
+        refute log =~ unquote(other)
+      end
+    end
+
+    test "and nothing when both are there" do
+      refute ExUnit.CaptureLog.capture_log(@plain, &Store.report_no_conversions/0) =~
+               "Convert button"
+    end
   end
 end

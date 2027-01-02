@@ -13,6 +13,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   and dies; "Walking into a Trap" (6227) is its counterpart. "Sanctuary Enshrined" (6618, Celestion, #1561) has three
   whose steps are the use of a stone: the use did the step, and no enemy came. "In Too Deep" (8127,
   Southern Grimvault, #3022) ends with somebody who runs to where the quest is handed in, which does its last step.
+  "Rescuing the Chief Mineralogist" (7426, Malgrave, #1150) starts with the unit it saves, who then runs to safety: the
+  quest's last step.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -84,6 +86,17 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @demetra 33_061
   # "Dark Moodie Magic" (test/quest/dark_moodie_magic_test.exs)
   @skeleton_step 16_341
+  @saving 7426
+  @saving_step 13_676
+  @mineralogist 35_880
+  # {wave, its attackers}, as the recording's name plates have them
+  @sandthorne [
+    {0, %{36_005 => 1, 36_006 => 1, 36_007 => 1}},
+    {1, %{35_943 => 1, 36_007 => 1}},
+    {2, %{35_944 => 1, 36_006 => 1}},
+    {3, %{35_946 => 1, 35_947 => 2}},
+    {4, %{35_942 => 1, 35_947 => 1}}
+  ]
   # Attackers whose own row does not name the quest, and what ties them to it ("Treacherous Territory": "... - D1 Holdout -
   # Ellevar Tract 1.2", the first two with no quest, the third with 6593)
   @described_elsewhere %{
@@ -114,6 +127,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     {7442, 36_401} => "Palehusk Scavenger - Holdout",
     {7442, 36_402} => "Palehusk Meatfiend - Holdout"
   }
+  # (the Sandthorne of the camp round the Mineralogist, whose rows name the zone's other quests)
+  @described_by_name_plates for {_, wave} <- @sandthorne,
+                                {creature, _} <- wave,
+                                do: {7426, creature}
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
@@ -228,7 +245,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @skeleton_step,
             @dominion_pod_step,
             @pod_step,
-            @refuge_step
+            @refuge_step,
+            @saving_step
             | for({step, _, _, _, _} <- @stones, do: step)
           ],
           do: assert(QuestHoldouts.holdout?(step))
@@ -247,8 +265,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           for w <- Store.list(:path_soldier_event_waves), w.pathSoldierEventId == event, do: w
 
         # (event 92 has each of its three waves three times over: the client counts an index once)
-        assert waves |> Enum.map(& &1.waveIndex) |> Enum.uniq() |> length() == length(h.waves),
-               h.name
+        # ("Primal Extraction": two rows for each event, and three waves in the recording of all three)
+        rows = waves |> Enum.map(& &1.waveIndex) |> Enum.uniq() |> length()
+        assert length(h.waves) == if(h.quest_id == 6995, do: 3, else: rows), h.name
 
         assert h.provenance in ["reference", "derived", "guess"] and h.basis != ""
       end
@@ -263,7 +282,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
         # (a row that does not name the quest: the record's basis names the row and says why it is that one)
         assert row.description =~ ~r/Q#{h.quest_id}\b/ or h.basis =~ ~r/\b#{creature}\b/ or
-                 Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
+                 Map.has_key?(@described_elsewhere, {h.quest_id, creature}) or
+                 {h.quest_id, creature} in @described_by_name_plates,
                "#{h.name}: #{creature}"
 
         assert count > 0
@@ -2822,6 +2842,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @tag :terrain
   test "nobody who comes to a victory or goes off runs under the ground" do
     for h <- QuestHoldouts.all(),
+        # (inside the Godwood, 335 m below the terrain of the map)
+        h.quest_id != 6995,
         leaver <- h.leavers,
         way = leaver.come ++ [leaver.at | for(p <- leaver.path, do: if(is_map(p), do: p.to, else: p))],
         {{ax, ay, az}, {bx, by, bz}} <- Enum.zip(way, tl(way)),
@@ -3545,7 +3567,247 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  # The recording (Kirsti, part 114, from 28:37 and from 31:57). Its marker did the step for who came up to him, and
+  # nobody attacked (reports 840, 2608 and 3095).
+  describe "Rescuing the Chief Mineralogist" do
+    @describetag world: 1061
+    setup :zone
+
+    test "coming up to him neither does the step nor starts it; talking to him does, and five waves come",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.2)
+      guid = at_the_mineralogist(zone, id)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert objectives(id, @saving) == [1, 1, 0, 0]
+
+      talk_to_the_mineralogist(zone, guid)
+      stop_clock(zone, 3_000)
+
+      assert %{event: 367, mode: 2, wave: 0xFFFFFFFF} =
+               status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+      for {wave, expected} <- @sandthorne do
+        assert next_wave() == {367, wave}
+        units = sandthorne(zone, expected)
+        assert objectives(id, @saving) == [1, 1, 0, 0]
+        kill(zone, units, guid)
+      end
+
+      assert ending() == {367, @success}
+      assert eventually(fn -> Enum.at(objectives(id, @saving), 2) == 1 end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "the first wave comes 5 s after the start, each next one 5 s after the last one is dead" do
+      h = QuestHoldouts.get(@saving_step)
+      assert Holdout.initial_delay_ms(h) == 5_000
+      assert Holdout.clear_pause_ms(h) == 5_000
+      assert Holdout.max_time_ms(h) == 180_000
+    end
+
+    test "saved, he thanks the player and runs off, which does the last step; then he is back for the next one",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.2)
+      %{escape: %{path: path}} = QuestHoldouts.get(@saving_step)
+      guid = at_the_mineralogist(zone, id)
+      [%{spawn_position: home}] = creatures_of(zone, @mineralogist, ledge(), 5.0)
+      talk_to_the_mineralogist(zone, guid)
+      stop_clock(zone, 3_000)
+      for {_, expected} <- @sandthorne, do: kill(zone, sandthorne(zone, expected), guid)
+      assert ending() == {367, @success}
+
+      # Somebody else on the step cannot start it with him while he is on his way.
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      other = at_the_mineralogist(zone, id + 1)
+      Instance.activate_unit(zone, other, mineralogist(zone).entity.guid)
+      assert_action(zone, {:say, {:creature_id, @mineralogist}, {:text_id, 538_882}}, @patience)
+      assert_action(zone, {:move_path, {:creature_id, @mineralogist}, ^path, _}, @patience)
+      assert script(zone, "PathHoldout") == nil
+      assert objectives(id, @saving) == [1, 1, 1, 0]
+
+      # (the quest is done, for who won alone)
+      assert eventually(fn -> objectives(id, @saving) == [1, 1, 1, 1] end, @patience)
+      assert objectives(id + 1, @saving) == [1, 1, 0, 0]
+
+      assert eventually(
+               fn -> distance(place_of_the_mineralogist(zone), home) < 0.5 end,
+               @patience
+             )
+
+      talk_to_the_mineralogist(zone, other)
+      assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "away from his ledge when the script is loaded anew, he goes back to it", %{zone: zone} do
+      %{escape: %{path: path}} = QuestHoldouts.get(@saving_step)
+
+      [%{entity: %{guid: chief}, spawn_position: home}] =
+        creatures_of(zone, @mineralogist, ledge(), 5.0)
+
+      # The end of his way, where the script that would have sent him home was unloaded.
+      :ok =
+        Instance.update_creature(
+          zone,
+          chief,
+          &Map.put(%{&1 | entity: %{&1.entity | position: List.last(path)}}, :move, nil)
+        )
+
+      assert distance(place_of_the_mineralogist(zone), home) > 40.0
+
+      trigger(zone, "QuestHoldouts", :on_load, [])
+
+      assert eventually(
+               fn -> distance(place_of_the_mineralogist(zone), home) < 0.5 end,
+               @patience
+             )
+
+      assert script_errors(zone) == []
+    end
+
+    test "he calls for help, and says a line as each wave comes; a lost one starts when he is talked to again",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.2)
+      guid = at_the_mineralogist(zone, id)
+
+      for text <- [393_703, 393_707],
+          do:
+            assert_action(zone, {:say, {:creature_id, @mineralogist}, {:line, ^text}}, @patience)
+
+      talk_to_the_mineralogist(zone, guid)
+      assert next_wave() == {367, 0}
+      assert_action(zone, {:say, {:creature_id, @mineralogist}, {:text_id, 329_272}}, @patience)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {367, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+
+      # (longer than the pause after which one that a step of its own started would begin again)
+      Process.sleep(5_000)
+      assert script(zone, "PathHoldout") == nil
+      talk_to_the_mineralogist(zone, guid)
+      assert next_wave() == {367, 0}
+      assert objectives(id, @saving) == [1, 1, 0, 0]
+      assert script_errors(zone) == []
+    end
+
+    test "a player who comes while it is on takes part, and both have saved him", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = at_the_mineralogist(zone, id)
+      talk_to_the_mineralogist(zone, guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {367, 0}
+
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      test = self()
+      relay = spawn_link(fn -> relay(test) end)
+      at_the_mineralogist(zone, other, connection(relay))
+      assert_receive {:other, {:sent, :server_path_soldier_holdout_status, _, _}}, @patience
+
+      for {_, expected} <- @sandthorne, do: kill(zone, sandthorne(zone, expected), guid)
+
+      for player <- [id, other],
+          do: assert(eventually(fn -> objectives(player, @saving) == [1, 1, 1, 1] end, @patience))
+
+      assert script_errors(zone) == []
+    end
+
+    test "who goes away has lost it, and nothing is in the way of the next one", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = at_the_mineralogist(zone, id)
+      [%{spawn_position: home}] = creatures_of(zone, @mineralogist, ledge(), 5.0)
+      talk_to_the_mineralogist(zone, guid)
+      assert next_wave() == {367, 0}
+      {_, first_wave} = hd(@sandthorne)
+      _ = sandthorne(zone, first_wave)
+
+      {x, y, z} = ledge()
+      Instance.player_moved(zone, guid, {x - 200.0, y, z}, nil)
+      assert ending() == {367, @fail_leave}
+      assert objectives(id, @saving) == [1, 1, 0, 0]
+
+      # (he never left his place, and the attackers go with the run)
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, 5_000)
+      assert distance(place_of_the_mineralogist(zone), home) < 0.5
+
+      left = fn ->
+        for creature <- Map.keys(first_wave),
+            c <- creatures_of(zone, creature, ledge(), 30.0),
+            c.entity.health > 0,
+            do: creature
+      end
+
+      assert eventually(fn -> left.() == [] end, @patience)
+
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      test = self()
+      relay = spawn_link(fn -> relay(test) end)
+      second = at_the_mineralogist(zone, other, connection(relay))
+      talk_to_the_mineralogist(zone, second)
+      assert_receive {:other, {:sent, :server_path_soldier_hold_out_next_wave, _, _}}, @patience
+      _ = sandthorne(zone, first_wave)
+      assert script_errors(zone) == []
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
+
+  defp ledge, do: QuestHoldouts.get(@saving_step).position
+
+  defp at_the_mineralogist(zone, id, conn \\ connection()) do
+    save(id, @saving, 1, [1, 1, 0, 0])
+
+    hardy(zone, conn,
+      id: id,
+      position: ledge(),
+      character: [level: 45, faction_id: 166],
+      health: 50_000_000
+    )
+  end
+
+  defp mineralogist(zone) do
+    [unit] = creatures_of(zone, @mineralogist, ledge(), 100.0)
+    unit
+  end
+
+  defp talk_to_the_mineralogist(zone, guid),
+    do: Instance.activate_unit(zone, guid, mineralogist(zone).entity.guid)
+
+  # Where he is now, on his way too.
+  defp place_of_the_mineralogist(zone),
+    do: CreatureCombat.current_position(mineralogist(zone), System.monotonic_time(:millisecond))
+
+  # The living attackers of a wave (`%{creature => count}`), once they are all there. (Others of the camp stand from
+  # 50 m on.)
+  defp sandthorne(zone, expected) do
+    here = fn ->
+      for id <- Map.keys(expected),
+          c <- creatures_of(zone, id, ledge(), 30.0),
+          c.entity.health > 0,
+          do: c
+    end
+
+    count = fn -> Enum.frequencies_by(here.(), & &1.entity.creature_id) end
+    assert eventually(fn -> count.() == expected end, @patience), inspect(count.())
+    here.()
+  end
 
   # A player of the quest's own faction on the first step of a quest of Wilderrun, at its marker, or as far east of it as
   # told.

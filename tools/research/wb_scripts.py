@@ -80,10 +80,6 @@ def lifecycle(slug, default=False, plates=None, countdown_ms=120000):
     return b
 
 
-def reset(slug):
-    return [{'signal': 'map', 'name': 'boss_reset', 'data': {'boss': slug}}]
-
-
 # -- Metal Maw ----------------------------------------------------------------------------------------------
 
 def metal_maw():
@@ -98,9 +94,8 @@ def metal_maw():
                   'No guide gives a cadence, a phase or an enrage for him; the fight is one phase.' % PATCH_0929),
         'world_boss': lifecycle('metal-maw'),
         'encounter': {
-            'creature_id': 24740, 'name': 'Metal Maw', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 24740, 'name': 'Metal Maw', 'leash_range': 100.0,
             'auto_attack': [63334],
-            'on_reset': reset('metal-maw'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess',
                         'basis': 'no phase or enrage is documented for Metal Maw; the Reloaded notes list only attacks'}],
             'abilities': [
@@ -120,11 +115,11 @@ def metal_maw():
                    'he takes off, fires from both hands for 15 s and crashes (Proxies 40910 / 40991 / 41024)'),
                 triggered('Reckless Bombardment (left hand)', 40911, 'Reckless Bombardment',
                           'a 3 m circle under a random player each second for the channel\'s 15 s (40910: channel 15000, pulse 1000)',
-                          'random_player', hazard={'creature': HAZARD_UNIT, 'linger_ms': 1500, 'faction': 881},
+                          'random_player', hazard={'creature': HAZARD_UNIT, 'linger_ms': 2000, 'faction': 881},
                           burst={'count': 15, 'every_ms': 1000}),
                 triggered('Reckless Bombardment (right hand)', 40992, 'Reckless Bombardment',
                           'the same from the right hand (40991: channel 15000, pulse 1000)',
-                          'random_player', hazard={'creature': HAZARD_UNIT, 'linger_ms': 1500, 'faction': 881},
+                          'random_player', hazard={'creature': HAZARD_UNIT, 'linger_ms': 2000, 'faction': 881},
                           burst={'count': 15, 'every_ms': 1000}),
                 triggered('Crash', 41024, 'Reckless Bombardment', 'he lands on a player: a 16 m circle and a 15 to 70 m ring (cast 3.0 s)',
                           'random_player'),
@@ -147,9 +142,8 @@ def metal_maw_prime():
                   'that he is untargetable when he flies up to fire lasers (%s); no guide gives a cadence or a phase.' % GAISCIOCH),
         'world_boss': lifecycle('metal-maw-prime'),
         'encounter': {
-            'creature_id': 26190, 'name': 'Metal Maw Prime', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 26190, 'name': 'Metal Maw Prime', 'leash_range': 100.0,
             'auto_attack': [83009],
-            'on_reset': reset('metal-maw-prime'),
             'phases': [
                 {'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase is documented'},
                 {'id': 2, 'health_below': 60, 'on_enter': [{'cast': 83006, 'target': 'self'}], 'provenance': 'guess',
@@ -202,9 +196,8 @@ def scorchwing():
                   'first egg at 120 s; every cadence.' % (DULFY_WB, PATCH_0911)),
         'world_boss': lifecycle('scorchwing', default=True),
         'encounter': {
-            'creature_id': 53918, 'name': 'Scorchwing', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 53918, 'name': 'Scorchwing', 'leash_range': 100.0,
             'auto_attack': [76065, 76066],
-            'on_reset': reset('scorchwing'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess',
                         'basis': 'her phases are the timed Fixated / egg cycle of the module, not health thresholds (none is documented)'}],
             'abilities': [
@@ -239,9 +232,8 @@ def dreamspore():
                   'cadences, the pods\' lifetime, what the hallucination does.' % (PATCH_0929, GAISCIOCH)),
         'world_boss': lifecycle('dreamspore', default=True),
         'encounter': {
-            'creature_id': 30921, 'name': 'Dreamspore', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 30921, 'name': 'Dreamspore', 'leash_range': 100.0,
             'auto_attack': [80063, 80064],
-            'on_reset': reset('dreamspore'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented'}],
             'abilities': [
                 ab('Pollinate', 80065, 10000, 24000, 3000, 'target', 'three cones one after the other (100 degrees, 40 m), a knockback each'),
@@ -279,15 +271,14 @@ def gargantua():
                   'a 27 s cast, a signal and a despawn, no damage); where the bubble is.' % (GAISCIOCH, PATCH_0929, JH_GARG)),
         'world_boss': lifecycle('gargantua'),
         'encounter': {
-            'creature_id': 56829, 'name': 'Gargantua', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 56829, 'name': 'Gargantua', 'leash_range': 100.0,
             'auto_attack': [82914, 82915],
-            'on_reset': reset('gargantua'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented for Gargantua'}],
             'abilities': [
                 ab('Neutralize', 82967, 12000, 20000, 2000, 'target',
                    'a 270 degree, 6 m cone round him (cast 1.75 s), magic damage, and its Proxy Lethargic (82929: a snare and less damage dealt)'),
                 ab('Upheaval', 82950, 25000, 35000, 3000, 'self',
-                   'a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); the jump that avoids the rings is #274'),
+                   'a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); none of its rows asks for a jump, so a jump does not avoid them'),
                 ab('Forlorn Rage', 82939, 30000, 45000, 4000, 'random_player',
                    'a 6 m circle follows a player for 2 s (Isolation 82940), then an Isolation Barrier (71981) holds the area for 7.1 s '
                    '(82941) and a knockdown follows (82944)'),
@@ -321,9 +312,8 @@ def grendelus():
                   'is not stopped, where the tower stands, and reading "interrupt" as killing the bomb.' % (DULFY_AREA, GAISCIOCH)),
         'world_boss': lifecycle('grendelus'),
         'encounter': {
-            'creature_id': 33734, 'name': 'Grendelus the Guardian', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 33734, 'name': 'Grendelus the Guardian', 'leash_range': 100.0,
             'auto_attack': [64877, 64878],
-            'on_reset': reset('grendelus'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented for Grendelus'}],
             'abilities': [
                 ab('Infuse Ground', 63215, 8000, 22000, 2000, 'target',
@@ -357,9 +347,8 @@ def king_honeygrave():
                   'healing rate, the cadences.' % (GAISCIOCH, DULFY_WB, PATCH_0929)),
         'world_boss': lifecycle('king-honeygrave'),
         'encounter': {
-            'creature_id': 29688, 'name': 'King Honeygrave', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 29688, 'name': 'King Honeygrave', 'leash_range': 100.0,
             'auto_attack': [64835, 64836],
-            'on_reset': reset('king-honeygrave'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess',
                         'basis': 'the heal phases are the module\'s (invulnerable at 75, 50 and 25% of his health, guess), not data phases'}],
             'abilities': [
@@ -410,9 +399,8 @@ def mechathorn(center=(3755.64, -717.76, -5817.47)):
                   '(58574). Guess: every cadence, which field a generator makes, the probes\' behaviour, the plates.' % (GAISCIOCH, PATCH_0929)),
         'world_boss': lifecycle('mechathorn', plates=plates),
         'encounter': {
-            'creature_id': 44195, 'name': 'Mechathorn', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 44195, 'name': 'Mechathorn', 'leash_range': 100.0,
             'auto_attack': [82942, 82943],
-            'on_reset': reset('mechathorn'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented for Mechathorn'}],
             'abilities': [
                 ab('Seismic Disturbance', 82962, 20000, 50000, 4000, 'target',
@@ -466,9 +454,8 @@ def king_plush():
                   'attack".' % (PATCH_0929, GAISCIOCH)),
         'world_boss': lifecycle('king-plush', default=False),
         'encounter': {
-            'creature_id': 71731, 'name': 'King Plush', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 71731, 'name': 'King Plush', 'leash_range': 100.0,
             'auto_attack': [82445, 82446],
-            'on_reset': reset('king-plush'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented for King Plush'}],
             'abilities': [
                 ab('Whirlwind Uppercut', 82467, 10000, 20000, 2000, 'target',
@@ -482,7 +469,7 @@ def king_plush():
                    'so the 60 degrees behind him are out of it), then Moment of Opportunity (82488: Vulnerable for 7 s) and A Foul Wind Blows '
                    '(82475, a 50 m, 75 degree cone behind him, a damage-over-time and a disorient)'),
                 ab('King Crusher', 82499, 50000, 90000, 5000, 'self',
-                   'Ground Slam: a 14 s cast, damage and a push; read as the "air attack" the players jump (Gaiscioch); the jump is #274'),
+                   'Ground Slam: a 14 s cast, damage and a push; read as the "air attack" the players jump (Gaiscioch), which its rows ask for'),
             ],
             'tuning': tuning(),
             'provenance': 'guess',
@@ -504,9 +491,8 @@ def zoetic():
                   % (DULFY_WB, PATCH_0929, GAISCIOCH, JH_ZOETIC)),
         'world_boss': lifecycle('zoetic', default=False),
         'encounter': {
-            'creature_id': 43506, 'name': 'Zoetic', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 43506, 'name': 'Zoetic', 'leash_range': 100.0,
             'auto_attack': [69613],
-            'on_reset': reset('zoetic'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess', 'basis': 'no phase or enrage is documented for Zoetic'}],
             'abilities': [
                 ab('Flash Flood', 48128, 20000, 55000, 4000, 'self',
@@ -547,9 +533,8 @@ def renhakul():
                   'every first cast, the heal Icy Veins gives.' % (PATCH_0504, PATCH_0607)),
         'world_boss': lifecycle('tower-engineer-renhakul', default=False, countdown_ms=300000),
         'encounter': {
-            'creature_id': 70445, 'name': 'Tower-Engineer Renhakul', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 70445, 'name': 'Tower-Engineer Renhakul', 'leash_range': 100.0,
             'auto_attack': True,
-            'on_reset': reset('tower-engineer-renhakul'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess',
                         'basis': 'his machine cycle is the module\'s timed one, not a health threshold (none is documented)'}],
             'abilities': [
@@ -580,9 +565,8 @@ def sulak():
                   'crew\'s numbers and when the captain comes.'),
         'world_boss': lifecycle('sulak', default=False),
         'encounter': {
-            'creature_id': 44661, 'name': 'Sulak the Xenophage', 'leash_range': 100.0, 'despawn_on_reset': True,
+            'creature_id': 44661, 'name': 'Sulak the Xenophage', 'leash_range': 100.0,
             'auto_attack': [84073, 84074],
-            'on_reset': reset('sulak'),
             'phases': [{'id': 1, 'health_below': 100, 'provenance': 'guess',
                         'basis': 'the Mutated Ship Captain comes at 50% of his health (module): the text says it "has emerged", no source says when'}],
             'abilities': [
@@ -636,12 +620,8 @@ def main(path):
     with open(path) as f:
         data = json.load(f)
     for inst in data['instances']:
-        # Kraggar's hand-written block: his wipe signal names him now that two bosses share his world.
         if inst['slug'] == 'kraggar':
-            for sig in inst['encounters'][0]['script']['encounter'].get('on_reset', []):
-                if sig.get('signal') == 'map':
-                    sig.setdefault('data', {'boss': 'kraggar'})
-            # Kraggar answers a signal that names no boss in the Eastern world he shares (Metal Maw Prime, Grendelus).
+            # Kraggar's block is hand-written. He answers a signal that names no boss in the Eastern world he shares (Metal Maw Prime, Grendelus).
             inst['encounters'][0]['script'].setdefault('world_boss', {})['default_in_world'] = True
         make = BLOCKS.get(inst['slug'])
         if make:
