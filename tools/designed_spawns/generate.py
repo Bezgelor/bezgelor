@@ -1273,6 +1273,24 @@ MISSION_UNITS = {
          'on the loose wire of the map nearest to the eastern controller (prp_wire_eldanwireparts_008): guess'),
     ],
 }
+# Units the capture has at one faction's place, which the other faction's quest needs at its own: quest -> (world, creature,
+# position, yaw, zone, role, prop of the map it is bound to or None, why). The entrances' own rule skips a creature that
+# stands in the world already, and a captured giver is not placed again.
+# "Expedition: Evil from the Ether!" (10112 Exile, 10113 Dominion): the client's map has the same ship and ladder at the marker
+# of each faction's step, the capture Captain Weir (75216) and the transport (70993) at the Exiles' alone (GitHub #4904). The
+# captain's place from the ladder is turned by the difference of the two ladders' yaws; the same turn puts the ship within
+# 0.5 m and the step's marker within 3 m of where they are.
+SECOND_PLACES = {
+    10113: [
+        (51, 70993, (2029.357, -969.716, -911.402), -3.141593, 1151, 'entrance', 7221993,
+         "the transport of quest 10113 on the ladder of the client's map (prop 7221993, PRP_Tools_Ladder_Tan_000, beside "
+         "the ship 7221992) at its step's marker (objective 19330, WorldLocation2 50668): the capture has the unit at the "
+         "Exiles' transport alone, bound to the same ladder (prop 7221995) beside the same ship"),
+        (51, 75216, (2035.246, -969.625, -905.439), 2.854015, 1151, 'giver', None,
+         "giver of quest 10113 beside the transport of its step (WorldLocation2 50668): the capture has Captain Weir beside the Exiles' "
+         "transport alone; the same place and turn from this ladder (prop 7221993) as from that one (prop 7221995), on the terrain"),
+    ],
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -4641,6 +4659,17 @@ def main():
                     out[-1]['quest_checklist_idx'] = index
 
     place_mission_units()
+
+    def place_second_places():
+        for qid, units in sorted(SECOND_PLACES.items()):
+            for world, cid, pos, yaw, zone, role, prop, why in units:
+                if not place(world, cid, pos, zone, qid, role, why, 0):
+                    sys.exit('SECOND_PLACES: creature %d of quest %d has no room at its place' % (cid, qid))
+                out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True)
+                if prop:
+                    out[-1].update(active_prop_id=prop, keep_height=True)
+
+    place_second_places()
 
     # A creature none of the client's rows places, where Jabbithole's users saw it for that quest
     # (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py: the median of its
