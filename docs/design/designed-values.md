@@ -14345,6 +14345,11 @@ first; everything after them is ours and gives way to any recording of the event
   no other step names their unit and none is spawned). Basis:
   client table link (derived). **Our choice:** a kill of the Webwood Cocoon 32512 counts for 12584. No client
   data says so. Where: `quest/objective_rules.ex`, `faction.ex`. Status: designed.
+- **"Out For Lunch" (6887): a Radiant Soldier comes out of a destroyed Webwood Cocoon** (#4450). Basis: the step's text
+  289109 names the cocoon 32512 and the soldier 32771, whom no capture places. The soldier stands on the ground under the
+  cocoon 0.5 s after it is destroyed by a player on the quest, runs off 2 s later as a thawed animal does (`Zone.Thaw`: 16 m
+  at 8 m/s, away from the player) and is gone. Where: `Scripts.WebwoodCocoons`. Status: derived (who comes out);
+  designed (the times, the run).
 - **A "Defeat" step on its own unit counts that unit's kill** (2026-12-04, reports 358, 536, 919). An
   ActivateEntity step whose `data` is the unit it names, and whose short text begins with "Defeat" or "Challenge
   and Defeat", is done by killing that unit: "The Root of Treachery" (6047) step 9252, Mercenary Arkos 33767 (data
