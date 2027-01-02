@@ -50,6 +50,7 @@ defmodule BezgelorProtocol.Packets.World.Guild do
       motd, info, queue_state, pvp, created_days_ago}`
     * withdraw info: `%{money: n, tabs: [n * 10], repair: n}`
     * event entry: `%{id, type, character_id, item_id, amount, extra, days_ago}`
+      (`days_ago`: the entry's age in days, zero or more)
     * bank item: an `Item` as `BezgelorProtocol.Packets.World.NetworkItem` writes it
 
   Guild types: 1 guild, 2 circle, 3 war party, 4-6 arena teams (2v2, 3v3, 5v5),
@@ -217,6 +218,9 @@ defmodule BezgelorProtocol.Packets.World.Guild do
   end
 
   @doc false
+  # The age goes out as a negative offset from now. The client adds it to its clock for the
+  # guild news (0x14057e331) and turns its sign for the bank logs' `fOccuredAgoDays`
+  # (0x14057dddd): a positive one is an age below zero there, which the add-on shows as a minute.
   def event_entry(writer, e) do
     writer
     |> PacketWriter.write_uint64(e.id)
@@ -225,7 +229,7 @@ defmodule BezgelorProtocol.Packets.World.Guild do
     |> PacketWriter.write_uint64(e.item_id)
     |> PacketWriter.write_uint64(e.amount)
     |> PacketWriter.write_uint64(Map.get(e, :extra, 0))
-    |> PacketWriter.write_float32(e.days_ago * 1.0)
+    |> PacketWriter.write_last_online_days(e.days_ago)
   end
 
   @doc false
