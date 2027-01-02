@@ -149,8 +149,10 @@ defmodule BezgelorWorld.Sweep.Scope do
   def places(creature_id) do
     scene = BezgelorWorld.Scripts.HostileNegotiations
     hold_line = BezgelorWorld.Scripts.HoldTheLine
+    caller = BezgelorWorld.Scripts.RavagerDrum.caller(creature_id)
 
     cond do
+      caller != nil -> places(caller)
       creature_id in scene.attackers() -> [scene.site()]
       creature_id in hold_line.attackers() -> hold_line.sites()
       (sites = holdout_sites(creature_id)) != [] -> sites

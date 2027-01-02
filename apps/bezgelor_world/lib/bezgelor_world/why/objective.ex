@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Why.Objective do
   alias BezgelorData.{Names, Store}
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
   alias BezgelorWorld.Quest.{Info, KillCredit, ObjectiveRules, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Scripts.RavagerDrum
   alias BezgelorWorld.TeleportShortcuts
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
@@ -79,6 +80,9 @@ defmodule BezgelorWorld.Why.Objective do
         beasts = BezgelorData.Paths.target_group_creatures(objective.target_group)
         placed = TeleportShortcuts.spawn_worlds(beasts)
         Enum.filter(beasts, &is_map_key(placed, &1))
+
+      (called = RavagerDrum.called_for(objective.id)) != [] ->
+        called
 
       true ->
         fun.(objective)
@@ -583,6 +587,11 @@ defmodule BezgelorWorld.Why.Objective do
             {"here",
              "#{name}: #{count.alive} in this area, not near you#{nearest(count.nearest)}.",
              count.nearest}
+
+          (caller = RavagerDrum.caller(id)) != nil ->
+            {"called",
+             "#{name}: not here now. It comes when you use the #{creature_name(caller)} during this step.",
+             nil}
 
           count.dead > 0 ->
             {"dead", "#{name}: all defeated for now; they come back after a while.", nil}

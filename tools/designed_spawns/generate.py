@@ -1562,7 +1562,10 @@ EXPEDITION_NPCS = {71764}
 # player still outside. A copy the rule stood there looked like the receiver and took nothing in: the client's gate on
 # him, Prerequisite 19203, is the dungeon's own event objective 1695 Active, which is never so out there.
 DUNGEON_NPCS = {47082}
-NOT_OPEN_WORLD = TRAINING_ROOM | EXPEDITION_NPCS | DUNGEON_NPCS
+# A unit another one calls: the Ravager (17355) of "Defeating the Ravager" (4732) comes when a player on the step beats the
+# Vishal Thun Ritual Drum (17341): `BezgelorWorld.Scripts.RavagerDrum` spawns it at the step's marker (#1376).
+CALLED_UNITS = {17355}
+NOT_OPEN_WORLD = TRAINING_ROOM | EXPEDITION_NPCS | DUNGEON_NPCS | CALLED_UNITS
 
 
 def encounter_bosses():
