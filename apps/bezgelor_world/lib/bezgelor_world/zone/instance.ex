@@ -15623,7 +15623,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
           # Aimed at, not used up (the ball of Hearts To Grow 6594): the unit stays in view.
           not BezgelorWorld.Quest.ZoneAbilities.spends_unit?(spell4_id) ->
-            state |> use_unit(guid, unit_id) |> use_units_hit(guid, spell4_id, hit)
+            state
+            |> show_cast(guid, spell4_id, unit_id)
+            |> use_unit(guid, unit_id)
+            |> use_units_hit(guid, spell4_id, hit)
 
           # (It goes when the spell's own DespawnUnit would take it, so the player sees it frozen or blown up.)
           true ->
@@ -15638,6 +15641,27 @@ defmodule BezgelorWorld.Zone.Instance do
 
       nil ->
         ScriptHooks.spell_cast(state, guid, spell4_id, hit, &script_effect/2)
+    end
+  end
+
+  # The visuals of a quest ability that has none of its own (`ZoneAbilities.shown_spell/1`): the player's
+  # motion and the ball that flies to the unit the cast is for. No effect row runs, so its Go need not wait
+  # for one.
+  defp show_cast(state, guid, spell4_id, unit_id) do
+    case BezgelorWorld.Quest.ZoneAbilities.shown_spell(spell4_id) do
+      nil ->
+        state
+
+      shown ->
+        request = %{
+          spell4_id: shown,
+          target_id: unit_id,
+          user_initiated: false,
+          visual_only: true,
+          early_go: true
+        }
+
+        script_effect(state, {:player_cast, guid, request})
     end
   end
 

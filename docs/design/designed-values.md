@@ -12145,7 +12145,17 @@ first; everything after them is ours and gives way to any recording of the event
   cast counts the nearest unit of the open step within the Proxy's 20 m. The
   units are aimed at, not used up (`spends_unit: false`): they stay in the
   player's view, so the Brood-Mother can take the quest in. The lake step
-  (10548) is a place (its marker). The ball's flight (the Proxy) is not shown.
+  (10548) is a place (its marker). The ball: neither spell draws one (34698 has
+  no visual, the Proxy's Spell4ClientMissile 4422 has no model), but the quest's
+  Spell4 35778 "Q6594 - Ball Missile - Player" does: the caster plays
+  Default_Throw with a sound (Spell4Visual 12332), and 500 ms later a blue pearl
+  flies at 15 m/s from the caster to the primary target (Spell4ClientMissile
+  4430, `targetFlags` 0x2). A kick that counts casts it at the counted unit for
+  its visuals alone (`shown_spell4_id` in the file; `ZoneAbilities.shown_spell/1`,
+  `Zone.Instance` `show_cast/4`). That this spell shows the kick, and not only
+  the game of catch its siblings for the Pell and the Lopp (35664, 35777) are
+  for, is our choice; no other player motion is tagged with the quest. The
+  Proxy's impact and the knockdown it plays on every unit it hits are not shown.
   Status: designed, client check pending.
 - **Sylvan Test of Spirit (7023) as recorded** (GitHub #3918, #1075, #2685; a recording of the live servers,
   [Wildstar Quest Trials Of Matria, 2016](https://www.youtube.com/watch?v=L5Cy1bhWilY), 1:04 to 2:46;
