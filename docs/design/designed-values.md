@@ -19932,6 +19932,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `test/teleporters_test.exs`. **On by default** (a player can only gain a way out); `config :bezgelor_world,
   :teleporters_off, [ids]` turns them off, and replaces the default list (`cr25652-nest:down` stays off only if it is
   listed too). Status: guess.
+- **Exo-Lab A37, the Main Augmentation Area: the teleporter pad the map draws leads out to the hall** (2027-01-01, GitHub
+  #4115: no way out but to recall). The client's map has the pad (prp_floor_pod_teleport_002 and its sign) at WorldLocation2
+  24942; the way out was triggered at the zone's exit marker 20223 only, 8.1 m beside it on the bare floor. The A37 pad
+  markers come in pairs of two ends (24935 and 24936, 24937 and 24938), which leaves 24942 for 24941, the hall's pad. The
+  old trigger stays, as the place where the way in lands. Where: `eldan_teleporters.json` (`a37-main-floor:out`, rule designed,
+  kept by `tools/teleporters/generate.py`), `test/teleporters_test.exs`. Status: derived.
   1424 and a Discord report: after the kill, the whirlwind back did nothing; landing changed and turned on
   2026-12-13, issue 510). The Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice: at the
   tower, beside step 8197's marker 17720, and at the nest's edge (-4337.4, -721.9, -1932.4), 82 m from Bride

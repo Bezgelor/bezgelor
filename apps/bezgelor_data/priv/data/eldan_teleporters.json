@@ -6035,6 +6035,53 @@
    "to_marker": 24942
   },
   {
+   "basis": "Report 4519 (GitHub #4115): a player in the Main Augmentation Area found no way out but to recall. The client's map draws the area's teleporter pad (prp_floor_pod_teleport_002, with its sign) at WorldLocation2 24942, and the trigger of wl24941-wl20223:out is at the zone's exit marker 20223, 8.1 m beside it on the bare floor, so a step onto the pad did nothing. The A37 pad markers come in pairs, one end each (24935 and 24936, 24937 and 24938), and 24942 is the one left for 24941, the hall's pad: it leads there.",
+   "from": {
+    "position": [
+     -5102.885,
+     -1216.702,
+     370.127
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1352
+   },
+   "from_marker": 24942,
+   "id": "a37-main-floor:out",
+   "name": "Exo-Lab A37 - Main Augmentation Area: the pad out to the hall",
+   "one_way": "the hall's pad (wl24941-wl20223:in) lands at the zone's exit marker, WorldLocation2 20223, 8 m from this pad, and that place is its reverse",
+   "provenance": "derived",
+   "quests": [
+    5905
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -4980.111,
+     -1142.236,
+     409.631
+    ],
+    "position": [
+     -4980.282,
+     -1146.898,
+     410.088
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1772
+   },
+   "to_marker": 24941
+  },
+  {
    "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it. The client's map draws one Eldan teleporter pod at the entrance, under WorldLocation2 38712 (the exit location of WorldZone 2593, on the pod's top), and a recording shows the player arrive standing on it (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s). The way out on the same pod is taken from the pads in this file that work both ways; no recording shows a player leave by it. The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51).",
    "exit": "instance",
    "from": {

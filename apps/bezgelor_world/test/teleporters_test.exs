@@ -796,6 +796,38 @@ defmodule BezgelorWorld.TeleportersTest do
     end
   end
 
+  # GitHub #4115: the client draws the area's teleporter at WorldLocation2 24942; the trigger of the way out stood at the
+  # zone's exit marker 20223, on the bare floor 8 m beside it.
+  describe "the pad out of Exo-Lab A37's Main Augmentation Area" do
+    @arrival {-5102.361, -1220.112, 362.009}
+    @pad {-5102.885, -1216.702, 370.127}
+    @hall {-4980.111, -1142.236, 409.631}
+
+    test "a player who arrives in the area and steps onto its pad comes out in the hall" do
+      pads = Teleporters.for_world(22)
+
+      # The way in, from the hall's pad, lands beside the pad and not on it.
+      into = Teleporters.get("wl24941-wl20223:in")
+      assert Teleporters.destination(into).position == @arrival
+      assert {nil, state} = Teleporters.step(pads, @arrival, nil)
+
+      assert {out, _state} = Teleporters.step(pads, @pad, state)
+      assert out, "the pad at 24942 does nothing"
+      assert Teleporters.destination(out).world_id == 22
+      assert Teleporters.destination(out).position == @hall
+    end
+
+    test "so does a player the Augmentation Chamber's pads have brought back" do
+      pads = Teleporters.for_world(22)
+
+      for id <- ["a37-chamber-east:return", "a37-chamber-west:return"] do
+        landed = Teleporters.destination(Teleporters.get(id)).position
+        {nil, state} = Teleporters.step(pads, landed, nil)
+        assert {%{id: "a37-main-floor:out"}, _} = Teleporters.step(pads, @pad, state)
+      end
+    end
+  end
+
   defp destination_position(%{to: %{position: p}}), do: p
   defp offset({x, y, z}, d), do: {x + d, y, z}
 
