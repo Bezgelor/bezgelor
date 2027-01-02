@@ -9,12 +9,18 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     * **Exit Power** (objective 1817; reference: 100 points to escape): one point
       every 4 s and four more for each Null and Void solved (designed: the
       source gives the goal, not the gain).
-    * **Disintegration Sequence** (46725, the JSON's): "Avatus sets his focus on X!".
-    * **Null and Void** (69485, cast 10 s, r150; reference: pillars every 45-75 s,
-      10 s timeout, "turn off 4 pillars or wipe"): four Circuit Breakers (48439,
+    * **The timetable** (reference, RaidCore and LUI BossMods): from the pull the first Data Devourer comes after 10 s and
+      Null and Void after 45 s; then a Devourer every 15 s and Null and Void every 50 s. Each intermission begins them anew,
+      with the beam: 44 s (beam), 53 s (Devourer) and 58 s (Null and Void) after the Secure Sector ports are announced, 58,
+      68 and 75 s after the Vertical Locomotion ports are. The pull's first beam and its interval are the guess they were.
+    * **Disintegration Sequence**: "Avatus sets his focus on X!" marks a random player for 15 s (Mark of Enmity, 47160;
+      derived). The beam comes down where they stand (46725, a circle of 5 m, 3 s), burns whoever is in it every half second
+      (46727) and goes after them, and every second it leaves ground behind that burns for 15 s more (69579; derived: the rows
+      of 46727). That it goes at 5 m/s is designed: who keeps running gets away from it.
+    * **Null and Void** (69485, cast 10 s, r150; reference: 10 s timeout, "turn off 4 pillars or wipe"): four Circuit Breakers (48439,
       63,543 health, derived) stand on a 22 m ring; each switched off (activated,
       or destroyed) counts; all four within 10 s and it passes, else the raid dies.
-    * **Data Devour** (47012, cast 10 s; reference: devourers every 10-68 s): a Data
+    * **Data Devour** (47012, cast 10 s): a Data
       Devourer (48771, 47,214 health, derived) runs from the room's edge to a floor
       cube and eats it (cast 10 s); one alive when the cast ends destroys the cube:
       "Malware Byter" (2522) is lost and anyone within 5 m of it falls.
@@ -34,6 +40,7 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   require Logger
 
   alias BezgelorCore.Telegraph
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 157
@@ -50,15 +57,14 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
 
   @power_every 4_000
   @void_power 4
-  @void_first 30_000
-  @void_min 45_000
-  @void_max 75_000
+  # reference (RaidCore, LUI BossMods): the pull, and from one to the next
+  @void_first 45_000
+  @void_every 50_000
   @void_ms 10_200
   # The breaker's and the devourer's are the client's creature formula (derived).
   @breaker_health 63_543
-  @devourer_first 20_000
-  @devourer_min 10_000
-  @devourer_max 68_000
+  @devourer_first 10_000
+  @devourer_every 15_000
   @devourer_walk 6_000
   @devour_ms 10_200
   @devourer_health 47_214
@@ -67,6 +73,28 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   @fall_radius 5.0
   @format_at [40, 80]
   @omega_at [20, 60]
+  # reference (the same two): the first of each after an intermission is announced
+  @after_secure [beam: 44_000, devourer: 53_000, void: 58_000]
+  @after_jump [beam: 58_000, devourer: 68_000, void: 75_000]
+  # Mark of Enmity, the beam, what it burns and the ground it leaves. Its unit is the room's unseen one.
+  @mark 47_160
+  @beam 46_725
+  @burn 46_727
+  @sector 69_579
+  @beam_unit 48_556
+  @beam_first 20_000
+  @beam_every 44_000
+  @marked_ms 15_000
+  @aim_ms 3_000
+  @chase_ms 500
+  @sector_every 2
+  # designed (m/s)
+  @chase_speed 5.0
+  @sector_ms 15_000
+  # ChatChannelType Datachron.
+  @datachron 23
+  # (what he casts beside a cast under way neither turns him nor ends that)
+  @beside [keep_rotation: true, keep_cast: true]
   @format_ms 15_200
   @obliterate_ms 5_200
   @wall_radius 7.0
@@ -86,14 +114,14 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
         end
 
       {[{:set_flags, :self, %{invulnerable: true, stationary: true}}],
-       Map.merge(state(ctx), %{centre: centre, power: 0, marks: [], blocks_lost: 0, breakers_off: 0, voiding: false, devourers: 0, lost_cubes: [], hiding: false, done: false})}
+       Map.merge(state(ctx), %{centre: centre, power: 0, marks: [], blocks_lost: 0, breakers_off: 0, voiding: false, devourers: 0, beams: 0, lost_cubes: [], hiding: false, done: false})}
     end)
   end
 
   @impl true
   def on_enter_combat(target, ctx) do
     Encounter.chain(super(target, ctx), ctx, fn ctx ->
-      {[{:timer, :power, @power_every}, {:timer, :void, @void_first}, {:timer, :devourer, @devourer_first}, {:public_event, :set, @event, {@power_objective, 0}}],
+      {[{:timer, :power, @power_every}, {:timer, :void, @void_first}, {:timer, :devourer, @devourer_first}, {:timer, :beam, @beam_first}, {:public_event, :set, @event, {@power_objective, 0}}],
        %{state(ctx) | power: 0, marks: []}}
     end)
   end
@@ -127,8 +155,9 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
         Logger.info("[Script] Volatility Lattice: Avatus prepares to delete all data!", zone_id: ctx.world_id)
         mechanic(ctx, "null_and_void", "started")
 
-        {[{:yell, :self, "Avatus prepares to delete all data!"}, {:cast, :self, @null_and_void, :self}] ++
-           breakers ++ [{:timer, :breaker_flags, 300}, {:timer, :void_end, @void_ms}, {:timer, :void, Enum.random(@void_min..@void_max)}],
+        {announce(ctx, "Avatus prepares to delete all data!") ++
+           [{:cast, :self, @null_and_void, :self}] ++
+           breakers ++ [{:timer, :breaker_flags, 300}, {:timer, :void_end, @void_ms}, {:timer, :void, @void_every}],
          %{s | voiding: true, breakers_off: 0}}
     end
   end
@@ -168,7 +197,7 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
          {:spawn, @devourer, {cx + 45.0 * :math.cos(a), cy, cz + 45.0 * :math.sin(a)}, %{tag: tag, faction: 1209, level: 50}},
          {:timer, {:devourer_setup, tag, cube}, 300},
          {:timer, {:devourer_eat, tag, cube}, @devourer_walk},
-         {:timer, :devourer, Enum.random(@devourer_min..@devourer_max)}
+         {:timer, :devourer, @devourer_every}
        ], %{s | devourers: n}}
     end
   end
@@ -198,6 +227,67 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     end
   end
 
+  # -- the beam --------------------------------------------------------------------------------------------
+
+  def on_timer(:beam, _data, ctx) do
+    s = state(ctx)
+
+    cond do
+      s.phase == nil or s.done ->
+        :ok
+
+      player = focus(ctx) ->
+        n = s.beams + 1
+        tag = {:beam, n}
+        beam = {:spawned, tag}
+        mechanic(ctx, "disintegration_sequence", "started")
+
+        {announce(ctx, "Avatus sets his focus on #{player.name}!") ++
+           [
+             {:cast, :self, @mark, player.guid, @beside},
+             {:spawn, @beam_unit, player.position,
+              %{tag: tag, faction: 1209, level: 50, inherit_stats: true}},
+             {:set_flags, beam,
+              %{invulnerable: true, passive: true, never_fights: true, untargetable: true}},
+             {:auto_attack, beam, false},
+             {:cast, beam, @beam, beam, skip_proxies: [@burn]},
+             {:timer, {:beam_burns, tag, player.guid}, @aim_ms},
+             {:timer, {:beam_ends, tag}, @marked_ms},
+             {:timer, :beam, @beam_every}
+           ], %{s | beams: n}}
+
+      true ->
+        [{:timer, :beam, 5_000}]
+    end
+  end
+
+  def on_timer({:beam_burns, tag, guid}, _data, ctx) do
+    if Context.spawned(ctx, tag) == [],
+      do: :ok,
+      else: [
+        {:cast, {:spawned, tag}, @burn, {:spawned, tag},
+         field: true, follow_target: true, skip_proxies: [@sector]}
+        | chase(ctx, tag, guid, 0)
+      ]
+  end
+
+  def on_timer({:beam_chases, tag}, {guid, n}, ctx),
+    do: if(Context.spawned(ctx, tag) == [], do: :ok, else: chase(ctx, tag, guid, n))
+
+  # The ground it burned lies where the beam was as it was cast, so its unit stays until the last of that is out.
+  def on_timer({:beam_ends, tag}, _data, _ctx) do
+    beam = {:spawned, tag}
+
+    [
+      {:cancel_timer, {:beam_chases, tag}},
+      {:stop_casting, beam},
+      {:stop, beam},
+      {:timer, {:beam_gone, tag}, @sector_ms + 1_000}
+    ]
+  end
+
+  def on_timer({:beam_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+
   # -- Format C:\ and Obliterate ----------------------------------------------------------------------------
 
   def on_timer(:format, _data, ctx) do
@@ -217,7 +307,9 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
       Logger.info("[Script] Volatility Lattice: Format C:\\", zone_id: ctx.world_id)
       mechanic(ctx, "format", "started")
 
-      {[{:cast, :self, @format, :self}] ++ walls ++ [{:timer, :wall_flags, 300}, {:timer, :obliterate, @format_ms}], %{s | hiding: true}}
+      {announce(ctx, "The Secure Sector Enhancement Ports have been activated!") ++
+         anew(@after_secure) ++
+         [{:cast, :self, @format, :self}] ++ walls ++ [{:timer, :wall_flags, 300}, {:timer, :obliterate, @format_ms}], %{s | hiding: true}}
     end
   end
 
@@ -263,6 +355,40 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     end
   end
 
+  defp focus(ctx) do
+    case for p <- Context.reached(ctx, Context.players(ctx)), p.alive?, do: p do
+      [] -> nil
+      players -> Enum.random(players)
+    end
+  end
+
+  # A step of the beam after the one it marks (who has fallen or left is followed no more), and every second the ground
+  # it stands on.
+  defp chase(ctx, tag, guid, n) do
+    beam = {:spawned, tag}
+
+    left =
+      if rem(n, @sector_every) == 0,
+        do: [{:cast, :self, @sector, beam, [{:field, true} | @beside]}],
+        else: []
+
+    after_them =
+      case Context.player(ctx, guid) do
+        %{alive?: true, position: to} -> [{:move_to, beam, to, @chase_speed}]
+        _ -> []
+      end
+
+    left ++ after_them ++ [{:timer, {:beam_chases, tag}, @chase_ms, {guid, n + 1}}]
+  end
+
+  # As the Datachron says it, to everyone in the room.
+  defp announce(ctx, text),
+    do:
+      for(
+        p <- Context.players(ctx),
+        do: {:packet, p.guid, %ServerChat{channel_type: @datachron, text: text, unit_id: 0}}
+      )
+
   # -- switches -----------------------------------------------------------------------------------------------
 
   @impl true
@@ -303,13 +429,18 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
       if power >= 100 do
         escape(ctx, s, meter)
       else
-        {meter ++ Enum.flat_map(due, &stage/1) ++ [{:timer, :power, @power_every}], s}
+        {meter ++ Enum.flat_map(due, &stage(&1, ctx)) ++ [{:timer, :power, @power_every}], s}
       end
     end
   end
 
-  defp stage(m) when m in @format_at, do: [{:timer, :format, 500}]
-  defp stage(m) when m in @omega_at, do: [{:cast, :self, @omega, :self}]
+  defp stage(m, _ctx) when m in @format_at, do: [{:timer, :format, 500}]
+
+  defp stage(m, ctx) when m in @omega_at,
+    do: announce(ctx, "The Vertical Locomotion Enhancement Ports have been activated!") ++ anew(@after_jump) ++ [{:cast, :self, @omega, :self}]
+
+  # (each in place of the one under way)
+  defp anew(times), do: for({name, ms} <- times, do: {:timer, name, ms})
 
   defp escape(ctx, s, meter) do
     Logger.info("[Script] Volatility Lattice: Exit Power 100, the raid escapes", zone_id: ctx.world_id)
@@ -331,7 +462,7 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     Encounter.chain(super(ctx), ctx, fn ctx ->
       s = state(ctx)
       {cleanup(s) ++ [{:public_event, :set, @event, {@power_objective, 0}}, {:set_flags, :self, %{invulnerable: true}}],
-       %{s | power: 0, marks: [], blocks_lost: 0, breakers_off: 0, voiding: false, devourers: 0, lost_cubes: [], hiding: false, done: false}}
+       %{s | power: 0, marks: [], blocks_lost: 0, breakers_off: 0, voiding: false, devourers: 0, beams: 0, lost_cubes: [], hiding: false, done: false}}
     end)
   end
 
@@ -342,7 +473,8 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
 
   defp cleanup(s) do
     devourers = for n <- 1..max(s.devourers, 1), do: {:despawn, {:spawned, {:devourer, n}}}
-    devourers ++ [{:despawn, {:spawned, :breaker}}, {:despawn, {:spawned, :wall}}]
+    beams = for n <- 1..max(s.beams, 1), do: {:despawn, {:spawned, {:beam, n}}}
+    devourers ++ beams ++ [{:despawn, {:spawned, :breaker}}, {:despawn, {:spawned, :wall}}]
   end
 
   defp alive?(ctx, tag), do: Enum.any?(Context.spawned(ctx, tag), &match?(%{alive?: true}, Context.creature(ctx, &1)))

@@ -111,7 +111,8 @@ defmodule BezgelorWorld.Script.Actions do
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
       Breath), `follow_target: true` (its telegraphs that sit on its target, TelegraphDamage targetTypeFlags 0x2, are
-      placed again at each execution where the target then stands: a channel at a unit that moves),
+      placed again at each execution where the target then stands: a channel at a unit that moves; with `field: true` on a
+      unit's cast at itself, a field that goes with that unit: the beam of the Volatility Lattice),
       `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
       Phase Blast spares a player high up in its beam),
       `instant: true` (it goes off at once, without its cast time: the Battlebot Flamethrowers of Bringing Back the

@@ -3360,8 +3360,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
         telegraphs =
           cond do
-            # (a field's stay where its cast placed them: `field_step/2`)
-            Map.get(cast, :field) == true and is_list(Map.get(cast, :telegraphs)) ->
+            # (a field's stay where its cast placed them: `field_step/2`, unless it goes with the unit that holds it,
+            # `follow_target: true`: the beam of the Volatility Lattice)
+            Map.get(cast, :field) == true and is_list(Map.get(cast, :telegraphs)) and not Map.get(cast, :follow_target, false) ->
               cast.telegraphs
 
             followed != nil ->

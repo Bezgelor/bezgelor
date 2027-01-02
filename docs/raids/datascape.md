@@ -202,9 +202,9 @@ the elementals and Avatus.
 
 | Ability | Spell4 | Telegraph | Timing | Notes | Label |
 |---|---|---|---|---|---|
-| Disintegration Sequence / Mark of Enmity | **46725**/46727 (cast 3s, circle r5) / 47160 | moving circle | beam 44s / 58s | "Avatus sets his focus on X!" | derived; reference (RaidCore) |
-| Null and Void | **69485** (cast 10s, circle r150) | - | pillars every 45-75s, 10s timeout | "Avatus prepares to delete all data!" Turn off 4 pillars or wipe. | derived; reference |
-| Data Devour | **47012** (cast 10s) | square 5 | devourers every 10-68s | Destroys a floor block. Challenge "Malware Byter" (2522). | derived; reference |
+| Disintegration Sequence / Mark of Enmity | **46725**/46727 (cast 3s, circle r5) / 47160 | moving circle | beam 44s / 58s after an intermission is announced | "Avatus sets his focus on X!" marks a player for 15 s. The beam comes down where they stand, goes after them and leaves a circle that burns for 15 s (69579) every second. Built; its unit (48556) and its 5 m/s are ours | derived; reference (RaidCore); designed (the speed) |
+| Null and Void | **69485** (cast 10s, circle r150) | - | 45s after the pull, then every 50s; 58s / 75s after an intermission is announced; 10s timeout | "Avatus prepares to delete all data!" Turn off 4 pillars or wipe. | derived; reference |
+| Data Devour | **47012** (cast 10s) | square 5 | 10s after the pull, then every 15s; 53s / 68s after an intermission is announced | Destroys a floor block. Challenge "Malware Byter" (2522). | derived; reference |
 | Format C:\ | **47023** (cast 15s) | square 60 x 60 | 40% and 80% Exit Power | Shield intermission; the floor goes on some 12 m beyond the square on every side, and who runs there is safe | derived; reference |
 | Vertical Locomotion / Omega Laser | 46838/70715 / **47161**/47162/47431 (rect 25 x 200) | - | 20% and 60% Exit Power | Jump-pad laser walls | derived; reference |
 | Obliterate | **46870**/72778 (cast 5s, rect 270 x 230) | - | after each intermission | Hide behind the Logic Wall, or behind Avatus: the field is the half of the room he looks at | derived; reference; designed (7 m round a wall is safe) |
@@ -360,7 +360,7 @@ the elemental pairs were not simulated. Since 1.2.14 everything has the original
 | Maelstrom Authority | 3 | platforms and Shatter, the weather cycle with its stations, Accelerate Weather, Typhoon at 30/60/90 % | Sky Hook, Grapply Hook, the Ice and Lightning mechanics beyond their spells |
 | Limbo Infomatrix | 2 | three Keepers, Exhaust and Desiccate, antlion waves, the worm and the wall, Dehydration, the clear | Wormquake! eruptions, water nodes, the boundary shield |
 | Gloomclaw | 3 | shield thresholds as burrows with waves, the sections, Rupture and armor 8, the corruption clock, essences | Manifest Corruption's eggs, Concentrated Essence pools |
-| Volatility Lattice | 2 | Exit Power, Null and Void, Data Devourers, Format C:\ and Obliterate, Omega Laser, the 576 s enrage | Mark of Enmity's moving circle, the jump-pad lasers, line of sight |
+| Volatility Lattice | 2 | Exit Power, the published timetable, Mark of Enmity and its beam, Null and Void, Data Devourers, Format C:\ and Obliterate, Omega Laser, the 576 s enrage | the jump pads and their laser walls, Nullify and Data Buffer, the Raw Energy Shards, line of sight |
 | Elemental Pairs | 1+ | pairing, the pairing's kit with its published timers, proximity, shared Life pool, Avatus incoming and the wipe | the nine pairings' own mechanics |
 | Avatus | 2 | grids, Hands or Cannons, portals at 75 and 50 % with the color-room bosses, the Final Showdown at 25 % | the maze, the color rooms as arenas, the data chunks |
 | Minibosses (13), trash (31 kits, 13 packs) | 1 | kits on timers, phases of the probes and the Avalanche, tuning, kill credit | the bespoke mechanics, places from a capture |
