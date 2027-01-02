@@ -244,9 +244,32 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     # (the critical hit's severity, 150 % by default)
     assert amount == 18_000
 
-    # Another value of the field says nothing of a critical hit.
+    # Another value of the field says nothing of a critical hit (in a spell whose hit result does not either: Kick).
     assert {:hit, %{combat_result: 2, adjusted_damage: 12_000}} =
-             DamageCalculator.calculate(@player, victim, %{gib | dataBits06: 3}, random: fixed())
+             DamageCalculator.calculate(@player, victim, %{gib | spellId: 58_591, dataBits06: 3}, random: fixed())
+  end
+
+  test "every hit of a spell with the critical hit result crits, and no other's" do
+    crit = fn spell_id, attacker, more ->
+      effect = spell_id |> Store.get_spell4_effects() |> Enum.find(&(&1.effectType == 8)) |> Map.merge(more)
+
+      assert {:hit, d} = DamageCalculator.calculate(attacker, @mob, effect, random: fixed())
+      {d.combat_result, d.adjusted_damage}
+    end
+
+    # Rapid Fire's extra shot of tier 8 (77245, Spell4Base 53245, hit result 4) and its surged form, without crit chance.
+    spellslinger = %{@player | level: 50, properties: %{35 => 4_000.0}}
+    shot = 77_245 |> Store.get_spell4_effects() |> Enum.find(&(&1.effectType == 8))
+    plain = DamageCalculator.base_damage(spellslinger, @mob, shot)
+    assert crit.(77_245, spellslinger, %{}) == {1, round(plain * 1.5)}
+    assert {1, _} = crit.(87_107, spellslinger, %{})
+
+    # Propane Blast (57794) with the tank's severity, 127.5 %; a share of the target's health all the same.
+    {_, share} = crit.(57_794, @player, %{spellId: 57_665})
+    assert crit.(57_794, %{@player | properties: %{127 => 1.275}}, %{}) == {1, round(share * 1.275)}
+
+    # Kick (58591, hit result 1) does not.
+    assert {:hit, %{combat_result: 2}} = DamageCalculator.calculate(@player, @mob, @kick_damage, random: fixed())
   end
 
   test "both Breaching Strikes hits bypass 20% of known armor" do

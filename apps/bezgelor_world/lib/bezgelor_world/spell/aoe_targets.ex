@@ -168,6 +168,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     takes the bug swarms (8086).
   #   * The Medical Grenade of the Malgrave Trail 35834 (base 21454): group 2051, of 1951 (the factions 170 and 171, the
   #     people of both sides), 2008 and 3881 (two creatures), so it cures a Caravan Member whichever side the player is on.
+  #   * The Strain Maulers' Gorge 57687 (base 37238): group 8143, their own Regurgitated Spawn (53457). Without it the
+  #     second cast of the hit (57676) took the player too, or the pilot whose tank the first one had just destroyed.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
   # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
@@ -202,6 +204,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     34_673 => 3562,
     57_598 => 8086,
     57_636 => 8099,
+    57_687 => 8143,
     57_704 => 8139,
     58_706 => 8233,
     58_715 => 8233,

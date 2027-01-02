@@ -318,6 +318,13 @@ defmodule BezgelorWorld.Zone.Mounts do
   def fights?(%{creature_id: creature_id}), do: is_map_key(@fighting_vehicles, creature_id)
   def fights?(_mount), do: false
 
+  @doc """
+  Do the foes of `mount` come in under its hull to swing at it? The Flank Tanks', as recordings show, where Tank Stomp then
+  crushes the small ones. No recording shows it for the Corpse Riders.
+  """
+  @spec swarmed?(map() | nil) :: boolean()
+  def swarmed?(mount), do: fights?(mount) and not rented?(mount)
+
   @doc "Does the pilot of `mount` fly it (`@flying_vehicles`)?"
   @spec flies?(map() | nil) :: boolean()
   def flies?(%{creature_id: creature_id}), do: is_map_key(@flying_vehicles, creature_id)
@@ -400,8 +407,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   def ending_spells(mount), do: vehicle_spells(mount) || bar_spells(mount)
 
   @doc """
-  The pilot's spell unit as it fights in `mount`: with the health, the level and the properties of a fighting vehicle,
-  and without a shield or an absorption, which are the pilot's. Unchanged on any other ride.
+  The pilot's spell unit as it fights in `mount`: with the health, the level, the properties and the crowd control
+  immunities (Creature2 `ccStateImmunitiesFlags`) of a fighting vehicle, and without a shield or an absorption, which are the pilot's. Unchanged on any other ride.
   """
   @spec as_fighter(map(), map() | nil) :: map()
   def as_fighter(unit, %{health: health, max_health: max, level: level, creature_id: creature_id})
@@ -415,11 +422,19 @@ defmodule BezgelorWorld.Zone.Mounts do
       max_shield: 0,
       absorb: 0,
       absorb_pools: [],
-      properties: CreatureProperties.properties(creature_id, level)
+      properties: CreatureProperties.properties(creature_id, level),
+      cc_immune_states: cc_immune_states(creature_id)
     })
   end
 
   def as_fighter(unit, _mount), do: unit
+
+  defp cc_immune_states(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{ccStateImmunitiesFlags: flags}} when is_integer(flags) -> flags
+      _ -> 0
+    end
+  end
 
   @doc "`mount` after a hit of `amount`: `{:ok, mount}` with what is left, or `:other` for one that is not hit in its pilot's place."
   @spec hit(map() | nil, non_neg_integer()) :: {:ok, mount()} | :other

@@ -108,6 +108,43 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     assert after_pass |> Enum.filter(& &1.swing?) |> length() >= 1
   end
 
+  # Recordings of "Gates of Fire": three Desolate Leachers swing from 0.6 to 3.3 m of the Flank Tank's centre, and the
+  # Deadly Desolate Peeps come under Tank Stomp (3 m and half their hit radius).
+  test "a swing at a Flank Tank comes from under its hull" do
+    for id <- [54_697, 58_557, 46_330] do
+      c = put_in(creature().entity.creature_id, id)
+      tank = Map.put(player_at({20.0, 0.0, 0.0}), :swarmed?, true)
+      c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat({0.0, 0.0, 0.0})
+
+      {gap, swings} =
+        Enum.reduce(0..40, {c, 0}, fn n, {c, swings} ->
+          {c, casts} = CreatureCombat.tick(c, %{@player => tank}, 1_000_000 + n * @tick_ms)
+          {c, swings + length(casts)}
+        end)
+        |> then(fn {c, swings} ->
+          {x, _, _} = CreatureCombat.current_position(c, 1_000_000 + 40 * @tick_ms)
+          {20.0 - x, swings}
+        end)
+
+      assert gap > 0.5 and gap <= 3.3, "#{id} stands #{gap} m from the tank"
+      assert swings > 0, "#{id} does not swing"
+    end
+  end
+
+  test "a Leacher that runs after a driving Flank Tank swings at it" do
+    c = put_in(creature().entity.creature_id, 54_697)
+    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat({0.0, 0.0, 0.0})
+
+    {_c, swings} =
+      Enum.reduce(0..120, {c, 0}, fn n, {c, swings} ->
+        tank = Map.put(player_at({8.0 + 9.0 * n * @tick_ms / 1000, 0.0, 0.0}), :swarmed?, true)
+        {c, casts} = CreatureCombat.tick(c, %{@player => tank}, 1_000_000 + n * @tick_ms)
+        {c, swings + length(casts)}
+      end)
+
+    assert swings >= 5, "it swung #{swings} times in 30 s"
+  end
+
   test "a dragged creature keeps up, and stops short of a player who stops" do
     steps = fight(creature(), fn t -> 3.0 + @run * min(t, 4.0) end, 6_000)
 

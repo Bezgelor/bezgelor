@@ -84,6 +84,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Planes, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
+  alias BezgelorWorld.Quest.FlankTanks
   alias BezgelorWorld.Spell.{AuraPackets, TelegraphRows, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureShield, CreatureTurn}
   alias BezgelorWorld.Zone.{PlayerResources, SceneProps}
@@ -140,6 +141,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # above or below it (`level?/3`), whatever the 3-D distance says (designed).
   @melee_range 8.0
   @swing_band 3.0
+  # How far from contact a creature swings at a Flank Tank: in a recording three Desolate Leachers do so 0.6 to 3.3 m
+  # from its centre. A Deadly Desolate Peep reaches it at 3.1 m then, after Tank Stomp has it (3.5 m;
+  # docs/design/designed-values.md, "Flank Tanks").
+  @hull_range 1.5
   @default_attack_interval 2_000
   # A swing every 1.5 s (the auto-attack's global cooldown) started each new
   # cast before the last swing animation finished, so swings went missing in
@@ -1164,7 +1169,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         # A script's `attack_range` caps the swings' reach (Gromka, PR 891).
         profile = %{profile | range: capped_range(c, profile)}
         cc = cc_states(c, now)
-        reach = (standoff(c, profile, cc, flags, now) + bodies(profile, target)) |> within_cones(c, profile, target, cc, flags, now)
+        reach =
+          ((c |> standoff(profile, cc, flags, now) |> under_hull(target)) + bodies(profile, target))
+          |> within_cones(c, profile, target, cc, flags, now)
 
         {c, velocity} = track_target(c, target_guid, target.position, now)
         in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
@@ -1238,6 +1245,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             not under?(cc, @cc_root) and
               not Map.get(flags, :stationary, false) ->
             {keep_pace(c, position, velocity, over(target, profile), profile, now), []}
+
+          # A Peep or a Crawler stands before it swings at a Flank Tank: Tank Stomp can have it first (`under_hull/2`).
+          Map.get(target, :swarmed?, false) and Map.get(c, :move) != nil and FlankTanks.crushed?(c.entity.creature_id) ->
+            {stop(c, position, target_guid), []}
 
           true ->
             c = stop(c, position, target_guid)
@@ -1422,6 +1433,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         range
     end
   end
+
+  # A swing at a Flank Tank comes from under its hull (`Mounts.swarmed?/1`), not from the edge of its range.
+  defp under_hull(range, %{swarmed?: true}) when range <= @melee_range, do: min(range, @hull_range)
+  defp under_hull(range, _target), do: range
 
   defp held?(c, cc, flags, now),
     do: under?(cc, @cc_root) or Map.get(flags, :stationary, false) or Tether.active(Map.get(c, :auras), now) != nil

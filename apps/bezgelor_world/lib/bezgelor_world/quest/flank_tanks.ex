@@ -53,6 +53,9 @@ defmodule BezgelorWorld.Quest.FlankTanks do
   @call_steps [14_042, 14_043, 14_573, 14_574]
   @call_spell 61_038
 
+  # What Tank Stomp crushes: the Deadly Desolate Peep and the Creeping Crawler of its TargetGroup 6861.
+  @crushed [58_557, 46_330]
+
   @type tank :: %{
           activator: pos_integer(),
           vehicle: pos_integer(),
@@ -90,4 +93,8 @@ defmodule BezgelorWorld.Quest.FlankTanks do
   @doc "The spell the quest tracker offers for QuestObjective `objective_id`, Call in Flank Tank, or nil."
   @spec call_spell(non_neg_integer()) :: pos_integer() | nil
   def call_spell(objective_id), do: if(objective_id in @call_steps, do: @call_spell)
+
+  @doc "Is `creature_id` one of the small foes Tank Stomp crushes (`Scripts.FlankTanks.Stomp`)?"
+  @spec crushed?(non_neg_integer()) :: boolean()
+  def crushed?(creature_id), do: creature_id in @crushed
 end

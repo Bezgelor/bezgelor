@@ -6134,6 +6134,18 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   the fight adds goes on top (Sulak's Xenophage Bursters 73216 and Binders 73227, half again as hard while his captain lives).
   Of the helpers the world bosses' scripts call, these two alone are of rank 1 to 5. Where: `script/held_hazards.ex`
   `helper?/1`, by the `adds` of `held_attacks.json`. Status: designed.
+- **A spell whose hit result is 4 always crits** (2026-12-30, GitHub #4341). Spell4Base `spell4HitResultId` 4 stands on 171
+  spells with a damage row, among them hazards, guards' auto-attacks, quest and vehicle weapons, the "Forced Crit" and
+  "Gib" proxies, the Propane Blast of "Gates of Fire" (57794), and two abilities of player classes, the extra shot of the
+  Spellslinger's Rapid Fire at tier 8 (77245, 87107) and the kill of the Stalker's Brutality at tier 4 (40995). Basis: in
+  two recordings of that quest (2017, 2018) Propane Blast hits for its row's share of the target's health times the tank's
+  critical hit severity (298 and 779, and 1,309 with the recordings' 5% more on a target one level below the tank); the
+  one of 2015 shows other numbers for Propane Blast and for Ring of Fire (1,007 where these show 779). No table names the
+  id. A recording of Rage Logic (https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356) agrees: each pulse of the speeder's
+  shield (35859) on an Overseerbot is drawn in the client's yellow of a critical hit, 588 every time. That it means the
+  same for the others is derived, from the shared id. The
+  other hit results are not read. Where: `spell/damage_calculator.ex` `always_critical?/1`. Status: reference (Propane
+  Blast), derived (the rest).
 - **Creeping Spawners send out crawlers when a player comes near** (2026-12-23, GitHub #1420; Creature2 38054 and
   58674, 59 captured spawns in Southern Grimvault; "Can't Turn Back Now" 7704 and 8030). They are drawn with a prop's
   model, which makes a unit an object that never fights (above), and a creature casts only in a fight. Captures
@@ -10380,14 +10392,17 @@ first; everything after them is ours and gives way to any recording of the event
   has the key." and so on; its hidden, optional steps 6860, talk to four of them, and 7764). Which of the staff said
   what, and who had the key, is not in the client tables. The quest's text allows the short way: "you can just zap them
   all". Status: designed, client check pending.
-- **"Secure the Flank Points" listed** (2026-12-19, issue 963, reports 1539, 1728, 2078, 2079, 2584, 2628, 3036):
+- **"Secure the Flank Points" listed** (2026-12-19, issue 963, reports 1539, 1728, 2078, 2079, 2584, 2628, 3036;
+  2026-12-30, GitHub #4342):
   Gates of Fire, Exile 8054 QuestObjective 14573 and Dominion 7664 QuestObjective 14042, are Unknown10 objectives of
   count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
   spell, prompt or gossip, so the client offers nothing on it and the step never advanced. Its six designed spawns
-  per side stand on the places of the step's QuestDirection (the next entry). Coming up to a Flank Point (the approach
-  reach, 4 m past its hit radius) secures it, once per point. In the Flank
-  Tank this is what recordings show (the next entry); that a point also counts on foot is ours.
-  Where: `Quest.ObjectiveRules.approach_unit?/1`. Status: designed (on foot), client check pending.
+  per side stand on the places of the step's QuestDirection ("Flank Tanks"). Coming up to a Flank Point (the approach
+  reach, 4 m past its hit radius) in that side's Flank Tank secures it, once per point, as three recordings show ("Flank
+  Tanks"). On foot it does not count: no recording shows a player try it, but the quest gives the tank for these points, and
+  offers another for as long as the step is open. Points counted before stay counted.
+  Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_vehicle/1`. Status: reference (in the tank), derived (not on
+  foot), designed (the reach).
 - **The Volatile Field (7149 "Buried Shinies! Exploding Mines!", both factions; GitHub #3465).** Evidence: a retail
   recording of the whole quest (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1155, 2015).
   - **What a dig uncovers.** A Dirt Pile (34794) counts nothing itself. As its 2 s dig ends a Darkspur Treasure (34870)
@@ -10432,15 +10447,35 @@ first; everything after them is ours and gives way to any recording of the event
     stats count: the damage of the tank's own spells is a share of the target's health. No riding skill speeds it up: it
     drives 9 m/s. Its own spells are played on it, as on a projectionbot. At no health it blows up, its wreck lies there for
     some **7 s** (6 to 8 s seen) and the pilot stands beside it with their own health.
+  - *Its foes come in under the hull (reference; the distance fitted).* Three Desolate Leachers swing at it from 0.6 to 3.3 m of
+    its centre (the 2018 recording, at the second point, measured on Tank Wave's 10 m circle), and a Deadly
+    Desolate Peep that reaches the tank held by roots is dead within a second (2017). A creature swings at anybody else from
+    the edge of its 5 m; there the Peeps stood outside Tank Stomp's 3 m and took most of a tank's health at one point. Ours: **1.5 m** from
+    contact (half of both hit radii). Tank Stomp is cast at a Peep or Crawler within **3.5 m**, inside its circle for both, and
+    these two stand before they swing: in the 2018 recording Peeps die at the tank on the way to the first point and it loses nothing. The
+    Corpse Riders' foes keep the ordinary distance: nothing shows theirs. Where: `Zone.Mounts.swarmed?/1`,
+    `Zone.CreatureCombat` `under_hull/2`.
   - *What the client is told of it (reference).* The tank is a Vehicle (entity type 3), not a mount: the client's frame shows
     a vehicle's health and, for a mount, the pilot's. It is in use (ServerUnitInUse) while somebody sits in it: its Creature2
     row offers it to everybody on the quest (`prerequisiteIdAnimState` 28413), and the client lit it up round its own pilot,
     which no recording shows. The vehicle's own exit does not let the pilot out: Call in Flank Tank stays barred on the tracker in the
     recordings, where our client left the tank by itself to cast it.
   - *Ring of Fire (reference).* Its two damage rows are for different targets (prerequisites 20339 and 20340): 80% of the
-    target's health, and 20% of the Monolith Mauler's. Recordings show 3,746 on a level 46 Leacher, ours 3,747 before the
-    roll. Two differences are left: the recordings' numbers fall by 5% for a target one level above the tank and rise by
-    as much for one below, a rule no fight here has; and Propane Blast hits 1.27 times as hard there, for no reason found.
+    target's health, and 20% of the Monolith Mauler's. The recordings of 2017 and 2018 show 3,746 on a level 46 Leacher, ours
+    3,747 before the roll; that of 2015 shows 3,967. One difference from the first two is left: their numbers fall by 5%
+    for a target one level above the tank and rise by as much for one below, a rule no fight here has.
+  - *Propane Blast always crits (reference).* Its Spell4Base names hit result 4, and the numbers of 2017 and 2018 are the row's
+    share of the target's health times the tank's critical hit severity, 1.275 ("A spell whose hit result is 4").
+  - *The Monolith Mauler's abilities (reference; Living Cannonball's id derived).* Blind Rampage, Gorge and Regurgitate
+    are named under its health bar in the recordings, and its archived page adds Living Cannonball. In all three recordings
+    the tank is lost to it and the player ends the fight on foot. Its Gorge hits
+    once: the second cast in the spell (57687) is for TargetGroup 8143, the Mauler's own Regurgitated Spawn, and so for the
+    Strain Maulers 37969 and 62183 too. The three spawns of Regurgitate go at once, as their row's 1 ms says. Left: one
+    hit of Gorge takes 5,500 from a tank in one recording, and by the client's own coefficients 6,200 to 6,900 here; and a
+    swing of the Mauler at level 45 takes about 1,690 in the recording of 2018, and 832 here.
+  - *Crowd control on the tank (reference).* The Dominion's tank is immune to every state but a Root
+    (Creature2 38378 `ccStateImmunitiesFlags`), so Living Cannonball neither knocks its pilot down nor subdues them. The
+    Exiles' (40233) has no immunity in the table and gets none here.
   - *The points (reference).* QuestDirections 352 and 406 list six places a side, of which three are needed; in two
     recordings the third one secured is not one of the three markers. Each has the Flank Point and its arrow (54696), which
     share a QuestChecklistIdx, the bit their visibility prerequisites (14858, 15998, 24746) read, so both go once the
@@ -10451,7 +10486,7 @@ first; everything after them is ours and gives way to any recording of the event
     One of nine points passed in the recordings held nobody; here each holds its player once. Ours: the range (**23 m**), that the
     Leachers appear **8 m** round the tank **1 s** after the roots, and that those left go after **90 s**.
   - *Tank Stomp (derived).* The client has it as an aura of 3 m that strikes Peeps and Crawlers (TargetGroup 6861) for five
-    times their health. Here each that comes within **4 m** has the pilot cast it again.
+    times their health. Here each that comes within **3.5 m** has the pilot cast it again.
   - *Another tank (reference but for the place and the tank to use).* The quest tracker offers 61038 beside both steps after the ride, red while
     in a tank. After its 2 s cast the commander answers (523748, 523876) and a tank stands there some **2.5 s** later. It
     blows up with the quest's last step though nobody is in it. Ours: **8 m** from the player, seen by that player alone; and
@@ -11858,7 +11893,7 @@ first; everything after them is ours and gives way to any recording of the event
     Damage row of 300 % of the target's maximum health — `Spell.Caster`, `@friendly_damage_spells` — derived from the client's tables
   - `A Damage row with dataBits06 10000 is always a critical hit` — the client bursts a body only for a critical killing blow above
     5 % of the maximum health (its own check at 0x1405d7f3a, GameFormula 487), all three kills burst, and 25 of the 26 rows with the value
-    take 110 % or more of their target's maximum health (24 spells: "Gib Death", "Generic Target Gib", "Road Kill"; the last row, 68371 of "Gib Explosion" 34523, is ordinary damage) — `Spell.DamageCalculator` — derived. Any other share of a target's health still does not crit
+    take 110 % or more of their target's maximum health (24 spells: "Gib Death", "Generic Target Gib", "Road Kill"; the last row, 68371 of "Gib Explosion" 34523, is ordinary damage) — `Spell.DamageCalculator` — derived. Any other share of a target's health in a spell without hit result 4 still does not crit
   - `The hidden step 17905 is not completed with the quest when no grazer died` — other optional steps are; done, it makes the
     client ring Rishka's call about a dead grazer (CommunicatorMessages 6866) — `Quest.ObjectiveRules.by_chance?/1` — derived from the message; no recording shows the quest without a kill
   - `The kill gives experience and no loot` — the experience is on the second recording; no loot line follows any of the three — reference
@@ -32444,9 +32479,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
   (43810) 399.** Basis: derived (the sets, their spells and the spells' names), guess (no table links a set to a speeder; the third button is the weapon each is named for). Where: `Zone.Mounts`. Status: guess.
 - **A speeder is ridden at once, without a seat in the parked unit, on its creature's UnitVehicle (407, 471, 472: derived).** Where: `Zone.Instance`. Status: seen in the client.
 - **A speeder's shot destroys a Ragebot; an Overseerbot loses a few percent.** Each weapon (Spell4 43402, 43281, 43766, 43699) has two Damage rows, 180% of the maximum health for whoever is neither
-  a player nor an Overseerbot (prerequisite 17796) and 2.5 to 20% for an Overseerbot (17795). Basis: derived. Where: `Spell.Prerequisite` (`@checked_is_creature`). Status: derived.
+  a player nor an Overseerbot (prerequisite 17796) and 2.5 to 20% for an Overseerbot (17795), each times the rider's critical hit severity ("A spell whose hit result is 4"). Basis: derived. Where: `Spell.Prerequisite` (`@checked_is_creature`). Status: derived.
 - **A speeder's shield hurts the Ragebots ahead of it.** The first button (Spell4 35858, 6 s, 9.5 s cooldown) casts 35859 on the rider every 0.25 s. That pulse has no telegraph, only AoE constraints 263
-  (90 degrees, 8 m, 10 targets), so it took nobody; it now takes the units round the rider, within 45 degrees of where they face. A Ragebot dies, an Overseerbot loses 20% a pulse and is thrown back.
+  (90 degrees, 8 m, 10 targets), so it took nobody; it now takes the units round the rider, within 45 degrees of where they face. A Ragebot dies, an Overseerbot loses 20% a pulse, times the rider's critical hit severity, and is thrown back.
   A pulse leaves out a unit the same rider's shield took less than 750 ms ago: every pulse landed before, and an Overseerbot was gone in 2 s. Basis: derived (the rows and constraints), reference (a player's account: the shield
   hurts the bots; a retail video of the normal mission, https://www.youtube.com/watch?v=FTnnJb4gIVo&t=356s: 588 of about 3,400 health a pulse, 0.6 to 1 s apart), guess (the 750 ms, and that it is a pause for each unit). The Overseerbot's
   own shield, about as large as its health, takes half of each pulse (`Zone.CreatureShield`). Where: `Spell.Caster` (`@pulse_round_player_spells`, `@pulse_pause_ms`). Status: designed.

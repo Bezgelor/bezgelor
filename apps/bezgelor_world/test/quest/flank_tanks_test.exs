@@ -142,6 +142,25 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
     assert eventually(fn -> riding(zone, guid) != nil end, 2_000)
   end
 
+  defp lose_tank(zone, guid) do
+    act(zone, [{:hurt, guid, 2 * @tank_health, nil}])
+    assert eventually(fn -> riding(zone, guid) == nil end, 2_000)
+  end
+
+  # Call in Flank Tank from the tracker, and into the tank that comes.
+  defp call_and_board(zone, guid, quest) do
+    tank = FlankTanks.tank(quest)
+    at = entity(zone, guid).position
+    # (the call's own 30 s)
+    act(zone, [{:reset_cooldowns, guid}])
+    Instance.cast_objective_ability(zone, guid, %{spell4_id: @call})
+    assert eventually(fn -> creatures_of(zone, tank.vehicle, at, 12.0) != [] end, 7_000)
+    [%{entity: %{guid: parked, position: beside}}] = creatures_of(zone, tank.vehicle, at, 12.0)
+    walk(zone, guid, beside)
+    Instance.board_vehicle(zone, guid, parked)
+    assert eventually(fn -> match?(%{health: @tank_health}, riding(zone, guid)) end, 3_000)
+  end
+
   defp point(quest) do
     {:ok, w} = BezgelorData.Store.get(:world_locations, @sides[quest].points)
     {w.position0, w.position1, w.position2}
@@ -435,6 +454,35 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
     refute hurt?.(other)
   end
 
+  # Gorge (57675) hits once: a second hit landed on the pilot whose tank the first one destroyed. Living Cannonball (57688)
+  # knocks down and subdues, to which the Dominion's tank is immune (Creature2 38378 ccStateImmunitiesFlags: all but a Root).
+  test "the Mauler's Gorge spares the pilot of the tank it destroys, and his Cannonball leaves the tank in control" do
+    zone = zone()
+    at = FlankTanks.tank(@dominion).arrival
+    {_id, guid} = player(zone, @dominion, [1, 3, 0], at)
+    seat(zone, guid, @dominion)
+
+    act(zone, [
+      {:spawn, @mauler, beside(at, 4.0), tag: :mauler, level: 46},
+      {:set_flags, {:spawned, :mauler}, %{passive: true, stationary: true}}
+    ])
+
+    [%{entity: %{guid: mauler}}] = creatures_of(zone, @mauler, at, 12.0)
+
+    act(zone, [{:cast, mauler, 57_688, guid}])
+    assert eventually(fn -> riding(zone, guid).health < @tank_health end, 6_000)
+    refute 57_688 in auras(zone, guid)
+
+    act(zone, [{:hurt, guid, riding(zone, guid).health - 3_000, nil}])
+    health = entity(zone, guid).health
+    act(zone, [{:cast, mauler, 57_675, guid}])
+    assert eventually(fn -> riding(zone, guid) == nil end, 6_000)
+    # (time for a second hit of the same attack)
+    Process.sleep(800)
+    assert entity(zone, guid).health == health
+    assert script_errors(zone) == []
+  end
+
   test "a press of the bar whose target is the tank itself, as the client sends it, is the pilot's" do
     zone = zone()
     at = FlankTanks.tank(@exile).arrival
@@ -717,12 +765,16 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
     refute other in targets
   end
 
-  test "a point secured on foot holds no tank" do
+  test "a point secured in an earlier tank holds no new one" do
     zone = zone()
     at = point(@exile)
     {id, guid} = player(zone, @exile, [1, 0, 0], beside(at, 40.0))
+    # (Boarded beside the point, past the range in which the roots take hold of who comes.)
+    walk(zone, guid, beside(at, 3.0))
+    seat(zone, guid, @exile)
     Instance.player_moved(zone, guid, beside(at, 2.0), nil)
     assert eventually(fn -> steps(id, @exile) == [1, 1, 0] end, 2_000)
+    lose_tank(zone, guid)
     [%{entity: %{guid: arrow}} | _] = creatures_of(zone, @arrow, at, 16.0)
     assert eventually(fn -> Instance.unseen?(state(zone).player_info[guid], arrow) end, 2_000)
     walk(zone, guid, beside(at, 40.0))
@@ -732,6 +784,29 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
     Process.sleep(1_800)
     assert creatures_of(zone, @leacher, at, 60.0) == []
     refute @root in auras(zone, guid)
+  end
+
+  test "two players in two tanks secure the same point, each for themselves" do
+    zone = zone()
+    at = point(@exile)
+
+    [{one, first}, {two, second}] =
+      for metres <- [3.0, -3.0] do
+        {id, guid} = player(zone, @exile, [1, 0, 0], beside(at, metres))
+        seat(zone, guid, @exile)
+        {id, guid}
+      end
+
+    refute riding(zone, first).guid == riding(zone, second).guid
+    Instance.player_moved(zone, first, beside(at, 2.0), nil)
+    assert eventually(fn -> steps(one, @exile) == [1, 1, 0] end, 2_000)
+    assert steps(two, @exile) == [1, 0, 0]
+
+    # One tank's loss is not the other's.
+    lose_tank(zone, first)
+    assert riding(zone, second).health == @tank_health
+    Instance.player_moved(zone, second, beside(at, -2.0), nil)
+    assert eventually(fn -> steps(two, @exile) == [1, 1, 0] end, 2_000)
   end
 
   test "a tank taken out of the Highlands is lost, unless its pilot turns back" do
@@ -865,6 +940,48 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
     assert riding(zone, guid) == nil
   end
 
+  # In the recordings a Peep that comes to the tank dies there and its health bar does not move; ours stopped to swing outside
+  # Tank Stomp's circle and took the tank down (GitHub #4341).
+  test "a Peep that comes to a standing tank is crushed before it swings" do
+    zone = zone()
+    at = FlankTanks.tank(@dominion).arrival
+    {_id, guid} = player(zone, @dominion, [1, 0, 0], at)
+    seat(zone, guid, @dominion)
+    act(zone, [{:apply_aura, guid, @stomp}, {:spawn, @peep, beside(at, 12.0), tag: :peep, level: 46}])
+    [%{entity: %{guid: peep}}] = creatures_of(zone, @peep, at, 13.0)
+    disable_deflection(zone, peep)
+    act(zone, [{:engage, {:spawned, :peep}, guid}])
+
+    assert eventually(fn -> match?(%{ai: %{state: :dead}}, state(zone).zone_creatures.creatures[peep]) end, 6_000)
+    # (a hit of its would land 334 ms after the swing)
+    Process.sleep(800)
+    assert riding(zone, guid).health == @tank_health
+    assert script_errors(zone) == []
+  end
+
+  # Tank Stomp's circle reaches a Crawler at 3.8 m (3 m and half its hit radius). Set off farther out it missed, and did not
+  # go off again while the Crawler stayed near.
+  test "Tank Stomp waits until a Crawler is inside its circle" do
+    zone = zone()
+    at = FlankTanks.tank(@dominion).arrival
+    {_id, guid} = player(zone, @dominion, [1, 0, 0], beside(at, 12.0))
+    seat(zone, guid, @dominion)
+    act(zone, [
+      {:spawn, 46_330, at, tag: :crawler, level: 46},
+      {:set_flags, {:spawned, :crawler}, %{passive: true, stationary: true}}
+    ])
+    [%{entity: %{guid: crawler}}] = creatures_of(zone, 46_330, at, 1.0)
+    disable_deflection(zone, crawler)
+    dead? = fn -> match?(%{ai: %{state: :dead}}, state(zone).zone_creatures.creatures[crawler]) end
+
+    Instance.player_moved(zone, guid, beside(at, 3.9), nil)
+    Process.sleep(600)
+    refute dead?.()
+    Instance.player_moved(zone, guid, beside(at, 3.0), nil)
+    assert eventually(dead?, 3_000)
+    assert script_errors(zone) == []
+  end
+
   test "running over a Peep crushes it" do
     zone = zone()
 
@@ -951,6 +1068,42 @@ defmodule BezgelorWorld.Quest.FlankTanksTest do
       assert steps(id, @exile) == [1, 3, 1]
       refute @stomp in auras(zone, guid)
       assert script_errors(zone) == []
+    end
+
+    for {name, objectives} <- [{"the points", [1, 1, 0]}, {"the Mauler", [1, 3, 0]}] do
+      test "a tank lost at #{name} is replaced, also after a death and after leaving the world" do
+        zone = zone()
+        pid = GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+        tank = FlankTanks.tank(@dominion)
+        {id, guid} = player(zone, @dominion, unquote(objectives), tank.arrival)
+        seat(zone, guid, @dominion)
+        lose_tank(zone, guid)
+        call_and_board(zone, guid, @dominion)
+
+        # Death on foot, after that tank is gone too.
+        lose_tank(zone, guid)
+        Instance.death_admin(zone, guid, :kill)
+        assert eventually(fn -> entity(zone, guid).health == 0 end, 2_000)
+        Instance.death_admin(zone, guid, :revive)
+        assert eventually(fn -> entity(zone, guid).health > 0 end, 2_000)
+        call_and_board(zone, guid, @dominion)
+
+        # Out of the world in the tank (a logout, a teleport), and back on foot.
+        assert {:ok, _} = Instance.leave(zone, guid)
+
+        guid =
+          enter(zone, connection(),
+            id: id,
+            position: tank.arrival,
+            character: [level: 46, class: 5, faction_id: 166, world_zone_id: tank.zone]
+          )
+
+        assert riding(zone, guid) == nil
+        assert steps(id, @dominion) == unquote(objectives)
+        call_and_board(zone, guid, @dominion)
+        assert GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))) == pid
+        assert script_errors(zone) == []
+      end
     end
 
     test "is refused to who sits in a tank, and does not put them out of it" do

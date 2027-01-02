@@ -116,7 +116,7 @@ defmodule BezgelorWorld.Quest.BigMamaTest do
     end
   end
 
-  test "a shot takes half and a tenth of the health of a creature of the step, less its armor" do
+  test "a shot takes half and a tenth of the health of a creature of the step as a critical hit, less its armor" do
     for {quest, step, blaster} <- @quests do
       # (4223, an area of the quest's zone 2067)
       {zone, guid, health} = face_a_peep(quest, step, 4223)
