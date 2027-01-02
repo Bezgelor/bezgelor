@@ -13,9 +13,8 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
       does to a player is a signal to a script of the server's, which the client does not have: here it is the burn of the factory's
       Fire Hazards (35914, a fifth of the maximum health) once a second, a guess.
 
-  While the place is held at the old damage scale both kinds burn for that share of it, on both difficulties (ours:
-  `Script.HeldHazards.place_hazard/2`), and so do the electrified puddles on the way to Axiom and in his control room
-  (`Zone.Hazards`), wherever in the mission one appears.
+  Both kinds burn at the mission's damage value (`Script.HeldHazards.place/2`: 1.0, the damage above), and so do the
+  electrified puddles on the way to Axiom and in his control room (`Zone.Hazards`), wherever in the mission one appears.
 
   A vent is two units: its lid, a door bound to the vent of the client's map (the client tells the prop by a signal of its own,
   which the server does not send), and the valve, which casts. The flames of both spells are drawn at the valve model's attachment
@@ -94,7 +93,7 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
 
   @impl true
   def on_load(ctx) do
-    held = HeldHazards.place_hazard(1627, to_string(Shiphand.difficulty(ctx)))
+    scale = HeldHazards.place(1627, to_string(Shiphand.difficulty(ctx)))
 
     wall =
       for {prop, at, rotation, _floor, out, first} <- @wall,
@@ -102,7 +101,7 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
             lid(prop, at, rotation),
             valve(prop, nozzle_place(at, radians(out)), radians(out), @nozzle),
             {:set_interrupt_armor, {:spawned, {:valve, prop}}, @unmoved},
-            {:set_damage_scale, {:spawned, {:valve, prop}}, held},
+            {:set_damage_scale, {:spawned, {:valve, prop}}, scale},
             {:timer, {:wall, prop}, first}
           ],
           do: action
@@ -112,7 +111,7 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
           action <- [
             lid(prop, at, rotation),
             valve(prop, {x, y + @above, z}, 0.0, @invisible),
-            {:set_damage_scale, {:spawned, {:valve, prop}}, held},
+            {:set_damage_scale, {:spawned, {:valve, prop}}, scale},
             {:timer, {:floor, prop}, first}
           ],
           do: action
@@ -123,7 +122,7 @@ defmodule BezgelorWorld.Scripts.RageLogicVents do
   # The puddles are the mission's own units, and come with its last phase.
   @impl true
   def on_add_to_map(%{creature_id: @puddle, guid: guid}, ctx),
-    do: [{:set_damage_scale, guid, HeldHazards.place_hazard(1627, to_string(Shiphand.difficulty(ctx)))}]
+    do: [{:set_damage_scale, guid, HeldHazards.place(1627, to_string(Shiphand.difficulty(ctx)))}]
 
   def on_add_to_map(_entity, _ctx), do: :ok
 

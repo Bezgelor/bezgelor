@@ -208,6 +208,20 @@ defmodule BezgelorWorld.Spell.SpatialShiftTest do
     assert near?(foe_at(ctx, foe), @foe_pos)
   end
 
+  # A Destructible (entity type 2), the wreck that lies on a soldier of "Edge of Twilight" (8051), is a fixed object.
+  test "a wreck there to be destroyed is hit and changes places with nobody (#3883)", ctx do
+    {id, player} = slinger(ctx)
+    wreck = foe(ctx)
+    spawn_def = &Map.put(Map.get(&1, :spawn_def) || %{}, :entity_type, 2)
+    :ok = Instance.update_creature(ctx.zone, wreck, &Map.put(&1, :spawn_def, spawn_def.(&1)))
+
+    cast(ctx.zone, player, @shift, wreck)
+
+    eventually(fn -> disorient(ctx, wreck) end, 2_000, "Spatial Shift does not take the wreck")
+    refute_receive {:carried, ^id, _}, 1_000
+    assert near?(foe_at(ctx, wreck), @foe_pos)
+  end
+
   test "a foe that dies before the swap lands leaves the caster in place", ctx do
     {id, player} = slinger(ctx)
     foe = foe(ctx)

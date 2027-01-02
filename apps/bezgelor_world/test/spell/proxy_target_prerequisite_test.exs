@@ -34,6 +34,28 @@ defmodule BezgelorWorld.Spell.ProxyTargetPrerequisiteTest do
     for p <- proxies, do: p[:spell4_id]
   end
 
+  test "the holder selects and consumes only the casting Medic's probe rank" do
+    for {own, other, child} <- [{52_310, 52_313, 52_332}, {52_313, 52_310, 52_335}] do
+      probes = [{own, @medic.guid}, {other, 99}]
+      assert proxied(probes) == [@holder]
+      target = %{@medic | guid: 1} |> Map.merge(%{auras: [own, other], aura_casters: probes})
+      targets = [%{flags: 2, unit: target, effects: []}]
+      {:ok, holder} = BezgelorData.get_spell(@holder)
+
+      {_, _, proxies} =
+        Enum.reduce(Store.get_spell4_effects(@holder), {targets, [], []}, fn row, acc ->
+          Caster.run_effect(row, holder, @medic, acc)
+        end)
+
+      assert Enum.map(proxies, & &1.spell4_id) == [child]
+      {:ok, spell} = BezgelorData.get_spell(child)
+      remove = Enum.find(Store.get_spell4_effects(child), &(&1.effectType == 80))
+      {_, actions, _} = Caster.run_effect(remove, spell, @medic, {targets, [], []})
+      assert [{:remove_auras, 1, {:spell4_base, 25_667}, :removed, opts}] = actions
+      assert opts[:caster_guid] == @medic.guid
+    end
+  end
+
   test "the row and its prerequisite are as the tables have them" do
     row = Enum.find(Store.get_spell4_effects(@fissure), &(&1.id == @row))
     assert %{effectType: 26, dataBits00: @holder, dataBits07: 29_942} = row

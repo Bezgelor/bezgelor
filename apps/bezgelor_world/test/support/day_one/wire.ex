@@ -163,14 +163,15 @@ defmodule BezgelorWorld.DayOne.Wire do
 
   @doc "ServerChat text (the system replies to GM commands), best effort."
   def chat_text(data) do
-    # ServerChat: channel(14), chat id(64), GM(1), self(1), auto(1), unit(32),
-    # sender (wide string), realm (wide string), presence(3), text (wide string) ...
+    # ServerChat: channel(14), chat id(64), GM(1), self(1), auto(1), sender's realm(14) and id(64),
+    # name (wide string), realm (wide string), presence(3), text (wide string) ...
     try do
       r = PacketReader.new(data)
       {:ok, _channel, r} = PacketReader.read_bits(r, 14)
       {:ok, _chat_id, r} = PacketReader.read_bits(r, 64)
       {:ok, _flags, r} = PacketReader.read_bits(r, 3)
-      {:ok, _unit, r} = PacketReader.read_bits(r, 32)
+      {:ok, _from_realm, r} = PacketReader.read_bits(r, 14)
+      {:ok, _from_id, r} = PacketReader.read_bits(r, 64)
       {:ok, _from, r} = PacketReader.read_wide_string(r)
       {:ok, _realm, r} = PacketReader.read_wide_string(r)
       {:ok, _presence, r} = PacketReader.read_bits(r, 3)

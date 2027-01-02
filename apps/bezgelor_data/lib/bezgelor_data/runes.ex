@@ -104,6 +104,43 @@ defmodule BezgelorData.Runes do
     end
   end
 
+  # Item2Type "Fusion Rune - Basic": its 220 runes are the ones with a special (Item2.itemSpecialId00).
+  @special_type 358
+
+  @doc "Does a rune item have a special of its own (Full Strength, Shredder, ...)?"
+  @spec special?(non_neg_integer()) :: boolean()
+  def special?(item_id),
+    do:
+      match?(
+        {:ok, %{family_id: @rune_family, type_id: @special_type}},
+        Store.get(:items, item_id)
+      )
+
+  @doc "Does a rune item count towards a rune set (its rune instance names a set and its power)?"
+  @spec set?(non_neg_integer()) :: boolean()
+  def set?(item_id) do
+    with {:ok, %{itemRuneInstanceId: id}} <- Store.get(:item_rune_links, item_id),
+         {:ok, instance} <- Store.get(:item_rune_instances, id) do
+      (Map.get(instance, :itemSetId) || 0) > 0 and (Map.get(instance, :itemSetPower) || 0) > 0
+    else
+      _ -> false
+    end
+  end
+
+  @doc """
+  May a rune go on an item that has `others` installed? As the client's list of runes for a slot has it
+  (`CraftingLib.GetValidRuneItems`, 0x14059ccb0): a set rune is there once per item, of the runes with a special there
+  is one per item, and any other rune goes in as often as it fits.
+  """
+  @spec allowed_with?(non_neg_integer(), [non_neg_integer()]) :: boolean()
+  def allowed_with?(rune, others) do
+    cond do
+      set?(rune) -> rune not in others
+      special?(rune) -> not Enum.any?(others, &special?/1)
+      true -> true
+    end
+  end
+
   @doc "Does a rune fit a slot of `slot_type`? A Fusion slot takes any rune, any slot takes a Fusion rune."
   @spec fits?([1..7], 1..7) :: boolean()
   def fits?(_rune_elements, @fusion), do: true

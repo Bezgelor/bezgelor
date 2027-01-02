@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @unknown_cast %{caster_id: nil, spell4_id: nil}
 
   @doc """
-  ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position,
-  initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position}`).
+  ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position, yaw,
+  initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position, yaw}`).
   """
   def start(bin) do
     r = PacketReader.new(bin)
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {:ok, _unused, r} = PacketReader.read_uint16(r)
     {:ok, primary, r} = PacketReader.read_uint32(r)
     {position, r} = position(r)
-    {:ok, _yaw, r} = PacketReader.read_float32(r)
+    {:ok, yaw, r} = PacketReader.read_float32(r)
     {initial, r} = initial_positions(r)
     {telegraphs, _r} = telegraph_positions(r)
 
@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       caster_id: caster,
       primary_target_id: primary,
       field_position: position,
+      yaw: yaw,
       initial_positions: initial,
       telegraphs: telegraphs
     }
@@ -195,6 +196,39 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       other ->
         [other]
     end
+  end
+
+  @doc "ServerSpellList: `[%{caster_id, target_id, server_unique_id, spell4_id, targets}]`."
+  def spell_list(bin) do
+    {:ok, count, r} = PacketReader.read_uint32(PacketReader.new(bin))
+
+    {casts, _r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, caster, r} = PacketReader.read_uint32(r)
+        {:ok, target, r} = PacketReader.read_uint32(r)
+        {:ok, id, r} = PacketReader.read_uint32(r)
+        {:ok, spell4_id, r} = PacketReader.read_bits(r, 18)
+        {:ok, _casting, r} = PacketReader.read_bits(r, 1)
+        {:ok, targets, r} = PacketReader.read_uint32(r)
+
+        {targets, r} =
+          Enum.map_reduce(List.duplicate(nil, targets), r, fn _, r -> target_info(r) end)
+
+        {_initial, r} = initial_positions(r)
+        {_telegraphs, r} = telegraph_positions(r)
+
+        cast = %{
+          caster_id: caster,
+          target_id: target,
+          server_unique_id: id,
+          spell4_id: spell4_id,
+          targets: targets
+        }
+
+        {cast, r}
+      end)
+
+    casts
   end
 
   defp target_info(r) do
@@ -380,9 +414,9 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       {:ok, unit, r} = PacketReader.read_uint32(r)
       {:ok, flags, r} = PacketReader.read_bits(r, 8)
       {position, r} = position(r)
-      {:ok, _yaw, r} = PacketReader.read_float32(r)
+      {:ok, yaw, r} = PacketReader.read_float32(r)
       {:ok, _pitch, r} = PacketReader.read_float32(r)
-      {acc ++ [%{unit_id: unit, flags: flags, position: position}], r}
+      {acc ++ [%{unit_id: unit, flags: flags, position: position, yaw: yaw}], r}
     end)
   end
 

@@ -678,6 +678,43 @@ defmodule BezgelorWorld.Zone.MountTest do
     CreatureViewers.remove(guid, rider)
   end
 
+  # Reports 2704, 2716 and 3288: a landing's damage took the rider off the hoverboard.
+  describe "a fall while riding" do
+    setup do
+      previous = Application.get_env(:bezgelor_world, :fall_damage)
+      Application.put_env(:bezgelor_world, :fall_damage, :on)
+      on_exit(fn -> Application.put_env(:bezgelor_world, :fall_damage, previous || :on) end)
+    end
+
+    # 20 m measured: 12.5 % of the maximum health. The mount has 25 % (MountHealthTest has a fall that takes it all).
+    test "takes health and leaves the rider mounted", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      {mount, _} = mount_up(zone)
+      # The riding spells' updates come after the summon; what follows the landing is the fall's.
+      collect_for(:rider, 500)
+      {:ok, %{health: health, max_health: max}} = Instance.get_entity(zone, @rider)
+
+      Instance.fall_landed(zone, @rider, 20.0)
+      # The health update comes after whatever the damage does to the mount.
+      sent = collect_until(:rider, :server_player_health_update)
+
+      refute :server_vehicle_passenger_remove in ops(sent)
+      assert %{guid: ^mount} = mount_of(zone, @rider)
+      {:ok, %{health: left}} = Instance.get_entity(zone, @rider)
+      # (a regeneration tick may come between the two)
+      assert left in (health - trunc(max * 0.125))..(health - 1)//1
+    end
+
+    test "that kills ends the ride", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      {_mount, _} = mount_up(zone)
+
+      Instance.fall_landed(zone, @rider, 60.0)
+      collect_until(:rider, :server_vehicle_passenger_remove)
+      BezgelorWorld.TestHelpers.wait_until(fn -> mount_of(zone, @rider) == nil end)
+    end
+  end
+
   describe "riding licences (AddSpell and Disembark)" do
     # Advanced Riding License (item 49296): AddSpell 75441 (Riding Skill 2, a MountSpeedMultiplier
     # modifier), then Disembark.

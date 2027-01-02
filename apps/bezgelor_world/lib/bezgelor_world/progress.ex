@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Progress do
       {:path_level, path, level}
       {:path_changed, path}
       {:currency, currency_type, amount}      earned (loot, quests), never spent
+      {:account_currency, type, collected}    all the account ever collected of an account currency (`Progress.AccountCurrency`)
       {:loot, item_id, count, quality}        an item looted (picked up, won, assigned, mailed)
       {:item_acquired, item_id}               an item entered the inventory, from any source
       {:item_consumed, item_id}               an item was used up (BezgelorWorld.ItemUse; "You consumed ...")
@@ -33,10 +34,12 @@ defmodule BezgelorWorld.Progress do
       {:group_joined}
       {:emote, creature_id, emote_id}         an emote aimed at a creature
       {:title_grant, title_id}                quest, path, spell or achievement reward
+      {:titles_due, title_ids}                titles of path levels reached; those never had are granted
       {:achievement_advance, id, amount}      a spell's AchievementAdvance effect hit the player
       {:reputation_gain, faction_id, amount, source}
       {:public_event, event_id, reward_tier}  a public event completed (tier 0-3)
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
+      {:reward_track_finished, rewards, world_id}  every reward of a Challenge reward track claimed: how many it has, and its world
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
       {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
@@ -74,6 +77,26 @@ defmodule BezgelorWorld.Progress do
     do: Bezgelor.Events.defer(fn -> deliver(character_id, event) end)
 
   def publish(_character_id, _event), do: :ok
+
+  @doc """
+  Count an event that must not be missed, and return once it is counted. Without a tracker (the character is entering the
+  world, or is just leaving it) it is counted in the stored progress, which the next tracker starts from.
+  It is a write of its own: what the caller has saved stays saved when the count cannot be (the log says so).
+  """
+  @spec count(integer(), tuple()) :: :ok | {:error, term()}
+  def count(character_id, event) do
+    case whereis(character_id) do
+      nil -> offline_command(character_id, {:count, event})
+      pid -> GenServer.call(pid, {:count, event}, @tracker_timeout)
+    end
+  catch
+    # It ended before it came to the event.
+    :exit, {reason, {GenServer, :call, _}} when reason in [:noproc, :normal, :shutdown] ->
+      offline_command(character_id, {:count, event})
+
+    :exit, reason ->
+      {:error, {:unavailable, reason}}
+  end
 
   defp deliver(character_id, event) do
     case whereis(character_id) do
@@ -124,7 +147,19 @@ defmodule BezgelorWorld.Progress do
   defp prepare_tracker(connection, character, deadline, request, retry?) do
     args = %{
       connection: connection,
-      character: Map.take(character, [:id, :name, :level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id])
+      character:
+        Map.take(character, [
+          :id,
+          :name,
+          :level,
+          :race,
+          :class,
+          :faction_id,
+          :active_path,
+          :world_id,
+          :world_zone_id,
+          :account_id
+        ])
     }
 
     result =

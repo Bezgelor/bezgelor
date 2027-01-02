@@ -35,6 +35,9 @@ defmodule BezgelorWorld.Script do
   `on_enter_range` for a player whose movement between two position updates passed through the
   sphere (`BezgelorWorld.Zone.SpeedPads.crossed_sphere?/4`), so a player who flies through a small
   unit between two ticks still touches it; the player then leaves the range at the next tick.
+  `challenges: [494]` keeps the range to the players who run one of these challenges, for units that
+  mean nothing to anyone else: another player is in no such range and costs no distance check, and a
+  player who starts the challenge while inside enters the range at the next tick.
 
   A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
   binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
@@ -96,7 +99,9 @@ defmodule BezgelorWorld.Script do
   vote_id, winner, ctx)` (a vote ended; `winner` is the option index), `on_match_finish(ctx)`,
   `on_pvp_match_state(state, ctx)`, `on_pvp_match_finish(winner, reason, ctx)`,
   `on_creature_spell(caster, spell4_id, hit_guids, ctx)` (any creature's spell
-  executed: dungeon challenges such as "nobody hit by Lightning Strike").
+  executed: dungeon challenges such as "nobody hit by Lightning Strike"),
+  `on_creature_cast_completed(caster, spell4_id, hit_guids, ctx)` (any creature's cast ran to its end,
+  not interrupted: a creature's own `on_cast_completed`, for the map).
 
   Creature (NF INonPlayerScript / IUnitScript / IGridEntityScript, and the hook
   points of NF's `CombatAI`): `on_add_to_map(ctx)` (spawned),
@@ -134,7 +139,7 @@ defmodule BezgelorWorld.Script do
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
 
-  Map (an extension of NF): `on_interaction_answer(player_guid, spell4_id, answer, ctx)` when a player
+  Map and spell (an extension of NF): `on_interaction_answer(player_guid, spell4_id, answer, ctx)` when a player
   answered the window a castMethod 5 spell opened (`BezgelorWorld.Zone.ClientSideInteractions`): `:succeeded`
   (a yes), `:failed` (a no, or the window's time limit) or `:cancelled`. `on_cast` hears only a yes.
 
@@ -209,6 +214,13 @@ defmodule BezgelorWorld.Script do
             ) ::
               result()
   @callback on_interrupted([non_neg_integer()], Context.t()) :: result()
+  @callback on_creature_cast_completed(
+              entity(),
+              non_neg_integer(),
+              [non_neg_integer()],
+              Context.t()
+            ) :: result()
+
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
@@ -290,6 +302,7 @@ defmodule BezgelorWorld.Script do
                       on_interrupted: 2,
                       on_creature_spell: 4,
                       on_wake: 2,
+                      on_creature_cast_completed: 4,
                       on_login: 2,
                       on_logout: 2,
                       on_death: 3,
@@ -326,7 +339,7 @@ defmodule BezgelorWorld.Script do
 
   @doc false
   # The binding from `use` options:
-  # %{type, ids, kind, range, range_height, sweep, name, objectives, turns}.
+  # %{type, ids, kind, range, range_height, sweep, challenges, name, objectives, turns}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -350,6 +363,7 @@ defmodule BezgelorWorld.Script do
       range: Keyword.get(opts, :range),
       range_height: Keyword.get(opts, :range_height, 0.0) / 1,
       sweep: Keyword.get(opts, :sweep, false) == true,
+      challenges: opts |> Keyword.get(:challenges, []) |> List.wrap(),
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
       objectives: List.wrap(Keyword.get(opts, :objectives, [])),
       turns: List.wrap(Keyword.get(opts, :turns, []))

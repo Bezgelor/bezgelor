@@ -14,16 +14,19 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import BezgelorWorld.ShiphandHelpers, only: [enter_sturdy: 3]
+
   alias BezgelorWorld.Challenge
 
   @arachnicide 252
   @egg_smasher 253
   @pilfering_pearls 328
   @flitterfly_chaser 410
-  # Falkrin War Banners (Deradune): flag 0x04, its indicator 43992 (radius 200) is its start place.
-  @war_banners 309
-  @banners_inside {-4508.5, -857.4, -1823.5}
-  @banners_outside {-4108.5, -857.4, -1823.5}
+  # Grimvoid Rampage (Deradune): flag 0x04 and no unit that starts it, its indicator 43997 (radius 200) is its
+  # start place. (Falkrin War Banners stood here before: its torch starts it, challenge_starter_test.exs.)
+  @grimvoid 326
+  @place_inside {-4759.8, -950.3, 224.3}
+  @place_outside {-4359.8, -950.3, 224.3}
   @deradune [583, 483]
   # A zone outside the challenge's area.
   @elsewhere [3030]
@@ -39,10 +42,9 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     zone = start_zone(world_id: 870, instance_id: 870_000 + System.unique_integer([:positive]))
 
     player =
-      enter(zone, connection(),
+      enter_sturdy(zone, connection(),
         position: @beach,
-        character: [level: 3, faction_id: 166, world_zone_id: 1236],
-        health: 100_000
+        character: [level: 3, faction_id: 166, world_zone_id: 1236]
       )
 
     assert eventually(
@@ -73,21 +75,21 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   end
 
   # Report 1311: a player who logs in inside a start place has not walked in, so the first check
-  # after login starts nothing (Flitterfly Chaser then, Falkrin War Banners here: a challenge with
+  # after login starts nothing (Flitterfly Chaser then, Grimvoid Rampage here: a challenge with
   # flag 0x04, which starts at its start place).
   test "a player who is already in a start place at the first check (login) does not start it" do
     now = System.system_time(:millisecond)
-    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
-    ctx = %{position: {-4508.5, -857.4, -1823.5}, zones: [583, 483]}
+    {s, _} = Challenge.unlock(%Challenge{}, @grimvoid, 0)
+    ctx = %{position: @place_inside, zones: [583, 483]}
 
     {s, out} = Challenge.arrived(s, now, ctx)
-    refute Challenge.active?(s, @war_banners)
+    refute Challenge.active?(s, @grimvoid)
     assert out == []
 
     # Walking out and back in is a walk in: it starts.
-    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-4108.5, -857.4, -1823.5}})
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: @place_outside})
     {s, _} = Challenge.arrived(s, now, ctx)
-    assert Challenge.active?(s, @war_banners)
+    assert Challenge.active?(s, @grimvoid)
   end
 
   # Flitterfly Chaser (410, no flag 0x04) starts on the first flitterfly caught, not on walking
@@ -157,41 +159,41 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   # player is inside, so a switch of the server's zone while they stay inside is not a walk in.
   test "a zone switch while the player stays inside the start place is not a walk in" do
     now = System.system_time(:millisecond)
-    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
+    {s, _} = Challenge.unlock(%Challenge{}, @grimvoid, 0)
 
     # Walked in while the server's zone is another one: outside the challenge's area, no start.
-    {s, _} = Challenge.arrived(s, now, banners(@banners_outside, @deradune))
-    {s, _} = Challenge.arrived(s, now + 1_000, banners(@banners_inside, @elsewhere))
-    {s, _} = Challenge.arrived(s, now + 2_000, banners(@banners_inside, @elsewhere))
-    refute Challenge.active?(s, @war_banners)
+    {s, _} = Challenge.arrived(s, now, at(@place_outside, @deradune))
+    {s, _} = Challenge.arrived(s, now + 1_000, at(@place_inside, @elsewhere))
+    {s, _} = Challenge.arrived(s, now + 2_000, at(@place_inside, @elsewhere))
+    refute Challenge.active?(s, @grimvoid)
 
     # The zone switches to the challenge's area and back: the player has not walked in again.
-    {s, out} = Challenge.arrived(s, now + 3_000, banners(@banners_inside, @deradune))
-    refute Challenge.active?(s, @war_banners)
+    {s, out} = Challenge.arrived(s, now + 3_000, at(@place_inside, @deradune))
+    refute Challenge.active?(s, @grimvoid)
     assert out == []
-    {s, _} = Challenge.arrived(s, now + 4_000, banners(@banners_inside, @elsewhere))
-    {s, _} = Challenge.arrived(s, now + 5_000, banners(@banners_inside, @deradune))
-    refute Challenge.active?(s, @war_banners)
+    {s, _} = Challenge.arrived(s, now + 4_000, at(@place_inside, @elsewhere))
+    {s, _} = Challenge.arrived(s, now + 5_000, at(@place_inside, @deradune))
+    refute Challenge.active?(s, @grimvoid)
 
     # Out of the place and back in, inside the area: a walk in, it starts.
-    {s, _} = Challenge.arrived(s, now + 6_000, banners(@banners_outside, @deradune))
-    {s, _} = Challenge.arrived(s, now + 7_000, banners(@banners_inside, @deradune))
-    assert Challenge.active?(s, @war_banners)
+    {s, _} = Challenge.arrived(s, now + 6_000, at(@place_outside, @deradune))
+    {s, _} = Challenge.arrived(s, now + 7_000, at(@place_inside, @deradune))
+    assert Challenge.active?(s, @grimvoid)
   end
 
   test "a walk in whose zone change comes one check after the move still starts the challenge" do
     now = System.system_time(:millisecond)
-    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
+    {s, _} = Challenge.unlock(%Challenge{}, @grimvoid, 0)
 
-    {s, _} = Challenge.arrived(s, now, banners(@banners_outside, @elsewhere))
+    {s, _} = Challenge.arrived(s, now, at(@place_outside, @elsewhere))
     # The move is seen before the zone change that comes with it.
-    {s, _} = Challenge.arrived(s, now + 1_000, banners(@banners_inside, @elsewhere))
-    refute Challenge.active?(s, @war_banners)
-    {s, _} = Challenge.arrived(s, now + 2_000, banners(@banners_inside, @deradune))
-    assert Challenge.active?(s, @war_banners)
+    {s, _} = Challenge.arrived(s, now + 1_000, at(@place_inside, @elsewhere))
+    refute Challenge.active?(s, @grimvoid)
+    {s, _} = Challenge.arrived(s, now + 2_000, at(@place_inside, @deradune))
+    assert Challenge.active?(s, @grimvoid)
   end
 
-  defp banners(position, zones), do: %{position: position, zones: zones}
+  defp at(position, zones), do: %{position: position, zones: zones}
 
   defp unlocked?(zone, player, id) do
     case activity(zone, {:player_challenges, player}) do

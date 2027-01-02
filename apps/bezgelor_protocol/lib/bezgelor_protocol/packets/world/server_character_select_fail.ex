@@ -18,9 +18,11 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterSelectFail do
   | 4 | FailedCharacterInWorld |
 
   The client's own enum (`PreGameLib.CodeEnumCharacterSelectResults`) lists the same four
-  names in the same order. The numeric values are NexusForever's; they are not checked
-  against the client. NexusForever answers a character the session does not own with
+  names with the same numbers (its table at `0x140c37bd0`, WildStar64.exe 16042). NexusForever answers a character the session does not own with
   `Failed`, which is what `failed/0` is for.
+
+  FailedCharacterInWorld is the one that says to try again: "Your account has another character
+  still in the world. Please try again in a minute."
   """
 
   @behaviour BezgelorProtocol.Packet.Writable
@@ -40,6 +42,10 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterSelectFail do
   @doc "A refusal because the character is not available to this session."
   @spec failed() :: t()
   def failed, do: %__MODULE__{result: :failed}
+
+  @doc "A refusal for now: a character of the account is not out of the world yet, as far as the database knows."
+  @spec in_world() :: t()
+  def in_world, do: %__MODULE__{result: :failed_character_in_world}
 
   @doc "The numeric result code."
   @spec code(result()) :: non_neg_integer()

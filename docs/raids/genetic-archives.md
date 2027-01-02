@@ -427,7 +427,7 @@ Packs (**reference**: https://github.com/olbat/ws-strategies/blob/master/ga/tras
   - Phageborn Brute 54792 and Darksoul 55050: Stomp 61255, Beatdown 61261, Demolish 61403, Emanating Evil 61484.
   - Darkblade 55022: Castigate 61404, Insidious Slash 61405.
   - Crawler 54881: Maim 61283, Infect Essence 70342.
-  - Phageborn Colossus 55065 (Pack #7): Volatile Cyst 62524, Colossal Crush 62561.
+  - Phageborn Colossus 55065 (Pack #7): Volatile Cyst 62524 (its unit 56124 casts Discharge 62520 and goes), Colossal Crush 62561.
   - Techno-Phage Pylon 56473: Techno-Phage Binding 63083.
 
 ## Loot notes
@@ -458,7 +458,7 @@ tuned with the encounter simulator
 | Kuralak the Defiler | 3 | ten pillars, Tainted Ventilation, two Vanishes with Swirling Corruption and the interrupt, phase 2 at 70 %, Outbreak, Chromosome Corruption, DNA Siphon window, eggs 1-2-4-8 with cocoons, 16-egg enrage, Vileness, Deadly Dance | the lasers' spin; pillar contamination; the outer pillars' real places |
 | Phagetech Prototypes | 3 (simulator) | rotation (Commander, Augmentor at 20 s, a swap every 60 s), openers (Uplink, Singularity + Event Horizon, Catalyst Nodes), kits, Forced Production + Production Halted, Destructobots, berserk 585 s, shut-down at 3 % | the phase realm (ChangePhase), Malicious Uplink's pairing, Defensive Translocation's swap |
 | Phage Maw | 3 (simulator) | the shielded pull (18 batteries, 3 generators, by walking), landing, ground phase with bomb waves 20/49/78 s and the 104 s detonation, air phase with rockets, Crater and the shield, Clear The Air | the action-bar throw, harpoon terminals, Moment of Opportunity after landing |
-| Phageborn Convergence | 3 (simulator) | god unit, weekly roster 4 of 5, role kits, midphases (teleport, MegaCast with interrupt armor 20 / 10, pods, incubators, Vratorg's damage check), MoO or raid damage, Equalize, Impending Demise rings, Proximity Mines, Preemptive Strike; the four bosses at 2,500,000 each (6:13, no deaths) | the Bio-Phage Cannon, the role auras' exact effects, Fester Bomb tethers, Noxspitters |
+| Phageborn Convergence | 3 (simulator) | god unit, weekly roster 4 of 5, role kits, midphases (teleport, MegaCast with interrupt armor 20 / 10, pods, incubators, Vratorg's damage check), MoO or raid damage, Equalize, Impending Demise rings, Proximity Mines, Preemptive Strike; the four bosses at their original 10,001,722 each (the simulator killed them at 2,500,000 in 6:13, no deaths) | the Bio-Phage Cannon, the role auras' exact effects, Fester Bomb tethers, Noxspitters |
 | Dreadphage Ohmna | 2 | rotation (Body Slam x3, Torrent, Erupt, Devour IA 4, the bored tank swap), four cores drained by leeches, two submerges with Genetic Mutations, tentacles from 50 %, three Maws at 17 %, final phase at 8 %, Power Conservation | platform tiles broken by Body Slam and the goo under them, Corner Prey |
 | Minibosses (10) | 1 | kits on timers, Gravitron's Flux at 75/50/25 %, interrupt armor on the must-interrupt casts, tuning | squirgs, landing zones, the Guardians' banish room and pillars, polarity colours, coolant puddles |
 | Trash (28 kits), event rooms (5) | 1 | kits from the Spell4 rows naming each creature, 12 packs, room units, kill credit | places from a capture, pack behaviours (Symbiote link, Four Horsemen instincts) |

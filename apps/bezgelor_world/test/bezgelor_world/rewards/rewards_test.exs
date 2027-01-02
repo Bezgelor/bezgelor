@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
   alias BezgelorDb.Inventory, as: StoredInventory
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.Packets.World
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, Progress}
   alias BezgelorWorld.Account.{Currencies, EntitlementEffects, TwoStepReward}
   alias BezgelorWorld.Rewards.{DailyLogin, TrackRules, Tracks}
 
@@ -182,6 +182,259 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       :ok = Tracks.challenge_completed(character.id, 17, 1, 2)
 
       eventually(fn -> RewardTracks.get(ctx.account_id, character.id, 17) end, &match?(%{points: 200}, &1))
+    end
+  end
+
+  # GitHub #3868. Track 17 has a reward at 300, 600, 900 and 1,200 points.
+  describe "a challenge track starts over" do
+    @challenge_track 17
+    @arcterra 36
+
+    setup do
+      {account, character} = account_with_character()
+      ctx = %{account_id: account.id, character_id: character.id, character: character}
+      rows = TrackRules.select_rows(TrackRules.get(@challenge_track), character.id)
+      assert Enum.map(rows, & &1.index) == [0, 1, 2, 3]
+      {:ok, ctx: ctx, rows: rows}
+    end
+
+    defp progress(ctx) do
+      %{points: points, claimed: claimed} =
+        RewardTracks.get(ctx.account_id, ctx.character_id, @challenge_track)
+
+      {points, claimed}
+    end
+
+    # What the client is told last of the track.
+    defp told(packets) do
+      %{points: points, claimed: claimed, unlocked: unlocked} =
+        packets
+        |> Enum.filter(&match?(%World.ServerRewardTrackUpdate{track_id: @challenge_track}, &1))
+        |> List.last()
+
+      {points, claimed, unlocked}
+    end
+
+    defp held(ctx),
+      do:
+        ctx.character_id
+        |> StoredInventory.get_items(:bag)
+        |> Enum.map(& &1.quantity)
+        |> Enum.sum()
+
+    test "with the last reward, at 0 and with nothing carried over, and can be filled again", %{
+      ctx: ctx,
+      rows: rows
+    } do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_550, :challenge)
+
+      for row <- Enum.take(rows, 3), do: Tracks.claim(ctx, row.id, 0)
+      assert progress(ctx) == {1_550, 0b0111}
+      before = held(ctx)
+
+      {packets, effects} = Tracks.claim(ctx, List.last(rows).id, 0)
+      assert :items_changed in effects
+      assert held(ctx) > before
+      assert told(packets) == {0, 0, 0}
+      assert progress(ctx) == {0, 0}
+
+      # The second time round.
+      {:ok, packets} = Tracks.add_points(ctx, @challenge_track, 300, :challenge)
+      assert told(packets) == {300, 0, 1}
+      {packets, _} = Tracks.claim(ctx, hd(rows).id, 0)
+      assert told(packets) == {300, 1, 1}
+    end
+
+    test "only when every reward is claimed, whichever is the last", %{
+      ctx: ctx,
+      rows: [first | _] = rows
+    } do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_200, :challenge)
+
+      {packets, _} = Tracks.claim(ctx, List.last(rows).id, 0)
+      assert told(packets) == {1_200, 0b1000, 0b1111}
+      for row <- Enum.slice(rows, 1..2), do: Tracks.claim(ctx, row.id, 0)
+      assert progress(ctx) == {1_200, 0b1110}
+
+      {packets, _} = Tracks.claim(ctx, first.id, 0)
+      assert told(packets) == {0, 0, 0}
+      assert progress(ctx) == {0, 0}
+    end
+
+    test "once: the press that comes after it gives nothing", %{ctx: ctx, rows: rows} do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_200, :challenge)
+      for row <- rows, do: Tracks.claim(ctx, row.id, 0)
+      assert progress(ctx) == {0, 0}
+      held = held(ctx)
+
+      {packets, []} = Tracks.claim(ctx, List.last(rows).id, 0)
+      assert told(packets) == {0, 0, 0}
+      assert held(ctx) == held
+
+      # One that had been let through before the track started over: the write itself asks for the points.
+      assert RewardTracks.claim(ctx.account_id, ctx.character_id, @challenge_track, 3, 1_200) ==
+               {:error, :already_claimed}
+
+      assert RewardTracks.start_over(ctx.account_id, ctx.character_id, @challenge_track, 0b1111) ==
+               :unfinished
+
+      assert progress(ctx) == {0, 0}
+    end
+
+    test "not by the write itself while a reward is still to be claimed", %{ctx: ctx, rows: rows} do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_200, :challenge)
+      for row <- Enum.take(rows, 3), do: Tracks.claim(ctx, row.id, 0)
+
+      assert RewardTracks.start_over(ctx.account_id, ctx.character_id, @challenge_track, 0b1111) ==
+               :unfinished
+
+      assert progress(ctx) == {1_200, 0b0111}
+    end
+
+    test "once for two presses at the same time, and the reward is given once", %{
+      ctx: ctx,
+      rows: rows
+    } do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_200, :challenge)
+      for row <- Enum.take(rows, 3), do: Tracks.claim(ctx, row.id, 0)
+      last = List.last(rows).id
+
+      results =
+        1..2
+        |> Enum.map(fn _ -> Task.async(fn -> Tracks.claim(ctx, last, 0) end) end)
+        |> Task.await_many(30_000)
+
+      assert Enum.count(results, fn {_packets, effects} -> effects == [:items_changed] end) == 1
+      assert progress(ctx) == {0, 0}
+    end
+
+    test "not when the bags have no room for the last reward", %{ctx: ctx, rows: rows} do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 1_200, :challenge)
+      for row <- Enum.take(rows, 3), do: Tracks.claim(ctx, row.id, 0)
+
+      {:ok, _} =
+        ctx.character_id |> Inventory.load() |> fill_bags() |> Inventory.commit(reason: :gm)
+
+      {packets, []} = Tracks.claim(ctx, List.last(rows).id, 0)
+      assert told(packets) == {1_200, 0b0111, 0b1111}
+      assert progress(ctx) == {1_200, 0b0111}
+    end
+
+    test "as the character enters the world, when it was finished before", %{ctx: ctx} do
+      {:ok, _} = Tracks.add_points(ctx, @challenge_track, 2_500, :challenge)
+
+      for index <- 0..3,
+          do:
+            {:ok, _} =
+              RewardTracks.claim(ctx.account_id, ctx.character_id, @challenge_track, index)
+
+      {:ok, _} = Tracks.add_points(ctx, 18, 1_200, :challenge)
+
+      for index <- 0..2,
+          do: {:ok, _} = RewardTracks.claim(ctx.account_id, ctx.character_id, 18, index)
+
+      %{tracks: tracks} = Tracks.login_packet(ctx)
+
+      assert %{points: 0, claimed: 0, unlocked: 0} =
+               Enum.find(tracks, &(&1.track_id == @challenge_track))
+
+      assert progress(ctx) == {0, 0}
+
+      # One with a reward still to claim is left alone.
+      assert %{points: 1_200, claimed: 0b0111, unlocked: 0b1111} =
+               Enum.find(tracks, &(&1.track_id == 18))
+    end
+
+    # "You completed the Arcterra Reward Track one time", five times (achievements 6095, 6096). No tracker runs here,
+    # as while a character enters the world: the count is in what is stored.
+    test "and that counts for the achievements of Arcterra's track", %{ctx: ctx} do
+      assert finished_count(ctx) == {0, []}
+
+      # One that was finished before counts when it starts over.
+      {:ok, _} = Tracks.add_points(ctx, @arcterra, 1_200, :challenge)
+      claim_stored(ctx, 0..3)
+      %{tracks: tracks} = Tracks.login_packet(ctx)
+
+      assert %{points: 0, claimed: 0, reward_ids: [_, _, _, last]} =
+               Enum.find(tracks, &(&1.track_id == @arcterra))
+
+      assert finished_count(ctx) == {1, [6_095]}
+      Tracks.login_packet(ctx)
+      assert finished_count(ctx) == {1, [6_095]}
+
+      for times <- 2..5 do
+        {:ok, _} = Tracks.add_points(ctx, @arcterra, 1_200, :challenge)
+        claim_stored(ctx, 0..2)
+        assert {_, [:items_changed]} = Tracks.claim(ctx, last, 0)
+        assert {^times, _} = finished_count(ctx)
+      end
+
+      assert finished_count(ctx) == {5, [6_095, 6_096]}
+    end
+
+    test "and that counts with the character in the world, also while its tracker ends", %{
+      ctx: ctx
+    } do
+      {:ok, tracker} = Progress.start_tracker(self(), ctx.character)
+      on_exit(fn -> Progress.stop(ctx.character_id) end)
+
+      {:ok, _} = Tracks.add_points(ctx, @arcterra, 1_200, :challenge)
+      claim_stored(ctx, 0..3)
+      Tracks.login_packet(ctx)
+      assert finished_count(ctx) == {1, [6_095]}
+
+      # The connection leaves first, and the count comes behind it: the tracker ends without it.
+      me = self()
+      :sys.suspend(tracker)
+      leaves = Task.async(fn -> Progress.stop(ctx.character_id, me) end)
+      waiting(tracker, 1)
+
+      counts =
+        Task.async(fn -> Progress.count(ctx.character_id, {:reward_track_finished, 4, 3_335}) end)
+
+      waiting(tracker, 2)
+      :sys.resume(tracker)
+      assert Task.await_many([leaves, counts], 30_000) == [:ok, :ok]
+
+      assert Progress.whereis(ctx.character_id) == nil
+      assert {2, _} = finished_count(ctx)
+    end
+
+    # Until `count` calls wait at a suspended process.
+    defp waiting(pid, count) do
+      case Process.info(pid, :message_queue_len) do
+        {:message_queue_len, n} when n >= count ->
+          :ok
+
+        _ ->
+          Process.sleep(5)
+          waiting(pid, count)
+      end
+    end
+
+    defp claim_stored(ctx, indexes) do
+      for index <- indexes,
+          do: {:ok, _} = RewardTracks.claim(ctx.account_id, ctx.character_id, @arcterra, index)
+    end
+
+    # The count towards "five times", and which of Arcterra's three are completed.
+    defp finished_count(ctx) do
+      {:ok, %{achievements: achievements}} = Progress.state(ctx.character_id)
+      row = Map.get(achievements.rows, 6_096, %{data0: 0})
+      done = Progress.Achievements.completed_ids(achievements)
+      {row.data0, Enum.filter(done, &(&1 in 6_095..6_097))}
+    end
+
+    test "and a contract track and a Cosmic tier do not", %{ctx: ctx} do
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @loyalty, 4_000, "gm")
+      for index <- 0..5, do: {:ok, _} = RewardTracks.claim(ctx.account_id, nil, 9, index)
+      {:ok, _} = Tracks.add_points(ctx, 5, 10_000, :gm)
+      for index <- 0..9, do: RewardTracks.claim(ctx.account_id, ctx.character_id, 5, index)
+      %{claimed: contract} = RewardTracks.get(ctx.account_id, ctx.character_id, 5)
+
+      %{tracks: tracks} = Tracks.login_packet(ctx)
+      assert %{claimed: 0b111111, points: 4_000} = Enum.find(tracks, &(&1.track_id == 9))
+      assert %{claimed: ^contract, points: 10_000} = Enum.find(tracks, &(&1.track_id == 5))
     end
   end
 

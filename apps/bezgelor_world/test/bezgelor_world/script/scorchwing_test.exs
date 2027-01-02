@@ -88,6 +88,25 @@ defmodule BezgelorWorld.Script.ScorchwingTest do
     assert script_state(zone, @script).phase == :defeated
   end
 
+  # What the client's battle music asks of a unit: in combat, and its target the player (WildStar64.exe 0x1404731da).
+  test "a player who comes upon her fight is told that she is in combat and whom she targets" do
+    {zone, boss, guid, [fighter]} = fight([{6.0, 0.0}])
+    eventually(fn -> Map.get(Instance.get_creature(zone, guid), :announced_target) == fighter end, 3_000)
+
+    {world_id, instance_id} = zone
+    viewer = self()
+    on_exit(fn -> BezgelorWorld.CreatureViewers.remove_all(viewer) end)
+    {packets, _session} = BezgelorProtocol.CreatureView.enter_world(%{instance_id: instance_id}, world_id, boss.position)
+
+    about_her = for {opcode, <<^guid::little-32, rest::binary>>} <- packets, do: {opcode, rest}
+    assert {:server_unit_entered_combat, <<1>>} in about_her
+    assert [<<^fighter::little-32, threat::little-32>>] = for({:server_entity_target_unit, rest} <- about_her, do: rest)
+    assert threat > 0
+
+    order = Enum.map(about_her, &elem(&1, 0))
+    assert Enum.find_index(order, &(&1 == :server_entity_create)) < Enum.find_index(order, &(&1 == :server_unit_entered_combat))
+  end
+
   test "Flame Paths leaves the path burning for 20 s: the player in the line is hurt every half second, one aside is not" do
     {zone, boss, guid, [in_line, aside]} = fight([{0.0, -20.0}, {45.0, 0.0}])
     before = {health(zone, in_line), health(zone, aside)}
@@ -166,7 +185,10 @@ defmodule BezgelorWorld.Script.ScorchwingTest do
     fire(zone, guid, :egg_start)
     assert eventually(fn -> creatures_of(zone, @shaman, boss.position, 100.0) != [] end, 2_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
+    # (an egg stands still; she can walk again)
+    refute Instance.get_creature(zone, guid).script_flags.stationary
+    refute encounter_state(zone, guid).egg
     assert eventually(fn -> creatures_of(zone, @shaman, boss.position, 100.0) == [] end, 3_000)
   end
 

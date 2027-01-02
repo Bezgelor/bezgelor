@@ -69,8 +69,8 @@ def onghr():
     adds = {'spawn': 23839, 'count': 2, 'radius': 6.0, 'tag': 'crew', 'attack': True, 'level': nv(40, 50), 'faction': 390}
     abilities = [
         ab('Mine', 41716, 18000, 30000, 'random_player', 'derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ("tether mines", [WOA]) / guess (cadence)',
-           'A mine is laid at a player and detonates 10 s later (a unit on the player casts it: a spell\'s telegraph stands at its caster); the group runs from it',
-           hazard=hz(10800), phases=[1, 2], jitter=2000),
+           'A mine is laid at a player and detonates 10 s later (the Magnetic Land Mine, Creature2 38952 "Landmine - Whitevale Adventure", casts it with its own strength); the group runs from it',
+           hazard=hz(10800, creature=38952), phases=[1, 2], jitter=2000),
         ab('Boarding Party', None, 25000, 45000, 'self', 'reference (veteran add waves, [WOA]) / derived (Creature2 23839 Redmoon Pirate) / guess (two pirates every 45 s)',
            'Veteran only: the crew of the Void\'s Fury comes in pairs', phases=[1, 2], difficulty='veteran', actions=[adds]),
         ab('Ion Blaster', 54589, 20000, 34000, 'random_player', 'derived (Spell4 54589: 4 s cast, 6 s channel; description "Void\'s Fury - Whitevale Adventure Veteran") / guess (cadence, second phase)',
@@ -110,7 +110,7 @@ def tragg():
     return boss('tragg', 'Tragg (The Meatlocker)', ids(23801), 'tragg-197', None, objective=1489,
                 notes='Darkspur finale of the vengeance line, in the Meatlocker (reference: archived Jabbithole Tragg, The Meatlocker, Group Superior, 266,270): Quick Shot, Lightning Dispersion, Flame Blast; with his four lieutenants (Creature2 45227-45230).',
                 abilities=abilities, rotation=['Flame Blast'], phases=phases, armor=1, first=12000, every=22000, drop=('Lightning Dispersion',),
-                hp=(266270, int(266270 * 1.9), 'reference (normal: archived Jabbithole tragg-197, Drop 4, 2015-04-17) / guess (veteran: 1.9 times, the ratio of the bosses whose veteran pages exist; no veteran page of Tragg survives)'),
+                hp=(266270, 505440, 'reference (normal: archived Jabbithole tragg-197, Drop 4, 2015-04-17) / derived (veteran: the client\'s creature formula, which gives the normal page\'s number too; no veteran page exists)'),
                 mech_basis='Flame Blast is a 5 s channel cone (15 m, 30 degrees) that can be interrupted (derived, Spell4 30959).')
 
 

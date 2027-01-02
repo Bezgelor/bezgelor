@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
 
   @moduletag timeout: 180_000
 
+  alias BezgelorCore.EntityClock
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerEntityCommand
   alias BezgelorWorld.Quest.MemoryStore
@@ -62,13 +63,16 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
     {x, y, z} = lusk.entity.position
     unit = lusk.entity.guid
 
+    # (He says his line between these two, which a busy machine puts apart. When he goes under is the server's own time.)
+    asked = now()
     Instance.entity_interact(c.zone, guid, unit)
     assert said(@line), "he says nothing"
     found = now()
     refute hidden?(c.zone, guid, unit)
 
     {at, commands} = told(c, guid, unit)
-    assert_in_delta at - found, 5_000, 1_000
+    assert at - asked >= 4_000 and at - found <= 6_000,
+           "he goes under #{at - asked} ms after he was asked, #{at - found} ms after his line"
 
     assert %{positions: [{^x, ^y, ^z}, {^x, low, ^z}]} =
              Enum.find(commands, &(&1.type == :set_position_path))
@@ -76,7 +80,10 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
     assert_in_delta y - low, 1.3, 0.001
 
     assert eventually(fn -> hidden?(c.zone, guid, unit) end, @patience)
-    assert_in_delta now() - found, 7_000, 1_000
+    gone = now()
+
+    assert gone - asked >= 6_000 and gone - found <= 8_000,
+           "he is gone #{gone - asked} ms after he was asked, #{gone - found} ms after his line"
 
     # The other player on the quest still has him, where he was.
     refute hidden?(c.zone, other, unit)
@@ -172,13 +179,13 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
     end
   end
 
-  # What the player's client is next told about the unit's movement, and when (ServerEntityCommand).
+  # What the player's client is next told about the unit's movement, and when the server sent it (ServerEntityCommand).
   defp told(c, guid, unit) do
     receive do
       {:sent, :server_entity_command, data, verdict} ->
         if SpellPacketDecode.entity_command(data).guid == unit do
           assert verdict == :ok
-          {now(), sent_last(c, guid, unit)}
+          sent_last(c, guid, unit)
         else
           told(c, guid, unit)
         end
@@ -190,7 +197,7 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
   defp sent_last(c, guid, unit) do
     for(
       {_, {:packet, ^guid, %ServerEntityCommand{guid: ^unit} = p}} <- actions(c.zone),
-      do: p.commands
+      do: {p.time, p.commands}
     )
     |> List.last()
   end
@@ -211,5 +218,5 @@ defmodule BezgelorWorld.Quest.ScientistLuskTest do
     text
   end
 
-  defp now, do: System.monotonic_time(:millisecond)
+  defp now, do: EntityClock.now()
 end

@@ -341,6 +341,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
 
   describe "the way out" do
     @exit_ship 69_013
+    @ship 69_362
 
     test "the client's exit object, Creature2 69013 on InstancePortal 185 (an exit), is the instance's exit portal" do
       doc = Instances.for_world(@world)
@@ -352,23 +353,60 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
                BezgelorWorld.Instances.portal(@exit_ship)
     end
 
-    test "the exit ship stands once the event has finished, in success and in failure" do
+    # A retail run shows both from the arrival on (https://www.youtube.com/watch?v=y4g3YVf3_Eo, 0:45 to 1:03).
+    test "the ship and its ladder, the way out, wait beside the arrival from the start (#2584)" do
+      zone = zone()
+      enter_sturdy(zone, connection(), position: wl(48_725), id: 7_710)
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+
+      assert [ship] = creatures_of(zone, @ship, {0.0, 0.0, 0.0}, 100_000.0),
+             "no ship waits for the group"
+
+      assert [ladder] = creatures_of(zone, @exit_ship, {0.0, 0.0, 0.0}, 100_000.0), "no ladder"
+
+      # (a SimpleCollidable, as its Creature2 row says, and the InstancePortal of the client's exit)
+      assert ship.spawn_def.entity_type == 32
+      assert ladder.spawn_def.entity_type == 14
+
+      # Both stand on the big rock south of the arrival, 30 m from it, the ladder under the ship.
+      {ax, _, az} = wl(48_725)
+
+      for {name, unit} <- [ship: ship, ladder: ladder] do
+        {x, y, z} = unit.entity.position
+        assert_in_delta y, -760.2, 0.5, "#{name} is not on the rock"
+
+        assert :math.sqrt((x - ax) ** 2 + (z - az) ** 2) < 35.0,
+               "#{name} is away from the arrival"
+
+        assert z > az, "#{name} is not south of the arrival"
+      end
+
+      {sx, _, sz} = ship.entity.position
+      {lx, _, lz} = ladder.entity.position
+      assert :math.sqrt((sx - lx) ** 2 + (sz - lz) ** 2) < 4.0
+      assert script_errors(zone) == []
+    end
+
+    test "one exit ladder stands once the event has finished, in success and in failure" do
       for {result, id} <- [{:success, 7_711}, {:failure, 7_712}] do
         zone = zone()
         enter_sturdy(zone, connection(), position: wl(48_725), id: id)
         flush()
         assert eventually(fn -> event(zone, @event) end, 3_000)
-        assert count_of(zone, @exit_ship) == 0, "the exit ship stands before the end"
-
         assert :ok = activity(zone, {:stop, @event, result})
+        assert_action(zone, {:match, :finish, result})
 
-        assert eventually(fn -> count_of(zone, @exit_ship) == 1 end, 10_000),
-               "after #{result}: #{count_of(zone, @exit_ship)} exit ships"
+        # (the one from the start; the end puts up no second one)
+        assert count_of(zone, @exit_ship) == 1,
+               "after #{result}: #{count_of(zone, @exit_ship)} exit ladders"
+
+        assert count_of(zone, @ship) == 1, "after #{result}: #{count_of(zone, @ship)} ships"
 
         assert [ship] = creatures_of(zone, @exit_ship, {0.0, 0.0, 0.0}, 100_000.0)
         {x, _y, z} = ship.entity.position
-        assert_in_delta x, 9_859.7, 0.5
-        assert_in_delta z, -5_832.5, 0.5
+        assert_in_delta x, 9_861.5, 0.5
+        assert_in_delta z, -5_809.5, 0.5
       end
     end
 
@@ -720,6 +758,60 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> alive_of(zone, 68_811) + alive_of(zone, 68_812) == 30 end, 10_000)
       Process.sleep(500)
       assert count_of(zone, 69_134) == 0
+      assert script_errors(zone) == []
+    end
+
+    # GitHub #1458: they broke by damage alone.
+    test "walking over a Xenobite egg of the objective smashes it, once the objective is open" do
+      eggs = [68_811, 68_812]
+
+      # (the script as the server finds it)
+      egg_scripts =
+        for {module, args} <- BezgelorWorld.Script.Registry.lookup(:creature, 68_811),
+            do: {:creature, eggs, module, args}
+
+      zone =
+        start_zone(
+          scripts:
+            [
+              {:map, :all, FragmentZero, nil},
+              {:public_event, [@event], FragmentZero.Event, nil}
+            ] ++ egg_scripts
+        )
+
+      player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_702)
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      :ok = activity(zone, {:advance, @event, 4397, 1})
+      move(zone, player, wl(49_225))
+      kill_all(zone, [])
+      :ok = activity(zone, {:advance, @event, 4422, 1})
+      await_status(zone, @event, 4425, :active)
+      kill_all(zone, [67_999, 68_000])
+      await_status(zone, @event, 4426, :active)
+
+      alive = fn -> Enum.sum(for id <- eggs, do: alive_of(zone, id)) end
+      assert eventually(fn -> alive.() == 31 end, 10_000)
+
+      # (away from the marker that ends the search, 4421, which opens the objective)
+      {mx, _, mz} = wl(48_521)
+
+      [first, second | _] =
+        zone
+        |> creatures_of(68_811, {0.0, 0.0, 0.0}, 100_000.0)
+        |> Enum.sort_by(fn %{entity: %{position: {x, _, z}}} -> -abs(x - mx) - abs(z - mz) end)
+
+      # The player cannot see the eggs yet.
+      assert %{status: :inactive} = objective(zone, @event, 4632)
+      move(zone, player, first.entity.position)
+      Process.sleep(1_000)
+      assert alive.() == 31
+
+      advance(zone, @event, 4421)
+      await_status(zone, @event, 4632, :active)
+      move(zone, player, second.entity.position)
+      assert eventually(fn -> alive.() < 31 end, 5_000), "the egg stands"
+      assert eventually(fn -> objective(zone, @event, 4632).count == 31 - alive.() end, 5_000)
       assert script_errors(zone) == []
     end
 

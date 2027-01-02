@@ -43,37 +43,21 @@ DOC = 'docs/raids/genetic-archives.md'
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'provenance'))
 from canon import canonicalise  # noqa: E402  (provenance + basis, docs/design/provenance.md)
 
-# Simulator tuning (docs/community/test-reports/genetic-archives-sim-2026-10-12.md): health
-# and damage scale per encounter on normal (the raid has one difficulty: the portal's game
-# mode dialog offers veteran only, so both keys carry the same values).
-#
-# Health: the wiki's (reference) times RAID_HEALTH_FACTOR (designed): the simulated raid,
-# level-50 bots in quest greens, deals about 0.4 of a launch raid's damage, while the
-# raid's timers (X-89's floor, Kuralak's eggs, the Prototypes' berserk) are retail ones.
-# Damage scale (designed, #169): 0.08 left the bosses harmless at level 50, 0.15 killed
-# most of the raid in two minutes.
-RAID_HEALTH_FACTOR = 0.45
-WIKI_HEALTH = {
+# Health: the original game's, the archived creature pages (reference; the wiki has the same numbers). The raid has one
+# difficulty, so both keys carry the same values. Until 1.2.13 it was a share of it, set with the encounter simulator (0.45,
+# X-89 0.25, Kuralak 0.35, the Convergence 2,500,000 each, the minibosses 3,000,000). place_health.json has the one value
+# that lowers the place again.
+HEALTH = {
     'experiment_x89': 23170014,
     'kuralak': 29001722,
     'phagetech_prototypes': 8501722,
     'phage_maw': 18351722,
-    'phageborn_convergence': 10000000,
+    'phageborn_convergence': 10001722,
     'dreadphage_ohmna': 24500000,
 }
-# X-89 lower still (designed): his floor is the soft enrage, and the simulated raid,
-# which loses more platforms and players to falls than a practised one, ran out of
-# floor at about 300 s with 12 % of 7,000,000 left.
-HEALTH_FACTOR = {'experiment_x89': 0.25, 'kuralak': 0.35}
-TUNING = {k: {'health': int(round(v * HEALTH_FACTOR.get(k, RAID_HEALTH_FACTOR)))} for k, v in WIKI_HEALTH.items()}
-# The Phageborn Convergence (#331): the four bosses of the week at 4,500,000 each (the wiki's x 0.45) were more than the
-# 20-bot raid could burn down before Equalize and the midphases undid it; at 2,500,000 each (0.556 of that) the raid
-# kills the council in 5:35 with two deaths (docs/community/test-reports/genetic-archives-sim-2026-10-14.md).
-SIM_TUNED = {'phageborn_convergence': 2_500_000}
-DAMAGE_SCALE = 0.1
-# X-89 (designed): his frontal casts follow whoever he last cast at, so they hit the
-# simulated raid often; 0.06 keeps his damage near Kuralak's.
-DAMAGE_FACTOR = {'experiment_x89': 0.06, 'phageborn_convergence': 0.05}
+TUNING = {k: {'health': v} for k, v in HEALTH.items()}
+# 1.0, the retail formula unscaled (the former 0.1, 0.06 for X-89 and 0.05 for the Convergence were bot-simulator stopgaps, GitHub #169)
+DAMAGE_SCALE = 1.0
 
 
 def tuning(health=None, scale=DAMAGE_SCALE):
@@ -123,7 +107,7 @@ CADENCE = 'guess (cadence: no published timer)'
 
 def x89():
     enc = {
-        'tuning': tuning(TUNING['experiment_x89'].get('health'), DAMAGE_FACTOR['experiment_x89']),
+        'tuning': tuning(TUNING['experiment_x89'].get('health')),
         'leash_range': 120.0,
         'auto_attack': True,
         **engaged('experiment_x89'),
@@ -133,7 +117,7 @@ def x89():
                'Spell4 47279 PBAE knockback, cast 2.75 s; the opener ("the bridge collapses right after the first Resounding Shout", ' + WIKI + 'Experiment_X-89)'),
             ab('Shattering Shockwave (bridge)', 58855, 7500, None, 'self', SPELL + ' / reference',
                'Spell4 58855 "Bridge Destruction": six 45 x 10 squares 85-165 m ahead; once, after the first Shout'),
-            ab('Shattering Shockwave', 47271, 10000, 12000, 'target', SPELL + ' / reference (at the tank) / ' + CADENCE,
+            ab('Shattering Shockwave', 47271, 10000, 19000, 'target', SPELL + ' / reference (at the tank) / ' + CADENCE,
                'Spell4 47271 line (half-width 12, 85 m) + circle r8; destroys the last platform it touches (module)'),
             ab('Repugnant Spew', 47351, 18000, 25000, 'self', SPELL + ' / reference / ' + CADENCE,
                'Spell4 47351 -> 47350 (6 s channel, cone 15-100 30 deg) -> 47332 DoT; the spin (47726/47727) is a ForcedMove of the caster, not modelled'),
@@ -252,7 +236,7 @@ def convergence_controller():
 
 def member(role, interrupt_armor, abilities, on_aggro=None):
     enc = {
-        'tuning': tuning(SIM_TUNED['phageborn_convergence'], DAMAGE_FACTOR['phageborn_convergence']),
+        'tuning': tuning(HEALTH['phageborn_convergence']),
         'leash_range': 150.0,
         'auto_attack': True,
         'events': False,
@@ -264,7 +248,7 @@ def member(role, interrupt_armor, abilities, on_aggro=None):
     if on_aggro:
         enc['on_aggro'] = on_aggro
     return {'label': 'derived (spells, role tags) / reference (kit) / guess (cadence)',
-            'basis': DOC + ' "5. Phageborn Convergence" (' + role + '); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)',
+            'basis': DOC + ' "5. Phageborn Convergence" (' + role + '); health: 10,001,722 each, the archived pages (reference)',
             'module': 'GeneticArchives.ConvergenceMember', 'encounter': enc}
 
 
@@ -310,13 +294,17 @@ def ohmna():
 # ---------------------------------------------------------------------------------------------
 # Minibosses (the generic runner)
 
-MINI_HEALTH = 3000000
+MINI_HEALTH = {
+    'hideously_malformed_mutant': 10251722, 'gravitron_operator': 11711722, 'fetid_miscreation': 12401722, 'genetic_monstrosity': 12501722,
+    'phagetech_guardian_c148': 11111722, 'phagetech_guardian_c432': 11111722, 'malfunctioning_battery': 14001722,
+    'malfunctioning_piston': 14001722, 'malfunctioning_dynamo': 14001722, 'malfunctioning_gear': 14001722,
+}
 MB = 'derived (spells) / reference (mechanics: ' + ORIG + ', ' + WSS + '/mini_bosses_1.md) / guess (cadence)'
 
 
 def mini(key, abilities, interrupt_armor=None, phases=None):
     enc = {
-        'tuning': tuning(MINI_HEALTH),
+        'tuning': tuning(MINI_HEALTH[key]),
         'leash_range': 90.0,
         'auto_attack': True,
         'phases': phases or [ph(1, 100, 'reference', 'One phase')],
@@ -324,7 +312,7 @@ def mini(key, abilities, interrupt_armor=None, phases=None):
     }
     if interrupt_armor is not None:
         enc['interrupt_armor'] = interrupt_armor
-    return {'label': MB, 'basis': DOC + ' "Minibosses and event rooms" (' + key + '); health 3,000,000 designed (no reference value)', 'encounter': enc}
+    return {'label': MB, 'basis': DOC + ' "Minibosses and event rooms" (' + key + '); health: the archived page (reference; the Battery: the client formula, derived)', 'encounter': enc}
 
 
 MINIBOSSES = {
@@ -420,6 +408,12 @@ ROOM_UNITS = {56125: 'Corrupted Beast', 56185: 'Ultimate Symbiote', 56169: 'Nani
               56170: 'Nanite Distribution Construct', 56225: 'Techno-Phage Nanite Cloud', 56095: 'Archive Defense System'}
 
 
+# What a trash creature brings in as a unit of its own: Discharge takes its caster away 0.5 s after it goes off (62520:
+# DespawnUnit, targetFlags 1), and the client's caster is the Volatile Cyst (Creature2 56124, "[GA] Trash - Pack #7 - Strain
+# Bomb"), which 62524 summons where the Colossus stands (SummonCreature, targetFlags 1, no distance).
+TRASH_THROWN = {62520: {'creature': 56124, 'linger_ms': 3500, 'level': 50, 'faction': 1209, 'at': 'self'}}
+TRASH_THROWN_BASIS = {62520: '. The client\'s own unit Volatile Cyst (Creature2 56124) casts it, summoned where the Colossus stands (62524), and is gone 0.5 s after it goes off (derived)'}
+
 PASTEBIN = 'https://pastebin.com/PAJ1h2sZ'  # the archived trash guide with a list of abilities per creature
 
 
@@ -434,7 +428,8 @@ def trash_script(cid, name):
             continue
         abilities.append(ab(an, spell, 4000 + 3000 * i, 12000 + 5000 * i, 'target' if i == 0 else 'random_player',
                             'derived (spell, cast, telegraph) / reference (the pack\'s kit: ' + WSS + '/trashs_1.md) / ' + CADENCE,
-                            'Spell4 %d, its description names %s ("[GA] Trash - ...")' % (spell, name), jitter=1500))
+                            'Spell4 %d, its description names %s ("[GA] Trash - ...")' % (spell, name) + TRASH_THROWN_BASIS.get(spell, ''),
+                            jitter=1500, hazard=TRASH_THROWN.get(spell)))
     return {'label': 'derived (spells) / reference (kit) / guess (cadence)',
             'basis': 'Kit: the Spell4 rows whose developer text names the creature (derived); cadences are guesses',
             'encounter': {'tuning': tuning(None), 'leash_range': 50.0, 'auto_attack': True, 'events': False,

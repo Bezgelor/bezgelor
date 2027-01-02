@@ -2,7 +2,8 @@
 """Which creature drops the item that starts a quest (`apps/bezgelor_data/priv/data/quest_starter_drops.json`).
 
 Some quests have no quest giver: the player gets the quest from an item in the bags (Quest2
-`preq_item`, whose Item2 `quest2IdActivation` is the quest). The item is a trophy from a named
+`preq_item`, whose Item2 `quest2IdActivation` is the quest; for a few quests only the item names the
+quest, `linked_quests`). The item is a trophy from a named
 creature ("You've recovered a Soul Stone from Gloomstone's pile of rubble"), and the client has no
 table saying what drops it. This tool names the dropping creature for every such quest, all levels,
 from the best source available:
@@ -27,7 +28,7 @@ from the best source available:
     or `prerequisiteIdActivateSpell00`-`03`, nested ones followed) asks that the quest is untaken and that the player does
     not hold the item: the unit hands the item out (the Alchemist's Notes 31162 of Warning Signs 6658, the Mask of Life
     39756 of 7987, "Quest Giver" in its description). Asked before the quest's text, after the archived pages.
-  * none of these - the quest is listed under `unplaced` with the reason.
+  * none of these, or a quest only its item names and no page has a dropper for - the quest is listed under `unplaced` with the reason.
 
 The file carries ids only: no client text (the data files name things by id; `BezgelorData.Names`
 resolves a name). Every entry is a designed value (docs/design/designed-values.md, "Quest starter
@@ -75,6 +76,24 @@ def starter_quests(quests, activations):
             if row.get('preq_item') and by_item.get(row['preq_item']) == row['ID']]
 
 
+# Quest2 `type` 11: a task, which the client's zone map offers without a giver or an item.
+TASK = 11
+
+
+# Added to the basis of a quest only its item names: the page tells the creature, not how often it drops the item.
+CERTAIN = (' (%d of the %d drops recorded there); that it drops at the first kill, for whoever can start the quest, is our '
+           'choice (docs/design/designed-values.md)')
+
+
+def linked_quests(quests, activations, givers):
+    """(quest_id, item_id) for every quest that only its item names: Quest2 `preq_item` is empty, no creature gives the
+    quest and the map does not offer it, but an Item2 has it as `quest2IdActivation` (Stonefist's Heart 12648 starts
+    A Heart of Stone 4968). `BezgelorWorld.Quest.Info.starter_items/1` has the same rule."""
+    alone = {row['ID'] for row in quests
+             if not row.get('preq_item') and row.get('type') != TASK and not givers.get(row['ID'])}
+    return [(row['quest2IdActivation'], row['ID']) for row in activations if row.get('quest2IdActivation') in alone]
+
+
 def relations(creatures):
     """(givers, receivers): quest id -> set of Creature2 ids."""
     givers = collections.defaultdict(set)
@@ -93,14 +112,16 @@ def relations(creatures):
 
 
 def drop_pages(drops_facts):
-    """item id -> [(creature_id, page slug, snapshot)] from `ground_truth/jabbithole_drops.json`."""
+    """item id -> [(creature_id, page slug, snapshot, recorded, of)] from `ground_truth/jabbithole_drops.json`: how many
+    of the page's recorded drops were the item, and all the drops it recorded (a share of drops, not of kills)."""
     by_item = collections.defaultdict(list)
     for cid, rec in drops_facts.get('creatures', {}).items():
         source = rec['drops']['source']
         slug = source.rstrip('/').rsplit('/', 1)[-1]
         snapshot = rec['drops'].get('snapshot', '')
-        for item_id, _recorded in rec['drops']['value']['items']:
-            by_item[item_id].append((int(cid), slug, snapshot))
+        of = rec['drops']['value']['of']
+        for item_id, recorded in rec['drops']['value']['items']:
+            by_item[item_id].append((int(cid), slug, snapshot, recorded, of))
     return by_item
 
 
@@ -233,6 +254,7 @@ def build(texts=None, spawned=None):
     by_item = drop_pages(load('ground_truth/jabbithole_drops.json'))
     by_item_page = item_page_droppers(load('ground_truth/jabbithole_item_drops.json'))
     starters = sorted(starter_quests(quests, activations))
+    linked = sorted(linked_quests(quests, activations, givers))
     prerequisites = {row['ID']: row for row in table('prerequisites.json', 'prerequisite')}
     gated = gated_givers(creatures, prerequisites, starters)
     if spawned is None:
@@ -241,7 +263,7 @@ def build(texts=None, spawned=None):
         texts = table('texts.json', 'texts')
 
     entries, unplaced = [], []
-    for quest_id, item_id in starters:
+    for quest_id, item_id in sorted(starters + linked):
         if item_id in NAMED_DROPPERS:
             creature_ids, basis = NAMED_DROPPERS[item_id]
             entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
@@ -250,10 +272,12 @@ def build(texts=None, spawned=None):
 
         pages = by_item.get(item_id, [])
         if pages:
-            creature_ids = sorted({cid for cid, _slug, _snap in pages})
+            creature_ids = sorted({cid for cid, *_page in pages})
             first = pages[0]
             basis = ('Jabbithole NPC page %s (snapshot %s) lists item %d among its drops'
                      % (first[1], first[2], item_id))
+            if (quest_id, item_id) in linked:
+                basis += CERTAIN % (first[3], first[4])
             entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
                             'basis': basis, 'provenance': 'reference'})
             continue
@@ -264,6 +288,12 @@ def build(texts=None, spawned=None):
                      % (slug, snapshot, ', '.join('creature %d' % c for c in creature_ids)))
             entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
                             'basis': basis, 'provenance': 'reference'})
+            continue
+
+        if (quest_id, item_id) in linked:
+            unplaced.append({'quest_id': quest_id, 'item_id': item_id,
+                             'reason': 'only item %d names the quest (Quest2 has no preq_item), and no archived Jabbithole NPC '
+                                       'page lists the item' % item_id})
             continue
 
         if quest_id in gated:
@@ -298,7 +328,7 @@ def build(texts=None, spawned=None):
 
     doc = {
         '_comment': ('The creature that drops the item starting a quest (Quest2 preq_item whose Item2 '
-                     'quest2IdActivation is the quest): generated by tools/quest_starter_drops.py, checked in so '
+                     'quest2IdActivation is the quest, or an item that alone names it): generated by tools/quest_starter_drops.py, checked in so '
                      'each dropper can be reviewed and edited. Every entry is a designed value '
                      '(docs/design/designed-values.md, "Quest starter drops"): it drops once while the quest is not '
                      'taken, and `basis` says where the creature comes from (an archived Jabbithole NPC or item page, or the '

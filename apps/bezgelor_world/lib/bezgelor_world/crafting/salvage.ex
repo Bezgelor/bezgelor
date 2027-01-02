@@ -76,6 +76,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   alias BezgelorWorld.Account.{Currencies, Unlocks}
   alias BezgelorWorld.Crafting.{LootBags, QuestSalvage}
   alias BezgelorWorld.Harvest.Yields
+  alias BezgelorWorld.Loot.BossBags
   alias Bezgelor.Events
 
   require Logger
@@ -397,6 +398,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
          id when is_integer(id) <- LootBags.roll_gear(gear, class, rand) do
       {:ok, [{id, 1}], bag}
     else
+      _ -> {:error, :not_openable}
+    end
+  end
+
+  # A world boss's bag, rolled for the class and level of whoever opens it (`Loot.BossBags`)
+  defp bag_yield(%{boss: event_id} = bag, cid, rand) do
+    case BezgelorDb.Characters.get_character(cid) do
+      %{class: _, level: _} = opener -> {:ok, BossBags.roll(event_id, opener, rand), bag}
       _ -> {:error, :not_openable}
     end
   end

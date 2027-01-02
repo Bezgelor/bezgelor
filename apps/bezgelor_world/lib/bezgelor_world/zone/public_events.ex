@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   `public_events`; NexusForever `PublicEventManager`, one per map): starts
   them (by proximity, timer, zone entry, a script, a GM or the portal), keeps
   their members (the players in the event's area: ServerPublicEventStart on
-  joining, ServerPublicEventLeave on leaving), feeds them the zone's kills,
+  joining, ServerPublicEventLeave on leaving; a member stays while it stands in
+  the circle of a step that has opened), feeds them the zone's kills,
   damage, activations and interactions, ticks them once a second, and carries
   out what `BezgelorWorld.PublicEvent` returns: packets (encoded once per
   broadcast), unit spawns, rewards, achievements, script hooks
@@ -21,21 +22,22 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   require Logger
 
-  alias BezgelorCore.Entity
+  alias BezgelorCore.{AI, Entity}
   alias BezgelorData.PublicEvents, as: Data
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
-  alias BezgelorWorld.Loot.DecorFinds
+  alias BezgelorWorld.Loot.{BossBagDelivery, BossBags, DecorFinds}
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{Creatures, EventFoes, ScriptHooks}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, EventFoes, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
   @max_last 20
+  @boss_bags Map.from_keys(BossBags.events(), true)
 
   defstruct events: %{},
             definitions: %{},
@@ -147,7 +149,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       true ->
         template = template || PublicEvent.synthetic_template(id)
-        definition = Map.get(pe.definitions, id) || Definitions.get(id)
+
+        definition =
+          Definitions.for_difficulty(
+            Map.get(pe.definitions, id) || Definitions.get(id),
+            difficulty(state)
+          )
+
         {definition, seed} = drawn(pe, id, definition)
         now = now()
         {event, out} = PublicEvent.new(template, definition, now)
@@ -182,6 +190,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         {state, :ok}
     end
   end
+
+  # `:normal` or `:veteran`: the difficulty of the zone's instance (an open world is normal).
+  defp difficulty(state),
+    do: InstanceRules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty]))
 
   # The definition an entry plays and the seed it drew with (`PublicEvent.Run`): the definition as
   # the file gives it, with one run drawn from it. The first entry of a zone draws from a fresh seed;
@@ -256,6 +268,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # A deed only the script knows of (`PublicEvent.deed/2`).
   def script_op(state, :took_part, id, guid, effect),
     do: with_event(state, id, effect, fn e, _now -> {PublicEvent.deed(e, guid), []} end)
+
+  # A lost fight: what was earned in it is gone (`PublicEvent.start_over/1`).
+  def script_op(state, :start_over, id, _arg, effect),
+    do: with_event(state, id, effect, fn e, _now -> {PublicEvent.start_over(e), []} end)
 
   # Who takes part in an event whose script says so (`scope: :script`): these players and nobody else.
   def script_op(state, :members, id, guids, effect) when is_list(guids) do
@@ -410,6 +426,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       |> keep_music(id, effect)
       |> tag_static_units(id, effect)
       |> update_members(id, effect)
+      |> fit_resting_units(id, effect)
       |> tick_event(id, now, effect)
     end)
   end
@@ -509,12 +526,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # An event resting after a run starts again for a player whose quest waits for it and who stands in its area (or its
   # zone): a CompleteEvent objective is never out of reach for five minutes (designed, docs/design/designed-values.md).
   defp quest_waiting?(state, %{start: %{kind: kind}} = d) when kind in [:proximity, :zone] do
-    waiting = fn guid ->
-      case state.player_info[guid] do
-        %{quests: %QuestLog{} = log} -> QuestLog.waiting_for_event?(log, d.id)
-        _ -> false
-      end
-    end
+    waiting = &waiting?(state, &1, d.id)
 
     with %{} = template <- Data.template(d.id) do
       case kind do
@@ -535,6 +547,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp quest_waiting?(_state, _d), do: false
+
+  defp waiting?(state, guid, id) do
+    case state.player_info[guid] do
+      %{quests: %QuestLog{} = log} -> QuestLog.waiting_for_event?(log, id)
+      _ -> false
+    end
+  end
 
   defp start_if_due(state, %{start: %{kind: :proximity}} = d, _now, effect) do
     template = Data.template(d.id)
@@ -592,7 +611,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state
 
       event ->
-        presence = presence(state, event)
+        {event, there} = by_turns(event, presence(state, event))
+        presence = Map.new(there, fn {oid, guids} -> {oid, length(guids)} end)
         {event, out} = PublicEvent.tick(event, now, presence)
         {event, vote_out} = PublicEvent.vote_tick(event, now)
         state = state |> put_event(id, event) |> apply_out(id, out ++ vote_out, effect)
@@ -604,38 +624,59 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   defp presence(_state, %{definition: %{scope: :script}} = event) do
     for {oid, %{def: %{type: :participants_in_trigger_volume}}} <- event.objectives,
         into: %{},
-        do: {oid, map_size(event.members)}
+        do: {oid, Map.keys(event.members)}
   end
 
-  # Members within an objective's WorldLocation2 radius (ParticipantsInTriggerVolume).
+  # The members within an objective's WorldLocation2 radius (ParticipantsInTriggerVolume), by objective.
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
-    radii = Map.get(event.definition, :radii, %{})
-    centers = Map.get(event.definition, :centers, %{})
     enter_zones = enter_zones(event.definition)
     zones = get(state).zones
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
-        {center, wl_radius} <- area_of(loc, centers[oid]),
+        {center, r} <- circle_of(event.definition, oid, loc),
         into: %{} do
-      # (the definition's radius where it gives one, `radii`)
-      r = radii[oid] || max(wl_radius || 0.0, 5.0)
-
-      # For an `enter` objective of `enter_zones` a member inside that WorldZone (as its client last reported it) is there too.
-      zone = if oid in enter, do: enter_zones[oid]
+      # For an objective of `enter_zones` a member inside that WorldZone (as its client last reported it) is there too.
+      zone = enter_zones[oid]
 
       {oid,
-       Enum.count(event.members, fn {guid, _} ->
-         inside? = zone != nil and zone in zone_and_parents(zones[guid])
-
-         inside? or
-           case state.entities[guid] do
-             %Entity{position: p} -> distance(p, center) <= r
-             _ -> false
-           end
-       end)}
+       for {guid, _} <- event.members,
+           (zone != nil and zone in zone_and_parents(zones[guid])) or
+             near?(state.entities[guid], center, r) do
+         guid
+       end}
     end
+  end
+
+  # An objective's circle `[{center, radius}]`, `[]` without a place (the definition's radius where it gives one, `radii`).
+  defp circle_of(definition, oid, loc) do
+    radius = Map.get(definition, :radii, %{})[oid]
+
+    for {center, wl_radius} <- area_of(loc, Map.get(definition, :centers, %{})[oid]),
+        do: {center, radius || max(wl_radius || 0.0, 5.0)}
+  end
+
+  defp near?(%Entity{position: p}, center, r), do: distance(p, center) <= r
+  defp near?(_entity, _center, _r), do: false
+
+  # The gather objectives of the definition's `by_turns`: whoever has been in the area since the step opened counts, for as
+  # long as they are in the event, so a group that passes the spot one after the other is through as well.
+  defp by_turns(event, there) do
+    event.definition
+    |> Map.get(:by_turns, [])
+    |> Enum.filter(&Map.has_key?(there, &1))
+    |> Enum.reduce({event, there}, fn oid, {event, there} ->
+      o = event.objectives[oid]
+
+      been =
+        Enum.filter(Map.get(o, :been, []), &Map.has_key?(event.members, &1))
+        |> Enum.concat(there[oid])
+        |> Enum.uniq()
+
+      objectives = Map.put(event.objectives, oid, Map.put(o, :been, been))
+      {%{event | objectives: objectives}, Map.put(there, oid, been)}
+    end)
   end
 
   # An objective's area: its WorldLocation2, or the definition's centre (`centers`) where it gives one.
@@ -661,7 +702,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state
 
       %PublicEvent{} = event ->
-        if PublicEvent.attended?(event),
+        if PublicEvent.attended?(event) and not only_bystanders?(state, id, event),
           do: put(state, %{pe | empty_since: Map.delete(pe.empty_since, id)}),
           else: unattended(state, id, event, now, effect)
 
@@ -689,10 +730,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # Every member is a bystander (`bystander?/5`; the contribution uncut: less than a point is one too).
+  defp only_bystanders?(state, id, event) do
+    Enum.all?(event.members, fn {guid, character_id} ->
+      contribution = get_in(event.participants, [character_id, :stats, :contributions]) || 0
+      bystander?(state, id, event, guid, contribution)
+    end)
+  end
+
   # -- members ----------------------------------------------------------------------------
 
   # Players in the event's area join (ServerPublicEventStart); members who
-  # moved well out of it leave (ServerPublicEventLeave, LeftArea).
+  # moved well out of it leave (ServerPublicEventLeave, LeftArea), unless they
+  # stand at a step of the event (`at_step?/4`).
   defp update_members(state, id, effect) do
     pe = get(state)
 
@@ -761,14 +811,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       # No level gate: NexusForever comments out JoinEvent's MinPlayerLevel
       # check, and a low-level player near a world boss still sees the event.
       joining =
-        for guid <- players_near(state, anchor, r),
+        for guid <- players_near(state, anchor, r) ++ returning(state, event),
             not PublicEvent.member?(event, guid),
+            uniq: true,
             do: guid
 
       leaving =
         for {guid, _} <- event.members,
             match?(%Entity{}, state.entities[guid]),
             distance(state.entities[guid].position, anchor) > r * @leave_margin,
+            not at_step?(event, opened(event), state.entities[guid].position),
             do: guid
 
       gone = for {guid, _} <- event.members, not Map.has_key?(state.player_info, guid), do: guid
@@ -780,6 +832,51 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       _ -> state
     end
   end
+
+  # An event's steps can lie outside its area (The Iceblood Coven's last room is 569 units from its entrance, its area
+  # 300): the circle the client gives a step counts as the event's too, from the step's opening to the event's end.
+  # `scale` shrinks the circles for somebody who comes back, so nobody leaves and joins in turn on the edge.
+  defp at_step?(event, objective_ids, position, scale \\ 1.0) do
+    Enum.any?(objective_ids, fn oid ->
+      with %{def: %{location: loc}} <- event.objectives[oid],
+           [{center, r}] <- circle_of(event.definition, oid, loc) do
+        distance(position, center) <= r * scale
+      else
+        _ -> false
+      end
+    end)
+  end
+
+  defp opened(event), do: for({oid, %{status: s}} <- event.objectives, s != :inactive, do: oid)
+
+  # Players who took part in this run before (a lost connection, a death) and stand at a step again. Nobody else
+  # joins at a step: a passer-by at one far from the entrance is not drawn into the event.
+  defp returning(state, event) do
+    for {guid, %{character: c}} <- state.player_info,
+        not PublicEvent.member?(event, guid),
+        Map.has_key?(event.participants, Map.get(c, :id) || guid),
+        %Entity{position: p} <- [state.entities[guid]],
+        at_step?(event, opened(event), p, 1 / @leave_margin),
+        do: guid
+  end
+
+  # A member the event holds only by a step's circle, away from its area, who added nothing to it and is not at its
+  # last step either (a healer of the last fight is): it took no part, so the event's end pays it nothing, and it does
+  # not keep the event from its idle reset.
+  defp bystander?(state, id, %PublicEvent{} = event, guid, contribution) when contribution <= 0 do
+    with {_, _, _} = anchor <- get(state).meta[id][:anchor],
+         :area <- Map.get(event.definition, :scope, :area),
+         %Entity{position: p} <- state.entities[guid] do
+      last = event.definition |> Map.get(:sequence, []) |> List.last() |> List.wrap()
+
+      distance(p, anchor) > radius(event.template, event.definition) * @leave_margin and
+        at_step?(event, opened(event), p) and not at_step?(event, last, p)
+    else
+      _ -> false
+    end
+  end
+
+  defp bystander?(_state, _id, _event, _guid, _contribution), do: false
 
   defp join(state, id, guid, effect) do
     case player(state, guid) do
@@ -905,6 +1002,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
+  @doc "The ids of the zone's events `guid` is a member of."
+  @spec joined(map(), non_neg_integer()) :: [non_neg_integer()]
+  def joined(state, guid),
+    do: for({id, event} <- get(state).events, PublicEvent.member?(event, guid), do: id)
+
   @doc "A player is leaving the zone (any reason; NF `OnRemoveFromMap`): it leaves every event."
   def player_removed(state, guid, reason, effect) do
     reason = if reason in [:logout, :disconnect], do: :logout, else: :left_area
@@ -946,10 +1048,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       killer = Enum.find(List.wrap(credited), &Map.has_key?(state.player_info, &1))
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->
+        # (the kill comes before its own hit is reported, `creature_damaged/5`: a first hit that kills counts for the
+        # next unit too)
         state =
           if killer && Map.has_key?(get(state).events[id].units, guid),
-            do: join(state, id, killer, effect),
+            do: state |> join(id, killer, effect) |> solo_hit(id, killer, guid),
             else: state
+
+        state = note_fighters(state, id, guid, killer)
 
         with_event(
           state,
@@ -963,6 +1069,80 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   def creature_killed(state, _credited, _creature, _effect), do: state
 
+  # Who took part in the kill of an event's unit, for an event whose medal asks (`medal: :took_part`): the creature knows
+  # who hit it and who healed or shielded those it fought (`CreatureCombat.took_part?/2`), so nothing is counted during
+  # the fight. Wherever they are on the map, dead or alive; and those who left it during the fight: a wake at a Holo-Crypt
+  # is a change of world, and a lost connection is no reason to go without.
+  defp note_fighters(state, id, guid, killer) do
+    with %PublicEvent{definition: %{medal: :took_part}, units: %{^guid => _}} = event <-
+           get(state).events[id] do
+      dead = state.zone_creatures.creatures[guid]
+
+      fighters =
+        fighters(
+          state,
+          &(&1 == killer or CreatureCombat.took_part_with_adds?(dead, &1))
+        )
+
+      put_event(
+        state,
+        id,
+        PublicEvent.took_part_in_kill(event, fighters, &one_of_each_account(state, &1))
+      )
+    else
+      _ -> state
+    end
+  end
+
+  @doc """
+  Who took part in a fight on this map, `%{character id => unit id}`, where `part?` says so of a unit id: who is here, dead
+  or alive, and who has left it since (their unit id is the one they left with).
+  """
+  @spec fighters(map(), (non_neg_integer() -> boolean())) :: %{integer() => non_neg_integer()}
+  def fighters(state, part?) do
+    here =
+      for {player, %{character: %{id: cid}}} when is_integer(cid) <- state.player_info,
+          part?.(player),
+          into: %{},
+          do: {cid, player}
+
+    away =
+      for {cid, player} <- Map.get(state, :left_ids, %{}),
+          not is_map_key(state.player_info, player),
+          part?.(player),
+          into: %{},
+          do: {cid, player}
+
+    Map.merge(away, here)
+  end
+
+  @doc """
+  Of `fighters/2` one for each account: a kill's reward goes once to it, to the character who was there last, that is who
+  is on the map, else who left it last. (A character whose account is not known counts for itself.)
+  """
+  @spec one_of_each_account(map(), %{integer() => non_neg_integer()}) :: %{integer() => non_neg_integer()}
+  def one_of_each_account(state, fighters) do
+    fighters
+    |> Enum.group_by(fn {cid, player} -> account(state, cid, player) end)
+    |> Map.new(fn {_account, characters} -> Enum.max_by(characters, &last_there(state, &1)) end)
+  end
+
+  defp account(state, cid, player) do
+    case {state.player_info[player], get_in(state, [:left_accounts, cid])} do
+      {%{character: %{account_id: account}}, _left} when is_integer(account) -> account
+      {_player, {account, _when}} -> account
+      _ -> {:character, cid}
+    end
+  end
+
+  defp last_there(state, {cid, player}) do
+    case get_in(state, [:left_accounts, cid]) do
+      _ when is_map_key(state.player_info, player) -> {1, 0}
+      {_account, left} -> {0, left}
+      nil -> {-1, 0}
+    end
+  end
+
   # The creature id of the unit whose script called creature `guid` into its fight (`add_of`), if one did.
   defp called_by(state, guid) do
     creatures = state.zone_creatures.creatures
@@ -971,6 +1151,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
          %{entity: %Entity{creature_id: id}} <- creatures[caller],
          do: id,
          else: (_ -> nil)
+  end
+
+  @doc "A creature died and nobody killed it: an event that asks to keep it alive has lost it (`PublicEvent.unit_lost/3`)."
+  def creature_lost(state, %Entity{guid: guid}, effect) do
+    for {id, %{units: %{^guid => _}}} <- get(state).events, reduce: state do
+      state -> with_event(state, id, effect, &PublicEvent.unit_lost(&1, guid, &2))
+    end
   end
 
   @doc "A player damaged a creature: stats, contribution, health bars; hitting an event unit joins the event."
@@ -994,7 +1181,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             do: join(state, id, attacker, effect),
             else: state
 
-        state = hit(state, id, attacker, target)
+        state = state |> hit(id, attacker, target) |> solo_hit(id, attacker, target)
         event = get(state).events[id]
         put_event(state, id, PublicEvent.damaged(event, attacker, target, amount, health))
       end)
@@ -1025,10 +1212,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
-  # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`).
+  # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`). A group may name
+  # its creatures by their faction, as a quest's kill group does: the Offensive Overgrowth of "Burn away the overgrowth"
+  # (objective 2281, group 8262, faction 978).
   defp target_groups(creature_id) do
     [creature_id | BezgelorData.Instances.normal_rows(creature_id)]
-    |> Enum.flat_map(&Relations.target_groups/1)
+    |> Enum.flat_map(&(Relations.target_groups(&1) ++ Relations.faction_groups(&1)))
     |> Enum.uniq()
   end
 
@@ -1147,6 +1336,40 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  @doc """
+  Of `objectives` (ids, and the other things `Zone.ActivityHooks.crediting/4` gives), those of the running events that
+  count every use of a unit (`each_use` in the definition).
+  """
+  @spec each_use(map(), [term()]) :: [non_neg_integer()]
+  def each_use(_state, []), do: []
+
+  def each_use(state, objectives) do
+    for event <- Map.values(get(state).events),
+        id <- Map.get(event.definition, :each_use, []),
+        id in objectives,
+        do: id
+  end
+
+  @doc """
+  Of the objectives `ids`, those a unit counts for once for the whole group: of an event that takes in its whole
+  instance (`scope: :instance`), a checklist of units to use (type 4) when the unit is an entry of it (`entry`, its
+  QuestChecklistIdx, 0 to 31), and the ones the definition names (`once_for_group`).
+  """
+  @spec once_for_group(map(), [non_neg_integer()], term()) :: [non_neg_integer()]
+  def once_for_group(_state, [], _entry), do: []
+
+  def once_for_group(state, ids, entry) do
+    entry? = is_integer(entry) and entry in 0..31
+
+    for {_event_id, %{status: :active, definition: %{scope: :instance} = definition} = event} <-
+          get(state).events,
+        id <- ids,
+        %{def: %{type: type}} <- [event.objectives[id]],
+        id in Map.get(definition, :once_for_group, []) or
+          (entry? and type == :activate_target_group_checklist),
+        do: id
+  end
+
   # PublicEventDepot rows by depot creature: interacting with it counts for
   # InteractDepot objectives (designed: without taking the item, unless the event's script does).
   defp depot_for(creature_id) do
@@ -1247,9 +1470,24 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp apply_item(state, id, {:reward, guid, character_id, tier, contribution}, ts, effect) do
-    if match?(%{no_reward: true}, get(state).events[id] && get(state).events[id].definition),
+    event = get(state).events[id]
+    definition = (event && event.definition) || %{}
+    state = success_spell(state, guid, Map.get(definition, :success_spell), effect)
+
+    if match?(%{no_reward: true}, definition) or bystander?(state, id, event, guid, contribution),
       do: {state, ts},
-      else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
+      else:
+        pay_reward(
+          state,
+          id,
+          guid,
+          character_id,
+          tier,
+          contribution,
+          ts,
+          effect,
+          not match?(%{no_pay: true}, definition)
+        )
   end
 
   # The event's music for a member, on or off, the way a script's `{:apply_aura, ...}` and `{:remove_aura, ...}` do it.
@@ -1289,8 +1527,45 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     {state, ts}
   end
 
-  defp pay_reward(state, id, guid, character_id, tier, contribution, ts, effect) do
+  # The blessing an event leaves on its members (`success_spell` of its definition): each casts it on itself,
+  # unless it still has it from an earlier run.
+  defp success_spell(state, guid, spell4_id, effect) when is_integer(spell4_id) do
+    auras = get_in(state.player_info, [guid, :auras]) || %{}
+
+    if Enum.any?(auras, fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end),
+      do: state,
+      else:
+        effect.(
+          state,
+          {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}}
+        )
+  end
+
+  defp success_spell(state, _guid, _none, _effect), do: state
+
+  # A world boss's bag for who took part and is not on the map when it falls: by mail (`note_fighters/4`). It is all they
+  # get: experience, currencies and quest steps are the zone's to give, and they are not in it.
+  defp pay_reward(state, id, guid, character_id, tier, _contribution, ts, _effect, true)
+       when tier > 0 and not is_map_key(state.player_info, guid) and is_map_key(@boss_bags, id) do
+    world_id = state.zone_id
+    instance = get_in(state, [:zone_data, :instance])
+
+    BossBagDelivery.to_absent(character_id, kill(state, id), fn character ->
+      rand = &:rand.uniform/0
+      level = character.level || 1
+
+      boss_bag(id, tier, level, character, rand) ||
+        event_gear(tier, level, character, world_id, instance, rand)
+    end)
+
+    {state, ts}
+  end
+
+  # (`pays?` false: the credit alone, `no_pay` of the definition)
+  defp pay_reward(state, id, guid, character_id, tier, contribution, ts, effect, pays?) do
     level = (state.entities[guid] && state.entities[guid].level) || 1
+    event = get(state).events[id]
+    paid_level = Rewards.pay_level(level, (event && event.definition) || %{})
     character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
     class = Map.get(character, :class)
     instance = get_in(state, [:zone_data, :instance])
@@ -1299,12 +1574,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     rand = BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
 
-    # A veteran expedition gives an item of its own in place of the open world's.
+    # A veteran expedition gives an item of its own in place of the open world's, and a world boss the bag of that boss
+    # to everybody of its level who took part (`BossBagDelivery`).
+    bag = boss_bag(id, tier, level, character, rand)
+
     gear =
-      with [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand) do
-        place = BezgelorWorld.Loot.Place.of_reward(state.zone_id, instance)
-        Rewards.loot(:event, tier, level, looter, rand, place)
-      end
+      with nil <- bag && [],
+           [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
+           do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
     decor =
@@ -1315,7 +1592,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           tier
         )
 
-    actions = Rewards.for_event(tier, level) ++ gear ++ decor
+    actions = if pays?, do: Rewards.for_event(tier, paid_level) ++ gear ++ decor, else: []
 
     Logger.info(
       "[PublicEvent] Character #{character_id} completed #{name(id)} (#{id}): tier #{tier}, contribution #{contribution}",
@@ -1333,10 +1610,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       instance_id: state.instance_id
     })
 
-    state = effect.(state, {:reward, guid, actions})
+    state = if pays?, do: effect.(state, {:reward, guid, actions}), else: state
+
+    if pays? && bag do
+      packets = BossBagDelivery.to_bags(character_id, kill(state, id), bag)
+
+      with %{connection: conn} <- state.player_info[guid],
+           do: Enum.each(packets, &send_packet(conn, &1))
+    end
 
     # The group finder's bonus of the reward rotation, once per rotation (Rewards.Rotations), told when it is saved.
-    with %{character: %{account_id: account_id}, connection: conn} when is_integer(account_id) <-
+    with true <- pays?,
+         %{character: %{account_id: account_id}, connection: conn} when is_integer(account_id) <-
            state.player_info[guid] do
       told = fn packets -> Enum.each(packets, &send_packet(conn, &1)) end
       BezgelorWorld.Rewards.Rotations.claim_behind(character_id, account_id, id, told)
@@ -1349,6 +1634,39 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     {content_steps(state, id, guid, tier, effect), ts}
   end
 
+  defp boss_bag(id, tier, level, %{class: class} = character, rand)
+       when tier > 0 and is_integer(class),
+       do:
+         BossBags.reward(
+           id,
+           %{class: class, faction_id: Map.get(character, :faction_id), level: level},
+           rand
+         )
+
+  defp boss_bag(_id, _tier, _level, _character, _rand), do: nil
+
+  # A piece of the open world's gear for the medal.
+  defp event_gear(tier, level, character, world_id, instance, rand) do
+    looter = BezgelorWorld.Loot.Roller.looter(character)
+
+    Rewards.loot(
+      :event,
+      tier,
+      level,
+      looter,
+      rand,
+      BezgelorWorld.Loot.Place.of_reward(world_id, instance)
+    )
+  end
+
+  defp event_level(state, id) do
+    with %{definition: definition} <- get(state).events[id], do: Map.get(definition, :level)
+  end
+
+  # Which kill it was, for the log and the mail.
+  defp kill(state, id),
+    do: %{event_id: id, name: name(id), began: get(state).meta[id][:started_at]}
+
   # The end of an expedition, a dungeon or an adventure does the steps that ask for any of its kind
   # (`Quest.ContentSteps`).
   defp content_steps(state, id, guid, medal, effect) do
@@ -1360,8 +1678,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # On veteran difficulty the expedition's success also does its "Expedition: Prime" quest's step
   # (`ObjectiveRules.prime_event_success_objectives/0`).
   defp prime_steps(state, id, guid, effect) do
-    if InstanceRules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty])) ==
-         :veteran do
+    if difficulty(state) == :veteran do
       for {objective_id, ^id} <- ObjectiveRules.prime_event_success_objectives(),
           reduce: state,
           do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
@@ -1483,6 +1800,25 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       |> Enum.take(@max_last)
       |> Map.new()
 
+  @doc """
+  What the history keeps of each participant of a finished event: with their medal, the one that was given (an
+  expedition's or a dungeon's is the group's, not the share of the work; who left before the end was given none).
+  """
+  @spec participations(PublicEvent.t(), String.t(), integer()) :: [map()]
+  def participations(event, result, now) do
+    %{medals: medals, contributions: contributions} = PublicEvent.summary(event, now)
+
+    for {cid, p} <- event.participants, is_integer(cid) do
+      %{
+        character_id: cid,
+        result: result,
+        tier: Map.get(medals, cid, 0),
+        contribution: contributions[cid],
+        stats: Map.new(p.stats, fn {k, v} -> {to_string(k), trunc(v)} end)
+      }
+    end
+  end
+
   defp record_run(state, event, meta, result, now) do
     if Application.get_env(:bezgelor_world, :public_event_history, true) and
          Map.get(event.definition, :scope) != :script and
@@ -1506,18 +1842,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           end)
       }
 
-      participations =
-        for {cid, p} <- event.participants, is_integer(cid) do
-          contribution = trunc(Map.get(p.stats, :contributions, 0))
-
-          %{
-            character_id: cid,
-            result: attrs.result,
-            tier: if(result == :success, do: PublicEvent.tier(event, contribution), else: 0),
-            contribution: contribution,
-            stats: Map.new(p.stats, fn {k, v} -> {to_string(k), trunc(v)} end)
-          }
-        end
+      participations = participations(event, attrs.result, now)
 
       Task.start(fn ->
         try do
@@ -1552,9 +1877,28 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   # -- units ----------------------------------------------------------------------------
 
+  # A unit that left the map alive is no unit any more: a world boss whose fight reset comes back as a new creature
+  # after the countdown, in the same run of its event, and that one has to be found.
+  defp forget_gone_units(state, id) do
+    with %PublicEvent{status: :active, definition: %{units: [_ | _]}} = event <-
+           get(state).events[id],
+         creatures = state.zone_creatures.creatures,
+         [_ | _] = gone <-
+           for(
+             {guid, %{spawned: false}} <- event.units,
+             not is_map_key(creatures, guid),
+             do: guid
+           ) do
+      put_event(state, id, PublicEvent.forget_units(event, gone))
+    else
+      _ -> state
+    end
+  end
+
   # The definition's static units near the anchor become the event's units
   # (a boss spawned later by a script is found on a later tick).
   defp tag_static_units(state, id, effect) do
+    state = forget_gone_units(state, id)
     pe = get(state)
 
     # Only while some unit objective has no unit yet: the scan of the zone's
@@ -1589,12 +1933,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp find_creatures(state, creature_ids, anchor, radius) do
-    state.zone_creatures.creatures
-    |> Map.values()
-    |> Enum.filter(fn c ->
-      c.entity.creature_id in creature_ids and (c.entity.health || 0) > 0 and
-        Map.get(c[:ai] || %{}, :state) != :dead and distance(c.entity.position, anchor) <= radius
-    end)
+    for {_guid, c} <- Creatures.units_among(state.zone_creatures, creature_ids),
+        (c.entity.health || 0) > 0,
+        Map.get(c[:ai] || %{}, :state) != :dead,
+        distance(c.entity.position, anchor) <= radius,
+        do: c
   end
 
   # A ring of units round the anchor stands on the terrain under each of its points, not at the anchor's
@@ -1623,7 +1966,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           angle = 2 * :math.pi() * i / max(count, 1)
           r = if count == 1, do: 0.0, else: spec.radius
           {x, z} = {cx + r * :math.cos(angle), cz + r * :math.sin(angle)}
-          position = {x, ground_y(state.zone_id, x, z, cy), z}
+          y = if Map.get(spec, :on_floor), do: cy, else: ground_y(state.zone_id, x, z, cy)
+          position = {x, y, z}
 
           spawn_one(state, id, objective_id, spec, position, effect)
         end)
@@ -1638,7 +1982,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # designed one within `PublicEvent.twin_radius/0`): it becomes the objective's unit instead of a second copy of it on
   # the same spot, so one use of it counts for the event and for the quest alike (#2358).
   defp spawn_one(state, id, objective_id, spec, position, effect) do
-    case PublicEvent.twin(standing_units(state, id), spec, position) do
+    case PublicEvent.twin(standing_units(state, id, spec.creature_id), spec, position) do
       guid when is_integer(guid) ->
         claim_unit(state, id, objective_id, guid, effect)
 
@@ -1648,11 +1992,28 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp spawn_own_unit(state, id, objective_id, spec, position, effect) do
-    case ScriptHooks.spawn_unit(state, spec.creature_id, position, %{aggro: spec.aggro}, effect) do
+    solo = Map.get(spec, :solo)
+    nth = solo_nth(state, id, objective_id)
+
+    opts = %{
+      aggro:
+        if(spec.aggro && solo, do: {:players, taking_part(state, id, nth)}, else: spec.aggro),
+      faction: Map.get(spec, :faction),
+      keep_height: Map.get(spec, :on_floor),
+      experience: Map.get(spec, :rewards, true),
+      yaw: Map.get(spec, :yaw, 0.0),
+      respawn_time_ms: Map.get(spec, :respawn_ms, 0),
+      level_if_none: event_level(state, id)
+    }
+
+    case ScriptHooks.spawn_unit(state, spec.creature_id, position, opts, effect) do
       {state, nil} ->
         state
 
       {state, guid} ->
+        state = if Map.get(spec, :invulnerable, false), do: shield(state, guid), else: state
+        state = if opts.experience, do: state, else: ScriptHooks.no_loot(state, guid, effect)
+        state = track_solo(state, id, guid, objective_id, nth, solo, effect)
         c = state.zone_creatures.creatures[guid]
 
         unit = %{
@@ -1662,21 +2023,190 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           spawned: true
         }
 
-        with_event(state, id, effect, fn e, _now ->
+        state
+        |> follows(guid, Map.get(spec, :leash))
+        |> with_event(id, effect, fn e, _now ->
           PublicEvent.add_unit(e, guid, objective_id, unit)
         end)
     end
   end
 
-  # The living units of the zone `[ {guid, creature_id, position} ]`, without the ones this event already holds.
-  defp standing_units(state, id) do
+  # A unit to be used and not fought (`invulnerable` in its spec).
+  defp shield(state, guid) do
+    flags = %{invulnerable: true, passive: true, never_fights: true}
+
+    cs =
+      Creatures.update(
+        state.zone_creatures,
+        guid,
+        &Map.update(&1, :script_flags, flags, fn f -> Map.merge(f, flags) end)
+      )
+
+    %{state | zone_creatures: cs}
+  end
+
+  # -- a unit's strength for one player alone (`solo` of its spec) --------------------------
+  # `meta[id]`: `solo` (guid => its spec's scale, its own maximum health, whom it is fitted to now, and which one in the
+  # run it is: units of one objective share the number) and `fighters` (player => the number of the last one they hit).
+
+  # The number of the next unit of `objective_id`.
+  defp solo_nth(state, id, objective_id) do
+    units = Map.values(get_in(get(state).meta, [id, :solo]) || %{})
+
+    case Enum.find(units, &(&1.objective == objective_id)) do
+      %{nth: nth} -> nth
+      nil -> Enum.reduce(units, 0, &max(&1.nth, &2)) + 1
+    end
+  end
+
+  defp track_solo(state, _id, _guid, _objective, _nth, nil, _effect), do: state
+
+  defp track_solo(state, id, guid, objective_id, nth, scale, effect) do
+    case state.zone_creatures.creatures[guid] do
+      %{entity: %{max_health: max}} when is_integer(max) and max > 0 ->
+        unit = %{
+          scale: scale,
+          max_health: max,
+          fitted: :group,
+          objective: objective_id,
+          nth: nth
+        }
+
+        state
+        |> update_meta(
+          id,
+          &Map.update(&1, :solo, %{guid => unit}, fn units -> Map.put(units, guid, unit) end)
+        )
+        |> fit_unit(id, guid, effect)
+
+      _ ->
+        state
+    end
+  end
+
+  # A unit nobody fights is fitted again to who is there: after a death a player left alone does not meet the strength
+  # that was meant for two. Of those who hit one, only the players on the quest are in the next try before they hit again.
+  defp fit_resting_units(state, id, effect) do
+    pe = get(state)
+
+    with %{solo: solo} <- pe.meta[id],
+         %PublicEvent{units: units} <- pe.events[id],
+         [_ | _] = resting <-
+           for({guid, _} <- solo, Map.has_key?(units, guid), resting?(state, guid), do: guid) do
+      state = keep_waiting_fighters(state, id)
+      Enum.reduce(resting, state, &fit_unit(&2, id, &1, effect))
+    else
+      _ -> state
+    end
+  end
+
+  defp resting?(state, guid) do
+    case state.zone_creatures.creatures[guid] do
+      %{entity: %{health: health}, ai: ai} when is_integer(health) and health > 0 ->
+        not AI.in_combat?(ai)
+
+      _ ->
+        false
+    end
+  end
+
+  defp fit_unit(state, id, guid, effect) do
+    %{scale: scale, max_health: max, fitted: fitted, nth: nth} =
+      unit = get(state).meta[id].solo[guid]
+
+    fit = if match?([_, _ | _], taking_part(state, id, nth)), do: :group, else: :one
+
+    if fit == fitted do
+      state
+    else
+      %{health: health, damage: damage} =
+        if fit == :one, do: scale, else: %{health: 1.0, damage: 1.0}
+
+      state
+      |> ScriptHooks.scale_unit(guid, max(round(max * health), 1), damage, effect)
+      |> update_meta(id, &put_in(&1, [:solo, guid], %{unit | fitted: fit}))
+    end
+  end
+
+  # (one who is gone from the zone keeps the place: back after a new login, the fight is still theirs)
+  defp keep_waiting_fighters(state, id) do
+    case get(state).meta[id] do
+      %{fighters: fighters} ->
+        kept =
+          Map.filter(fighters, fn {guid, _} ->
+            not Map.has_key?(state.player_info, guid) or waiting?(state, guid, id)
+          end)
+
+        update_meta(state, id, &Map.put(&1, :fighters, kept))
+
+      _ ->
+        state
+    end
+  end
+
+  # The living members the event's `nth` foe is for: those who have hit it or the one before it, and as long as there is
+  # none, those whose quest waits for the event. A player on the quest who only stands by counts for the first foe alone.
+  defp taking_part(state, id, nth) do
+    pe = get(state)
+    fighters = get_in(pe.meta, [id, :fighters]) || %{}
+
+    case pe.events[id] do
+      %PublicEvent{members: members} ->
+        living =
+          for {guid, _} <- members,
+              match?(
+                %Entity{health: health} when is_integer(health) and health > 0,
+                state.entities[guid]
+              ),
+              do: guid
+
+        case Enum.filter(living, &(Map.get(fighters, &1, 0) >= max(nth - 1, 1))) do
+          [] -> Enum.filter(living, &waiting?(state, &1, id))
+          fighting -> fighting
+        end
+
+      _ ->
+        []
+    end
+  end
+
+  defp solo_hit(state, id, attacker, target) do
+    case get_in(get(state).meta, [id, :solo, target]) do
+      %{nth: nth} ->
+        update_meta(state, id, fn meta ->
+          Map.update(meta, :fighters, %{attacker => nth}, &Map.put(&1, attacker, nth))
+        end)
+
+      _ ->
+        state
+    end
+  end
+
+  defp update_meta(state, id, fun) do
+    pe = get(state)
+    put(state, %{pe | meta: Map.put(pe.meta, id, fun.(Map.get(pe.meta, id, %{})))})
+  end
+
+  # How far from where it was put the unit follows a player (`leash`; without it as any creature).
+  defp follows(state, _guid, nil), do: state
+
+  defp follows(state, guid, leash),
+    do: %{
+      state
+      | zone_creatures:
+          Creatures.update(state.zone_creatures, guid, &Map.put(&1, :leash_range, leash))
+    }
+
+  # The living units of creature `creature_id` in the zone `[ {guid, creature_id, position} ]`, in ascending guid, without
+  # the ones this event already holds.
+  defp standing_units(state, id, creature_id) do
     taken =
       case get(state).events[id] do
         nil -> MapSet.new()
         event -> for {guid, _} <- event.units, into: MapSet.new(), do: guid
       end
 
-    for {guid, c} <- state.zone_creatures.creatures,
+    for {guid, c} <- Creatures.units_among(state.zone_creatures, [creature_id]),
         (c.entity.health || 0) > 0,
         not Map.get(c, :despawned, false),
         Map.get(c[:ai] || %{}, :state) != :dead,
@@ -1715,6 +2245,27 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     now = now()
     running = Map.new(pe.events, fn {id, e} -> {id, PublicEvent.summary(e, now)} end)
     Map.merge(pe.last, running)
+  end
+
+  @doc "Objective id => PublicEventStatus code (`unit_view/2`) of the running events, whoever is in them."
+  @spec running_objectives(map()) :: %{non_neg_integer() => non_neg_integer()}
+  def running_objectives(state) do
+    for {_id, e} <- get(state).events,
+        {oid, o} <- e.objectives,
+        into: %{},
+        do: {oid, status_code(o.status)}
+  end
+
+  @doc "Objective id => PublicEventStatus code (`unit_view/2`) of the events that are over, as their last run left them."
+  @spec finished_objectives(map()) :: %{non_neg_integer() => non_neg_integer()}
+  def finished_objectives(state) do
+    pe = get(state)
+
+    for {event_id, summary} <- pe.last,
+        not Map.has_key?(pe.events, event_id),
+        %{id: id, status: status} <- summary.objective_states,
+        into: %{},
+        do: {id, status_code(status)}
   end
 
   @doc """
@@ -1768,7 +2319,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   @doc """
   The area of a defined event whose members are the players near it: `{anchor, join_radius, leave_radius}`. A
-  player inside `join_radius` of the anchor joins the running event, a member leaves beyond `leave_radius`. `nil`
+  player inside `join_radius` of the anchor joins the running event, a member leaves beyond `leave_radius` (when it
+  stands at no step of the event either). `nil`
   for an event the server doesn't define, has no anchor for, or whose members are the whole instance or zone.
   The quest data test reads it to keep a "not in event" quest's giver outside its event's area.
   """

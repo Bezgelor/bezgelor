@@ -191,11 +191,11 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
       assert item.(0) == []
 
       # Finished events, whose supplies show the medal: Outpost M-13 with bronze, Fragment Zero with silver, and with
-      # gold once its bonus goal is done.
+      # gold once its bonus goal is done (4686, the 250 Skeech that veteran asks for in place of 20).
       for {expedition, goals, supplies} <- [
             {{108, 1319}, [], 55_396},
             {@fragment_zero, [], 55_397},
-            {@fragment_zero, [{4416, 20}], 55_398}
+            {@fragment_zero, [{4686, 250}], 55_398}
           ] do
         %{@guid => actions} = finish(expedition, veteran(), [{@guid, @stalker}], goals)
         assert [{_, %{item_level: 65}}] = own(actions)

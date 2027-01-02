@@ -4,9 +4,9 @@ defmodule BezgelorDb.TwoFactor do
   context for the portal's web login and the auth server's game login (issue
   #21; design `docs/research/2026-10-11-game-2fa.md`).
 
-  - **Enrolment** (`enable/3`, `disable/1`, `regenerate_backup_codes/1`): the
+  - **Enrolment** (`enable/4`, `disable/1`, `regenerate_backup_codes/1`): the
     secret is encrypted with `BezgelorDb.Vault`; backup codes are stored hashed
-    (`BezgelorCrypto.Totp`).
+    (`BezgelorCrypto.Totp`). Turning it on ends the account's website sessions.
   - **Verification** (`verify/3`): a 6-digit TOTP code (one 30 s step of drift
     either way) or a backup code.
     - *Replay protection:* a TOTP code is accepted only for a time step later
@@ -84,26 +84,43 @@ defmodule BezgelorDb.TwoFactor do
   Turn 2FA on with `secret` (raw bytes) and the hashed backup codes. The caller
   has already checked a code from the secret (`Totp.match_step/4`); `step` is
   that code's step, stored so the enrolment code can't be replayed.
+
+  The same update ends the account's website sessions (`web_sessions_revoked_at`):
+  they signed in with the password alone. The page that turned 2FA on signs its
+  own browser in again.
+
+  2FA that is on already stays as it is (`{:error, :already_enabled}`): a second
+  factor is replaced by turning it off first, which needs the password and a code.
   """
   @spec enable(Account.t(), binary(), [String.t()], integer() | nil) ::
-          {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
-  def enable(%Account{} = account, secret, hashed_backup_codes, step \\ nil) do
-    result =
-      account
-      |> Ecto.Changeset.change(%{
-        totp_secret_encrypted: Vault.encrypt!(secret),
-        totp_enabled_at: now(),
-        backup_codes_hashed: hashed_backup_codes,
-        totp_last_step: step,
-        totp_failed_attempts: 0,
-        totp_locked_until: nil
-      })
-      |> Repo.update()
+          {:ok, Account.t()} | {:error, :already_enabled}
+  def enable(%Account{id: id}, secret, hashed_backup_codes, step \\ nil) do
+    now = now()
 
-    with {:ok, updated} <- result do
-      Logger.info("[TwoFactor] enabled", account_id: account.id)
-      emit(:login_2fa_enabled, %{account_id: account.id})
-      {:ok, updated}
+    query =
+      from a in Account,
+        where: a.id == ^id and (is_nil(a.totp_enabled_at) or is_nil(a.totp_secret_encrypted)),
+        select: a
+
+    case Repo.update_all(query,
+           set: [
+             totp_secret_encrypted: Vault.encrypt!(secret),
+             totp_enabled_at: now,
+             backup_codes_hashed: hashed_backup_codes,
+             totp_last_step: step,
+             totp_failed_attempts: 0,
+             totp_locked_until: nil,
+             web_sessions_revoked_at: DateTime.utc_now(),
+             updated_at: now
+           ]
+         ) do
+      {1, [updated]} ->
+        Logger.info("[TwoFactor] enabled", account_id: id)
+        emit(:login_2fa_enabled, %{account_id: id})
+        {:ok, updated}
+
+      {0, _} ->
+        {:error, :already_enabled}
     end
   end
 

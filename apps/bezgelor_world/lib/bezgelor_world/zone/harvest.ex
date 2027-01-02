@@ -8,8 +8,9 @@ defmodule BezgelorWorld.Zone.Harvest do
   or Farmer row (Creature2.tradeskillHarvestingInfoId, `gathering_node/1`).
   Breaking one by any damage (abilities, the weapon, a gathering tool's spell)
   gathers it (`destroyed/3`): its materials and tradeskill XP, never monster
-  loot or kill experience. No tool is needed (client tips: "Unless you have a
-  Laser Pickaxe, you're best off attackin' the nodes for ore").
+  loot or kill experience. A node of tier 1 needs no tool (client tips: "Unless you have a
+  Laser Pickaxe, you're best off attackin' the nodes for ore"); one of a higher tier needs its
+  tradeskill's tool of that tier, as a press does (`BezgelorWorld.Harvest.Tools.hit_check/2`).
 
   Only a player who may gather the node can damage it (`refusal/2` for a spell's
   hit, `gate/3` for the zone's damage): the node's TradeskillHarvestingInfo
@@ -22,15 +23,16 @@ defmodule BezgelorWorld.Zone.Harvest do
   Units of the same type without a gathering tradeskill (the Fallen Trees of "A
   Fiery Escape") are quest objects: they are damaged and die as creatures do,
   but leave no corpse: they go at once and come back on their respawn timer
-  (`Zone.Creatures`).
+  (`Zone.Creatures`). The ore of an Osun Ore Deposit falls off while it is hit
+  (`Zone.QuestCrystals`).
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
   (`BezgelorWorld.Interaction.range/0`), under the same tier and level rules
   and, for a tradeskill that has tools, with a matching tool of the node's tier
-  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`). Breaking a node needs
-  no tool. The client builds its "F" prompt from an activate spell that a node's
-  creature lacks, so each node has an invisible companion unit carrying it
+  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`). F casts that tool's channel on
+  the node (`tool_channel/4`), and the node is gathered when its pulses break it.
+  The client builds its "F" prompt from an activate spell that a node's creature lacks, so each node has an invisible companion unit carrying it
   (`Zone.Creatures`, `harvest_companion`); pressing the companion gathers the node
   it stands on, and the companion goes and comes back with it.
 
@@ -54,7 +56,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.{Interaction, Tradeskills}
-  alias BezgelorWorld.Harvest.{Tools, Yields}
+  alias BezgelorWorld.Harvest.{Flask, Tools, Yields}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.Rules
   alias BezgelorWorld.Zone.{ActiveRelicNodes, Creatures, HousingPlugs, Loot, OreWurms, RelicLabs}
@@ -66,7 +68,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   @respawn_ms {180_000, 300_000}
   # Mining, Survivalist, Relic Hunter, Farmer: the tradeskills nodes are gathered with.
   @gathering [13, 15, 18, 20]
-  # Designed: a refused player is told again for the same node after this long, not at every hit.
+  # Designed: a refused player is told again after this long, not at every hit nor for every node an attack reaches.
   @refusal_repeat_ms 5_000
   # Designed: after the database failed to answer, a zone refuses to gather for this long before it asks again.
   @database_retry_ms 10_000
@@ -166,17 +168,25 @@ defmodule BezgelorWorld.Zone.Harvest do
     # (Chunks already dropped while it was mined, `damaged/4`, are not dropped again.)
     # (A node that sends up a wurm gives nothing itself: the wurm gives the ore, `OreWurms`.)
     # (An active relic node, also one of a laboratory's, gives more: `ActiveRelicNodes.yield/1`.)
+    # (What the Flask of the Harvest adds is rolled here, for the one who gathers the node, also when others mined at
+    # it, and is not split with the owner of a plot.)
+    yield = fn ->
+      if ActiveRelicNodes.active_yield?(spawn_def, info),
+        do: ActiveRelicNodes.yield(info),
+        else: Yields.roll(info && Map.put(info, :max_health, node.max_health))
+    end
+
     drops =
       cond do
         wurm_up? ->
           []
 
-        mined == nil and ActiveRelicNodes.active_yield?(spawn_def, info) ->
-          ActiveRelicNodes.yield(info)
+        mined != nil ->
+          HousingPlugs.harvested(state, guid, spawn_def, mined) ++ flask_extra(state, guid, yield)
 
         true ->
-          state
-          |> HousingPlugs.harvested(guid, spawn_def, mined || Yields.roll(info && Map.put(info, :max_health, node.max_health)))
+          HousingPlugs.harvested(state, guid, spawn_def, yield.()) ++
+            flask_extra(state, guid, yield)
       end
 
     state = Loot.harvested(state, guid, node, drops)
@@ -225,6 +235,9 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     state
   end
+
+  # What the player's Flask of the Harvest adds to a node's yield.
+  defp flask_extra(state, guid, yield), do: Flask.extra(state.player_info[guid][:auras], yield)
 
   @doc """
   A gathering node `target_guid` was hit by `attacker_guid`'s damage and lives on, from `health_before`.
@@ -279,7 +292,8 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # Whole health steps a node of its maximum has lost at `health`.
-  defp steps_lost(node, step, health), do: div(trunc(node.max_health - max(health, 0)), step)
+  defp steps_lost(node, step, health),
+    do: BezgelorData.NodeHealthSteps.lost(step, node.max_health, health)
 
   @doc """
   The harvest data (`BezgelorData.Tradeskills.harvest_node/1`) of a gathering
@@ -298,16 +312,25 @@ defmodule BezgelorWorld.Zone.Harvest do
   @doc """
   Why `attacker` may not damage `victim` (`BezgelorWorld.Spell.Unit` snapshots):
   nil when it may, or `victim` is no gathering node. `:not_a_gatherer` (a pet, a
-  creature), `:tradeskill` (not learned), `:tradeskill_tier`, `:level` or
+  creature), `:tradeskill` (not learned), `:tradeskill_tier`, `:level`, for a node above tier 1
+  `:no_tool` (none for its tradeskill is equipped) or `:tool_tier` (the equipped one is too weak), or
   `:unavailable` (the database did not answer).
   """
   @spec refusal(map(), map()) ::
-          nil | :not_a_gatherer | :tradeskill | :tradeskill_tier | :level | :unavailable
+          nil
+          | :not_a_gatherer
+          | :tradeskill
+          | :tradeskill_tier
+          | :level
+          | :no_tool
+          | :tool_tier
+          | :unavailable
   def refusal(%{entity_type: @harvest_unit, creature_id: creature_id}, attacker) do
     with false <- creature_id in OreWurms.wurm_creatures(),
          %{} = info <- gathering_node(creature_id),
          %{type: :player, character_id: cid} <- attacker,
-         :ok <- may_gather(info, cid, attacker) do
+         :ok <- may_gather(info, cid, attacker),
+         :ok <- hit_tool_check(cid, info) do
       nil
     else
       # An ore wurm is fought by anyone (a community tester, 2026-12-15); its tunnel stays a
@@ -336,7 +359,9 @@ defmodule BezgelorWorld.Zone.Harvest do
       {_node, spawn_def, info} ->
         with true <- EntityId.player?(attacker_guid),
              %{character: %{id: cid} = character} <- state.player_info[attacker_guid],
-             :ok <- may_gather(info, cid, %{level: level(state.entities[attacker_guid], character)}) do
+             :ok <-
+               may_gather(info, cid, %{level: level(state.entities[attacker_guid], character)}),
+             :ok <- hit_tool_check(cid, info) do
           HousingPlugs.permit(state, attacker_guid, spawn_def)
         else
           {:error, reason} -> {:error, reason}
@@ -408,7 +433,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp database_retry_ms,
     do: Application.get_env(:bezgelor_world, :harvest_database_retry_ms, @database_retry_ms)
 
-  # A press (F) also needs the node's tool (`tool_check/2`); breaking a node never does.
+  # A press (F) also needs the node's tool (`tool_check/2`); a hit needs one only above tier 1 (`hit_tool_check/2`).
   defp press_check(info, cid, character, quests) do
     with :ok <- may_gather(info, cid, character, quests), do: tool_check(cid, info)
   end
@@ -420,8 +445,19 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp tool_check(_cid, nil), do: :ok
 
   defp tool_check(cid, info) do
-    with {:ok, equipped} <- stored(cid, fn -> BezgelorDb.Inventory.get_items(cid, :equipped) end),
-         do: Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
+    with {:ok, tool} <- worn_tool(cid, info), do: Tools.check(info, tool)
+  end
+
+  # (the cache of what is worn asks the database when it does not hold it)
+  defp worn_tool(cid, info), do: stored(cid, fn -> Tools.worn_tool(cid, info.tradeskill_id) end)
+
+  # (A node of tier 1 asks for no tool.)
+  defp hit_tool_check(cid, info) do
+    if Tools.tiered?(info) do
+      with {:ok, tool} <- worn_tool(cid, info), do: Tools.hit_check(info, tool)
+    else
+      :ok
+    end
   end
 
   @doc """
@@ -497,7 +533,7 @@ defmodule BezgelorWorld.Zone.Harvest do
 
   @doc """
   A player's hit on node `target_guid` was refused for `reason`: tell it why,
-  once in a while per node.
+  once in a while whatever the node (an attack may reach several).
   """
   @spec refused(map(), non_neg_integer(), non_neg_integer(), atom()) :: map()
   def refused(state, attacker_guid, target_guid, reason) do
@@ -505,19 +541,21 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     with %{} = player <- state.player_info[attacker_guid],
          {node, _spawn_def, info} <- node_at(state, target_guid),
-         false <- told?(Map.get(player, :harvest_told), target_guid, time) do
+         false <- told?(Map.get(player, :harvest_told), time) do
       cid = Map.get(player.character, :id)
       Logger.info("[Harvest] #{cid}'s hit on node #{node.creature_id} (#{target_guid}) refused: #{reason}", zone_id: state.zone_id)
       Events.emit(:harvest_refused, %{character_id: cid, creature_id: node.creature_id, reason: reason})
       tell(state, attacker_guid, reason, info)
-      put_in(state.player_info[attacker_guid], Map.put(player, :harvest_told, {target_guid, time}))
+      put_in(state.player_info[attacker_guid], Map.put(player, :harvest_told, time))
     else
       _ -> state
     end
   end
 
-  defp told?({guid, at}, guid, time), do: time - at < @refusal_repeat_ms
-  defp told?(_told, _guid, _time), do: false
+  defp told?(nil, _time), do: false
+  # As `{guid, time}` in a zone that was running before this was loaded into it.
+  defp told?({_guid, at}, time), do: told?(at, time)
+  defp told?(at, time), do: time - at < @refusal_repeat_ms
 
   @doc """
   Unit `target_guid` was killed by `killer_guid`'s damage: a gathering node is
@@ -554,7 +592,8 @@ defmodule BezgelorWorld.Zone.Harvest do
     end
   end
 
-  defp tell(state, guid, reason, %{} = info) when reason in [:tradeskill, :tradeskill_tier, :level, :no_tool, :tool_tier] do
+  defp tell(state, guid, reason, %{} = info)
+       when reason in [:tradeskill, :tradeskill_tier, :level, :no_tool, :tool_tier] do
     skill = tradeskill_name(info.tradeskill_id)
 
     text =
@@ -583,8 +622,25 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp tool_name(%{tradeskill_id: 18}), do: "Relic Blaster"
   defp tool_name(_), do: "gathering tool"
 
+  @doc """
+  The channel (Spell4) a press of F by `guid` casts on a node (its `spawn_def` and `info`): that of the tool the
+  player wears (`Tools.gathering_spell/2`). Nil where no tool gathers it (farming, a quest object) and for an ore
+  wurm, whose faction the channels do not hit.
+  """
+  @spec tool_channel(map(), non_neg_integer(), map(), map() | nil) :: pos_integer() | nil
+  def tool_channel(state, guid, spawn_def, %{tradeskill_id: tradeskill_id}) do
+    with true <- Tools.needs_tool?(tradeskill_id) and not OreWurms.wurm?(spawn_def),
+         %{character: %{id: cid}} <- state.player_info[guid] do
+      cid |> Tools.worn_tool(tradeskill_id) |> Tools.gathering_spell(tradeskill_id)
+    else
+      _ -> nil
+    end
+  end
+
+  def tool_channel(_state, _guid, _spawn_def, _info), do: nil
+
   # The harvesting spell of a node's tradeskill (Spell4, all a 2 s cast and a
-  # 5 m range): casting it is the gathering animation retail played, and the node
+  # 5 m range), for a press that casts no tool's channel (`tool_channel/4`): the node
   # is harvested when it completes. "Generic Quest Spell - Rocks Harvesting" 451
   # and its siblings, one per resource.
   @harvest_spells %{13 => 451, 15 => 453, 18 => 455}

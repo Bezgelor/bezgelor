@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Scripts.Scorchwing do
   @shaman_heal_share 0.005
   @shaman_tick_ms 2_000
   # The guardians' damage scale: the boss's (the encounter's tuning: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(53_918)
 
   @boss_name "Scorchwing"

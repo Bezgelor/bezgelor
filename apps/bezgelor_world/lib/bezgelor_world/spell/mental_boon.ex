@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Spell.MentalBoon do
 
   Each holds one Proxy row with no tickTime, dataBits00 empty and in dataBits01 the spell that heals and grants
   Nimble (row 76609 -> 33258, "Heal/Buff - 1 Point Proxy"). Read from dataBits00 it was spell 0, and nobody was
-  healed (GitHub #2911). Kept to these rows: what the other Proxy rows of this shape do is not settled.
+  healed (GitHub #2911). For whoever casts it; the other Proxy rows of this shape cast theirs for a player
+  (`Spell.ProxyRow`).
 
   None places a telegraph. The tooltip says whom they are for, "yourself and $(spell=36562.aoeTc) hurt allies": the
   count of the spell's own AoE target constraints (450: 4 units within 15 m, those missing the most health first),
