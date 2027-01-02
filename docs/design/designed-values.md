@@ -9961,7 +9961,9 @@ first; everything after them is ours and gives way to any recording of the event
   client table grants 26544, so the step could not be begun. Our rule: while 6342 is the open step, a player within
   20 m of a live researcher is shown bar 131 in the FloatingSpellBar slot (7, the one Show and Tell's bar was seen in;
   in slot 0 the client hides the player's own action bar; `Zone.StepBars`), and any of the three demonstrations cast at a researcher within 10 m (the spells' range) counts that researcher, once; the
-  researcher stays in view (`Quest.ZoneAbilities`, `@alike`, `@aimed`). The tracker's button for the step is
+  researcher stays in view (`Quest.ZoneAbilities`, `@alike`, `@aimed`). The camp's ten other XAS Researchers (22025 to
+  22028, captured) have the same name on them, so they show the bar and count too (`ObjectiveRules`,
+  `@extra_credit_units`; designed, GitHub #4114). The tracker's button for the step is
   Demonstrate Cleaning. Not retail: the client's texts give each researcher one problem ("I think my gun's jammed",
   154200; "How do I reload this thing?", 154201; "I just can't seem to hit anything!", 154214) and a wrong answer ("No,
   that's not what I need help with.", 154221), so retail's script most likely counted only the demonstration that

@@ -101,6 +101,25 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
     assert {7, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
   end
 
+  # GitHub #4114: the camp's other XAS Researchers have the same name on them. Near them the bar went away and a
+  # demonstration counted nothing, so a player who went to them found two that counted.
+  test "the other researchers of the camp count too, and the bar stays on the way to them", %{
+    id: id,
+    zone: zone
+  } do
+    {x, y, z} = other = {5657.94, -1011.01, -2481.63}
+    guid = at_step(zone, id, [1, 0], {x + 1.0, y, z})
+    assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+
+    researcher = unit_at(zone, 22_025, other)
+    cast(zone, guid, @cleaning, researcher, 1)
+    assert eventually(fn -> objectives(id) == [1, 1] end, 3_000), inspect(objectives(id))
+
+    cast(zone, guid, @loading, researcher, 2)
+    Process.sleep(1_000)
+    assert objectives(id) == [1, 1]
+  end
+
   defp cast(zone, guid, spell4_id, target, n) do
     Instance.cast_spell(zone, guid, %{spell4_id: spell4_id, target_id: target, client_cast_id: n})
   end
