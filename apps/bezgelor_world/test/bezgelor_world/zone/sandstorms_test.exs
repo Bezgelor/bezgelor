@@ -90,11 +90,13 @@ defmodule BezgelorWorld.Zone.SandstormsTest do
 
   test "in a zone: it throws a player who stands in it, who is hurt once, 2.5 s later" do
     {world, 1} = zone = start_zone(scripts: [])
-    player = enter(zone, connection(), health: 20_000, luck: false)
+    conn = connection()
+    player = enter(zone, conn, health: 20_000, luck: false)
     collect_packets(300)
     full = health(zone, player)
 
-    spot = {5.0, 0.0, 0.0}
+    # (out of its reach until the player's client sees it, or the throw could come before)
+    spot = {25.0, 0.0, 0.0}
 
     storm =
       CombatCase.spawn_creature(world, spot,
@@ -103,7 +105,9 @@ defmodule BezgelorWorld.Zone.SandstormsTest do
         level: 41
       )
 
+    CombatCase.view(storm, conn)
     cast = StandingAuras.cast_id(storm)
+    CombatCase.move(zone, player, {20.0, 0.0, 0.0})
 
     assert eventually(fn -> is_map_key(player_info(zone, player), :fall_thrown) end, 5_000),
            "not thrown"
