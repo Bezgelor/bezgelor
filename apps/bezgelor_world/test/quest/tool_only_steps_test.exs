@@ -254,6 +254,26 @@ defmodule BezgelorWorld.Quest.ToolOnlyStepsTest do
     end
   end
 
+  # Report: "Shocking a prowler should only advance the shocking objective" (GitHub #4953).
+  test "a shocked prowler of A Shocking Solution counts for the shock alone; the provisions are what a dead one leaves" do
+    character = 97_000 + 100 * System.unique_integer([:positive])
+    {_, provisions, 1} = objective(5924, 8932)
+    {zone, guid} = play(character, entry(5924, 8920), 166)
+    place = {distance(31_756), 0.0, 0.0}
+    target = foe(zone, 26_073, place)
+    cast(zone, guid, 31_756, target, place)
+
+    assert eventually(fn -> hd(progress(character, 5924)) == 1 end, 10_000),
+           inspect(progress(character, 5924))
+
+    assert progress(character, 5924) == [1, 0]
+
+    assert kill_counts?(provisions, 26_073)
+    assert BezgelorWorld.Quest.KillDrops.drops?(provisions)
+    info = %{character: %{id: nil, faction_id: 166}, quests: QuestLog.new([entry(5924, 8920)])}
+    assert [{58, 1}] = PlayerQuests.kill_drops(info, 26_073, {26_073, 1})
+  end
+
   test "the units of the steps with a quest item stay as well" do
     for {quest, id, _creature, _item} <- @item_steps do
       {_, o, _} = objective(quest, id)

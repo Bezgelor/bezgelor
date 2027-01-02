@@ -10142,6 +10142,11 @@ first; everything after them is ours and gives way to any recording of the event
     fighting, 5 to 25 m away; the Roan Prod 26688 (4748) one that is not fighting, within 10 m; the Caretaker's
     message 65242 (9376) a player who is not fighting. All three can be had by not attacking first.
 
+  - The shock of A Shocking Solution 5924 counts for its own step (8920) only (2027-01-01, GitHub 4953, ours). Its second
+    step, "Recover Stolen Provisions from Plumclaw Prowler" (8932), is on the same animals and names no tool; the shock
+    advanced it as well. The provisions are what a killed prowler leaves. No recording of the quest is known. Of the
+    quests with such a tool, one more has a collecting step on the tool's units (6710, 14731): it is hidden and stays.
+
   One step has the tool and keeps its kill as well: Control, Halt, Defeat 5041 (7367). The client refuses the Hotfix
   28447 until the Freebot's health is at 45 % or less (`targetBeginInnateRequirement` 1, value 45), and a strong
   player kills it with one hit. No other tool of these steps has a health condition. The generator writes the
