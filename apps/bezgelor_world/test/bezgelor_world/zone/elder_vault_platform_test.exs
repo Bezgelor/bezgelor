@@ -215,6 +215,57 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
     end
   end
 
+  describe "the way out of the upper gallery (Eldan Teleportation Panel)" do
+    @teleport_panel 26_670
+    @teleport_activate_spell 35_764
+    @gallery_panel_at {-2698.1, -1305.6, -6143.3}
+    @balcony_panel_at {-2675.7, -1311.5, -6150.1}
+    @gallery_pad 20_060
+    @balcony_pad 20_059
+
+    test "the client data has two Eldan Teleportation Panels, each beside a pad, whose spell moves nobody" do
+      {:ok, panel} = BezgelorData.get_creature(@teleport_panel)
+      assert panel.description =~ "Eldan Teleportation Panel"
+      # An Activate (type 7) and no Teleport: the server has to do the moving.
+      assert [%{effectType: 7}] = Store.get_spell4_effects(@teleport_activate_spell)
+
+      {:ok, zone} = Store.get_creature_spawns(@world)
+
+      spawns =
+        for s <- Map.get(zone, :creature_spawns, []),
+            s.creature_id == @teleport_panel,
+            do: List.to_tuple(s.position)
+
+      assert length(spawns) == 2
+      assert Enum.any?(spawns, &(dist(&1, @gallery_panel_at) < 1.0))
+      assert Enum.any?(spawns, &(dist(&1, @balcony_panel_at) < 1.0))
+
+      assert dist(pad(@gallery_pad), @gallery_panel_at) < 6.0
+      assert dist(pad(@balcony_pad), @balcony_panel_at) < 6.0
+    end
+
+    test "with the door shut, the gallery's panel lets a player out to the balcony, and the balcony's lets one in" do
+      {zone, guid} = vault(pad(@gallery_pad))
+      refute open?(zone, unit(zone, @door, door_at()))
+
+      Instance.activate_unit(zone, guid, unit(zone, @teleport_panel, @gallery_panel_at))
+      assert_receive {:teleport_to, %{world_id: @world, position: out}}, 8_000
+      assert dist(out, pad(@balcony_pad)) < 0.1
+
+      # The connection moves the player in the live server; here the test does.
+      Instance.player_moved(zone, guid, pad(@balcony_pad), nil)
+
+      Instance.activate_unit(zone, guid, unit(zone, @teleport_panel, @balcony_panel_at))
+      assert_receive {:teleport_to, %{world_id: @world, position: into}}, 8_000
+      assert dist(into, pad(@gallery_pad)) < 0.1
+    end
+
+    defp pad(id) do
+      {:ok, location} = Store.get_world_location(id)
+      {location.position0, location.position1, location.position2}
+    end
+  end
+
   defp at_panel, do: {-2744.0, -1330.5, -6121.5}
 
   defp door_at do
