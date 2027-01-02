@@ -20,8 +20,9 @@ defmodule BezgelorWorld.Path.Settler do
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures) are placed at each hub's
       resource map places, or #{6} around each depot when it has none, some
-      #{35} units away where a player can walk to (`node_places/4`); those of the
-      captured world (Farside, Galeras and nine more zones) are gathered the same way.
+      #{35} units away where a player can walk to (`node_places/4`), but for
+      a zone whose captured nodes are enough; those of the captured world
+      (Farside, Galeras and nine more zones) are gathered the same way.
       Who may take one, and how many it gives, is
       `BezgelorWorld.Path.SettlerNodes`; where no recording shows the number
       it is one, with a #{20}% chance of a second. A placed node comes back

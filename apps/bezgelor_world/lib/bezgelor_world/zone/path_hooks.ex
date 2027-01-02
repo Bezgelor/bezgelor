@@ -448,6 +448,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
           do: id
 
     depots = if depot_ids == [], do: %{}, else: depot_positions(state, depot_ids)
+    full = if depot_ids == [], do: MapSet.new(), else: full_sets(state)
 
     Enum.reduce(rows, state, fn row, state ->
       key = {row.pathMissionTypeEnum, row.objectId}
@@ -458,7 +459,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
         row.pathMissionTypeEnum == Settler.hub_type() ->
           state = mark_spawned(state, key)
-          spawn_hub_nodes(state, row.objectId, effect, depots)
+          spawn_hub_nodes(state, row.objectId, effect, depots, full)
 
         row.pathMissionTypeEnum == Settler.infrastructure_type() ->
           state = mark_spawned(state, key)
@@ -492,7 +493,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     put(state, %{h | settler: %{h.settler | spawned: MapSet.put(h.settler.spawned, key)}})
   end
 
-  defp spawn_hub_nodes(state, hub_id, effect, depots) do
+  # The nodes of a hub's resources round its depots, but for those the world has enough of (`full_sets/1`).
+  defp spawn_hub_nodes(state, hub_id, effect, depots, full) do
     case PathData.row(:settler_hub, hub_id) do
       %{} = hub ->
         height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
@@ -509,7 +511,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         hub
         |> Settler.resource_items()
         |> Enum.with_index()
-        |> Enum.filter(fn {item, _index} -> item in supported end)
+        |> Enum.filter(fn {item, _index} -> item in supported and {hub.worldZoneId, item} not in full end)
         |> Enum.reduce(state, fn {item, index}, state ->
           creature = PathData.resource_node(item)
           places = Settler.node_places(hub, depots, height, index)
@@ -582,6 +584,22 @@ defmodule BezgelorWorld.Zone.PathHooks do
     else
       _ -> state
     end
+  end
+
+  # The resources of which the world has a full set of nodes by itself (`SettlerNodes.full_sets/2`): those that stand and those
+  # gathered just now, without the ones placed for a hub. By the index of the creatures: none of the others is looked at.
+  defp full_sets(state) do
+    settler = hooks(state).settler
+    units = Creatures.units_by_creature(state.zone_creatures)
+
+    standing =
+      for {creature_id, %{item: item}} <- PathData.settler_nodes(),
+          guid <- Map.keys(Map.get(units, creature_id, %{})),
+          not is_map_key(settler.resource_nodes, guid),
+          do: {item, state.zone_creatures.creatures[guid].entity.position}
+
+    gathered = for {_at, %{spawn: _} = node} <- settler.respawns, do: {node.item, node.place}
+    SettlerNodes.full_sets(state.zone_id, standing ++ gathered)
   end
 
   # The positions of the creatures `ids` (depots) in this zone, by creature id, in the zone's order.

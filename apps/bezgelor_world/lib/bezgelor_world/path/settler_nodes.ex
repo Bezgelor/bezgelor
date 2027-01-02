@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Path.SettlerNodes do
   @moduledoc """
-  The resource nodes of Settlers, the rules (pure): who may take one and how much it gives.
+  The resource nodes of Settlers, the rules (pure): who may take one, how much it gives, and where the world has enough
+  nodes of its own.
 
   A node is told by its creature (`BezgelorData.Paths.settler_node/1`: its item and its grade), so the captured ones of the
   world and those placed round a hub's depots (`Path.Settler.node_places/4`) go the same way.
@@ -11,6 +12,7 @@ defmodule BezgelorWorld.Path.SettlerNodes do
       and two of the third. The node of a hub's first resource gives the most (`yield/2`). The captured node of an uncommon
       or rare creature is the second or third by that; a common one is what its item is to the nearest depot
       (`hub_slot/4`), since all captured nodes of Farside are of the common creature, whatever their item is there.
+    * **Where enough stand:** `full_sets/2`.
 
   The ranges are read from recordings of the live game, as far as one shows the zone and the resource; the numbers and what
   is our choice are in docs/design/designed-values.md, "Settler resource nodes".
@@ -33,6 +35,9 @@ defmodule BezgelorWorld.Path.SettlerNodes do
             },
             Map.new(@starting_zones, &{&1, %{0 => 1..2}})
           )
+
+  # So many captured nodes of a resource for each depot of a zone make a full set (our number).
+  @full_set 5
 
   @typedoc "A hub and the place of a resource among its three."
   @type hub_slot :: {hub_id :: pos_integer(), slot :: 0..2}
@@ -85,6 +90,26 @@ defmodule BezgelorWorld.Path.SettlerNodes do
 
   def count(nil), do: Settler.resource_count()
 
+  @doc """
+  The resources a zone has enough of on its own: `{WorldZone id of the hub, item}` of every one with #{@full_set} nodes or more
+  for each depot of that zone's hubs that uses it. `nodes` are the captured nodes of world `world_id`, `{item, position}`; each
+  counts for the nearest depot that uses its item. The hubs of both factions in one zone count together: a node is for either.
+  """
+  @spec full_sets(non_neg_integer(), [{pos_integer(), position()}]) ::
+          MapSet.t({pos_integer(), pos_integer()})
+  def full_sets(world_id, nodes) do
+    found =
+      Enum.frequencies_by(nodes, fn {item, position} ->
+        with %{zone: zone} <- nearest_depot(world_id, position, item), do: {zone, item}
+      end)
+
+    for {{zone, item} = key, count} <- found,
+        depots = Enum.count(depots(world_id), &(&1.zone == zone and is_map_key(&1.slots, item))),
+        count >= @full_set * depots,
+        into: MapSet.new(),
+        do: key
+  end
+
   defp nearest_depot(world_id, {x, _, z}, item) do
     world_id
     |> depots()
@@ -95,7 +120,7 @@ defmodule BezgelorWorld.Path.SettlerNodes do
     )
   end
 
-  # The depots of a world's hubs: where each stands, its hub and the place of each of its items.
+  # The depots of a world's hubs: where each stands, its hub, the hub's zone and the place of each of its items.
   defp depots(world_id) do
     case :persistent_term.get(__MODULE__, nil) do
       nil ->
@@ -121,7 +146,7 @@ defmodule BezgelorWorld.Path.SettlerNodes do
           world_id when is_integer(world_id) <- [world_of(hub_id)],
           {at, _places} <- stands do
         slots = hub |> Settler.resource_items() |> Enum.with_index() |> Map.new()
-        {world_id, %{at: at, hub: hub_id, slots: slots}}
+        {world_id, %{at: at, hub: hub_id, zone: hub.worldZoneId, slots: slots}}
       end
 
     Enum.group_by(rows, &elem(&1, 0), &elem(&1, 1))

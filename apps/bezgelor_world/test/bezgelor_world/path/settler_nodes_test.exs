@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Path.SettlerNodesTest do
   @moduledoc """
   The rules of Settler resource nodes (`BezgelorWorld.Path.SettlerNodes`) on the client's tables and the captured world: what
-  a node gives, who may take it and how much it gives.
+  a node gives, who may take it, how much it gives, and which zones have enough captured ones.
   """
   use ExUnit.Case, async: true
 
@@ -169,5 +169,45 @@ defmodule BezgelorWorld.Path.SettlerNodesTest do
 
     defp draws(hub_slot),
       do: for(_ <- 1..500, uniq: true, do: SettlerNodes.count(hub_slot)) |> Enum.sort()
+  end
+
+  describe "where enough stand" do
+    defp full(nodes, world_id), do: world_id |> SettlerNodes.full_sets(nodes) |> Enum.sort()
+    defp placed(world_id), do: for({_creature, item, at} <- captured(world_id), do: {item, at})
+
+    test "the Surface and the Bio-Domes of Farside, and Eastern Galeras, have a full set of each resource; no other zone" do
+      # The zones of the hubs 163 and 164, 228 and 231, and 24.
+      assert for(
+               hub_id <- [163, 164, 228, 231, 24],
+               do: PathData.row(:settler_hub, hub_id).worldZoneId
+             ) ==
+               [1_412, 1_412, 1_413, 1_413, 121]
+
+      assert full(placed(1_421), 1_421) ==
+               for(
+                 zone <- [1_412, 1_413],
+                 item <- [@rock, @fuel_cell, @plating],
+                 do: {zone, item}
+               )
+
+      assert full(placed(51), 51) == [{121, @clay}, {121, @steel}]
+      assert full(placed(22), 22) == []
+      assert full(placed(1_061), 1_061) == []
+    end
+
+    test "five to a depot make one" do
+      # The Bio-Domes' 16 depots, and 82 fuel cells.
+      cells =
+        for {@fuel_cell, at} = node <- placed(1_421),
+            match?(
+              {hub, _} when hub in [228, 231],
+              SettlerNodes.hub_slot(1_421, at, @fuel_cell, 1)
+            ),
+            do: node
+
+      assert length(cells) == 82
+      assert full(Enum.take(cells, 80), 1_421) == [{1_413, @fuel_cell}]
+      assert full(Enum.take(cells, 79), 1_421) == []
+    end
   end
 end

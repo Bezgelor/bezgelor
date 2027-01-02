@@ -15991,6 +15991,9 @@ messages; everything below is ours.
   - *Back:* a captured node after 7 minutes. Status: guess. In the recordings a place was still empty 5 min 25 s and 6 min
     11 s after its node was taken, and less surely (another player may have been there) after 10 min 46 s and 19 min 55 s; no
     node was seen to come back.
+  - *No placed nodes where captured ones are enough:* a zone with at least five captured nodes of a resource for each depot
+    that uses it gets none round its depots: Farside's Surface (hubs 163 and 164) and Bio-Domes (228 and 231) and Eastern
+    Galeras (24). Status: designed (the five is our number; the next zone has four).
   Where: `path/settler.ex`, `path/settler_nodes.ex`,
   `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status of the placed nodes:
   designed. Still the only source for the 16 hub resource items no

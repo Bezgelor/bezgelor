@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   @settler 1
   @scientist 2
   @exile 167
+  @dominion 166
 
   # Farside's Bio-Domes (world 1421), where all three resources stand.
   @farside {4299.0, -902.5, -1378.0}
@@ -199,6 +200,48 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     settler = gatherer(zone, @crosswind, @settler)
     assert gather(zone, settler, clay_node, clay_item) in 2..5
     assert gather(zone, settler, steel_node, steel_item) in 1..3
+  end
+
+  # The hubs that have nodes of the zone's own making round their depots.
+  defp hubs_with_placed_nodes(zone),
+    do:
+      for(
+        {_guid, %{hub_slot: {hub_id, _}}} <- settler_state(zone).resource_nodes,
+        uniq: true,
+        do: hub_id
+      )
+      |> Enum.sort()
+
+  # The hubs of the Settler's episode have been looked at.
+  defp await_hubs(zone, hub_ids),
+    do:
+      assert(
+        eventually(
+          fn -> Enum.all?(hub_ids, &({19, &1} in settler_state(zone).spawned)) end,
+          5_000
+        )
+      )
+
+  test "no nodes are placed round the depots of Farside: its own are enough, also just after some were taken" do
+    zone = zone(1421)
+    exile = gatherer(zone, @farside, @settler, zone: 1_413)
+    await_hubs(zone, [163, 228])
+    assert hubs_with_placed_nodes(zone) == []
+
+    # Of the 82 fuel cells of the Bio-Domes, 80 make a full set.
+    {cell, item} = @fuel_cell
+    for _ <- 1..3, do: gather(zone, exile, nearest(zone, cell, @farside), item)
+
+    gatherer(zone, @farside, @settler, zone: 1_413, faction: @dominion)
+    await_hubs(zone, [164, 231])
+    assert hubs_with_placed_nodes(zone) == []
+  end
+
+  test "of the hubs of Galeras only Eastern Galeras goes without placed nodes" do
+    zone = zone(51)
+    gatherer(zone, @crosswind, @settler, zone: 121)
+    await_hubs(zone, [21, 22, 23, 24])
+    assert hubs_with_placed_nodes(zone) == [21, 22, 23]
   end
 
   # Northern Wilds, with the nodes the zone places for the first Settler.
