@@ -974,7 +974,12 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       fire(zone, module, boss, :on_timer, [{:ability, ability.index}, nil])
     end
 
-    defp life(zone, guid), do: zone |> Instance.get_entity(guid) |> elem(1) |> Map.get(:health)
+    defp life(zone, guid) do
+      case Instance.get_entity(zone, guid) do
+        {:ok, %{health: health}} -> health
+        :error -> Instance.get_creature(zone, guid).entity.health
+      end
+    end
 
     # How many times the health of `guid` goes down within `ms`.
     defp losses(zone, guid, ms) do
@@ -1135,7 +1140,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     end
 
     test "a terminal turns its bath on: the Monstrosity under it loses Cellular Amplification and gives a Moment of Opportunity" do
-      {zone, boss, [_player], _args} =
+      {zone, boss, [player], _args} =
         held_fight(@monstrosity, GeneticMonstrosity, @monstrosity_at, [{20.0, 0.0}])
 
       assert eventually(fn -> stacks(zone, boss, 61_326) >= 2 end, 13_000),
@@ -1167,7 +1172,10 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert moments.() == 0
       assert stacks(zone, boss, 61_326) >= 2
 
-      stand(zone, boss, GeneticMonstrosity.baths()[1])
+      # (its player goes with it: held where it stands, it would drop one out of its reach and end the fight)
+      {x, y, z} = GeneticMonstrosity.baths()[1]
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {x + 8.0, y, z}})
+      stand(zone, boss, {x, y, z})
       use_terminal.(1)
       assert eventually(fn -> moments.() == 1 end, 5_000), "no Moment of Opportunity"
 
