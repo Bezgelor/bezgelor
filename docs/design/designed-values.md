@@ -29697,7 +29697,9 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   Status: guess.
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
-  their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000
+  their phase begins; the Medbay Door (71266 of phase 4) opens when its control is repaired.** Objective 4957 reads
+  "Repair the Medbay Door Control so you can explore the rest", so that door stays shut until the objective is done
+  (phase 5; `Scripts.EvilFromTheEther.Event`). Status of the time it opens: derived (the objective's text). Each stands within 1 mm of a PRP_Shiphand_Door_000
   prop: nine map props (7059789, 7059788, 7059787, 7024518, 7024519, 7059786,
   7024521, 7024522, 7024523) and prop 11757 of the Shade's layout
   STR_ShipHand_003 (placement 7024516, dressing 6). The client draws an
