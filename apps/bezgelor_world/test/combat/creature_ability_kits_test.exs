@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
   @moduledoc """
-  Creatures of the open world no capture and no page lists cast the spells of their kit
+  Creatures of the open world no capture and no page of the levelling zones lists cast the spells of their kit
   (`creature_ability_kits.json`, issue #232), on the shipped data in a real zone instance: a
   Warpwood Splintertooth of Wilderrun (Creature2 27506, a level 35 Stumpkin) casts Root
   Eruption (35400, a 2.2 s cast), which other Stumpkins are known to cast. Before, it only
@@ -65,9 +65,51 @@ defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
     assert_consistent(zone)
   end
 
+  # Dominion units of the Temple of Osiric (Galeras, level 21), whose lists are from the archive's public copy: a Front
+  # Gunner and an Advance Sharpshooter with a heavy gun, an Advance Scout and a Forward Dragoon with a sword, a Field
+  # Commander with a hammer. They only swung.
+  for {name, id} <- [
+        {"Front Gunner", 23_771},
+        {"Advance Sharpshooter", 61_719},
+        {"Advance Scout", 23_773},
+        {"Forward Dragoon", 61_718},
+        {"Field Commander", 61_759}
+      ] do
+    test "a Dominion #{name} of the Temple of Osiric casts an ability in a fight" do
+      packet_log()
+      {zone, world_id} = start_zone()
+      player = enter_player(zone, 1, position: @pos, yaw: 0.0, level: 50)
+
+      creature =
+        spawn_creature(world_id, ahead(@pos, 0.0, 3.0),
+          creature_id: unquote(id),
+          level: 21,
+          health: 1_000_000
+        )
+
+      view(creature, zone_state(zone).player_info[player].connection)
+      flush_sent()
+      Instance.creature_enter_combat(zone, creature, player)
+      spells = CreatureAbilities.spell_ids(unquote(id))
+
+      eventually(
+        fn ->
+          Enum.any?(collect(200, 1), fn packet -> Enum.any?(spells, &started?(packet, &1)) end)
+        end,
+        12_000,
+        "the creature never cast an ability"
+      )
+
+      assert_consistent(zone)
+    end
+  end
+
   test "no kit is empty once the world has left out swings and hits without a warning" do
-    kits = for {id, {:kit, _spells}} <- CreatureAbilities.index(), do: id
-    assert length(kits) > 800
+    kits =
+      for {id, {source, _spells}} when source in [:kit, :page] <- CreatureAbilities.index(),
+          do: id
+
+    assert length(kits) > 1_000
 
     silent =
       for id <- kits,
@@ -184,7 +226,7 @@ defmodule BezgelorWorld.Combat.CreatureAbilityKitsTest do
           do: one
 
     assert too_much == []
-    # Of the 1,209 pairs, those of a spell that casts others (327) or ticks (1) are left to the tool.
+    # Of the 1,726 pairs, those of a spell that casts others or ticks are left to the tool.
     assert length(checked) > 800
     assert Enum.count(checked, &elem(&1, 4)) > 350
   end

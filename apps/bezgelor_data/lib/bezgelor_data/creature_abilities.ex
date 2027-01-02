@@ -40,7 +40,8 @@ defmodule BezgelorData.CreatureAbilities do
   lists hostile creatures of the open world the first one does not have:
 
     * `page`: the ability list of its archived Jabbithole page, of the zones the first file
-      does not cover (provenance `reference`);
+      does not cover, or of its `datacube` record in the public copy of that archive
+      (provenance `reference`);
     * `kit`: spells the client names after its body or weapon and its role, which others of
       its race, weapon and role are known to cast (provenance `derived`).
 

@@ -41,6 +41,43 @@ def abilities(asked, known, captured=(), held=()):
     return kits.Kits(creatures, lists, set(captured), Spells(), {99: set(held)}).abilities(99)
 
 
+def record(name, zone, spells):
+    return {'n': name, 'zone': {'n': zone}, 'spells': [{'id': i, 'n': n} for i, n in spells]}
+
+
+def page(name, zone, spells):
+    return {'name': name, 'zone': zone, 'abilities': [{'spell_id': i, 'name': n} for i, n in spells]}
+
+
+class Archive(unittest.TestCase):
+    def test_an_ability_both_name_gives_the_spell4(self):
+        records = [record('Scout', 'Galeras', [(7, 'Brush Fire'), (8, 'Slash')]), record('Scout', 'Auroria', [(9, 'Slash')])]
+        self.assertEqual(kits.spell4_ids([page('scout', 'galeras', [(49928, 'Brush Fire')])], records), {7: 49928})
+
+    def test_a_name_that_stands_for_two_spells_gives_none(self):
+        records = [record('Scout', 'Galeras', [(7, 'Slash'), (8, 'Slash')])]
+        self.assertEqual(kits.spell4_ids([page('Scout', 'Galeras', [(1, 'Slash')])], records), {})
+
+    def test_pages_that_disagree_give_none(self):
+        records = [record('a', 'z', [(7, 'Slash')]), record('b', 'z', [(7, 'Slash')])]
+        self.assertEqual(kits.spell4_ids([page('a', 'z', [(1, 'Slash')]), page('b', 'z', [(2, 'Slash')])], records), {})
+
+    def test_a_record_of_two_weapons_says_not_whose_an_ability_is(self):
+        creatures = {1: creature('a', weapon='sword'), 2: creature('a', weapon='claws'), 3: creature('b', weapon='sword'),
+                     4: creature('b', weapon='sword')}
+        self.assertEqual(kits.alike({1: 10, 2: 10, 3: 11, 4: 11}, creatures), {3: 11, 4: 11})
+
+    def test_a_list_of_two_bodies_is_mixed(self):
+        spells = kits.Spells.__new__(kits.Spells)
+        spells.spells = {i: {'description': d} for i, d in enumerate((
+            '[TELEGRAPH](ct) Yeti (Base - Tank) - Boom Slap', '[TELEGRAPH](ct) Dracus (Base - Tank) - Ichor Nipped',
+            '[TELEGRAPH](ct) Yeti Boss (Base - Tank) - Roar', '[TELEGRAPH](ct) Humanoid Claws (Shared) - Slash and Dash',
+            '[TELEGRAPH](ct) Humanoid Unarmed (Shared) - Flourishing Combo'))}
+        self.assertTrue(spells.mixed([0, 1]))
+        self.assertFalse(spells.mixed([0, 2]))
+        self.assertFalse(spells.mixed([3, 4]))
+
+
 class Rule(unittest.TestCase):
     def test_two_names_have_to_cast_it(self):
         one = [(creature('a'), {10}), (creature('a'), {10}), (creature('b'), {11})]

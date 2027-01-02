@@ -5114,9 +5114,10 @@ Within each area the most gameplay-relevant entries come first.
 - **Open-world creatures no source lists cast their kit.** 4,462 hostile
   creatures of the open world have neither a capture nor a page of the levelling
   zones. `creature_ability_kits.json`
-  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 849 of
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 1,110 of
   them; `creature_abilities.json` goes first. 15 have an archived page of
-  another zone (`page`, reference). The other 834 (`kit`, derived) rest on
+  another zone (`page`, reference), and 261 the record of the archive's public copy
+  (next entry). The other 834 (`kit`, derived) rest on
   the client's names for its creature spells, which say what body or weapon and
   what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
   Triple Threat"): a creature gets those that creatures of its race, weapon in
@@ -5216,6 +5217,20 @@ Within each area the most gameplay-relevant entries come first.
   counts the abilities a recorded creature among them has. Computed with the pause of 10 s between two casts of one
   ability that held until 2026-12-28. Status: designed; a capture
   or a page replaces a kit.
+
+- **Creatures without a kit cast what the archive's public copy lists.** Jabbithole's pages were only gathered for seven
+  zones, and Galeras is none of them: the Dominion at the Temple of Osiric (23771, 23773, 61718, 61719, 61759) only
+  swung, as too few recorded creatures of their weapon and role share a spell for the rule above. The public copy of the
+  archive (https://datacube.nexus) has the abilities players saw of each. 261 creatures of the open world that had nothing
+  take theirs from it (`datacube` of the record in `creature_ability_kits.json`), 67 of them in Galeras. A record is a
+  creature's when name, zone and level agree. Its spell ids are the archive's own; which Spell4 each is comes from the
+  creatures that also have an archived page, 1,329 ids without a contradiction, and an ability with no such match is left
+  out. Our choices: a creature with a kit keeps it; nothing from a record that creatures of several races or weapons
+  share, or that lists the abilities of several bodies; no part of an ability without its cast; only ranks below Prime,
+  with the limits of an ordinary creature (25 % of the health with a hit, 50 % with a cast), for the 13 "[BAM]" among them
+  too. So Fiery Arc (49879), Brush Fire (49928), Shockwave (34050) and Mortar Barrage (65459), which the records of the
+  temple list, are left out. Where: `creature_ability_kits.py` `archive_lists`, `alike`, `mixed`. Status: reference for the
+  abilities; the choices are ours.
 
 - **Warlord Vogor casts two spells of the kit the client has for him.** No capture or page lists him (Creature2 22356),
   so he only swung his auto-attack. He is an Osun male with a two-handed hammer and the tank role, and casts Bludgeon
