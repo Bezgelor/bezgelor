@@ -348,6 +348,7 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
   defp beside({x, y, z}, dx, dz \\ 0.0), do: {x + dx, y, z + dz}
   defp health(zone, guid), do: state(zone).entities[guid].health
   defp mission(zone, guid, id), do: info(zone, guid).path.missions[id]
+  defp counted?(zone, guid, id), do: (mission(zone, guid, id)[:objective_flags] || 0) > 0
   defp run_of(zone, guid), do: get_in(state(zone).path_hooks.scanbots, [guid, :scan])
 
   # The scan of `unit` up to its beam.
@@ -433,7 +434,7 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
 
       assert eventually(fn -> scanned?(zone, guid, eggs) end, 10_000), "the scan did not end"
       packets = packets_so_far(zone, guid)
-      assert mission(zone, guid, 1585).objective_flags > 0
+      assert counted?(zone, guid, 1585), "the scan does not count for 1585"
       assert casters(packets, 33_645) == [eggs]
 
       assert eventually(fn -> creature(zone, eggs)[:despawned] end, 5_000),
@@ -592,7 +593,7 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
     assert casting(zone, mauler) == []
     refute @strength in spells_on_player(zone, guid)
     assert packets_so_far(zone, guid) |> casters(@strength) == [mauler]
-    assert mission(zone, guid, 777).objective_flags > 0
+    assert counted?(zone, guid, 777), "the scan does not count for 777"
   end
 
   # As Spell4Effects and Spell4TargetMechanics give them: for the units round their caster (target type 2), with a circle
