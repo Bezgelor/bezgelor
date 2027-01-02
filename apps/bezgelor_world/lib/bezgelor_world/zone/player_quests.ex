@@ -2585,6 +2585,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec grant_xp(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def grant_xp(info, amount, reason) do
+    amount = module_xp(info, amount, reason)
     {info, out} = grant_experience(info, amount, reason)
 
     if out != [] and reason == @xp_reason_kill_creature do
@@ -2592,6 +2593,27 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       {info, out ++ Enum.map(earned, &player/1)}
     else
       {info, out}
+    end
+  end
+
+  # Hook `xp_award` (Bezgelor.Hooks): server modules such as XP rates change the amount before the
+  # entitlement and rested bonuses. A GM grant (reason 1) is never offered; with no module on the hook this
+  # is one :persistent_term read.
+  defp module_xp(info, amount, reason) do
+    if reason != @xp_reason_cheat and amount > 0 and Bezgelor.Hooks.any?(:xp_award) do
+      character = info.character
+
+      award =
+        Bezgelor.Hooks.XpAward.new(amount, reason,
+          character_id: Map.get(character, :id),
+          level: Map.get(character, :level),
+          realm_id: BezgelorCore.Realm.id()
+        )
+
+      ctx = %{realm_id: award.realm_id, character_id: award.character_id}
+      Bezgelor.Hooks.filter(:xp_award, award, ctx).amount
+    else
+      amount
     end
   end
 

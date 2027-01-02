@@ -31,6 +31,9 @@ under `apps/`. They are built and started together.
 | `bezgelor_core` | Game rules that don't need a process: entities, unit ids, telegraph shapes, creature AI, movement paths, the spatial grid | `apps/bezgelor_core/lib/bezgelor_core/` |
 | `bezgelor_crypto` | The ciphers and key exchange the client expects (SRP6, RC4, the packet cipher), password verifiers and two-factor codes | `apps/bezgelor_crypto/lib/bezgelor_crypto/` |
 | `bezgelor_dev` | A development aid that records packets the server doesn't handle yet, to help work out the protocol | `apps/bezgelor_dev/lib/bezgelor_dev.ex` |
+| `bezgelor_module_api` | The interface a server module is written against: the module behaviour, its settings, and the hooks (payloads that a module may filter or receive as events). It depends on nothing else, and core never depends on a module | `apps/bezgelor_module_api/lib/bezgelor/hooks.ex` |
+| `bezgelor_modules` | The registry that starts the modules compiled into a build, enables them per realm, builds the hook table, and runs a module's migrations and event process | `apps/bezgelor_modules/lib/bezgelor/modules.ex` |
+| `bezgelor_mod_xp_rates` | A server module: a realm-wide experience multiplier | `apps/bezgelor_mod_xp_rates/lib/bezgelor_mod/xp_rates.ex` |
 
 ## One server, one program
 

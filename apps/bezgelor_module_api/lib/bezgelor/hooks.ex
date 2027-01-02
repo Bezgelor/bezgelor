@@ -1,0 +1,135 @@
+defmodule Bezgelor.Hooks do
+  @moduledoc """
+  The dispatch the game calls. A call site costs one `:persistent_term` read when no enabled module uses the
+  hook:
+
+      award = if Bezgelor.Hooks.any?(:xp_award), do: Bezgelor.Hooks.filter(:xp_award, award, %{}), else: award
+
+  `filter/3` runs the enabled modules' filters for the hook in priority order, each seeing the previous
+  one's result, in the caller's process. A filter must be pure and fast: no `GenServer.call`, no database,
+  no logging per call. Core protects itself:
+
+    * a raise, throw or exit is caught and the value from before that module is kept;
+    * a result that is not the payload's own struct is ignored; the payload's `sanitize/1` clamps the rest
+      (XP stays a non-negative integer);
+    * after 10 errors in a minute the module is switched off for that hook (`Bezgelor.Modules`);
+    * every call is timed: `[:bezgelor, :module, :filter]` with `duration` in native units and `module`,
+      `hook` and `ok?` in the metadata.
+
+  The table itself is written by `Bezgelor.Modules` on enable, disable and reload, never per call.
+  """
+
+  require Logger
+
+  @key {__MODULE__, :table}
+  @settings_key __MODULE__.Settings
+  @errors :bezgelor_hook_errors
+  @max_errors 10
+  @window_ms 60_000
+
+  @typedoc "`hook => [{module, id, priority}]`, sorted by priority."
+  @type table :: %{atom() => [{module(), atom(), integer()}]}
+
+  @doc "The hook API version modules are written against."
+  @spec api_version() :: String.t()
+  def api_version, do: "1.0.0"
+
+  @doc "Is any enabled module filtering `hook`?"
+  @spec any?(atom()) :: boolean()
+  def any?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), hook)
+
+  @doc "Replace the dispatch table (`Bezgelor.Modules` only)."
+  @spec put_table(table()) :: :ok
+  def put_table(table) when is_map(table), do: :persistent_term.put(@key, table)
+
+  @doc "The current dispatch table."
+  @spec table() :: table()
+  def table, do: :persistent_term.get(@key, %{})
+
+  @doc "Store a module's current settings for its filters' `ctx.settings` (`Bezgelor.Modules` only)."
+  @spec put_settings(atom(), map()) :: :ok
+  def put_settings(id, settings), do: :persistent_term.put({@settings_key, id}, settings)
+
+  @doc "The name of the ETS table that counts filter errors (`Bezgelor.Modules` creates it)."
+  @spec errors_table() :: atom()
+  def errors_table, do: @errors
+
+  @doc "Run the enabled filters for `hook` over `payload`. `ctx` is merged with the module's `:settings`."
+  @spec filter(atom(), struct(), map()) :: struct()
+  def filter(hook, payload, ctx \\ %{}) do
+    case Map.get(table(), hook) do
+      nil -> payload
+      entries -> Enum.reduce(entries, payload, &run(&1, hook, &2, ctx))
+    end
+  end
+
+  defp run({module, id, _priority}, hook, payload, ctx) do
+    ctx = Map.put(ctx, :settings, :persistent_term.get({@settings_key, id}, %{}))
+    started = System.monotonic_time()
+
+    {result, ok?} =
+      try do
+        case module.filter(hook, payload, ctx) do
+          %{__struct__: struct} = result when struct == payload.__struct__ ->
+            {sanitize(result), true}
+
+          other ->
+            raise ArgumentError,
+                  "filter returned #{inspect(other)}, not a #{inspect(payload.__struct__)}"
+        end
+      catch
+        kind, reason ->
+          failed(id, hook, kind, reason, __STACKTRACE__)
+          {payload, false}
+      end
+
+    :telemetry.execute(
+      [:bezgelor, :module, :filter],
+      %{duration: System.monotonic_time() - started},
+      %{
+        module: id,
+        hook: hook,
+        ok?: ok?
+      }
+    )
+
+    result
+  end
+
+  defp sanitize(%{__struct__: struct} = payload) do
+    if function_exported?(struct, :sanitize, 1), do: struct.sanitize(payload), else: payload
+  end
+
+  defp failed(id, hook, kind, reason, stacktrace) do
+    Logger.warning(
+      "module #{id} failed on #{hook}: #{Exception.format(kind, reason, stacktrace)}"
+    )
+
+    count = count_error(id, hook)
+
+    if count == @max_errors do
+      Logger.error("module #{id} disabled for #{hook}: #{@max_errors} errors in a minute")
+      GenServer.cast(Bezgelor.Modules, {:hook_failed, id, hook})
+    end
+
+    :ok
+  end
+
+  # {{id, hook}, window_started_ms, count}; a minute after the first error the count starts again.
+  defp count_error(id, hook) do
+    if :ets.whereis(@errors) == :undefined do
+      0
+    else
+      now = System.monotonic_time(:millisecond)
+      key = {id, hook}
+
+      case :ets.lookup(@errors, key) do
+        [{^key, started, _}] when now - started <= @window_ms ->
+          :ets.update_counter(@errors, key, {3, 1})
+
+        _ ->
+          :ets.insert(@errors, {key, now, 1}) && 1
+      end
+    end
+  end
+end
