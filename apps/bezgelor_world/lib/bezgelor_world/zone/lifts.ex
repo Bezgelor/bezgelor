@@ -32,6 +32,11 @@ defmodule BezgelorWorld.Zone.Lifts do
   moved in the zone's records at the start of a trip, so a player who comes into range during it
   sees the lift where it will be.
 
+  It faces as the spline's node facings say. Only the two cars of Algoroc's excavation cliff turn: half a turn
+  in the shaft, so that the same side is towards the landing at the foot and at the top. The client turns the
+  facings of a spline it runs in mode 3 by half a turn, so the turn is sent as facings with their times
+  (SetRotationKeys), the same way up and down.
+
   ## A lift of a home's plug
 
   The Rocket Platform's elevator (`Housing.Plugs.prop_units/2`, GitHub #1020) comes and goes with its plug
@@ -54,23 +59,22 @@ defmodule BezgelorWorld.Zone.Lifts do
 
   require Logger
 
-  alias BezgelorCore.Spline
+  alias BezgelorCore.{EntityClock, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.Zone.Creatures
 
   @file_name "designed_lifts.json"
 
-  # Explicit state: Move (0x02) without the Walk bit 0x100, the way the taxi flies
-  # (BezgelorProtocol.TaxiFlight), so the client does not lower the lift onto the terrain; 0 at rest.
-  @state_moving 0x0002
+  # Explicit state without the Walk bit 0x100, so the client does not lower the lift onto the terrain. On a trip it
+  # is `CreatureMovement.platform_motion/0`'s: with Move (0x02) the client turns the unit to where its path goes.
   @state_rest 0
 
   # The vertical band around a lift end in which a player counts as standing there.
   @band_below 2.5
   @band_above 3.0
 
-  # A trip sent as timed places has one this often.
+  # A trip sent as timed places has one this often, and a turn on the way one facing.
   @key_ms 250
 
   @type vec :: {float(), float(), float()}
@@ -82,6 +86,7 @@ defmodule BezgelorWorld.Zone.Lifts do
           bottom: vec(),
           top: vec(),
           yaw: float(),
+          turns: [float()],
           up: Spline.t(),
           down: Spline.t(),
           dwell_ms: non_neg_integer(),
@@ -204,6 +209,7 @@ defmodule BezgelorWorld.Zone.Lifts do
          bottom: Spline.position_at_offset(up, 0.0),
          top: Spline.position_at_offset(up, 1.0),
          yaw: (record["rotation"] || [0.0]) |> hd() |> Kernel./(1),
+         turns: if(record["path_from_unit"] == true, do: [], else: turns(spline.nodes)),
          up: up,
          down: down,
          dwell_ms: record["dwell_ms"] || 4000,
@@ -238,6 +244,29 @@ defmodule BezgelorWorld.Zone.Lifts do
     end)
   end
 
+  # How far the unit has turned from its first facing at each point travelled (the nodes but the first and the last),
+  # by the nodes' facings, each the shorter way round from the one before. [] for a path that says nothing of it.
+  defp turns(nodes) do
+    travelled = Enum.slice(nodes, 1..-2//1)
+
+    yaws =
+      for %{facing1: qy, facing3: qw} when is_number(qy) and is_number(qw) <- travelled,
+          do: 2 * :math.atan2(qy, qw)
+
+    if yaws == [] or length(yaws) != length(travelled) do
+      []
+    else
+      turned =
+        yaws
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.scan(0.0, fn [a, b], sum ->
+          sum + :math.atan2(:math.sin(b - a), :math.cos(b - a))
+        end)
+
+      [0.0 | turned]
+    end
+  end
+
   # The same path from where the unit stands. (The first travelled node is the second, `BezgelorCore.Spline`.)
   defp from_unit([_, %{position: {sx, sy, sz}} | _] = nodes, %{"path_from_unit" => true}, {x, y, z}) do
     for %{position: {px, py, pz}} = node <- nodes, do: %{node | position: {px - sx + x, py - sy + y, pz - sz + z}}
@@ -257,13 +286,44 @@ defmodule BezgelorWorld.Zone.Lifts do
     Spline.position_at(spline, max(0, now - started))
   end
 
+  @doc "The lift's yaw at `now`: its facing at the end it stands at, or on its way along the spline."
+  @spec heading(lift(), integer()) :: float()
+  def heading(%{moving: nil, at: :bottom, yaw: yaw}, _now), do: yaw
+
+  def heading(%{moving: nil, at: :top, yaw: yaw, turns: turns}, _now),
+    do: yaw + List.last(turns, 0.0)
+
+  def heading(%{moving: %{to: to, started: started}} = lift, now) do
+    spline = if to == :top, do: lift.up, else: lift.down
+    lift.yaw + turned_at(lift.turns, spline, max(0, now - started))
+  end
+
+  # The turn `elapsed_ms` after a trip along `spline` began.
+  defp turned_at([], _spline, _elapsed_ms), do: 0.0
+
+  defp turned_at(turns, spline, elapsed_ms) do
+    u = Spline.offset_for_t(spline, Spline.t_at(spline, elapsed_ms))
+
+    [spline.depart, spline.arrive, turns]
+    |> Enum.zip()
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.find_value(List.last(turns), fn [{from, _, a}, {_, to, b}] ->
+      cond do
+        u <= from -> a
+        u < to -> a + (b - a) * (u - from) / (to - from)
+        true -> nil
+      end
+    end)
+  end
+
   @doc """
   A rider's position relative to the platform `lift` as the zone's: the platform's place plus the
   offset turned by the platform's yaw (see the moduledoc on the sign).
   """
   @spec to_world(lift(), integer(), vec()) :: vec()
-  def to_world(%{yaw: yaw} = lift, now, {rx, ry, rz}) do
+  def to_world(lift, now, {rx, ry, rz}) do
     {px, py, pz} = position(lift, now)
+    yaw = heading(lift, now)
     {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
     {px + rx * cos + rz * sin, py + ry, pz - rx * sin + rz * cos}
   end
@@ -406,15 +466,19 @@ defmodule BezgelorWorld.Zone.Lifts do
 
     broadcast.(
       lift.guid,
-      if(lift.by_keys, do: CreatureMovement.key_commands(spline, 0, spline.cycle_ms, @key_ms), else: trip_commands(spline))
+      if(lift.by_keys,
+        do: CreatureMovement.key_commands(spline, 0, spline.cycle_ms, @key_ms),
+        else: trip_commands(lift, to)
+      )
     )
 
     # The zone's record of the unit goes to where the trip ends.
     destination = if to == :top, do: lift.top, else: lift.bottom
+    yaw = heading(%{lift | at: to, moving: nil}, now)
 
     zone_creatures =
       Creatures.update(state.zone_creatures, lift.guid, fn c ->
-        %{c | entity: %{c.entity | position: destination}}
+        %{c | entity: %{c.entity | position: destination, rotation: {yaw, 0.0, 0.0}}}
       end)
 
     state = %{state | zone_creatures: zone_creatures}
@@ -427,24 +491,41 @@ defmodule BezgelorWorld.Zone.Lifts do
     put_lifts(state, lifts)
   end
 
-  @doc "The commands of a trip along `spline`."
-  @spec trip_commands(Spline.t()) :: [map()]
-  def trip_commands(%Spline{} = spline) do
-    [
-      %{type: :set_state, state: @state_moving},
-      %{type: :set_move_defaults, blend: false},
-      %{
-        type: :set_position_spline,
-        spline_id: spline.spline_id,
-        speed: spline.speed,
-        position: 0.0,
-        mode: spline.mode,
-        offset: 0,
-        blend: false,
-        is_continuing: false,
-        adjust_speed_to_length: true
-      }
-    ]
+  @doc "The commands of a trip of `lift` to its end `to`, from `clock` (entity time)."
+  @spec trip_commands(lift(), :bottom | :top, non_neg_integer()) :: [map()]
+  def trip_commands(lift, to, clock \\ EntityClock.now()) do
+    spline = if to == :top, do: lift.up, else: lift.down
+
+    CreatureMovement.platform_motion() ++
+      turn_commands(lift, spline, clock) ++
+      [
+        %{
+          type: :set_position_spline,
+          spline_id: spline.spline_id,
+          speed: spline.speed,
+          position: 0.0,
+          mode: spline.mode,
+          offset: 0,
+          blend: false,
+          is_continuing: false,
+          adjust_speed_to_length: true
+        }
+      ]
+  end
+
+  # None for a lift that faces one way all along (by less than a degree).
+  defp turn_commands(%{turns: turns} = lift, spline, clock) do
+    if Enum.any?(turns, &(abs(&1) > 0.0175)) do
+      keys =
+        for i <- 0..ceil(spline.cycle_ms / @key_ms),
+            at = min(i * @key_ms, round(spline.cycle_ms)) do
+          {rem(clock + at, 0x1_0000_0000), {lift.yaw + turned_at(turns, spline, at), 0.0, 0.0}}
+        end
+
+      [%{type: :set_rotation_keys, keys: keys, blend: false}]
+    else
+      []
+    end
   end
 
   defp put_lifts(state, lifts), do: Map.put(state, :lifts, lifts)

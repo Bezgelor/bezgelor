@@ -20834,7 +20834,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   straight up in 20 s; the capture parked it at the top), and the elevator on the approach from Camp Viridian (33523,
   "N22 Elevator", Spline2 9889, 31.3 m in 13.1 s). The last has no capture: the unit on that spline is our reading of its
   Creature2 name, and it shares its display with 53664. Each rests at its spline's start (for 4642, 9889: the top) and
-  faces as the spline's first travelled node does. Where: `designed_lifts.json`. Provenance guess (the movement and
+  faces as the spline's first travelled node does. Since 2027-01-01 (issue 3529) a lift on its way faces as the spline's
+  nodes say: the two Algoroc cars make half a turn in the shaft, between 1 s and 11 s after they leave, and have the same side
+  towards the landing at the foot and at the top (`Zone.Lifts.heading/2`, sent as SetRotationKeys because the client turns the
+  facings of a spline run in reverse by 180 degrees). A lift is no longer sent the Move state and its path's velocity, which
+  make the client turn it to where it goes (see "Moving platforms", State and move vector). Derived (the facings) / not yet tried
+  in a client. Where: `designed_lifts.json`. Provenance guess (the movement and
   33523's place), reference (the units, their splines, three captured places). Status: designed; not yet tried in a client.
 
 - **Lifts: the platforms of the Corrupted Installations** (2026-12-20, GitHub #2600, report 3164). The 16 Corrupted

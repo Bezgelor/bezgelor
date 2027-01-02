@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorCore.{Entity, Spline}
   alias BezgelorData.Store
   alias BezgelorWorld.Zone.{Creatures, Lifts}
 
@@ -189,6 +190,95 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     at_foot = %{1 => lift.top}
     {lift, nil} = Lifts.step(lift, 0, at_foot)
     assert {_lift, {:go, :top}} = Lifts.step(lift, lift.board_ms, at_foot)
+  end
+
+  # Issue 3529: the cars spun round as they arrived and stood with the railing towards the ramp.
+  describe "the facing of the Algoroc cars (18340)" do
+    # The facing of each car at the foot and at the top of the cliff, the facings of its spline's nodes there.
+    @at_foot 3.068
+    @at_top -0.096
+
+    defp same_way(a, b), do: assert_in_delta(:math.cos(a - b), 1.0, 0.0001)
+
+    defp turn_keys(commands),
+      do: Enum.find_value(commands, &(&1.type == :set_rotation_keys && &1.keys))
+
+    test "each turns half round in the shaft, up and down alike, and comes to an end facing its landing" do
+      for {spline, start, far} <- [{4641, @at_foot, @at_top}, {4642, @at_top, @at_foot}] do
+        {:ok, lift} = Lifts.build(0x4000_0001, record(spline))
+
+        for {to, from_yaw, to_yaw} <- [{:top, start, far}, {:bottom, far, start}] do
+          commands = Lifts.trip_commands(lift, to, 1_000)
+
+          # Not Move, and no move vector: with them the client turns the unit to where its path goes.
+          assert [%{type: :set_state, state: 0}, %{type: :set_move, move: {+0.0, +0.0, +0.0}} | _] =
+                   commands
+
+          keys = turn_keys(commands)
+
+          assert {1_000, {first, _, _}} = hd(keys)
+          same_way(first, from_yaw)
+          assert {last_at, {last, _, _}} = List.last(keys)
+          assert last_at == 1_000 + round(lift.up.cycle_ms)
+          same_way(last, to_yaw)
+
+          # It faces its landing before it is there, and never jumps.
+          trip = if to == :top, do: lift.up, else: lift.down
+          stands = if to == :top, do: lift.top, else: lift.bottom
+
+          for {at, {yaw, _, _}} <- keys,
+              dist(Spline.position_at(trip, at - 1_000), stands) < 1.5,
+              do: same_way(yaw, to_yaw)
+
+          yaws = for {_, {yaw, _, _}} <- keys, do: yaw
+
+          steps =
+            yaws |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> abs(b - a) end)
+
+          assert Enum.max(steps) < 0.15
+          assert_in_delta Enum.sum(steps), :math.pi(), 0.05
+        end
+      end
+    end
+
+    test "a rider turns with the car, and who comes by later sees it as it stands" do
+      {:ok, lift} = Lifts.build(0x4000_0001, record(4641))
+      same_way(Lifts.heading(lift, 0), @at_foot)
+      same_way(Lifts.heading(%{lift | at: :top}, 0), @at_top)
+
+      up = %{lift | moving: %{to: :top, started: 0, duration_ms: lift.up.cycle_ms}}
+      same_way(Lifts.heading(up, 10_596), (@at_foot + @at_top + 2 * :math.pi()) / 2)
+
+      [spawn_def] = Enum.filter(Lifts.spawn_defs(@world), &(&1.lift["spline"] == 4641))
+      {1, creatures} = Creatures.load_spawns(Creatures.new(@world), spawns: [spawn_def])
+      [{guid, lift}] = Map.to_list(Lifts.index(creatures))
+
+      state = %{
+        zone_creatures: creatures,
+        lifts: %{guid => lift},
+        players: MapSet.new([1]),
+        entities: %{1 => %Entity{guid: 1, type: :player, position: lift.bottom}}
+      }
+
+      state = Enum.reduce([0, 1_500], state, &Lifts.tick(&2, &1, fn _, _ -> :ok end))
+
+      %{entity: %{rotation: {yaw, _, _}, position: position}} =
+        state.zone_creatures.creatures[guid]
+
+      assert position == lift.top
+      same_way(yaw, @at_top)
+    end
+
+    test "every other lift faces one way all along" do
+      for {_world, records} <- Lifts.all(),
+          r <- records,
+          r["creature_id"] != 18_340,
+          to <- [:top, :bottom] do
+        {:ok, lift} = Lifts.build(0x4000_0001, r)
+        assert turn_keys(Lifts.trip_commands(lift, to, 0)) == nil
+        same_way(Lifts.heading(%{lift | at: to}, 0), hd(r["rotation"]))
+      end
+    end
   end
 
   test "a player on the N22 lift at the bottom is carried up 79 m in 20 s" do

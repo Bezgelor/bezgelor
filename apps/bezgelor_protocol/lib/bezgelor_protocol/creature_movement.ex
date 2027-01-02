@@ -175,7 +175,7 @@ defmodule BezgelorProtocol.CreatureMovement do
   def platform_commands(%Spline{} = spline, elapsed_ms) do
     t = spline |> Spline.t_at(elapsed_ms) |> within_period(spline.mode)
 
-    platform_motion(Application.get_env(:bezgelor_protocol, :platform_motion, :still)) ++
+    platform_motion() ++
       [
         %{
           type: :set_rotation_spline,
@@ -217,6 +217,11 @@ defmodule BezgelorProtocol.CreatureMovement do
 
     platform_motion(:still) ++ [%{type: :set_position_keys, keys: keys, blend: false}]
   end
+
+  @doc "The commands for the state and the move vector of a platform on its way (see `platform_commands/2`)."
+  @spec platform_motion() :: [map()]
+  def platform_motion,
+    do: platform_motion(Application.get_env(:bezgelor_protocol, :platform_motion, :still))
 
   # A platform's state and move vector (designed, `config :bezgelor_protocol, :platform_motion`). The client's
   # movement tick (0x1405b5070) turns a unit to face its move vector, over the facing its rotation commands
