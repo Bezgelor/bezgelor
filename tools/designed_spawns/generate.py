@@ -430,12 +430,24 @@ SNOWSHADOW_SEEN = "where Jabbithole's users saw it, at (%d, %d, %d) (Jabbithole 
 # Of the page's 13 places six are the captured crates of the same name (37507, "Crowe Crate - Raw Scan", each within 1 m).
 # One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m); the one at
 # (4065, -4556) is inside a rock of the map, so its crate stands beside the rock, 2.2 m away.
+# A fourth item is the unit's role, when it is none to use. The spies of challenge 455 (GitHub #4301) are 54 sightings of
+# units that walk about: those within 14 m of each other are taken as one unit, at the sighting nearest to the others.
 SIGHTED_UNITS = {
     (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.44, -4634.0), (4067.0, -988.94, -4555.0),
                    (4082.0, -999.049, -4503.0), (4083.0, -968.587, -4688.0), (4165.0, -983.899, -4607.0)],
                   "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
                   "is the nearest captured unit's or the ground's",
                   'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
+    (22, 31395): ([(-3175.5, -797.938, -3855.5), (-3147.5, -808.344, -3820.5), (-3146.5, -802.156, -3871.5),
+                   (-3119.5, -796.562, -3925.5), (-3113.5, -808.812, -3870.5), (-3108.5, -812.0, -3798.5),
+                   (-3106.5, -792.25, -3941.5), (-3098.5, -811.531, -3774.5), (-3091.5, -808.875, -3874.5),
+                   (-3087.5, -802.719, -3910.5), (-3086.5, -813.125, -3782.5), (-3033.5, -812.875, -3909.5),
+                   (-3016.5, -818.688, -3835.5), (-2997.5, -819.688, -3944.5), (-2983.5, -819.344, -3813.5),
+                   (-2976.5, -821.188, -3943.5), (-2962.5, -822.938, -3925.5), (-2957.5, -820.969, -3831.5),
+                   (-2930.5, -820.375, -3927.5)],
+                  'a place where Jabbithole\'s users saw the Shadowblade Spy that challenge 455 "Near Enough Counts" counts, one '
+                  "for each group of its 54 sightings; its height is the client's surface there",
+                  'https://datacube.nexus/#/creatures/1352', 'kill'),
 }
 # Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
 # the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
@@ -4708,9 +4720,9 @@ def main():
     place_challenge_units()
 
     # (after the challenges' units: a page's places, one spawn each)
-    for (world, cid), (places, why, page) in sorted(SIGHTED_UNITS.items()):
+    for (world, cid), (places, why, page, *role) in sorted(SIGHTED_UNITS.items()):
         for pos in places:
-            place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
+            place(world, cid, pos, 0, 0, role[0] if role else 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
                   provenance='reference')
 
     for cid, marks, why in CLUE_UNITS:

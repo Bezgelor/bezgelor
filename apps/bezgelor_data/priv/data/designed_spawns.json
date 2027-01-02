@@ -2544,6 +2544,481 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3175.5,
+    -797.938,
+    -3855.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3147.5,
+    -808.344,
+    -3820.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3146.5,
+    -802.156,
+    -3871.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3119.5,
+    -796.562,
+    -3925.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3113.5,
+    -808.812,
+    -3870.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3108.5,
+    -812.0,
+    -3798.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3106.5,
+    -792.25,
+    -3941.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3098.5,
+    -811.531,
+    -3774.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3091.5,
+    -808.875,
+    -3874.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3087.5,
+    -802.719,
+    -3910.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3086.5,
+    -813.125,
+    -3782.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3033.5,
+    -812.875,
+    -3909.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -3016.5,
+    -818.688,
+    -3835.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2997.5,
+    -819.688,
+    -3944.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2983.5,
+    -819.344,
+    -3813.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2976.5,
+    -821.188,
+    -3943.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2962.5,
+    -822.938,
+    -3925.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2957.5,
+    -820.969,
+    -3831.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31395,
+   "entity_type": 0,
+   "position": [
+    -2930.5,
+    -820.375,
+    -3927.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 29221,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "a place where Jabbithole's users saw the Shadowblade Spy that challenge 455 \"Near Enough Counts\" counts, one for each group of its 54 sightings; its height is the client's surface there (https://datacube.nexus/#/creatures/1352)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 33113,
    "entity_type": 10,
    "position": [

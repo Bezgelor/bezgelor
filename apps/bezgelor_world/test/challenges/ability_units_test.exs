@@ -244,7 +244,7 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
   end
 
   # The abilities with a Damage row: challenge, its area, a unit of its cast group, the player's faction. No world has a
-  # place for the units of 455 and 690 yet: here they stand like the others.
+  # place for the unit of 690 yet: here it stands like the others.
   for {id, area, unit, faction} <- [
         {63, 1014, 22_273, 167},
         {79, 463, 20_995, 166},

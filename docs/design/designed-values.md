@@ -15289,6 +15289,12 @@ A Combat challenge none of whose target's creatures the world spawns gets them t
 where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Grubling Gluttony 111
 and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
 Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
+The Ability challenge Near Enough Counts (455, Larallen Highlands; 2027-01-01, #4301) had none of the Shadowblade Spies
+(31395) its rocket is for. [Datacube](https://datacube.nexus/#/creatures/1352) names the challenge on their page and has 54
+sightings of them, all in its subzone. They walk about, so sightings within 14 m of each other are taken as one spy, which
+stands at the sighting nearest to the others of its group: 19 spies, back 60 s after their death (`SIGHTED_UNITS` of the
+generator). The height is the client's surface there, one level at each place. Status: reference (the square metre),
+designed (14 m, 60 s). The client's text calls them stealthed; here they can be seen.
 The units of a quest step the captures have too few of stand the same way where players saw them, before the top-up on the
 step's markers adds what is still missing (`jabbithole_quest_places.json`, `tools/ground_truth/quest_places.py`, from
 [Datacube](https://datacube.nexus), the archive's public copy; 2026-12-27, #3788: the eight jars of A Farmer's Secret...
