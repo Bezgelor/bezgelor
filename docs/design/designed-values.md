@@ -9377,13 +9377,16 @@ first; everything after them is ours and gives way to any recording of the event
   - What a use does: reference. A ball of light comes up at the player and runs ahead for 10 s, with a beam of light every half
     second (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1308). Creature2 28044 and its spell 40387, both tagged with the quest,
     are that ball and those beams.
-  - The way: derived. Splines 7794, 7791, 7792 and 7793 join end to end (1,665 m) from Arcanus Base to the last marker, and 27
-    of the 42 sightings of 28044 in the Jabbithole archive lie within 10 m of them. No table ties them to the quest.
+  - Where it goes: reference. To the place of the step that is open, and it waits there until its time is up: at the crates from
+    23:19 to 23:23 (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1393) and at the tunnel from 29:07 to 29:10 (&t=1747).
+  - The way there: derived. Splines 7794, 7791, 7792 and 7793 join end to end (1,665 m) from Arcanus Base to the last marker,
+    each ends in the marker of its step, and 27 of the 42 sightings of 28044 in the Jabbithole archive lie within 10 m of them.
+    No table ties them to the quest.
   - The speed, **12 m/s**: derived. In the recording a player who sprints passes the beams every half second, as they are laid, and
     the ball keeps its lead of 1.3 to 1.6 s (21:53 to 22:00); a sprint is 12 m/s in the client.
-  - Designed: a straight line over the ground from the player to the nearest point of the way, as the recordings show no use far
-    from it but one in the base; only the player who used it sees the ball (the recordings show one player alone); at the end of
-    the way it stands still until its time is up.
+  - Designed: a straight line over the ground from the player to the nearest point of the step's stretch of the way, as the
+    recordings show no use far from it but one in the base; the last stretch once the quest is finished; only the player who used
+    it sees the ball (the recordings show one player alone).
   - No ball stands in the world: reference for one place of 42. The archive's sightings of 28044 were 42 standing units
     (`WRONG_ROWS` in `tools/spawn_importer/jabbithole_spawns.py` leaves them out). The first recording looks at one of them,
     (4152, -6481), with no detector in use, and nothing is there (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1338); for the
