@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Social.Presence do
 
   require Logger
 
+  @accounts Tables.table(:presence_accounts)
+
   @type record :: %{required(atom()) => term()}
 
   ## Reads (ETS)
@@ -89,7 +91,19 @@ defmodule BezgelorWorld.Social.Presence do
 
   @doc "The online characters of an account."
   @spec by_account(non_neg_integer()) :: [record()]
-  def by_account(account_id), do: Enum.filter(all(), &(&1.account_id == account_id))
+  def by_account(account_id) do
+    case :ets.whereis(@accounts) do
+      # A running application may have loaded the new code before the next start creates the index.
+      :undefined ->
+        Enum.filter(all(), &(&1.account_id == account_id))
+
+      table ->
+        # Check ownership again. A logout or a change of account can race the two reads.
+        for {_, cid} <- :ets.lookup(table, account_id),
+            %{account_id: ^account_id} = record <- [get(cid)],
+            do: record
+    end
+  end
 
   ## Writes (casts)
 
@@ -107,7 +121,8 @@ defmodule BezgelorWorld.Social.Presence do
 
   @doc "The player crossed into WorldZone `world_zone_id`."
   @spec zone_changed(non_neg_integer(), non_neg_integer()) :: :ok
-  def zone_changed(character_id, world_zone_id), do: cast({:zone_changed, character_id, world_zone_id})
+  def zone_changed(character_id, world_zone_id),
+    do: cast({:zone_changed, character_id, world_zone_id})
 
   @doc "The player reached `level`."
   @spec level_changed(non_neg_integer(), non_neg_integer()) :: :ok
@@ -191,7 +206,7 @@ defmodule BezgelorWorld.Social.Presence do
           {:login, record}
       end
 
-    put(record)
+    put(record, old)
     state = monitor(state, cid, record.connection)
 
     if event == :login do
@@ -220,7 +235,7 @@ defmodule BezgelorWorld.Social.Presence do
   def handle_cast({:zone_changed, cid, world_zone_id}, state) do
     with %{world_zone_id: previous} = record when previous != world_zone_id <- get(cid) do
       new = %{record | world_zone_id: world_zone_id}
-      put(new)
+      put(new, record)
       dispatch(:zone, new, record)
     end
 
@@ -230,7 +245,7 @@ defmodule BezgelorWorld.Social.Presence do
   def handle_cast({:level_changed, cid, level}, state) do
     with %{level: previous} = record when previous != level <- get(cid) do
       new = %{record | level: level}
-      put(new)
+      put(new, record)
       dispatch(:level, new, record)
     end
 
@@ -240,7 +255,7 @@ defmodule BezgelorWorld.Social.Presence do
   def handle_cast({:update, cid, changes}, state) do
     with %{} = record <- get(cid) do
       new = Map.merge(record, Map.take(changes, Map.keys(record)))
-      put(new)
+      put(new, record)
       if new.presence != record.presence, do: dispatch(:presence, new, record)
     end
 
@@ -274,13 +289,19 @@ defmodule BezgelorWorld.Social.Presence do
       :logged_in_at
     ]
 
-  defp put(%{character_id: cid, name: name} = record) do
+  defp put(%{character_id: cid, name: name, account_id: account} = record, old) do
+    # Publish the new link first and retire the old one last. A reader always checks
+    # the authoritative record, including if the writer stops between these writes.
+    changed = not match?(%{account_id: ^account}, old) and :ets.whereis(@accounts) != :undefined
+    if changed, do: :ets.insert(@accounts, {account, cid})
     :ets.insert(Tables.table(:presence), {cid, record})
+    if changed and old != nil, do: :ets.delete_object(@accounts, {old.account_id, cid})
     :ets.insert(Tables.table(:presence_names), {String.downcase(name), cid})
   end
 
-  defp remove(%{character_id: cid, name: name}) do
+  defp remove(%{character_id: cid, name: name, account_id: account}) do
     :ets.delete(Tables.table(:presence), cid)
+    if :ets.whereis(@accounts) != :undefined, do: :ets.delete_object(@accounts, {account, cid})
     :ets.delete(Tables.table(:presence_names), String.downcase(name))
   end
 
