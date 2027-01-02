@@ -259,16 +259,17 @@ Within each area the most gameplay-relevant entries come first.
   client's cast check (0x1403afb10), which a tap passes through as any press does (0x1403be120), makes no exception
   for the method; a shot with a cast time is the client's current cast, also when the server started it (0x1407a1820).
   The 500 ms are the client's queue length (vtable slot 0x78 of its spell manager, 0x1405653e0: cvar
-  player.abilityQueueMax, default 500). Retail combat logs of August 2016 and later agree: 11 volleys of True Shot in 4
-  reports land 1.00, 0.51 and 0.25 s apart (the rows' casts are 1000, 500 and 250 ms), 60 surged ones in 15 reports 0.66,
+  player.abilityQueueMax, default 500). Retail combat logs of August 2016 and later agree: 9 volleys of True Shot in 4
+  reports land 1.00, 0.51 and 0.25 s apart (the rows' casts are 1000, 500 and 250 ms), 57 surged ones in 15 reports 0.66,
   0.34 and 0.26 s (650, 333 and 250 ms; all medians). A volley here is one player's hits in one fight, each at most
-  1.6 s after the one before, at three or more different times; it counts as unsurged with first gaps within 130 ms of
-  1000 and 500 ms, as surged within 90 ms of 660 and 340 ms, and 10 others fit neither. True Shot, surged or not, is the
-  only class ability whose bar outlasts its global cooldown; for the others nothing changes. **Our choice** (guess): with
-  the hold option on, a tap too early to be kept is dropped without a message (whether retail kept it is unknown); a tap
-  that waits is dropped when the cast before it is interrupted or cancelled, as both casts stopped before; and the 500 ms
-  hold whatever the player's own setting is, which no packet tells. Where: `spell/caster.ex` `check_own_bar/4`,
-  `drop_next_taps/2`. Status: derived (the rule), designed (the last three).
+  1.6 s after the one before, at three or more different times; a fight logged or uploaded twice counts once. Unsurged
+  are those with first gaps within 130 ms of 1000 and 500 ms, surged those within 90 ms of 660 and 340 ms, and 9 others
+  fit neither. True Shot, surged or not, is the only class ability whose bar outlasts its global cooldown; for the others
+  nothing changes. **Our choice** (guess): with the hold option on, a tap too early to be kept is dropped without a
+  message (whether retail kept it is unknown); a tap that waits is dropped when the cast before it is interrupted or
+  cancelled, as both casts stopped before; and the 500 ms hold whatever the player's own setting is, which no packet
+  tells. Where: `spell/caster.ex` `check_own_bar/4`, `drop_next_taps/2`. Status: derived (the rule), designed (the last
+  three).
 - **A second press of a spell with a cooldown of its own is refused while the first has still to execute** (CastResult
   SpellCooldown). The cooldown starts with the execution, so two presses that reach the zone together were two casts
   of a spell that no global cooldown holds back (the rocket of 6181, Spell4 32565). Not for a spell with charges or
