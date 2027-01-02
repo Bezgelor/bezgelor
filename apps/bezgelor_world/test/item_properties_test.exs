@@ -15,6 +15,12 @@ defmodule BezgelorWorld.ItemPropertiesTest do
   @pvp_weapon 5312
   @item_pvp 0x8000
 
+  # Two gadgets for level 50 players: one without the PvP item flag, one with it.
+  @pve_gadget 61_119
+  @pvp_gadget 86_196
+  # A weapon attachment, a support system and an implant: the other accessories, of the gadget's family.
+  @accessories [5317, 2031, 5316]
+
   # AssaultRating, SupportRating, PvPOffensiveRating, PvPDefensiveRating
   @ratings [35, 36, 48, 49]
 
@@ -55,6 +61,31 @@ defmodule BezgelorWorld.ItemPropertiesTest do
     assert_in_delta props[35] + props[36], total - share, 1.0e-3
     assert_in_delta props[48], share * f.datafloat02, 1.0e-3
     assert_in_delta props[49], share * f.datafloat03, 1.0e-3
+  end
+
+  # Client 16042, 0x14040dff1: besides armor, only an item whose equipped slot is in the mask 0x10580 has ratings.
+  # A gadget's slot (ItemSlot 46) is not in it, and its tooltip lists no rating.
+  test "a gadget gives no rating, with or without the PvP flag" do
+    for {id, pvp?} <- [{@pve_gadget, false}, {@pvp_gadget, true}] do
+      {:ok, item} = Store.get(:items, id)
+      {:ok, type} = Store.get(:item_types, item.type_id)
+      assert type.itemSlotId == 46
+      assert item.power_level > 0
+      assert (Bitwise.band(item.flags, @item_pvp) != 0) == pvp?
+
+      assert ItemProperties.properties(id) == %{}, "gadget #{id} gives permanent properties"
+    end
+  end
+
+  test "weapon attachments, support systems and implants keep their rating" do
+    for id <- @accessories do
+      {:ok, item} = Store.get(:items, id)
+      {:ok, gadget} = Store.get(:items, @pve_gadget)
+      assert item.family_id == gadget.family_id
+
+      props = ItemProperties.properties(id)
+      assert props[35] + props[36] > 0, "accessory #{id} gives no rating"
+    end
   end
 
   test "shields give shield capacity, mitigation, regen and reboot time" do
