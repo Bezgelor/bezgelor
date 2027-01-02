@@ -552,6 +552,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 8600; 51713 and 51827 to 51829, "Big Game Hunters" 8583), lowered by their switches (BezgelorWorld.Scripts.ContainmentFields).
   # The Eldan Door on the bed of Lake Larallen (31358, the Water Temple's, "Boon of Hydris" 6785) opens by itself for who
   # has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor).
+  # The Eldan Door of High Henge's exo-lab in Galeras (19618) and the Teleport Field inside it (19671), for a Scientist
+  # who gets the pattern of its four buttons right (BezgelorWorld.Scripts.EldanPrimalLock).
   # The switches in the ships also control the paddock fields (42455, 46982, BezgelorWorld.Scripts.ShipDepartments).
   # The Sinkhole over Grimbone Tomb (37377, "Corrupted Reconnaissance" 7616) is a hole a player climbs into, not a way
   # that opens: it moves its user as an exit unit of `objective_teleports.json` does.
@@ -563,6 +565,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     16_927,
     17_462,
     18_671,
+    19_618,
+    19_671,
     20_359,
     23_263,
     23_715,
