@@ -26,6 +26,10 @@ Every command answers `help` (`!stuck help`, `!why help`, ...). Every reply is s
 `BezgelorWorld.Handler.ClientCheatHandler` runs through `ClientChatHandler.run_command/3`, the
 same dispatch as a `!` line. `!` keeps working in the chat box, but pressing `!` with the box
 closed fires an action bar slot, while `/` opens the box. Replies and help name the `/c` form.
+Where `/c` is a chat channel of the client's language (French: the shout, as a player reports) the
+line never leaves the client as a command; `/cc`, the client's second name for it, and `!` do, and
+the help says so (`PlayerCommands.other_ways/0`). The client drops a word it does not know, so the
+server cannot offer another one, such as `/o`.
 The command names in this document keep the `!` they were designed with. Research and client
 evidence: [2026-10-14-slash-commands.md](../research/2026-10-14-slash-commands.md); player guide:
 [typing-commands.md](../players/typing-commands.md).

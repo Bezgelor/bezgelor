@@ -696,6 +696,8 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           state,
           server_line() <>
             "For everyone (each answers help): /c bug | /c idea | /c remember | /c stuck | /c where | /c leave | /c why | /c known | /c news | /c progress. " <>
+            BezgelorWorld.PlayerCommands.other_ways() <>
+            " " <>
             "Commands: /c teleport coordinates <x> <y> <z> [world] | /c teleport location <id> | " <>
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>

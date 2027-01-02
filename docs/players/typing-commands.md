@@ -19,6 +19,18 @@ The answer appears in your chat window. Other players do not see your command or
 
 If the chat box is already open, type the whole line, `/c stuck`, and press Enter.
 
+## If `/c` is a chat channel in your language
+
+In some languages the game may use `/c` for a chat channel. A player reports that in the French game it is the
+shout: `/c stuck` then shouts "stuck" to the players around you. Use `!` instead:
+
+1. Press Enter. The chat box opens.
+2. Type `!` and the command, for example `!stuck`, `!bug` or `!why quest`.
+3. Press Enter.
+
+It does the same as `/c`, in every language. Where a guide or an answer in the game says `/c` and a space, type
+`!`. `/cc stuck` is a second way, unless your language uses `/cc` for a channel as well.
+
 ## The commands
 
 | Type | What it does |

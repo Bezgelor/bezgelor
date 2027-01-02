@@ -1915,6 +1915,9 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
       assert {:reply_multi_world_encrypted, [{:server_chat, payload}], _} = ClientCheatHandler.handle(cheat(""), state)
       assert system_text(payload) =~ "/c stuck"
+      # Where /c is a chat channel of the client's language (#2330).
+      assert system_text(payload) =~ "/cc stuck"
+      assert system_text(payload) =~ "!stuck"
     end
 
     test "transmat picks the terminal of the player's faction",

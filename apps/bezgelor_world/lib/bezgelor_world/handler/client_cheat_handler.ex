@@ -23,11 +23,12 @@ defmodule BezgelorWorld.Handler.ClientCheatHandler do
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.Chat.{ClientCheat, ServerChat}
   alias BezgelorWorld.Handler.ClientChatHandler
+  alias BezgelorWorld.PlayerCommands
 
   require Logger
 
   @empty_reply "Commands for everyone: /c bug, /c idea, /c stuck, /c where, /c leave, /c why, /c known, /c progress, /c remember. " <>
-                 "Each answers help, for example /c stuck help."
+                 "Each answers help, for example /c stuck help. "
 
   @impl true
   def handle(payload, state) do
@@ -51,7 +52,9 @@ defmodule BezgelorWorld.Handler.ClientCheatHandler do
     |> String.trim()
   end
 
-  defp run("", state), do: {:reply_multi_world_encrypted, [system(@empty_reply)], state}
+  defp run("", state),
+    do:
+      {:reply_multi_world_encrypted, [system(@empty_reply <> PlayerCommands.other_ways())], state}
 
   defp run(line, state) do
     case ClientChatHandler.run_command(line, :slash, state) do

@@ -88,11 +88,12 @@ defmodule BezgelorPortalWeb.CommunityDocs.Markdown do
   # The allowlist is the first word of what players type in the chat box:
   #   c            the client's own `/c` command, the server's chat commands
   #                (BezgelorWorld.Handler.ClientChatHandler.run_command/3, slash form)
+  #   cc           the client's second name for `/c`, for languages where `/c` is a chat channel
   #   fk, fieldkit the Field Kit add-on (addons/BezgelorFieldKit/Config.lua, SlashCommands)
   #   stuck, reloadui, raidinfo, resetinstances
   #                stock WildStar client commands (docs/research/2026-10-14-slash-commands.md)
   # `/news` and `/help` are not on it: they exist only as `/c news` and `/c help`.
-  @game_commands ~w(c fk fieldkit stuck reloadui raidinfo resetinstances)
+  @game_commands ~w(c cc fk fieldkit stuck reloadui raidinfo resetinstances)
   @game_command_title "Type this in the game's chat"
 
   @doc "Whether inline code text is an in-game chat command (its first word is on the allowlist)."
