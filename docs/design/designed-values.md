@@ -8501,6 +8501,9 @@ first; everything after them is ours and gives way to any recording of the event
     decides. Nobody states the flag's meaning: it is
     our reading of these eight rows, with the 8247 counter-example keeping it out of every other quest. Status: guess
     for the meaning, derived for the list.
+  * *A Failed Delivery counts once* (2027-01-01, GitHub #3034). 21097 and 21115 carry the flag and are no longer on the
+    list: the step gathers 8 deliveries, the capitals hold 27 and 35, and the package spell's DespawnUnit row (219891)
+    takes its delivery away. The player who used one no longer sees it and uses another. Status: derived.
   * *A unit a quest step takes out of the world comes back in 3000 ms.* A caught Runaway Plushie is caught with its own
     activate spell (Spell4 83219), whose DespawnUnit row (Spell4Effects 219737, type 97, delayTime 100) takes it out;
     the conversion's proxied spell (83227 Illium / 83245 Thayd) carries a DespawnUnit row on the unit it converted

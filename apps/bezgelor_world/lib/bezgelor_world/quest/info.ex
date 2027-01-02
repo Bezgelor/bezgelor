@@ -733,12 +733,12 @@ defmodule BezgelorWorld.Quest.Info do
   Does the step count a unit again: a use of a unit that already advanced it advances it once
   more, so the step counts uses rather than distinct units?
 
-  The rows of Winterfest's four city dailies do, and so the reading (`Quest.CountsAgain`, the
+  The rows of three of Winterfest's four city dailies do, and so the reading (`Quest.CountsAgain`, the
   designed list of their objective ids): Plushie Panic (QuestObjective 21083 / 21094) asks for 8
   catches of the 6 Runaway Plushies, Consumerism Converts (21095 / 21096) for 6 conversions of the
-  3 proselytizers, Rising Returns (21097 / 21115) for 8 packages of the Failed Deliveries, and
-  Skinflint Savings (21135 / 21136) for 8 /makeitrain on the Hesitant Customers. All eight carry
-  QuestObjective flag 0x4.
+  3 proselytizers, and Skinflint Savings (21135 / 21136) for 8 /makeitrain on the Hesitant Customers.
+  All six carry QuestObjective flag 0x4. So do the steps of Rising Returns (21097 / 21115), which gather
+  8 Failed Deliveries: a gathered one counts once.
 
   The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
   counts a mine once per player (docs/design/designed-values.md, Quests). Nor is it needed: the
