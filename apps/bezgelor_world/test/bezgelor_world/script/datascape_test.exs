@@ -331,6 +331,12 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     guid
   end
 
+  # One who cannot deflect, where a test waits for one hit (`ScriptCase.enter/3`, `luck: false`).
+  defp luckless(zone, guid) do
+    :ok = Instance.update_entity(zone, guid, &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0}))
+    guid
+  end
+
   defp unit(zone, creature_id, at, range \\ 30.0) do
     eventually(
       fn ->
@@ -1504,7 +1510,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       end
 
       players =
-        for {{x, z}, i} <- Enum.with_index(offsets), do: join(zone, {x, 0.0, z}, 7_701 + i)
+        for {{x, z}, i} <- Enum.with_index(offsets),
+            do: luckless(zone, join(zone, {x, 0.0, z}, 7_701 + i))
 
       [first, second | others] = players
       join_fight(zone, water, [first, second | others])
@@ -1642,12 +1649,16 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       [before_left, before_close] =
         for g <- [left, close], do: elem(Instance.get_entity(zone, g), 1).health
 
-      Process.sleep(2_500)
+      # Two of its hits: what regenerates in between is less than the second.
+      Process.sleep(3_500)
       assert elem(Instance.get_entity(zone, left), 1).health <= before_left - div(@sturdy, 20)
-      assert elem(Instance.get_entity(zone, close), 1).health == before_close
+      assert elem(Instance.get_entity(zone, close), 1).health >= before_close
 
       Instance.player_moved(zone, close, {x, y, z + 2.0}, {0.0, 0.0, 0.0})
+      # (it does not deflect the one hit)
+      :ok = Instance.update_creature(zone, tomb, &put_in(&1.entity, Map.put(&1.entity, :properties, %{33 => 0.0, 101 => 0.0})))
       Process.sleep(200)
+      # (a direct hit: spell group 333, which Engulfed's Proc row names)
       cast(zone, close, @kick, tomb)
 
       assert eventually(
@@ -1672,11 +1683,11 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "Exploding Ice is drawn for 5 s before it hits, and spares who stands within 7 m of its middle" do
       zone = raid_zone()
       {x, y, z} = {3463.38, -723.37, -3532.19}
-      near = join(zone, {x, y, z})
+      near = luckless(zone, join(zone, {x, y, z}))
       warlock = unit(zone, 31_674, {x, y, z}, 170.0)
       {wx, wy, wz} = Instance.get_creature(zone, warlock).entity.position
       Instance.player_moved(zone, near, {wx + 6.0, wy, wz}, {0.0, 0.0, 0.0})
-      far = join(zone, {wx + 36.0, wy, wz}, 7_702)
+      far = luckless(zone, join(zone, {wx + 36.0, wy, wz}, 7_702))
       hold_timers(zone, script_id(zone, Encounter, warlock))
       join_fight(zone, warlock, [near, far])
       assert eventually(fn -> sstate(zone, Encounter, warlock).phase == 1 end, 2_000)

@@ -9470,6 +9470,15 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisite 13215 (any unit but creature 28559, the summoned Warden) is checked: it is the target condition of the Esper's Warden on all nine tiers, an ability aimed at its caster, so every player meets it.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      32861
+     ],
+     "issue": "#256",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisite 32861 (64790, the Ice Tomb of Datascape's Hydroflux) is checked: it is the target condition of Engulfed's Proc row (52876, effect 191049), whose holder's hits melt the tomb (74327). No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",

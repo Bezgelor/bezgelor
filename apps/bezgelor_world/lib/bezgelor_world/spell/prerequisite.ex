@@ -527,6 +527,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     server spares them, as before.
   #   * 13215 (not 28559, an Esper's summoned Warden): the target of the Warden ability, on all nine tiers. The
   #     ability is aimed at the Esper (`Spell.Caster`, target types), so it holds for every player.
+  #   * 32861 (64790, the Ice Tomb of Datascape's Hydroflux): the target of Engulfed's Proc row (52876), whose holder's
+  #     hits melt the tomb (74327). Unchecked, they never did. No other row names it.
   # A creature's damage row that meets a player is held to its creatures without an entry here, and so is
   # a player's damage row that takes a share of its target's maximum health
   # (`names_creatures?/1`, `met_by_creature?/3`; `Spell.Caster`).
@@ -559,7 +561,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     17_795,
     17_796,
     30_332,
-    13_215
+    13_215,
+    32_861
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.

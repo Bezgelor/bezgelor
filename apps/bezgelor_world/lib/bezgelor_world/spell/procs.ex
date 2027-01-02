@@ -98,6 +98,11 @@ defmodule BezgelorWorld.Spell.Procs do
   taken); anything else is the holder (Healing Salve's heal on the damaged
   ally, Stealth's cancel on the Stalker, the AMPs' buffs on 9, 1 and 2).
 
+  20 is 4 with the 16 that 17 and 18 have below: the holder casts at the other unit (derived: the rows with it
+  are bleeds, burns and bursts on the unit that was hit). It is read for Engulfed only (52876, Datascape's
+  Pyrobane), whose row's condition names the unit it is for, the Ice Tomb 64790; the other 40 rows with a 20
+  still act on the holder.
+
   Affinity's rows tell the aura's caster from its holder, which are two players: 9 and 17 are
   the aura's caster, 10 and 18 the holder, and with 17 and 18 the holder casts, not the aura's
   caster. "Caster to Target" (79079, on the ally) heals 9 and takes a stack off 10; "Target to
@@ -674,6 +679,10 @@ defmodule BezgelorWorld.Spell.Procs do
 
   @targets_other [4, 12]
 
+  # The holder casts at the event's other unit (the moduledoc): read for these spells only.
+  @holder_at_other 20
+  @holder_at_other_spells [52_876]
+
   # Affinity's target codes (the moduledoc), and "holds a stack of Affinity the other unit put on".
   @targets_caster [9, 17]
   @holder_casts [17, 18]
@@ -1214,16 +1223,21 @@ defmodule BezgelorWorld.Spell.Procs do
     end
   end
 
-  # The unit that casts a proc's spell: the aura's caster, or the holder for Affinity's targets 17 and 18.
+  # The unit that casts a proc's spell: the aura's caster, or the holder for Affinity's targets 17 and 18 and
+  # Engulfed's 20.
   defp proc_caster(%{spell4_id: spell, proc: %{target: t}}, holder)
        when spell in @affinity_spells and t in @holder_casts,
+       do: holder
+
+  defp proc_caster(%{spell4_id: spell, proc: %{target: @holder_at_other}}, holder)
+       when spell in @holder_at_other_spells,
        do: holder
 
   defp proc_caster(aura, _holder), do: aura.caster_guid
 
   @doc """
-  The unit a proc's spell is cast at: the event's other unit for targets 4 and 12, the aura's caster for
-  Affinity's 9 and 17, else the holder.
+  The unit a proc's spell is cast at: the event's other unit for targets 4 and 12 and Engulfed's 20, the
+  aura's caster for Affinity's 9 and 17, else the holder.
   """
   @spec proc_target(map(), non_neg_integer(), non_neg_integer() | nil) :: non_neg_integer()
   def proc_target(%{spell4_id: spell, proc: %{target: t}, caster_guid: caster}, _holder, _other)
@@ -1231,6 +1245,11 @@ defmodule BezgelorWorld.Spell.Procs do
       do: caster
 
   def proc_target(%{proc: %{target: t}}, _holder, other) when t in @targets_other and is_integer(other), do: other
+
+  def proc_target(%{spell4_id: spell, proc: %{target: @holder_at_other}}, _holder, other)
+      when spell in @holder_at_other_spells and is_integer(other),
+      do: other
+
   def proc_target(_aura, holder, _other), do: holder
 
   defp recast_guarded?(trigger, _aura) when trigger in [:health_changed, :focus_changed], do: true
