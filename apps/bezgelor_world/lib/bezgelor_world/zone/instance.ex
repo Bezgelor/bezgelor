@@ -4688,6 +4688,13 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
 
+  # A strike a player called in has landed (`credit_spell_success/4`).
+  def handle_info({:strike_lands, guid, spell4_id, units, targets}, state) do
+    if is_map_key(state.player_info, guid),
+      do: {:noreply, credit_units(state, guid, spell4_id, units, targets)},
+      else: {:noreply, state}
+  end
+
   # A player on a moving platform shown again to one viewer (`introduce_player_to/3`), or to all who see it (it got
   # on: `handle_cast({:player_platform, ...})`), while it still stands on it.
   def handle_info({:show_rider, guid, viewer}, state) do
@@ -15492,6 +15499,19 @@ defmodule BezgelorWorld.Zone.Instance do
       for {target, id} <- units,
           do: {id, unit_key(state, target, id), checklist_bit(state, target)}
 
+    # A strike that is called in now and lands seconds later counts when it lands, for the units it was called on: what
+    # becomes of them until then, and who ends them, changes nothing. A player who has left the zone by then gets nothing.
+    case BezgelorWorld.Spell.LateStrike.lands_after(spell4_id) do
+      nil ->
+        credit_units(state, guid, spell4_id, units, targets)
+
+      ms ->
+        Process.send_after(self(), {:strike_lands, guid, spell4_id, units, targets}, ms)
+        state
+    end
+  end
+
+  defp credit_units(state, guid, spell4_id, units, targets) do
     info = Map.get(state.player_info, guid)
     quest_spell? = is_map(info) and PlayerQuests.has_spell_objective?(info, spell4_id)
 
@@ -17674,6 +17694,18 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)
+
+  # Only a player's casts of one spell (the window of a snare that lets go), whatever else they have begun.
+  defp script_effect(%{player_info: players} = state, {:stop_casting, guid, spell4_id}) when is_map_key(players, guid) do
+    update_caster(state, guid, fn caster ->
+      {caster, actions, _stopped} =
+        Caster.interrupt_matching(caster, &(&1.id == spell4_id), @cast_result_caster_movement, guid)
+
+      {caster, actions}
+    end)
+  end
+
+  defp script_effect(state, {:stop_casting, _guid, _spell4_id}), do: state
 
   # Take an aura off a player (a mask carrier who scored or died) or a creature (a
   # Channeler's barrier a strike broke).

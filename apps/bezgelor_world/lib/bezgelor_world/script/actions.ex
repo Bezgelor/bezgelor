@@ -162,6 +162,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:pause_patrol, who, ms}` - stand still for `ms`, then walk on along the patrol
     * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands); a
       player's end as a move ends them
+    * `{:stop_casting, player, spell4_id}` - only the player's casts of that spell stop
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player

@@ -89,6 +89,17 @@ class CloseUnits(unittest.TestCase):
             {"creature_id": 500, "position": [30.0, -3.0, 10.0], "display_info": 5000, "entity_type": 8}])
         self.assertEqual(zone["creature_spawns"], [])
 
+    def test_a_place_of_a_unit_that_shares_its_name_gets_the_one_that_stands_there(self):
+        zone = {"world_id": 1421, "object_spawns": [],
+                "creature_spawns": [{"id": 4, "creature_id": 501, "position": [10.0, -1.0, 10.0], "display_info": 1}]}
+        kinds, js.KINDS = js.KINDS, [(1421, (500, 501), "")]
+        try:
+            done = js.add_close_units(zone, self.CLOSE, lambda unit: [{"displayInfoId": unit * 10, "weight": 1}])
+        finally:
+            js.KINDS = kinds
+        self.assertEqual(done, [(500, 2)])
+        self.assertEqual([(s["creature_id"], s["display_info"]) for s in zone["creature_spawns"][1:]], [(501, 5010)] * 2)
+
     def test_no_two_places_of_a_unit_are_one(self):
         for (world, unit), spots in js.CLOSE_UNITS.items():
             for i, p in enumerate(spots):
@@ -103,9 +114,12 @@ class CloseUnits(unittest.TestCase):
             for s in zone["creature_spawns"] + zone["object_spawns"]:
                 have.setdefault((zone["world_id"], s["creature_id"]), []).append(s["position"])
         for key, spots in js.CLOSE_UNITS.items():
+            # (a place of step 14's units has one of them)
+            same = next((units for world, units, _why in js.KINDS if world == key[0] and key[1] in units), (key[1],))
+            stand = [q for unit in same for q in have.get((key[0], unit), [])]
             for p in spots:
                 self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE
-                                    and abs(p[1] - q[1]) <= js.LEVEL_APART for q in have.get(key, [])),
+                                    and abs(p[1] - q[1]) <= js.LEVEL_APART for q in stand),
                                 (key, p))
 
 
@@ -154,6 +168,29 @@ class RightRows(unittest.TestCase):
         wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
                  (1421, 501, [(601, (1.0, 2.0, 3.0)), (602, (4.0, 5.0, 6.0))], None, "")]
         self.assertEqual(js.right_units(1421, wrong), {600, 601, 602})
+
+    def test_kinds_of_one_name_are_spread_by_place_once(self):
+        spawn = {"creature_id": 600, "display_info": 0, "faction1": 1, "faction2": 1}
+        zone = {"world_id": 1421, "creature_spawns": [dict(spawn, position=[3.0 * i, 0.0, 7.0 * i]) for i in range(40)]}
+        tables = {"creatures": {600: {"factionId": 219}, 601: {"factionId": 166}},
+                  "displays": lambda unit: [{"displayInfoId": unit * 10, "weight": 1}]}
+        kinds = [(1421, (600, 601), "")]
+        [(units, changed)] = js.spread_kinds(zone, tables, kinds)
+        self.assertEqual(units, (600, 601))
+        stand = [s["creature_id"] for s in zone["creature_spawns"]]
+        self.assertEqual(stand.count(601), changed)
+        self.assertTrue(0 < changed < 40)
+        self.assertEqual({s["faction1"] for s in zone["creature_spawns"] if s["creature_id"] == 601}, {166})
+        self.assertEqual({s["display_info"] for s in zone["creature_spawns"] if s["creature_id"] == 601}, {6010})
+        self.assertEqual(js.spread_kinds(zone, tables, kinds), [])
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], stand)
+        self.assertEqual(js.kind_units(1421, kinds), {600, 601})
+
+    def test_what_floats_keeps_its_height(self):
+        zone = {"world_id": 1421, "creature_spawns": [{"creature_id": 600}, {"creature_id": 601}]}
+        self.assertEqual(js.keep_afloat(zone, [(1421, 600, ""), (22, 601, "")]), [(600, 1)])
+        self.assertEqual(zone["creature_spawns"], [{"creature_id": 600, "keep_height": True}, {"creature_id": 601}])
+        self.assertEqual(js.keep_afloat(zone, [(1421, 600, "")]), [])
 
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.right_rows(self.zone(), self.TABLES, [(22, 500, None, None, "")]), [])
