@@ -587,6 +587,14 @@ Within each area the most gameplay-relevant entries come first.
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target
   (Rip Blink to Target, Shadow Step, Burrowed Ambush, Bite, Strike). Where: `spell/support_effects.ex`.
   Status: designed.
+- **A creature that burrows to its target comes up where the target is then** (GitHub #3913, #1555): a creature's spell
+  with a ForcedMove of kind 8 on its caster, whose drawn circles at the target have neither telegraphDamageFlags 0x1000
+  nor 0x4000 and end before the phase of the move, takes the place its target has at each execution. Its own circle then
+  lies where it came up. Basis: the client draws such a row on the target unit and moves it along
+  (`docs/research/2026-10-13-telegraph-rows.md`), and the training spell with the same two rows (79017) is named "Dodge
+  Test - Following Telegraph". Fifteen spells have this layout (Burrowed Ambush 39598, Undermine 56498, Rumble 35234);
+  those with kind 9 are left as they were. Where: `Spell.TelegraphRows.burrows_to_target?/1`, `spell/caster.ex`
+  `follow_point/3`. Status: derived.
 - **ProxyRandomExclusive:** weighted pick, so the Spellslinger auto-attack is
   50/50 Pistol Shot 1 / 2. Where: `spell/support_effects.ex`. Status: designed.
 - **SpellImmunity names spells by Spell4, Spell4Base or group** (2026-12-07): a SpellImmunity row

@@ -43,6 +43,45 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   @spec hidden?(map()) :: boolean()
   def hidden?(td), do: band(Map.get(td, :telegraphDamageFlags) || 0, @hidden) != 0
 
+  @at_target 0x2
+  # Either bit has the client leave the row in its place.
+  @stays_in_place 0x5000
+  @effect_forced_move 0x03
+  @to_target 8
+
+  @doc """
+  Does the spell bring its caster to its target from under a circle that goes with that target?
+
+  The client leaves a drawn row in its place only with telegraphDamageFlags 0x1000 or 0x4000. Any other row at the target
+  (targetTypeFlags 0x2) is drawn on that unit and moves with it (docs/research/2026-10-13-telegraph-rows.md, "Where the
+  client places a drawn row"). Such a circle, over before the phase whose ForcedMove of kind 8 takes the caster to its
+  target, says where the caster comes up: Burrowed Ambush (Spell4 39598, row 2250), Undermine (56498), Rumble (35234),
+  Ascending Roots (37550), Burrowing Ambush (55861), Dive Bomb (57767). The Shadow Peep's Event Horizon (56492) has
+  0x1000: its circle stays where the cast began.
+  """
+  @spec burrows_to_target?(non_neg_integer()) :: boolean()
+  def burrows_to_target?(spell4_id) do
+    move_phases =
+      for effect <- Store.get_spell4_effects(spell4_id),
+          Map.get(effect, :effectType) == @effect_forced_move,
+          Map.get(effect, :dataBits00) == @to_target,
+          Map.get(effect, :targetFlags) == 0x1,
+          reduce: 0,
+          do: (phases -> bor(phases, Map.get(effect, :phaseFlags) || 0))
+
+    move_phases != 0 and goes_with_target?(Store.get_spell4_telegraphs(spell4_id), move_phases)
+  end
+
+  defp goes_with_target?(rows, move_phases) do
+    drawn = Enum.filter(rows, &(band(Map.get(&1, :targetTypeFlags) || 0, @at_target) != 0 and not hidden?(&1)))
+
+    drawn != [] and
+      Enum.all?(drawn, fn td ->
+        band(Map.get(td, :telegraphDamageFlags) || 0, @stays_in_place) == 0 and
+          band(Map.get(td, :phaseFlags) || 0, move_phases) == 0
+      end)
+  end
+
   @doc """
   The telegraphs of one execution that select targets: the hidden ones when there are any; else, in a
   phase of a multiphase cast (`phase` >= 0) whose rows include both rows of that phase and rows of
