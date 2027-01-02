@@ -102,6 +102,24 @@ defmodule BezgelorWorld.TutorialTest do
     assert ClientActivation.dialog(74_861, Map.merge(log, %{10_533 => {3, [1]}, 10_524 => {3, []}})) == [{:new, 10_526}]
   end
 
+  # GitHub #5057: an Exile ran past Dorian and fought through the whole lane before the quest that counts it began.
+  test "who runs past the guide into the first area of The Face of the Enemy has met the guide too", %{spec: spec} do
+    for {player, meet, combat, guide} <- [{@exile, 10_529, 10_518, 73_491}, {@dominion, 10_533, 10_524, 74_861}] do
+      {:ok, info} = BezgelorWorld.Quest.Info.get(combat)
+      {:ok, area} = BezgelorData.Store.get_world_location(hd(hd(info.objectives).locations))
+      middle = {area.position0, area.position1, area.position2}
+      pending = quests(%{meet => {1, [0]}})
+
+      assert {:quest_objective, player.guid, 12, guide, 1} in Tutorial.guide(spec, %{player | position: middle}, [], pending)
+      assert Tutorial.guide(spec, %{player | position: middle}, [], quests(%{meet => {3, [1]}})) == []
+
+      # Not yet where the lane begins: there the guide is a few steps ahead.
+      side = spec.factions[Tutorial.faction_key(player.faction)]
+      landing = spec.locations[side.combat_location].position
+      assert Tutorial.guide(spec, %{player | position: landing}, [], pending) == []
+    end
+  end
+
   test "The Face of the Enemy has nothing a client could offer it with: it is pushed, in both lanes" do
     # Owner report (vm1, f34a9012e1): the quest was accepted without a word from Dorian. The client
     # builds a quest offer itself (no server packet carries one: `ServerDialogStart`), from a giver's

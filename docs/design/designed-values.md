@@ -29135,7 +29135,9 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   nothing to use, so a right-click sends nothing (report 32;
   `Quest.ClientActivation` cites the client functions). 6 units is the
   client's own dialog range (activation type 0x25). A ClientEntityInteract on
-  the guide (bots, tests) still counts. Where: `Tutorial.guide/4`,
+  the guide (bots, tests) still counts. So does going on past the guide into the first marked area of The Face of
+  the Enemy (WorldLocation2 51739 and 52898, radius 55), since 2027-01-02 (#5057): players who ran past fought
+  through the lane before the quest that counts it began. Where: `Tutorial.guide/4`,
   `Scripts.TutorialMap.update/2`, `Tutorial.activated/5`. Status: designed
   (retail's trigger is not known; no capture).
 - **A projector ("Right-click the X Projector to continue to <zone>")
