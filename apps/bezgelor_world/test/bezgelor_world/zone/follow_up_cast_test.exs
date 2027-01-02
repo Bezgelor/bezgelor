@@ -64,6 +64,77 @@ defmodule BezgelorWorld.Zone.FollowUpCastTest do
     refute_receive {:sent, :server_spell_start, <<_, 56_669::little-32, _::binary>>, _}, 3_000
   end
 
+  describe "a GL-04 Auto Turret of quest 6720" do
+    @turret 35_583
+    @turret_at {-1198.8, -887.4, -994.9}
+    @minigame 34_481
+    @by_hand 35_838
+
+    setup do
+      {:ok,
+       whitevale:
+         start_zone(world_id: 22, instance_id: 900_000 + System.unique_integer([:positive]))}
+    end
+
+    defp press(zone, guid, unit) do
+      Instance.activate_unit(zone, guid, unit)
+      turret_cast()
+    end
+
+    # (creatures nearby may cast too)
+    defp turret_cast do
+      assert_receive {:sent, :server_spell_start, start, _}, 3_000
+
+      case cast_of(start) do
+        {_, spell4_id} = cast when spell4_id in [@minigame, @by_hand] -> cast
+        _ -> turret_cast()
+      end
+    end
+
+    test "can be calibrated by hand after a failed minigame", %{id: id, whitevale: zone} do
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @turret_at,
+          character: [level: 25],
+          health: 1_000_000
+        )
+
+      assert [turret | _] = creatures_of(zone, @turret, @turret_at, 5.0)
+      collect_packets_for(300)
+
+      assert {cast_id, @minigame} = press(zone, guid, turret.entity.guid)
+      Instance.client_side_interaction(zone, guid, cast_id, 3)
+      Instance.client_side_interaction(zone, guid, cast_id, 0)
+      collect_packets_for(500)
+
+      assert {_, @by_hand} = press(zone, guid, turret.entity.guid)
+    end
+
+    test "is done after a won minigame: no calibrating by hand on top", %{id: id, whitevale: zone} do
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @turret_at,
+          character: [level: 25],
+          health: 1_000_000
+        )
+
+      assert [turret | _] = creatures_of(zone, @turret, @turret_at, 5.0)
+      collect_packets_for(300)
+
+      assert {cast_id, @minigame} = press(zone, guid, turret.entity.guid)
+      Instance.client_side_interaction(zone, guid, cast_id, 3)
+      Instance.client_side_interaction(zone, guid, cast_id, 1)
+
+      started =
+        for {:server_spell_start, start} <- collect_packets_for(2_000),
+            do: start |> cast_of() |> elem(1)
+
+      refute @by_hand in started
+    end
+  end
+
   defp cast_of(start) do
     r = BezgelorProtocol.PacketReader.new(start)
     {:ok, cast_id, r} = BezgelorProtocol.PacketReader.read_uint32(r)

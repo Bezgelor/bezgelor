@@ -126,6 +126,55 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
     end
   end
 
+  describe "another way after a failed interaction (quest 6720, the GL-04 Auto Turrets)" do
+    defp aura_after(creature_id, spell4_id) do
+      {:ok, creature} = Store.get_creature_full(creature_id)
+      ClientSideInteractions.failure_aura(creature, spell4_id)
+    end
+
+    test "the spell the interaction's slot must not find on the player" do
+      assert aura_after(35_583, 34_481) == 35_836
+      assert aura_after(30_752, 34_481) == 35_836
+      # Two in a row: a hard interaction, an easier one, a plain cast (Hologram Station).
+      assert aura_after(42_654, 42_673) == 43_569
+      assert aura_after(42_654, 42_674) == 43_582
+      # Ikthian Data Terminal 1: "Terminal 1 Security Bypass Failed".
+      assert aura_after(39_065, 41_890) == 41_894
+    end
+
+    test "none for a plain cast, a slot that asks for something else, or a unit with one way" do
+      assert aura_after(35_583, 35_838) == nil
+      # Bramble Trap: its plain slot asks that the player is under a spell.
+      assert aura_after(27_768, 33_673) == nil
+      assert aura_after(@radish, 38_434) == nil
+      assert aura_after(32_394, 47_042) == nil
+    end
+
+    test "under that spell the client uses the next slot" do
+      {:ok, creature} = Store.get_creature_full(35_583)
+
+      assert hd(ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})) ==
+               34_481
+
+      assert ClientSideInteractions.activate_spells(creature, %{
+               aura_stacks: %{35_836 => 1},
+               auras: [35_836]
+             }) == [35_838]
+    end
+
+    test "the other way is no follow-up of a success" do
+      zone_creatures = %{
+        creatures: %{
+          1 => %{entity: %{creature_id: 35_583}},
+          2 => %{entity: %{creature_id: 27_768}}
+        }
+      }
+
+      assert ClientSideInteractions.follow_up_spell(zone_creatures, 1) == nil
+      assert ClientSideInteractions.follow_up_spell(zone_creatures, 2) == 56_669
+    end
+  end
+
   test "an ungated creature keeps the first CSI spell, not slot 00 (Arkship Bombs 32394)" do
     {:ok, creature} = Store.get_creature_full(32_394)
     assert [54_703, 47_042] = ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})
