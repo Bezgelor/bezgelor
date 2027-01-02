@@ -357,10 +357,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
            |> Map.put(:id, item_id),
          true <- BezgelorData.Runes.max_for(row) > 0 do
       {slots, installed} =
-        case Map.get(item, :runes) do
-          %{"slots" => slots, "installed" => installed} -> {slots, installed}
-          _ -> slots = BezgelorData.Runes.default_slots(row, Map.get(item, :id, 0)); {slots, List.duplicate(0, length(slots))}
-        end
+        BezgelorData.Runes.slots(row, Map.get(item, :id, 0), Map.get(item, :runes))
 
       types =
         slots |> Enum.take(8) |> Enum.with_index() |> Enum.reduce(0, fn {t, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(t, 7), 7 + 3 * i)) end)

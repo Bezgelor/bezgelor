@@ -151,6 +151,34 @@ defmodule BezgelorWorld.RunecraftingTest do
       assert checked != []
     end
 
+    # XT-459 Strainsplatter Respirator of the Genetic Archives: five sockets, the first Fusion, the others without a
+    # type. The client draws five, and its rune window fails on a slot whose type it was not sent (GitHub #3841).
+    test "an item with typed and untyped sockets has a type for each" do
+      row = rune_item(69_768)
+      assert Runes.fixed_sockets(69_768) == [7]
+      assert Runes.base_slots(row) == 5
+      assert [7 | drawn] = slots = Runes.default_slots(row, 77)
+      assert length(drawn) == 4 and Enum.all?(drawn, &(&1 in 1..6))
+      assert Runes.default_slots(row, 77) == slots
+
+      # saved with the one slot it was given before
+      saved = %{"slots" => [7], "installed" => [@fusion_rune]}
+      assert Runes.slots(row, 77, saved) == {slots, [@fusion_rune, 0, 0, 0, 0]}
+      assert %{slots: ^slots} = Runecrafting.state(%{id: 77, item_id: 69_768}, saved)
+    end
+
+    test "every piece of gear has a type for each slot the client counts" do
+      checked =
+        for %{id: item_id} <- BezgelorData.Store.list(:item_rune_links),
+            {:ok, r} <- [BezgelorData.Store.get(:items, item_id)],
+            row = Map.put(r, :id, item_id),
+            Runes.gear?(row) do
+          assert length(Runes.default_slots(row, 77)) == Runes.base_slots(row), "item #{item_id}"
+        end
+
+      assert checked != []
+    end
+
     defp rune_item(id) do
       {:ok, r} = BezgelorData.Store.get(:items, id)
       Map.put(r, :id, id)

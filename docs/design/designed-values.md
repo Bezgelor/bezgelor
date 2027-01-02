@@ -27109,7 +27109,9 @@ schematics (their cost in credits is not charged).
 
 - **A drop's default rune slots are drawn at random, once, from the item's
   database id** (never Fusion); fixed-socket items (ItemRuneInstance) keep
-  theirs. The client's ItemRuneSlotRandomization table is empty. An item that
+  theirs, and a socket such an instance counts without a type (four of the five
+  of the Genetic Archives' items, instance 140) is drawn too. The client's
+  ItemRuneSlotRandomization table is empty. An item that
   goes by mail, through the guild bank or through the auction house gets
   another row, so it takes the slots it has along. Where:
   `BezgelorData.Runes.default_slots/2`, `Runecrafting.kept_runes/3`. Status:

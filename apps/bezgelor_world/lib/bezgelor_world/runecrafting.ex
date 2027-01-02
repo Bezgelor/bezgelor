@@ -93,16 +93,7 @@ defmodule BezgelorWorld.Runecrafting do
   @spec state(map(), map() | nil) :: map()
   def state(%{id: db_id, item_id: item_id} = item, stored_runes) do
     row = item_id |> item_row() |> ScaledItems.row(ScaledItems.saved(item))
-
-    {slots, installed} =
-      case stored_runes do
-        %{"slots" => s, "installed" => i} ->
-          {s, i}
-
-        _ ->
-          s = Runes.default_slots(row, db_id)
-          {s, List.duplicate(0, length(s))}
-      end
+    {slots, installed} = Runes.slots(row, db_id, stored_runes)
 
     %{
       slots: slots,
