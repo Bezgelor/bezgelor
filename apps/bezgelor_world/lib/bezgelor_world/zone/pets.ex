@@ -294,6 +294,7 @@ defmodule BezgelorWorld.Zone.Pets do
                     c
                     |> Map.put(:pet_attack, attack)
                     |> Map.put(:pet_attack_interval, attack_interval(attack))
+                    |> Map.put(:keeps_beat, keeps_beat?(attack))
                 end
 
               # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
@@ -460,10 +461,11 @@ defmodule BezgelorWorld.Zone.Pets do
   descriptions); cached.
 
     * The Engineer's bots have no Creature2ModelInfo (so no model auto-attack),
-      but the tables have "Engineer - Pet - <Bot> - ... Auto Attack - Tier 1"
+      but the tables have "Engineer - Pet - <Bot> - ... Auto Attack - Tier N"
       spells (Artillery Bot 34521: 30 m, 0.5 s cast; Bruiser Bot 35503: 4 m
-      melee), matched by the bot's name in the summoning spell's description
-      ("Engineer - Pet Summon - Artillery Bot - Summon").
+      melee), matched by the bot's name and the tier in the summoning spell's
+      description ("Engineer - Pet Summon - Artillery Bot - Summon - Tier N"): the
+      summon's tooltip of each tier names that tier's damage row.
     * Spectral Swarm's Phantoms (Creature2 23207, 52772) share the Geist's model,
       whose attack is Shadow Peep's (4495: Moxie and Assault Power, which a pet
       has none of, so it hit for 0). "Esper - Spectral  Swarm- Summon Pet - Tier
@@ -494,12 +496,12 @@ defmodule BezgelorWorld.Zone.Pets do
     with {:ok, %{description: description}} when is_binary(description) <-
            BezgelorData.Store.get(:spells, summon_spell4_id) do
       cond do
-        match = Regex.run(~r/Pet Summon - (.+?) - /, description) ->
-          prefix = "Engineer - Pet - #{Enum.at(match, 1)} - "
+        match = Regex.run(~r/Pet Summon - (.+?) - (?:.* - )?Tier (\d+)$/, description) ->
+          [_, name, tier] = match
 
           find_attack(fn description, _spaced ->
-            String.starts_with?(description, prefix) and
-              String.ends_with?(description, "Auto Attack - Tier 1")
+            String.starts_with?(description, "Engineer - Pet - #{name} - ") and
+              String.ends_with?(description, "Auto Attack - Tier #{tier}")
           end)
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
@@ -525,24 +527,46 @@ defmodule BezgelorWorld.Zone.Pets do
   # is only the least it could be.
   #
   # The Engineer's bots, by the tooltips of all their tiers: the Artillerybot (34521, text 390382) and
-  # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
-  # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
-  # (49983, 390229) "every 3s".
+  # the Diminisherbot (34429, 390920) "every 2s" and the Repairbot (49983, 390229) "every 3s".
+  #
+  # By the attack's Spell4Base, which all its tiers share.
   @attack_intervals %{
-    41_906 => 1_000,
-    34_521 => 2_000,
-    34_429 => 2_000,
-    35_503 => 2_000,
-    49_983 => 3_000
+    26_101 => 1_000,
+    20_491 => 2_000,
+    20_399 => 2_000,
+    32_801 => 3_000
   }
+
+  # Measured in retail's logs, where the tooltip says something else (docs/design/designed-values.md), by Spell4Base:
+  #   * Spectral Swarm's Phantoms ("Esper - Spectral Swarm - Auto Attack #1"), 1.25 s by their tooltip;
+  #   * the Bruiserbot's Crush, one cast being both its hits: "twice every $(eff=97895.data03MS)s", 2000 in that
+  #     SummonPet row, is the time from the end of an attack, its second hit 1 s after it began, to the next.
+  @phantom_attack_base 12_879
+  @phantom_attack_ms 1_120
+  @crush_base 21_194
+  @crush_ms 3_170
 
   @doc """
   The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
-  (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
-  (`CreatureCombat`, at least 2.5 s).
+  (`@attack_intervals`) or, for the Phantoms and the Bruiserbot, from retail's logs; nil for the other pets, which keep
+  the creatures' pace (`CreatureCombat`, at least 2.5 s).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
-  def attack_interval(attack), do: Map.get(@attack_intervals, attack)
+  def attack_interval(attack) do
+    case AbilityPackets.spell4_base(attack) do
+      @phantom_attack_base -> @phantom_attack_ms
+      @crush_base -> @crush_ms
+      base -> Map.get(@attack_intervals, base)
+    end
+  end
+
+  @doc """
+  Is the next of a pet's attacks with `attack` counted from when the last was due, not from the tick
+  it was made on? Those with a measured time, the Phantoms' and the Bruiserbot's: it is no multiple of
+  the zone's tick (250 ms), which would make each attack late and 1.12 s into 1.25 s.
+  """
+  @spec keeps_beat?(non_neg_integer()) :: boolean()
+  def keeps_beat?(attack), do: AbilityPackets.spell4_base(attack) in [@phantom_attack_base, @crush_base]
 
   # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
   # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
@@ -594,7 +618,8 @@ defmodule BezgelorWorld.Zone.Pets do
 
   @doc """
   The spell an Engineer bot casts at its owner with each swing, or nil: the Repair Bot's "Auto Heal"
-  (70622, "Engineer - Pet - Repair Bot - Auto Heal - Tier 1", a HealShields row). Its summon's tooltip:
+  ("Engineer - Pet - Repair Bot - Auto Heal - Tier N", N the summon's tier, 70622 at tier 1, a HealShields row). Its
+  summon's tooltip:
   "Create a Repairbot that deals ... technology damage to 1 foe and restores ... shield to you every 3s"
   (Spell4 42810), the auto attack's 3 s. In the tables the auto attack (49983) proxies the Auto Heal to
   itself (row 179678, targetFlags 1), and that cast finds nobody to heal here (GitHub #2522), so the heal
@@ -619,8 +644,8 @@ defmodule BezgelorWorld.Zone.Pets do
   defp find_pet_owner_heal(summon_spell4_id) do
     with {:ok, %{description: description}} when is_binary(description) <-
            BezgelorData.Store.get(:spells, summon_spell4_id),
-         [_, name] <- Regex.run(~r/Pet Summon - (.+?) - /, description) do
-      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier 1"
+         [_, name, tier] <- Regex.run(~r/Pet Summon - (.+?) - (?:.* - )?Tier (\d+)$/, description) do
+      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier #{tier}"
       find_attack(fn description, _spaced -> description == wanted end)
     else
       _ -> nil

@@ -98,9 +98,10 @@ defmodule BezgelorWorld.Zone.FigmentAttackTest do
     assert {_state, []} = swings(state, 5_000)
   end
 
-  test "a pet with no listed time keeps the creatures' minimum interval of 2.5 s" do
-    {_state, swings} = @swarm_summon |> fight(4.0) |> swings(7_500)
-    assert Enum.map(swings, &elem(&1, 0)) == [0, 2_500, 5_000, 7_500]
+  # (a pet with no time of its own: BotAttackPaceTest)
+  test "the Figment's time is its own: a Phantom, of the same model, keeps Spectral Swarm's" do
+    {_state, swings} = @swarm_summon |> fight(4.0) |> swings(4_500)
+    assert Enum.map(swings, &elem(&1, 0)) == [0, 1_250, 2_250, 3_500, 4_500]
     assert {0, @swarm_attack} == hd(swings)
   end
 
