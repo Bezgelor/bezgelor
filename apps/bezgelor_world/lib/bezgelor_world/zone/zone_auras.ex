@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Zone.ZoneAuras do
   @moduledoc """
   The auras a place itself gives: the low gravity and the space helmets of Farside, the Halon Ring and
-  Palaver Point. A player there has them without anybody casting them, and loses them on leaving.
+  Palaver Point, and the low gravity of Fragment Zero's surface. A player there has them without anybody casting
+  them, and loses them on leaving.
 
   **Which spells, and where.** The client's tables hold the spells and name no caster for them, and no
   world or zone row has a gravity or an atmosphere, so the server puts them on. Where a spell holds is
@@ -15,7 +16,7 @@ defmodule BezgelorWorld.Zone.ZoneAuras do
   player leaving its place, on the check the zone runs for every aura that lasts on a condition
   (`Zone.PlayerAuras.check_persistence/3`, with `left?/2` for the zones above).
 
-  A mission that has such auras on its own map (Outpost M-13, Fragment Zero) puts them on by its script.
+  A mission that has such auras on its whole map (Outpost M-13, the helmet of Fragment Zero) puts them on by its script.
   """
 
   alias BezgelorData.Store
@@ -25,6 +26,7 @@ defmodule BezgelorWorld.Zone.ZoneAuras do
   @farside 1421
   @halon_ring 1068
   @palaver_point 3519
+  @fragment_zero 3180
 
   # Farside's open ground: the Farside Surface and the two landings at the Bio-Domes, the zones that the
   # row of Farside's helmet (Prerequisite 30088) names as airless. The low gravity's own row only leaves
@@ -42,7 +44,10 @@ defmodule BezgelorWorld.Zone.ZoneAuras do
     {51_514, @halon_ring, [866]},
     {45_404, @halon_ring, [2061]},
     # Palaver Point Low Gravity.
-    {87_500, @palaver_point, [6016]}
+    {87_500, @palaver_point, [6016]},
+    # Fragment Zero Low Gravity: the asteroid's surface (4620, with the landing 4619 inside it), not its three
+    # closed wings (the Incubation Complex 4621, the Biomatics Chamber 4622, the Life-Overseer's Creche 4623).
+    {77_905, @fragment_zero, [4620]}
   ]
 
   @zones Map.new(@auras, fn {spell, _world, zones} -> {spell, zones} end)

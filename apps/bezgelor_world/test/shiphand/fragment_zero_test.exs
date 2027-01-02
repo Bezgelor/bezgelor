@@ -621,11 +621,27 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert Enum.any?(updates, &({3, 3_038, 0, 0} in &1)), "visuals sent: #{inspect(updates)}"
     end
 
-    test "a player who joins gets Fragment Zero's low gravity and a space helmet" do
+    # (the low gravity is the surface's own, `Zone.ZoneAuras`: it ends at the door of a closed wing, GitHub #1459)
+    test "the low gravity holds on the surface and not in the Incubation Complex; the space helmet stays on" do
       zone = zone()
-      player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
-      assert_action(zone, {:apply_aura, ^player, 77_905})
+
+      player =
+        enter_sturdy(zone, connection(),
+          position: wl(48_725),
+          id: 7_701,
+          character: [world_zone_id: 4619]
+        )
+
       assert_action(zone, {:apply_aura, ^player, 78_215})
+      on = fn spell -> Enum.any?(Instance.spell_state(zone, player)[:auras], &(&1.spell4_id == spell)) end
+      assert eventually(fn -> on.(77_905) and on.(78_215) end, 5_000), "no low gravity or no helmet at the landing"
+
+      Instance.zone_entered(zone, player, 4625)
+      assert eventually(fn -> not on.(77_905) end, 5_000), "the low gravity stays on indoors"
+      assert on.(78_215)
+
+      Instance.zone_entered(zone, player, 4620)
+      assert eventually(fn -> on.(77_905) end, 5_000), "no low gravity back outside"
     end
 
     # (retail: https://youtu.be/bHhX3veSBsM?t=103; a player's own cast of the root would not land, it is a crowd control)

@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       event's `bonus` ones from the start: Fragment Zero's Cargo Crates come when the first wing is done);
     * `objective_activates` - `[%{on: %{event, objective, status}, activate: [%{event, objective}]}]`: objectives another
       objective's status activates (Fragment Zero's wings' optional objectives show once the group is inside the wing);
-    * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
+    * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's space helmet);
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
     * `activate_spawns` - `[%{creatures, spawn, count, radius, aggro}]`: what comes out of a unit a player uses, once per unit:
       `count` creatures (`spawn` is one id or a list, cycled) in a ring of `radius` round it (Infestation's vents, closed);
