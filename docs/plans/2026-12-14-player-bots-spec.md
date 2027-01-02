@@ -92,7 +92,7 @@ Where it differs from the sections below:
 - Nameplate labels other than the name, the map, headroom, latency and per-user limits on the admin page, and the `!bots` chat commands are not built.
 - No JSON Schemas or conformance kit yet.
 
-Not built: our own brain (`bezgelor_fleet`), companions and group fill, the launcher, the living world, level gear, and every
+Not built: our own brain (`bezgelor_fleet`), companions and group fill, the launcher, the living world, and every
 measurement of section 11. No number there has been confirmed.
 
 ---
@@ -681,7 +681,7 @@ served alongside it for at least one league season.
   - **Companions:** the cap comes from the player who asked for the companion, not from the fleet's owner.
   - **Our fleet's other bots:** the owner is the server operator, so the operator's account needs a character at the
     highest level the world should be filled to.
-  - The server gives the level's abilities and quest kit, and marks the level as assigned on the bot's profile, so
+  - The server gives the level's gear, abilities and AMPs and a place to start (`BezgelorWorld.LevelKit`), and marks the level as assigned on the bot's profile, so
     its data never claims the level was earned.
 
 ---

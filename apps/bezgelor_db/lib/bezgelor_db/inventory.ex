@@ -247,6 +247,41 @@ defmodule BezgelorDb.Inventory do
     end
   end
 
+  @doc """
+  Wear other items: `pieces` is `[{equipped slot, item id}]`, and what was worn in those slots is removed. For a
+  character that is offline.
+  """
+  @spec replace_worn(integer(), [{non_neg_integer(), pos_integer()}]) ::
+          {:ok, [InventoryItem.t()]} | {:error, term()}
+  def replace_worn(_character_id, []), do: {:ok, []}
+
+  def replace_worn(character_id, pieces) do
+    slots = Enum.map(pieces, &elem(&1, 0))
+
+    Repo.transaction(fn ->
+      InventoryItem
+      |> where([i], i.character_id == ^character_id and i.container_type == :equipped)
+      |> where([i], i.slot in ^slots)
+      |> Repo.delete_all()
+
+      for {slot, item_id} <- pieces do
+        attrs = %{
+          character_id: character_id,
+          item_id: item_id,
+          container_type: :equipped,
+          bag_index: 0,
+          slot: slot
+        }
+
+        case %InventoryItem{} |> InventoryItem.changeset(attrs) |> Repo.insert() do
+          {:ok, item} -> item
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+      end
+    end)
+    |> worn_changed(character_id, [:equipped])
+  end
+
   @doc "Move item to a new location."
   @spec move_item(InventoryItem.t(), atom(), integer(), integer()) ::
           {:ok, InventoryItem.t()} | {:error, :slot_occupied | term()}

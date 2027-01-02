@@ -102,6 +102,11 @@ without making twice as many bots. For that it names its earlier session in `hel
 the default) or `tutorial`. `level` may be given at creation or at `attach`, up to the highest level of the owner's own
 characters, and never lowered. The server picks the name.
 
+A level above the one a new character starts at comes with what is needed to play at it: a plain set of gear, abilities on
+the bar with the level's tier points and AMP power spent, and a start at a transmat point in a zone for the level (the
+capital at level 50; below level 6 the bot stays at its start). Gear of the same or a higher item level that the bot already
+wears stays on. `level` equal to the bot's own changes nothing.
+
 `attach` takes over a bot that is still in the world after its program was lost, without a new login.
 
 Refusals: `limit_owned`, `limit_online`, `world_full` (each with `max`), `level_above_owner`, `level_too_low`,

@@ -36286,6 +36286,18 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Activity: hot within 150 m of a person (at most 150 bots), warm up to 15% of the bots online and at least 20, the rest
   parked.** Percepts every 50 ms, 250 ms and 1 s; intents 20, 4 and 1 a second. 150 m follows mod-playerbots'
   `ForceWhenInRadius`. Where: `BezgelorBots.Config`, `BezgelorBots.Body`. Status: designed, to tune under load.
+- **A bot given a level: gear, abilities, AMPs and a place** (2027-01-01, GitHub #2295). The items, tier costs, AMP rules
+  and places are the client's (reference); which of them a bot gets is ours. **Gear:** per slot the piece of the highest
+  item level of quality Average or Good that the class can use and whose required level is at most **3** below the level
+  (**6** when there is none), without an imbuement: armour and weapon from the open world's gear pool, shield, attachment,
+  support system and implant from the items with an item source. In the client's tables that is a full set of Good quality
+  at the bot's own level from 6 to 50. A worn piece of the same or a higher item level stays, a lower one is replaced.
+  **Abilities:** the first the class learns, one per open slot; tier points spread from the first slot on, one tier at a
+  time. **AMPs:** the class's own, Assault, then Assault/Support, Utility and Support, always the outermost open ring.
+  **Place:** one at random of the transmat points (TaxiNode type 2) of the bot's side, or of both sides, whose recommended
+  levels include the level; a point in a capital only where no zone has one (the Dominion at 15); at 50 the capital, where
+  the game starts a new character of level 50; below 6 none is meant for the level, so the bot stays at its start. Where:
+  `BezgelorWorld.LevelKit`, `BezgelorBots.Roster`. Status: designed, to tune once bots play at those levels.
 - **No bot wakes in a zone whose p95 tick is over 60% of the 125 ms alert threshold; over 80% those without people are
   parked.** Two marks, so that bots do not wake and park in turn. Where: `BezgelorBots.Manager.tiers/3`. Status: designed.
 - **Limits: 600 bots in the world, 5 online and 20 owned per person, 2 logins a second.** Where: `BezgelorBots.Config`.
