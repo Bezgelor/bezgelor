@@ -402,10 +402,22 @@ defmodule BezgelorWorld.Zone.Platforms do
           zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.put(&1, :platform, platform))
       }
 
-      {state, BezgelorProtocol.CreatureMovement.platform_commands(spline, 0)}
+      {note_aboard(state, guid, platform), BezgelorProtocol.CreatureMovement.platform_commands(spline, 0)}
     else
       _ -> {state, nil}
     end
+  end
+
+  # Who stood on it while it was parked flies with it: their place aboard is known before their first step (`note_rider/4`),
+  # so that the way it has flown by then is not taken for their own (`own_step/5`).
+  defp note_aboard(state, guid, platform) do
+    aboard =
+      for {player, %{fall_platform: true, fall_platform_unit: ^guid} = info} <- Map.get(state, :player_info) || %{},
+          %{position: {_, _, _} = position} <- [state.entities[player]],
+          into: %{},
+          do: {player, Map.put(info, :on_platform, {guid, relative(platform, position)})}
+
+    if aboard == %{}, do: state, else: %{state | player_info: Map.merge(state.player_info, aboard)}
   end
 
   # The yaw of each node of a spline at its time from the start (s): the facings the client turns the unit by.
@@ -746,16 +758,18 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   @doc """
   The player's own movement in a step from `from` to `to`, `before` and `state` being the zone before and after it: for a rider in
-  `:rail_riders`, the places aboard, since the ride itself moves nobody's feet (client test: the explosives' 2 s cast on the train
-  was interrupted as movement); for everybody else the step as it is.
+  `:rail_riders` and for one on a launched platform (`note_rider/4`), the places aboard, since the ride itself moves nobody's feet
+  (client test: the explosives' 2 s cast on the train was interrupted as movement); for everybody else the step as it is.
   """
   @spec own_step(map(), map(), non_neg_integer(), vec(), vec()) :: {vec(), vec()}
   def own_step(before, state, player, from, to) do
-    case {riders(before), riders(state)} do
-      {%{^player => {unit_id, was}}, %{^player => {unit_id, is}}} -> {was, is}
+    case {place_aboard(before, player), place_aboard(state, player)} do
+      {{unit_id, was}, {unit_id, is}} -> {was, is}
       _ -> {from, to}
     end
   end
+
+  defp place_aboard(state, player), do: riders(state)[player] || get_in(state, [:player_info, player, :on_platform])
 
   defp riders(state), do: Map.get(state, :rail_riders) || %{}
 
