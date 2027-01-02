@@ -559,7 +559,7 @@ defmodule BezgelorWorld.Script.Encounter do
   @armor_back_ms 200
   defp own_armor(%{interrupt_armor: armor}, spell) when is_integer(armor) do
     cast_ms =
-      case BezgelorData.Store.get_spell4(spell) do
+      case BezgelorData.Store.get(:spells, spell) do
         {:ok, spell4} -> BezgelorWorld.Spell.CastMethod.duration(spell4)
         _ -> 0
       end
