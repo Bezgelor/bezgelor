@@ -12589,6 +12589,13 @@ first; everything after them is ours and gives way to any recording of the event
   The client tables do not say what retail did; the pairing with the visible talk step is the reading. Characters
   already stuck talk to Ram once more. Of the 14 hidden VirtualCollects with a TargetGroup, only 8340 follows a TalkTo.
   Status: designed, not checked in a client.
+- **A Shiny Wedding at Last (5547): the wedding** (2026-12-31): the relic on the altar (8327) starts the client's scene GC241,
+  and its end, or a skip, does "Observe Dawa and Kamala exchange vows" (8328). From the client's data: the actors, the nineteen
+  shots with their cuts, the sound, the lines and who says them. Derived: where it stands (WorldLocation2 50875, Dak-Buun's place at
+  the altar). Guess: when each of the 21 subtitles comes, fitted to the models' mouths and the cuts; the fades of 1 s. Ours: that the scene starts
+  with the relic, 5 s after its end the step is done for a client that does not report it, and the click on Dak-Buun still does the
+  step for who left during the scene. No recording of it is known. Where: `BezgelorWorld.Cinematic.LoppWedding`,
+  `BezgelorWorld.Scripts.LoppWedding`. Status: designed, not seen in a client.
 - **Where Have All the Groomsmen Gone? (5539): the groomsmen's scenes** (2026-12-23, GitHub #2905 and #2564; before,
   2026-12-08, reports 462, 469 and 2261: only the caravan's 7 m). `BezgelorWorld.Scripts.LoppGroomsmen` plays them from
   a recording of the retail quest (youtube mHBc_VcrU2Q, 24:04 to 32:38). From the recording: the lines and their 6 s,
