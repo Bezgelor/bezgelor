@@ -54009,9 +54009,9 @@
    "creature_id": 56613,
    "entity_type": 32,
    "position": [
-    4522.522,
-    -932.695,
-    -4061.739
+    4536.0,
+    -978.125,
+    -4040.0
    ],
    "rotation": [
     0.0,
@@ -54026,7 +54026,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 3245 location WorldLocation2 43716 (4 of 4)",
+   "basis": "path mission 3245 location WorldLocation2 43716 (4 of 4); corrected by hand: on the ground beside the hive: the marker, an area of 150 m, has its middle on top of it, 42 m over the ground",
    "provenance": "derived"
   },
   {
@@ -54084,9 +54084,9 @@
    "creature_id": 56613,
    "entity_type": 32,
    "position": [
-    4918.339,
-    -965.747,
-    -4321.146
+    4912.0,
+    -983.0,
+    -4302.0
    ],
    "rotation": [
     0.0,
@@ -54101,7 +54101,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 3245 location WorldLocation2 43715 (4 of 4)",
+   "basis": "path mission 3245 location WorldLocation2 43715 (4 of 4); corrected by hand: on the ground beside the hive: the marker, an area of 150 m, has its middle on top of it, 16 m over the ground",
    "provenance": "derived"
   },
   {

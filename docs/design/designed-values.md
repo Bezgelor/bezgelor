@@ -17116,6 +17116,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   draws the objective. Status: derived (the place of the marker, the rule's reach is ours, `MARKER_RANGE`); the test
   is `apps/bezgelor_world/test/bezgelor_world/everpool_escapade_test.exs`; client check pending: at the marker the
   camera casts on the unit and credits 9771, 9768 and 9770.
+- **Two Strain Spawners of "Strained Eggs" stand beside their hives** (2027-01-01, #3908, path mission 3245, The Defile). The
+  mission has three places: a marker with two spawners, and two areas of 150 m. The middle of each area (WorldLocation2 43716
+  and 43715) is the top of a buzzbing hive, 42 m and 16 m over the ground, where nobody can use the unit. They stand on the
+  ground beside the hive, at (4536, -978.1, -4040) and (4912, -983, -4302) (`CORRECTED_PLACES`). Status: derived (the
+  area), guess (the place in it). Test: `path/mission_units_test.exs`. Not yet tried in a client.
 - **Level 50 quest units written by hand** (2026-12-22, `designed_scenery.json`). Quests whose holders waited for a unit no
   capture has and whose zones the generator does not place. Test: `quest/level_50_quest_units_test.exs`. Not yet tried in a
   client.

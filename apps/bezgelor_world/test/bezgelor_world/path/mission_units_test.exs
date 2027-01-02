@@ -141,6 +141,22 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     assert placed(worlds, 1061, [48_760]) == []
   end
 
+  # "Strained Eggs" (3245, The Defile): two of its three markers are in the air, on top of a buzzbing hive.
+  test "the Strain Spawners stand on the ground the captured units near them stand on (#3908)", %{worlds: worlds} do
+    spawners = placed(worlds, 1061, [56_613])
+    assert length(spawners) == 4
+
+    others = for {creature, units} <- worlds[1061], creature != 56_613, %{position: [_, _, _]} = unit <- units, do: unit
+
+    for %{position: [x, y, z]} <- spawners do
+      near =
+        for %{position: [a, height, c]} <- others, :math.sqrt((a - x) ** 2 + (c - z) ** 2) <= 20.0, do: abs(height - y)
+
+      assert near != [], "nothing stands near the spawner at #{x}, #{y}, #{z}"
+      assert Enum.min(near) < 3.0, "the spawner at #{x}, #{y}, #{z} is #{Enum.min(near)} m from the height of its neighbours"
+    end
+  end
+
   test "the added cages and data panels stand in place of the map's own props", %{worlds: worlds} do
     for {world, creature, count} <- [{1421, 28_868, 8}, {22, 53_122, 7}] do
       units = placed(worlds, world, [creature])
