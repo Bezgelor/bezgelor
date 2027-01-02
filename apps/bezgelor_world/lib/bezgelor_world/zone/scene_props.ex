@@ -198,6 +198,9 @@ defmodule BezgelorWorld.Zone.SceneProps do
                [27_059, 27_061, 33_600, 33_601, 33_603, 33_604, 39_905, 46_898, 46_899, 47_085] ++
                [48_406, 50_513, 50_564, 50_951, 52_229, 52_230, 64_827] ++
                [59_948, 59_949, 59_951, 59_952, 59_980, 59_981, 59_982, 59_983, 59_984] ++
+               # The Wounded Galehorn Steers of Crosswind Fields, lying on the ground: a player heals them in the
+               # challenge Frantic Field Medicine (112). Hit by an area ability, one got up and fought (#4513).
+               [35_850] ++
                # Eggs.
                [17_696, 18_750, 28_317, 31_434, 47_656, 48_614] ++
                # Target dummies and holographic targets.
