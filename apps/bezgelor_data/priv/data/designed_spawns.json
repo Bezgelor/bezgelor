@@ -27009,12 +27009,12 @@
    "creature_id": 19351,
    "entity_type": 0,
    "position": [
-    4642.896,
+    4639.896,
     -1070.165,
     -4295.031
    ],
    "rotation": [
-    0.0,
+    1.570796,
     0.0,
     0.0
    ],
@@ -27026,8 +27026,8 @@
    "respawn_time_ms": 0,
    "quest_id": 4984,
    "role": "receiver",
-   "basis": "quest 4984 receiver location (WorldLocation2 14355)",
-   "provenance": "derived"
+   "basis": "quest 4984 receiver location (WorldLocation2 14355); corrected by hand: where a recording of the quest has him (youtube 46Jcn6LOS1M, 40:54): the one who takes aim fades into him, on the quest's location itself (WorldLocation2 14355), and looks west as he does",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

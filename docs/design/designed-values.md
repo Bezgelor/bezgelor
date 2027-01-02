@@ -14261,22 +14261,6 @@ first; everything after them is ours and gives way to any recording of the event
   the effect of his Creature2ActionSet 1641 as the gate opens (`VisibilityGates.appearing/1`). Where:
   `BezgelorWorld.Scripts.AllBrokeUp`. Basis: reference (the recording, the client's tables). Status: reference, but for
   the part's way back, Kaffee's 15 m and the parts' respawn time (designed).
-- **Death from Above's detonation and its rock slide** (2026-12-30, GitHub #4362). "Detonate the Explosive Charges" (4984,
-  QuestObjective 7095: ActivateEntity with no `data` and no TargetGroup) was done on coming back to Mercenary Terek, and
-  nothing went off. Spell4 27731 "Q4984 - Detonate Explosives" is now the step's quest ability. In the client it is the use
-  of the Remote Detonator (Item2 12704, beside Terek only: prerequisite 6088, trigger 2224), which no table gives the player.
-  - `The rock slide 19359` - the creature is "Q4984 - Rock Slide - Flavor Creature", its model the client's Algoroc avalanche -
-    derived. `It comes from the cliff's edge under the Weak Spots, (4506.7, -975, -4335), toward the bombardiers` - no table or
-    capture has its place - guess.
-  - `The charges go off within 25 m of Terek` - "Take cover near me"; the reach is ours - designed.
-  - `It falls for 6.7 s and rests for 3.3 s` - two rounds of the model's Default_Stand (3,333 ms), and its Default_Death
-    (3,334 ms) - designed (that it is two rounds).
-  - `The player's view shakes` - VisualEffect 8394 of Spell4 28470 "Rockslide - Camera Shake"; no row ties it to the quest - designed.
-  - `The bombardiers (19321) nobody fights are buried 2 s in, pay nobody and come back after their usual time` - Terek's words
-    at the hand-in ("There's always a bigger rock!") and the quest's summary ("brought the mountain down on top of the gronyx
-    bombardiers") - designed.
-  - Where: `Quest.Abilities` (`@designed_casts`), `Scripts.DeathFromAbove`. No recording of it has been read. Status: designed,
-    not yet seen in a client.
 - **Augmentation Case Study: Bolt at the cages** (2026-12-30, GitHub #4361). Belle's Recording Consoles (7635; Creature2 37594,
   37596, 37598) cast Spell4 40566 "Summon Bolt", whose effects only do the steps, so no Bolt came. The client has one Bolt for
   each cage (37542, 37543, 37544) and three of his lines beside the quest's texts; no capture has him, and no table has his place.
@@ -14302,6 +14286,28 @@ first; everything after them is ours and gives way to any recording of the event
   (its Prerequisite 13398, a client rule we keep), which holds the five markers and the pen (Glitterfur Caravan, 330, is
   part of it); in the strip of Larallen Highlands (388) in reach of the fourth marker the launcher answers "You are not in
   the eastern Highlands of Ellevar". Where: `scripts/veggie_launcher.ex`. Status: designed, not checked in a client.
+- **The detonator of Death From Above** (4984; 2027-01-02, GitHub #4362, report 4807). "Detonate the Explosive Charges"
+  (QuestObjective 7095: ActivateEntity with no `data` and no TargetGroup) was done by standing at its marker, where the step
+  before it ends, and nothing blew up. Reference: a recording of the retail quest
+  (<https://www.youtube.com/watch?v=46Jcn6LOS1M&t=2445>). The step has a button on the tracker, Spell4 27731 "Q4984 - Detonate
+  Explosives" (a cast of 2 s with the blast's sound, a RavelSignal for retail's script; the client's Item2 12704 "Remote
+  Detonator" casts it under Prerequisite 6088, which asks for trigger volume 2224, the `data` of "Take cover" 7101; the quest's
+  row hands out no item); the first rocks come over the cliff's edge **3.0 s** after the cast and run
+  down past the pipe in about 3.5 s, and the step is done **4.8 s** after the cast, as their front reaches the gronyx on the
+  pipe, which break apart. Mercenary Terek, who took aim until then, stands at ease on the same spot. Derived:
+  that the rocks are Creature2 19359 "Q4984 - Rock Slide - Flavor Creature", whose model slides without an end, and that their
+  ways are the client's Spline2 5023 to 5025 (190 to 199 m, used by nothing else), which start about 25 m behind the three
+  charges, one for each. Read from the recording, by laying its frames
+  beside the client's: the slides set off 1.5 s after the cast at 30 m/s and go at the end of their way (8.2 s), and the step is
+  counted at 4.5 s, as the client shows each about 0.3 s later. Terek looks west, at the gronyx, before and after (yaw pi/2; the
+  capture of 19340 has 0, `designed_spawn_moves.json`). The gronyx
+  bombardiers (Creature2 19321, three, one under each way) are the world's: the quest's completed summary has them buried
+  (LocalizedText 168386), and the one in the recording was missing until 4.5 s before, probably after another player's blast. Ours: that a
+  press while a blast is under way does not start it again, that everybody sees the slides, as the gronyx go for everybody, and
+  that those are back after the respawn time of their rank; that the detonator works within 40 m of the cover, WorldLocation2
+  14397, and that a chat line sends a player who is farther away there, is ours too. Where: `Quest.Abilities`
+  `@designed_casts`, `BezgelorWorld.Scripts.DeathFromAbove`, `CORRECTED_PLACES` in `tools/designed_spawns/generate.py`.
+  Status: reference, but for what is named derived or ours.
 - **Overnight Delivery's signal flare** (2026-12-19, GitHub #923, report 2805). "Set off a signal flare to guide
   Captain Deena's client at the landing site" (Quest2 6431, QuestObjective 9882: type 11, no `data`, no TargetGroup) names
   a flare no table grants: Spell4 33669 "Signal Flare - Farside - T2E1.1 - Q6431" (a Fluff and a RavelSignal for

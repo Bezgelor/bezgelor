@@ -103,14 +103,15 @@ defmodule BezgelorWorld.Quest.Abilities do
   # T2E1.1 - Q6431" (a Fluff and a RavelSignal to retail's script), granted by no table. It is the step's
   # quest ability, and its cast at the landing site does the step (`BezgelorWorld.Scripts.OvernightDelivery`).
   #
+  # Death From Above (4984, Algoroc; GitHub #4362): "Detonate the Explosive Charges" (QuestObjective 7095: ActivateEntity with no
+  # `data` and no TargetGroup, its marker the one the step before it ends at). A recording (46Jcn6LOS1M 40:45) has a button for it
+  # on the tracker, with the T key: Spell4 27731 "Q4984 - Detonate Explosives", a RavelSignal. The client's Item2 12704 "Remote
+  # Detonator" casts it, and the quest's row does not hand that item out.
+  # `BezgelorWorld.Scripts.DeathFromAbove` brings the cliff down and does the step.
+  #
   # All Broke Up (9958, The Defile; GitHub #3491): the step with the Grapply Hook (QuestObjective 19003, text 678981:
   # ActivateTargetGroupChecklist). A recording (_4jrOVcqjXU 1:36 to 2:38) has the hook on this step, with the T key: Spell4 79640
   # "ARA - Q9958 - Grapply Hook - T-Spell", 80 m, 5 s cooldown, granted by no table. `BezgelorWorld.Scripts.AllBrokeUp` does the step.
-  #
-  # Death from Above (4984, Algoroc; GitHub #4362): "Detonate the Explosive Charges" (QuestObjective 7095: ActivateEntity with
-  # no `data` and no TargetGroup). Spell4 27731 "Q4984 - Detonate Explosives" is the use of the Remote Detonator (Item2 12704),
-  # which no table gives the player, so the step was done on coming to its marker and nothing was set off. Its cast does the
-  # step and brings the rock slide (`BezgelorWorld.Scripts.DeathFromAbove`).
   #
   # Veggie Launcher (6601, Ellevar; GitHub #1429): "Shoot the Veggie Launcher at targets to lure the Prized Kurg Bull
   # back to his pen" (QuestObjective 10499 and 10525-10528, rows as those of No Refunds, each with its own marker).
