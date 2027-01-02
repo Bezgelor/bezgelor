@@ -4856,9 +4856,8 @@
       "handled": 152,
       "routes": {
         "event": 1,
-        "public_event": 83,
-        "quest_script": 66,
-        "spell_effect": 1,
+        "public_event": 73,
+        "quest_script": 77,
         "undriven": 1
       },
       "rows": 152,
@@ -5237,11 +5236,11 @@
         "location": 284,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 81,
+        "quest_script": 83,
         "redeem": 1,
         "reputation": 3,
         "ride": 11,
-        "spell_effect": 100,
+        "spell_effect": 98,
         "undriven": 69
       },
       "rows": 1556,

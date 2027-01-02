@@ -90,6 +90,11 @@ defmodule BezgelorWorld.Sweep.Semantics do
       ObjectiveRules.store_stand_in?(o) ->
         :redeem
 
+      # A holdout does its step itself, also where a spell names it: the "holdout victory" spells (41289, 41905) are cast
+      # by nobody.
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
+        :quest_script
+
       MapSet.member?(ctx.effects, o.id) ->
         :spell_effect
 
@@ -126,9 +131,6 @@ defmodule BezgelorWorld.Sweep.Semantics do
         :quest_script
 
       o.type == @complete_event and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
-        :quest_script
-
-      BezgelorData.QuestHoldouts.about(o.id) != nil ->
         :quest_script
 
       o.type == @complete_event and

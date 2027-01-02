@@ -356,6 +356,49 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # Farside's defence fights (holdouts): the archive saw their attackers while somebody fought them, and the import let
+  # them stand for good. A fight brings its own (`HOLDOUT_ATTACKERS` of the importer names each row and what it rests on).
+  describe "the defence fights of Farside" do
+    setup do
+      {:ok, zone} = Store.get_creature_spawns(@farside)
+      %{places: Enum.group_by(zone.creature_spawns, & &1.creature_id, &{round(hd(&1.position)), round(List.last(&1.position))})}
+    end
+
+    for {fight, units} <- [
+          {"Ikthian Infestation (missions 1536, 1604)", [43_971, 28_809, 28_813, 28_814]},
+          {"Skeech Security (missions 2248, 2349)", [43_403, 39_365, 39_366, 39_368]},
+          {"To the Dishonor (quests 6164, 6496)", [28_505, 28_508]},
+          {"Element of Surprise (quests 6179, 6471), its thieves and crystals", [28_950, 28_204]},
+          # (28120 and 28948 name 6182 as well: its script brings them, in Fatalis Fields)
+          {"Element of Surprise (quests 6179, 6471), who fights beside the thieves", [28_120, 28_948, 29_710]},
+          {"Staying Hydrated, Surveyor Support (quests 7744, 7745)", [38_712, 38_713, 38_714]},
+          {"No More Pellementals, Summoning Shutdown (quests 7940, 8006)", [38_658, 44_516]},
+          {"Primal Transformation, Primal Empowerment (quests 7924, 7999)", [38_133, 38_128, 38_250]}
+        ] do
+      test "nobody of #{fight} stands there without the fight", %{places: places} do
+        assert Map.take(places, unquote(units)) == %{}
+      end
+    end
+
+    test "the Acolytes of the last wave of 7940 and 8006 are gone from the two rituals; the third, 44 m off, stays", %{
+      places: places
+    } do
+      assert places[38_675] == [{5017, -1302}]
+    end
+
+    test "what only looks like one of them stays", %{places: places} do
+      # the Farside Scrounger, of "Alien Ambush" (1565, 1607), which the client also counts for "Aggressive Aliens"
+      # (6183, 6546): nothing shows that it did not stand there
+      assert length(places[28_214]) == 8
+      # the console that starts 8006, the flamethrower that starts 6159, the Ritualists the recordings show standing
+      assert {5080, -1818} in places[40_031]
+      assert {3967, -6528} in places[43_720]
+      assert length(places[53_886]) == 2
+      # the attackers of "Arm a Geddon" (#372)
+      assert {length(places[28_316]), length(places[28_492])} == {3, 4}
+    end
+  end
+
   # GitHub #2639: the archive names the scanbot and the Tactical Uplink of both sides' camps alike, and the tool took
   # the Dominion row everywhere; at the Exile camp, Bloodstone Landing, the Dominion scanbots attacked Exiles.
   test "Bloodstone Landing's scanbots and Tactical Uplink are the Exile ones" do

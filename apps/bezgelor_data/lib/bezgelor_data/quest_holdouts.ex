@@ -42,15 +42,20 @@ defmodule BezgelorData.QuestHoldouts do
     * `items` are what thieves carry off, in an event of a StopTheThieves kind (PathSoldierEventType 7 or 8: the window
       counts them, "Items left"): a unit `creature_id` at each of the places `at` (`[x, y, z]`), turned as `yaws` gives
       in degrees. `thieves` are the attackers who go for them (the others fight the players), `carry` is the Spell4 on
-      one who has an item (the client draws the item over his head), `exit` is where he runs with it (`[x, y, z]`; back
-      to where he came in without it). A thief who dies leaves it where he fell, one who gets away with it is beaten too
-      and the item is gone, and with the last item gone the holdout is lost;
+      one who has an item (the client draws the item over his head), `exit` is where he goes with it (`[x, y, z]`; back
+      to where he came in without it), at what the spell leaves of his speed, and with `walks` at a walk. A thief who dies
+      leaves it where he fell, one who gets away with it is beaten too and the item is gone, and with the last item gone the
+      holdout is lost;
     * `also_does` lists other steps of the quest the victory does: "Supply Drop" (7443) has two holdouts of which one is
       enough, each a hidden step of its own beside the step the player sees;
     * `flyover` is a unit `creature_id` that flies along a Spline2 row (`spline`) at `speed` (m/s) from the use or the
       talk that starts it (only with `after_ms` in its `start`), for everybody to see, and is gone at its end (the ship that brings the crates of "Supply Drop");
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
+    * `marker` is 1 where it is fought at the step's second marker and not at its first;
+    * `also_at` lists the other places of a step that has several, each a fight of its own whose victory does the step: what
+      is different there (its `start`, `event`, `marker`, `points` and `waves`), the rest is the record's. "Primal
+      Transformation" (7924) has two platforms with a console each, and two players can fight on both at a time;
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
       step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
@@ -182,6 +187,9 @@ defmodule BezgelorData.QuestHoldouts do
   @typedoc "Where an attacker comes in: on the ground there, or at that height."
   @type point :: {float(), float()} | {float(), float(), float()}
 
+  @typedoc "What a holdout is known by: its QuestObjective, with a number for another place of the same step."
+  @type id :: pos_integer() | {pos_integer(), pos_integer()}
+
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used), `{:talk, creature2_id}` (talked to) or
@@ -189,10 +197,12 @@ defmodule BezgelorData.QuestHoldouts do
   `spawns`, the point it comes from, `{x, z}` (on the ground) or `{x, y, z}`, `{:any, points}` (one of them) or nil (at
   the place, or at the point drawn from the wave's `one_of` when that is not empty), and its
   `late_ms` how long after the others of the wave it comes. `at_marker?`: is the place the one
-  the step marks on the map?
+  the step marks on the map? `step_id` is the QuestObjective the victory does. `objective_id` is what the holdout is known
+  by, in its run, its timers and its signals: the same id, and `{step_id, 2}` for a step's second place (`also_at`).
   """
   @type t :: %{
-          objective_id: pos_integer(),
+          objective_id: id(),
+          step_id: pos_integer(),
           quest_id: pos_integer(),
           name: String.t(),
           event: pos_integer(),
@@ -211,7 +221,8 @@ defmodule BezgelorData.QuestHoldouts do
               places: [%{at: {float(), float(), float()}, yaw: float()}],
               thieves: [pos_integer()],
               carry: pos_integer(),
-              exit: {float(), float(), float()} | nil
+              exit: {float(), float(), float()} | nil,
+              walks: boolean()
             }
             | nil,
           also_does: [pos_integer()],
@@ -414,7 +425,7 @@ defmodule BezgelorData.QuestHoldouts do
   @spec all() :: [t()]
   def all, do: index().all
 
-  @doc "The holdout of a QuestObjective, or nil."
+  @doc "The holdout of a QuestObjective (at its first place, where it has several), or the one known by an `t:id/0`; or nil."
   @spec get(term()) :: t() | nil
   def get(objective_id), do: Map.get(index().by_objective, objective_id)
 
@@ -422,6 +433,10 @@ defmodule BezgelorData.QuestHoldouts do
   @spec starter(t()) :: pos_integer() | nil
   def starter(%{start: {how, creature_id}}) when how in [:use, :talk], do: creature_id
   def starter(_holdout), do: nil
+
+  @doc "Does using or talking to this unit start a holdout of the QuestObjective, at any of its places?"
+  @spec starts?(term(), pos_integer()) :: boolean()
+  def starts?(objective_id, creature_id), do: MapSet.member?(index().starts, {objective_id, creature_id})
 
   @doc "Is this QuestObjective a holdout the server runs?"
   @spec holdout?(term()) :: boolean()
@@ -463,7 +478,8 @@ defmodule BezgelorData.QuestHoldouts do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         all = load()
-        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1}), shown: shown(all)}
+        starts = for h <- all, unit = starter(h), into: MapSet.new(), do: {h.step_id, unit}
+        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1}), shown: shown(all), starts: starts}
         # (nothing is kept while the client's tables are not loaded)
         if all != [], do: :persistent_term.put({__MODULE__, :index}, index)
         index
@@ -489,7 +505,7 @@ defmodule BezgelorData.QuestHoldouts do
 
     with {:ok, body} <- File.read(path),
          {:ok, %{"holdouts" => records}} <- Jason.decode(body) do
-      records |> Enum.map(&holdout/1) |> Enum.reject(&is_nil/1) |> Enum.sort_by(& &1.objective_id)
+      records |> Enum.flat_map(&places/1) |> Enum.reject(&is_nil/1) |> Enum.sort_by(& &1.objective_id)
     else
       _ -> []
     end
@@ -504,6 +520,14 @@ defmodule BezgelorData.QuestHoldouts do
   """
   @spec from_record(map()) :: t() | nil
   def from_record(record), do: holdout(record)
+
+  # The plan of a record, and one for each other place of its step.
+  defp places(r) do
+    others =
+      for {other, n} <- Enum.with_index(r["also_at"] || [], 2), plan = holdout(Map.merge(r, other)), do: %{plan | objective_id: {plan.step_id, n}}
+
+    [holdout(r) | others]
+  end
 
   # nil when the client's tables lack the step or its event, or the step has no marker and the record does not give
   # both `world` and `place`.
@@ -523,6 +547,7 @@ defmodule BezgelorData.QuestHoldouts do
 
       %{
         objective_id: objective_id,
+        step_id: objective_id,
         quest_id: r["quest_id"],
         name: r["name"],
         event: r["event"] || objective.data,
@@ -589,9 +614,11 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
-  # The world and the place of the step's marker; the record's own for a step without one.
+  # The world and the place of the step's marker, its first or the record's `marker`; the record's own for a step without one.
   defp marker(objective, r) do
-    case Store.get_world_location(objective.worldLocationsIdIndicator00) do
+    row = if r["marker"] == 1, do: objective.worldLocationsIdIndicator01, else: objective.worldLocationsIdIndicator00
+
+    case Store.get_world_location(row) do
       {:ok, m} -> {:ok, m.worldId, [m.position0, m.position1, m.position2]}
       _ when is_map_key(r, "world") and is_map_key(r, "place") -> {:ok, r["world"], r["place"]}
       _ -> nil
@@ -626,7 +653,8 @@ defmodule BezgelorData.QuestHoldouts do
       places: for({place, yaw} <- Enum.zip(at, yaws), do: %{at: place(place), yaw: yaw}),
       thieves: thieves,
       carry: carry,
-      exit: i["exit"] && place(i["exit"])
+      exit: i["exit"] && place(i["exit"]),
+      walks: i["walks"] == true
     }
   end
 

@@ -431,6 +431,31 @@ defmodule BezgelorWorld.Quest.SupplyDropTest do
     refute dropped in crates(zone, @west)
   end
 
+  # (the recording: "runs east with it"; the spell that puts the crate over his head, 40060, has no row for his speed)
+  test "a thief runs out with a crate as fast as he ran in", %{id: id, zone: zone} do
+    for h <- [@exile.west, @dominion.west],
+        do: refute(Map.get(QuestHoldouts.get(h).items, :walks, false))
+
+    on_quest(id, 7443, [0, 0, 0, 0, 0, 0])
+    guid = enter_at(zone, id, @exile, near(@west, 2.0, 3.0))
+    light(zone, guid, @west_flare, @west)
+
+    assert eventually(fn -> living(zone, @scavenger, @west) != [] end, 25_000)
+    [%{entity: %{guid: thief}} = runner] = living(zone, @scavenger, @west)
+    own = CreatureCombat.running_pace(runner, System.monotonic_time(:millisecond))
+    exit = QuestHoldouts.get(@exile.west).items.exit
+    ways = fn -> for {_script, {:move_to, ^thief, to, pace}} <- actions(zone), do: {to, pace} end
+    # (each order by itself: the script's log keeps only the last of its actions)
+    assert [{crate, ^own}] = eventually(fn -> if ways.() != [], do: ways.() end, 2_000)
+    assert crate in for(place <- QuestHoldouts.get(@exile.west).items.places, do: place.at)
+
+    assert [^own] =
+             eventually(
+               fn -> with [] <- for({^exit, pace} <- ways.(), do: pace), do: nil end,
+               15_000
+             )
+  end
+
   test "a crate carried off is gone, and with the last one the holdout is lost", %{
     id: id,
     zone: zone
@@ -466,7 +491,7 @@ defmodule BezgelorWorld.Quest.SupplyDropTest do
     test "has the same units, places and waves, and its own giver's words" do
       for {exile, dominion} <- [{@exile.west, @dominion.west}, {@exile.east, @dominion.east}] do
         [e, d] = for id <- [exile, dominion], do: QuestHoldouts.get(id)
-        own = [:objective_id, :quest_id, :name, :lines, :also_does, :provenance, :basis]
+        own = [:objective_id, :step_id, :quest_id, :name, :lines, :also_does, :provenance, :basis]
         assert Map.drop(e, own) == Map.drop(d, own)
         assert d.quest_id == @dominion.quest
       end

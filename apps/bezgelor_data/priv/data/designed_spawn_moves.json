@@ -1864,6 +1864,139 @@
    "label": "Under Construction 1x1 - Protostar's Model Skyplot (quests 10525/10526 A Claim to Stake; retired: a talk to the Landscape Architect spawns it)",
    "basis": "derived: a retail recording (youtu.be/uv02rcsRDSE, 0:40-0:47) has no frame on the plot before the talk; it builds itself up at the talk and is gone once the next building stands. The capture was taken between the two. scripts/model_skyplot.ex spawns it at the same place.",
    "retire": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40031,
+   "from": [
+    5080.0,
+    -985.5,
+    -1818.0
+   ],
+   "retire": true,
+   "label": "Flamewalker Summoning Pit (quest 8006, Summoning Shutdown), the archive's place",
+   "basis": "derived: a recording shows one console there, a prop of the client's map (2403990), with this unit's name; it stands on that prop, 1.4 m from here (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 43720,
+   "from": [
+    3935.0,
+    -666.5,
+    -6528.0
+   ],
+   "retire": true,
+   "label": "Flamethrower (quest 6463, Showdown With Paxton), the Exiles' at the Dominion's place",
+   "basis": "derived: the archive keys a unit by its name, and the two quests' flamethrowers share one; the Dominion's, 43729, stands here (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38704,
+   "from": [
+    4270.0,
+    -911.0,
+    -1367.0
+   ],
+   "retire": true,
+   "label": "Exile Pioneer (quest 7744, Staying Hydrated), the first group's at the third group's place",
+   "basis": "derived: the archive keys a unit by its name, and the quest's pioneers share one; the third group's, 38707 and 40139, stand at its marker, where the recordings show two people and no more (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38704,
+   "from": [
+    4288.0,
+    -906.0,
+    -1386.0
+   ],
+   "retire": true,
+   "label": "Exile Pioneer (quest 7744, Staying Hydrated), the first group's at the third group's place",
+   "basis": "derived: as the one at 4270/-1367."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 27369,
+   "from": [
+    3966.0,
+    -667.0,
+    -6528.0
+   ],
+   "retire": true,
+   "label": "Corporal Harlock (quest 6159, Showdown With Harlock), the archive's sight of the one who is fought",
+   "basis": "derived: the archive keys a unit by its name; the Harlock of the fight is 27395, and comes when the gun is used. A recording shows the gun with nobody beside it (https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1725). The quest Meet the Team (6149) speaks with 27369 at Arcanus Base, where it stays."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29320,
+   "from": [
+    3937.0,
+    -667.0,
+    -6529.0
+   ],
+   "retire": true,
+   "label": "Private Paxton (quest 6463, Showdown With Paxton), the archive's sight of the one who is fought",
+   "basis": "derived: the archive keys a unit by its name; the Paxton of the fight is 29321, and comes when the flamethrower is used. A recording shows it with nobody beside it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=6451). The quest Meet the Team (6453) speaks with 29320 at Arcanus Base, where it stays."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44024,
+   "from": [
+    2907.0,
+    -576.08,
+    -6473.0
+   ],
+   "one_unit": true,
+   "retire": true,
+   "label": "Darktide Dragoon (quests 6164 and 6496, To the Dishonor), the archive's sight of the last wave's",
+   "basis": "derived: the archive keys a unit by its name; the Dragoon of the last wave is 44459. A recording shows the ring empty before the fight (https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498). The Anti-Gravity of the Situation (8668, 8729) counts 6 of 44024, of which 18 stay in Farside."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50149,
+   "from": [
+    2902.0,
+    -576.08,
+    -6477.0
+   ],
+   "retire": true,
+   "label": "Commander Durek (quest 6164, To the Dishonor), the archive's sight of the one who runs to the duel",
+   "basis": "derived: the archive keys a unit by its name (50149 is the arkship tutorial's hologram of him); the Durek of the fight is 44154, and this is a point of his way, Spline2 7873."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50149,
+   "from": [
+    2909.0,
+    -576.08,
+    -6442.0
+   ],
+   "retire": true,
+   "label": "Commander Durek (quest 6164, To the Dishonor), the archive's sight of the one who runs to the duel",
+   "basis": "derived: as the one at 2902/-6477."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 30877,
+   "from": [
+    2905.0,
+    -576.5,
+    -6525.0
+   ],
+   "retire": true,
+   "label": "Admiral Gelic Ironscale (quests 6164 and 6496, To the Dishonor), the archive's sight of the one of the duel",
+   "basis": "derived: the archive keys a unit by its name (30877 is the hologram of quest 6637 in Ellevar); the Ironscale of the duel is 72186, and this is a point of his way in, Spline2 7875."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 30877,
+   "from": [
+    2950.0,
+    -565.5,
+    -6540.0
+   ],
+   "retire": true,
+   "label": "Admiral Gelic Ironscale (quests 6164 and 6496, To the Dishonor), the archive's sight of the one of the duel",
+   "basis": "derived: as the one at 2905/-6525; this is a point of the way he flees, Spline2 7876 (https://www.youtube.com/watch?v=qH9foYuzoBc&t=4565)."
   }
  ]
 }

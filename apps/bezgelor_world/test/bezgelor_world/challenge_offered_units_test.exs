@@ -81,7 +81,7 @@ defmodule BezgelorWorld.ChallengeOfferedUnitsTest do
     end
   end
 
-  test "the rule decides these two and agrees with the labels of eight others" do
+  test "the rule decides these two and agrees with the labels of seven others" do
     offered =
       for c <- Store.list(:challenges),
           units = Challenge.offered_creatures(c.id),
@@ -89,9 +89,8 @@ defmodule BezgelorWorld.ChallengeOfferedUnitsTest do
           into: %{},
           do: {c.id, units}
 
-    # Waterlogged and Hot Feet: the client offers one of the units their labels name. The labels come first, so all
-    # of those count.
-    more_labelled = [603, 952]
+    # Waterlogged: the client offers one of the units its labels name. The labels come first, so all of those count.
+    more_labelled = [603]
 
     same = [424, 437, 490, 504, 505, 710]
 

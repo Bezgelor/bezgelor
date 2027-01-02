@@ -172,10 +172,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
           assert is_nil(h.defend_attacked)
         end
 
+        # The attackers of "Staying Hydrated" and "Surveyor Support" go for the players, as the recordings show, and not for
+        # the crates: no attack of theirs costs a crate anything.
+        players_only? = h.objective_id in [14_223, 14_267]
+        if players_only?, do: assert(is_nil(h.defend_attacked), h.name)
+
         # The recording of "Primal Extraction" shows its attackers go for the player, and none for the drill.
         if h.quest_id == 6995, do: assert(is_nil(h.defend_attacked))
 
-        if (h.defend != [] or h.defend_starter) and is_nil(h.followers) and h.quest_id != 6995 do
+        if (h.defend != [] or h.defend_starter) and is_nil(h.followers) and not players_only? and
+             h.quest_id != 6995 do
           assert %{shares: shares, spells: spells} = h.defend_attacked,
                  "#{h.name}, #{h.objective_id}: no cost"
 

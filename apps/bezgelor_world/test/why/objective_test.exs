@@ -188,7 +188,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)
-      step = Enum.find_index(info.objectives, &(&1.id == holdout.objective_id))
+      step = Enum.find_index(info.objectives, &(&1.id == holdout.step_id))
 
       {:ok, result} =
         Objective.explain(holdout.quest_id, step, snap(%{log: in_progress(holdout.quest_id)}))
@@ -246,6 +246,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
           16_341 -> "at Altar Focus."
+          # (the crystals' chest, which each side has in a hold of its own: the step marks one for both)
+          id when id in [9_513, 9_988] -> "at #{creature_name(27_979)}."
           # (the last of the four journals, not the device's areas the step marks)
           id when id in [18_396, 18_400] -> "at #{creature_name(63_334)}."
           id when id in [13_973, 14_619] -> "at Luring Flare."

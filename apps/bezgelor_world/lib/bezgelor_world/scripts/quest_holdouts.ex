@@ -18,9 +18,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Frozen Dinners" when the Signal Flare is used, "Electrical Disturbance" after the World Destroyer Control Panel is
   used, not at once (its record's `after_ms`, 2.75 s; until that is over neither another use nor a player at its place
   starts it),
-  "A Rose Forgotten" when the last of her journals is read,
-  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
-  loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
+  "A Rose Forgotten" when the last of her journals is read, "Primal Transformation" when the Experimental Console of one
+  of its two platforms is used,
+  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time
+  (of a step with several places, its record's `also_at`, one at each), loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
   a player of this map loses them when the quest is turned in or dropped.
@@ -40,7 +41,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts", "Rescuing the Chief Mineralogist"),
   using it again starts one.
 
-  It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061, 1421, 1658 and 2997; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing, nor does
   another unit of the creature where the step has a place of its own (`BezgelorWorld.Quest.StepPlaces`: the last of the
@@ -66,7 +67,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1421, 1658, 2997]
 
   alias BezgelorCore.Spline
   alias BezgelorData.{QuestHoldouts, Store}
@@ -147,14 +148,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
   @doc """
-  A line of holdout `h`, to be said by the one at this place where it is by somebody who is there from its start
-  (`leavers`): the same creature can be at another holdout too (Tender Kaiya at two of her stones, for different players).
+  A line of holdout `h`, to be said by the one who was put at this place where it is by somebody who is there from its
+  start (`leavers`), wherever they have run to since: the same creature can be at another holdout too (Tender Kaiya at two
+  of her stones, for different players).
   """
   @spec by_onlooker(map(), map(), Context.t()) :: map()
   def by_onlooker(line, h, ctx) do
     case Enum.find(Map.get(h, :leavers, []), &(&1.on == :start and &1.creature_id == line.creature_id)) do
       %{at: at} ->
-        units = for u <- Context.creatures(ctx, line.creature_id), Context.distance(u.position, at) <= @onlooker_m, do: u.guid
+        units =
+          for u <- Context.creatures(ctx, line.creature_id),
+              Context.distance(u.spawn_position || u.position, at) <= @onlooker_m,
+              do: u.guid
+
         Map.put(line, :by, List.first(units, []))
 
       nil ->
@@ -229,7 +235,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     begun =
       for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
           kind in kinds(how),
-          not StepPlaces.elsewhere?(h.objective_id, unit[:position]),
+          not StepPlaces.elsewhere?(h.step_id, unit[:position]),
           in_turn?(ctx, guid, h),
           h.objective_id not in s.away,
           do: h
@@ -1055,6 +1061,6 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # The step's index in its quest.
   defp step(h) do
     with {:ok, info} <- Info.get(h.quest_id),
-         do: Enum.find_index(info.objectives, &(&1.id == h.objective_id))
+         do: Enum.find_index(info.objectives, &(&1.id == h.step_id))
   end
 end
