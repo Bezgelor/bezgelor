@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   alias BezgelorCore.AI
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.{CreatureManager, Faction}
+  alias BezgelorWorld.{CreatureManager, CreatureViewers, Faction}
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Zone.FallDamage
 
@@ -399,7 +399,7 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   # Nothing cast the Snow Devil's spell: a player walked through it.
   test "in a zone: a Snow Devil throws a player who comes near, and they fall safely" do
     zone = start_zone()
-    # It is there before the player, whose client is told of it as they come in.
+    # It is there before the player, whose client has it.
     {:ok, devil} = CreatureManager.spawn_creature(1, {5.0, 0.0, 0.0}, zone)
 
     :ok =
@@ -413,7 +413,9 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
         |> Map.put(:spawn_def, %{faction1: 0, faction2: 0, entity_type: 0})
       end)
 
-    guid = enter(zone, connection(), luck: false)
+    client = connection()
+    CreatureViewers.add(devil, client)
+    guid = enter(zone, client, luck: false)
     <<cast_id::little-32, _::bits>> = await_spell_start(@snow_devil_throw, 5_000)
     assert move(@snow_devil_throw).id in await_go(cast_id, guid)
 
