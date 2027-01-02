@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Zone.RelicMuseumDisplaysTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Zone.VisibilityGates
 
   # The Loftite Crystal Skull pedestal, captured at the objective's marker 42271 (creature_spawns.json, world 51).
@@ -51,6 +52,125 @@ defmodule BezgelorWorld.Zone.RelicMuseumDisplaysTest do
     assert tech.quest_id == 9092
   end
 
+  test "a display faces as the captured pedestal it stands on (#3225)" do
+    # Blue Horizon Museum, world 51: the display and its pedestal (creature_spawns.json).
+    pairs = [
+      {53_570, 53_434},
+      {53_740, 53_739},
+      {53_757, 53_756},
+      {53_817, 53_816},
+      {53_847, 53_838},
+      {53_850, 53_848},
+      {53_853, 53_877},
+      {53_860, 53_859}
+    ]
+
+    for {display, pedestal} <- pairs do
+      assert [%{rotation: [yaw | _]}] = displays(51, display)
+
+      assert_in_delta yaw,
+                      captured_yaw(51, pedestal),
+                      0.01,
+                      "display #{display} on pedestal #{pedestal}"
+    end
+  end
+
+  test "in the museum of Illium the displays face the middle of the hall, from both sides (#3225)" do
+    # The markers on the pedestals (WorldLocation2 42140, 42208, 42356; 42307, 42355, 42353, 42279).
+    for display <- [53_612, 53_704, 53_841] do
+      assert [%{rotation: [yaw | _]}] = displays(22, display)
+      assert_in_delta yaw, :math.pi() / 2, 0.01
+    end
+
+    for display <- [53_814, 53_843, 53_857, 53_824] do
+      assert [%{rotation: [yaw | _]}] = displays(22, display)
+      assert_in_delta yaw, -:math.pi() / 2, 0.01
+    end
+  end
+
+  test "the pedestals placed in the museum of Illium face as the relics on them (#3225)" do
+    pairs = [
+      {53_612, 53_610},
+      {53_824, 53_803},
+      {53_814, 53_813},
+      {53_841, 53_834},
+      {53_843, 53_836},
+      {53_857, 53_856}
+    ]
+
+    for {display, pedestal} <- pairs do
+      assert [%{rotation: [yaw | _]}] = displays(22, display)
+      assert [%{rotation: [below | _]}] = displays(22, pedestal)
+      assert_in_delta below, yaw, 0.01, "pedestal #{pedestal} under display #{display}"
+      assert_in_delta abs(below), :math.pi() / 2, 0.01
+    end
+  end
+
+  defp captured_yaw(world, creature_id) do
+    {:ok, zone} = BezgelorData.Store.get_creature_spawns(world)
+
+    [yaw | _] =
+      for kind <- [:creature_spawns, :object_spawns, :resource_spawns],
+          s <- Map.get(zone, kind, []),
+          s[:creature_id] == creature_id,
+          do: hd(s.rotation)
+
+    yaw
+  end
+
+  # {quest, pedestal, display} of every filled display: the pedestal is the unit the quest's one objective names.
+  defp exhibits do
+    for {_world, spawns} <- DesignedSpawns.all(), %{switch: :museum_displays} = s <- spawns do
+      {:ok, %{objectives: [%{data: pedestal}]}} = Info.get(s.quest_id)
+      {s.quest_id, pedestal, s.creature_id}
+    end
+  end
+
+  defp log(quests) do
+    %QuestLog{
+      quests:
+        Map.new(quests, fn {id, state, progress} ->
+          {id,
+           %{id: id, state: QuestLog.state(state), flags: 0, objectives: [progress], reset: nil}}
+        end)
+    }
+  end
+
+  # The creatures of a relic a player with this log sees, of its pedestal and its display.
+  defp seen(log, pedestal, display) do
+    creatures =
+      for {id, guid} <- [{pedestal, 1}, {display, 2}],
+          into: %{},
+          do: {guid, %{entity: %{creature_id: id}, spawn_def: %{}}}
+
+    zone = %{creatures: creatures}
+    hidden = VisibilityGates.hidden(zone, VisibilityGates.index(zone), log)
+    for {id, guid} <- [{:pedestal, 1}, {:display, 2}], not MapSet.member?(hidden, guid), do: id
+  end
+
+  test "each of the 16 relics shows its pedestal or its display, never both" do
+    exhibits = exhibits()
+    assert length(exhibits) == 16
+
+    for {quest, pedestal, display} <- exhibits do
+      seen = &seen(log(&1), pedestal, display)
+      assert {quest, seen.([])} == {quest, [:pedestal]}
+      assert {quest, seen.([{quest, :accepted, 0}])} == {quest, [:pedestal]}
+      assert {quest, seen.([{quest, :achieved, 1}])} == {quest, [:display]}
+      assert {quest, seen.([{quest, :completed, 1}])} == {quest, [:display]}
+    end
+  end
+
+  test "a pedestal the player still has to use stays when another relic's quest opened its display" do
+    # 53850's gate (23936) names 9148 beside its own quest 9147.
+    assert seen(log([{9148, :completed, 1}, {9147, :accepted, 0}]), 53_848, 53_850) == [
+             :pedestal,
+             :display
+           ]
+
+    assert seen(log([{9148, :completed, 1}, {9147, :completed, 1}]), 53_848, 53_850) == [:display]
+  end
+
   test "the switch museum_displays: false takes the relic displays out and leaves the pedestals" do
     Application.put_env(:bezgelor_world, :museum_displays, false)
 
@@ -58,6 +178,7 @@ defmodule BezgelorWorld.Zone.RelicMuseumDisplaysTest do
     assert displays(22, 53_612) == []
     assert VisibilityGates.gate(53_739) == nil
     assert VisibilityGates.gate(53_756) == nil
+    assert VisibilityGates.gate(53_610) == nil
 
     # The pedestals stay: they are the Illium fix's placements and are not under this switch.
     assert [_ | _] = displays(51, 53_739) ++ displays(22, 53_610)

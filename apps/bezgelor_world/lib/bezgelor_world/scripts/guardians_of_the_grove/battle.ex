@@ -750,7 +750,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     for {tag, unit} <- units(ctx),
         reduce: %{strain: [], sproutlings: [], primals: [], constructs: [], anti_primals: []} do
       field ->
-        walking? = Map.get(s.arrivals, tag, 0) > now(ctx)
+        walking? = Map.get(s.arrivals, tag, now(ctx)) > now(ctx)
 
         case tag do
           {:strain, wave, quadrant, _} ->

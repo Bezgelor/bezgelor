@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Zone.BrokenWeaponTest do
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, ServiceHooks}
 
   # A level-35 two-handed weapon (Item2Family 2) whose item stats give assault and support
-  # rating (`ItemProperties.properties/1`: 35 => 2894.36, 36 => 964.79).
+  # rating (`ItemProperties.properties/1`: 35 => 2923.59, 36 => 974.53).
   @weapon 66_980
   @weapon_slot 16
 

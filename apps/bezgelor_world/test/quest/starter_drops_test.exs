@@ -283,7 +283,7 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
     # asks it, so a player never holds an item the log refuses.
     test "no starter item drops that the accept would refuse for another quest's sake" do
       drops = all_drops()
-      assert length(drops) == 87
+      assert length(drops) == 91
 
       asking =
         for {creature, quest, item} <- drops,
@@ -306,7 +306,7 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       # The list in docs/design/designed-values.md, "Quest starter drops".
       assert Enum.sort(asking) ==
                [4793, 5477, 5939, 6364, 6366, 6510, 6642, 7026, 7349, 7385, 7678, 7880, 7881] ++
-                 [8088, 8134, 8845, 9042, 9291, 9293, 9404, 9412, 10_607, 10_608]
+                 [8088, 8134, 8845, 8958, 8959, 9042, 9291, 9293, 9404, 9412, 10_607, 10_608]
     end
 
     test "another creature drops no starter item" do

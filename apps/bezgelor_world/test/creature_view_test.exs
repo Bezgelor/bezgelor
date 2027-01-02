@@ -66,6 +66,35 @@ defmodule BezgelorWorld.CreatureViewTest do
     refute self() in CreatureViewers.viewers(near)
   end
 
+  test "a unit the zone comes to keep from the player while they enter is not sent" do
+    at = {10_000.0, 0.0, 10_000.0}
+    {:ok, guid} = CreatureManager.spawn_creature(1, at, @world)
+    in_view = CreatureManager.get_creatures_in_range(@world, at, 200.0)
+
+    # A zone that names the unit only at the second asking.
+    zone =
+      spawn_link(fn ->
+        for answer <- [MapSet.new(), in_view, MapSet.new([guid])] do
+          receive do
+            {:"$gen_call", from, _request} -> GenServer.reply(from, answer)
+          end
+        end
+      end)
+
+    {packets, session} = CreatureView.enter_world(%{entity_guid: 1}, zone, at)
+    assert packets == []
+    assert MapSet.size(session.visible_creatures) == 0
+    assert session.hidden_creatures == MapSet.new([guid])
+  end
+
+  test "a creature at peace comes into view with no combat state and no target" do
+    {:ok, _} = CreatureManager.spawn_creature(1, {11_000.0, 0.0, 11_000.0}, @world)
+    {packets, _session} = CreatureView.enter_world(%{}, @world, {11_000.0, 0.0, 11_000.0})
+
+    refute List.keymember?(packets, :server_unit_entered_combat, 0)
+    refute List.keymember?(packets, :server_entity_target_unit, 0)
+  end
+
   test "ignores creatures in other worlds" do
     {:ok, _other} = CreatureManager.spawn_creature(1, {12_000.0, 0.0, 12_000.0}, @world + 1)
     {packets, session} = CreatureView.enter_world(%{}, @world, {12_000.0, 0.0, 12_000.0})

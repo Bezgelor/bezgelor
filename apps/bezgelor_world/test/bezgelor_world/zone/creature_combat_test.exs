@@ -981,6 +981,140 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       end
     end
 
+    # An idle creature with its back to the player, who stands 2 m behind it (forward is -Z at yaw 0).
+    defp idle_yeti(ai \\ & &1) do
+      {guid, cs} = yeti()
+
+      cs =
+        update_in(cs.creatures[guid], fn c ->
+          %{c | ai: ai.(AI.new(@origin, wander_enabled: false))} |> Map.drop([:announced_target, :leash_position])
+        end)
+
+      {guid, cs}
+    end
+
+    @behind {0.0, 0.0, 2.0}
+
+    # GitHub #1502: a creature stunned from behind flipped round to the stunner on its next tick.
+    for {name, cc} <- [stun: 0, knockdown: 8], order <- [:hit_first, :state_first] do
+      test "#{name} from behind on an idle creature (#{order}): it turns to the player when it is free, not before" do
+        now = System.monotonic_time(:millisecond)
+        {guid, cs} = idle_yeti()
+        hit = &Creatures.enter_combat(&1, guid, @target, now)
+        held = &Creatures.apply_aura(&1, guid, cc_aura(unquote(cc), 3_000), now)
+        cs = if unquote(order) == :hit_first, do: cs |> hit.() |> held.(), else: cs |> held.() |> hit.()
+
+        cs = Enum.reduce(1..11, cs, fn i, cs -> tick(cs, guid, target_at(@behind), now + 250 * i) end)
+        assert CreatureCombat.incapacitated?(cs.creatures[guid], now + 2_750)
+        turns = flush_facing(guid)
+        away? = fn turn -> match?({:set_rotation, yaw} when abs(yaw) < 0.01, turn) end
+        assert Enum.all?(turns, away?), inspect(turns)
+        assert_in_delta elem(cs.creatures[guid].entity.rotation, 0), 0.0, 0.01
+
+        cs = Creatures.expire_auras(cs, now + 3_100)
+        _ = tick(cs, guid, target_at(@behind), now + 3_100)
+        assert flush_facing(guid) == [{:face_unit, @target}]
+      end
+    end
+
+    # East, then south: the first leg takes five seconds. The creature carries the rotation of the path's end.
+    defp walking_yeti(now) do
+      path = [@origin, {10.0, 0.0, 0.0}, {10.0, 0.0, 10.0}]
+      {guid, cs} = idle_yeti(&AI.start_wander(&1, path, 10_000, now - 1_000))
+      {guid, put_in(cs.creatures[guid].entity.rotation, {:math.pi(), 0.0, 0.0})}
+    end
+
+    test "a creature stunned as it walks keeps the way it was walking" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = walking_yeti(now)
+
+      cs = Creatures.apply_aura(cs, guid, cc_aura(@stun, 3_000), now)
+      cs = Creatures.enter_combat(cs, guid, @target, now)
+      cs = Enum.reduce(1..8, cs, fn i, cs -> tick(cs, guid, target_at(@behind), now + 250 * i) end)
+
+      east = -:math.pi() / 2
+      turns = flush_facing(guid)
+      assert turns != []
+      east? = fn turn -> match?({:set_rotation, yaw} when abs(yaw - east) < 0.01, turn) end
+      assert Enum.all?(turns, east?), inspect(turns)
+      assert_in_delta elem(cs.creatures[guid].entity.rotation, 0), east, 0.01
+    end
+
+    # The stun alone starts no fight: the walk ends on the creature's next tick, and the hit comes after that.
+    test "a creature stunned as it walks, and hit once it has stopped, keeps the way it was walking" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = walking_yeti(now)
+      cs = put_in(cs.creatures[guid], Map.merge(cs.creatures[guid], %{wander: %{}, wander_at: nil}))
+
+      cs = Creatures.apply_aura(cs, guid, cc_aura(@stun, 3_000), now)
+      cs = Creatures.hold_wander(cs, guid, now + 100)
+      assert cs.creatures[guid].ai.state == :idle
+      cs = Creatures.enter_combat(cs, guid, @target, now + 500)
+      cs = Enum.reduce(3..8, cs, fn i, cs -> tick(cs, guid, target_at(@behind), now + 250 * i) end)
+
+      east = -:math.pi() / 2
+      east? = fn turn -> match?({:set_rotation, yaw} when abs(yaw - east) < 0.01, turn) end
+      turns = flush_facing(guid)
+      assert turns != [] and Enum.all?(turns, east?), inspect(turns)
+      assert_in_delta elem(cs.creatures[guid].entity.rotation, 0), east, 0.01
+    end
+
+    test "a creature killed as it walks lies the way it was walking" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = walking_yeti(now)
+      cs = update_in(cs.creatures[guid], &Map.merge(&1, %{template: %{respawn_time: 60_000}, respawn_timer: nil}))
+
+      {{:ok, :killed, _}, cs} = Creatures.damage(cs, guid, @target, 1_000_000, now)
+      assert_in_delta elem(cs.creatures[guid].entity.rotation, 0), -:math.pi() / 2, 0.01
+    end
+
+    test "a creature stunned before it has turned to its new target keeps facing the old one" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      other = @target + 1
+      players = target_at({2.0, 0.0, 0.0}) |> Map.put(other, target_at(@behind)[@target])
+
+      cs = tick(cs, guid, players, now)
+      assert {:face_unit, @target} in flush_facing(guid)
+
+      # The other player's hits have made them the target; the creature has not been told to face them yet.
+      cs =
+        update_in(cs.creatures[guid].ai, &%{&1 | target_guid: other, threat_table: %{@target => 1, other => 1_000}})
+
+      cs = Creatures.apply_aura(cs, guid, cc_aura(@stun, 3_000), now + 250)
+      at = cs.creatures[guid].entity.position
+      cs = Enum.reduce(2..8, cs, fn i, cs -> tick(cs, guid, players, now + 250 * i) end)
+      assert [{:set_rotation, yaw}] = flush_facing(guid)
+      assert_in_delta yaw, BezgelorCore.Telegraph.angle_to(at, {2.0, 0.0, 0.0}), 0.05
+
+      cs = Creatures.expire_auras(cs, now + 3_400)
+      _ = tick(cs, guid, players, now + 3_400)
+      assert {:face_unit, other} in flush_facing(guid)
+    end
+
+    # A state applied some other way than `apply_aura/4`: its next tick finds it (`freeze_facing/3`).
+    test "a creature found stunned before it has turned to its new target keeps facing the old one" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      other = @target + 1
+      players = target_at({2.0, 0.0, 0.0}) |> Map.put(other, target_at(@behind)[@target])
+      cs = tick(cs, guid, players, now)
+      flush_facing(guid)
+
+      aura = Map.merge(cc_aura(@stun, 3_000), %{applied_at: now + 100, expires_at: now + 3_100})
+      threat = %{@target => 1, other => 1_000}
+
+      cs =
+        update_in(cs.creatures[guid], fn c ->
+          Map.put(%{c | ai: %{c.ai | target_guid: other, threat_table: threat}}, :auras, %{aura.effect_unique_id => aura})
+        end)
+
+      cs = Enum.reduce(1..6, cs, fn i, cs -> tick(cs, guid, players, now + 250 * i) end)
+      at = cs.creatures[guid].entity.position
+      assert [{:set_rotation, yaw}] = flush_facing(guid)
+      assert_in_delta yaw, BezgelorCore.Telegraph.angle_to(at, {2.0, 0.0, 0.0}), 0.05
+    end
+
     test "a chasing creature that is stunned stops and holds its heading" do
       now = System.monotonic_time(:millisecond)
       {guid, cs} = yeti()

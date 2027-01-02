@@ -3,13 +3,14 @@
 Source of each boss's kit: the Abilities tab of its archived Jabbithole page (Spell4 ids; reference), the spells' own casts, telegraphs and
 cooldowns (derived), the mechanics the research notes name (docs/dungeons/malgrave-trail.md, [WOA]); cadences and thresholds are ours
 (guess). Health: the archived pages (reference). The adventure's creatures have one Creature2 row for both difficulties (the level differs:
-45 and 50), so the veteran difference is the tuning (health), not other rows.
+45 and 50), so the veteran difference is the tuning (health), the level of what they throw or call, and the abilities, phases and values written
+for veteran, not other rows.
 """
 from malgrave_common import *  # noqa: F401,F403
 from malgrave_common import ab, ph, nv, N, V, ids, JH, JHP  # noqa: E402,F401
 from crimelords_common import health, tuning, hazard, signal_map, encounter_block, jh_basis  # noqa: E402
 from crimelords_bosses import boss as _boss, hz  # noqa: E402,F401
-from crimelords_kits import kit_abilities  # noqa: E402,F401
+from crimelords_kits import kit_abilities, lingers  # noqa: E402,F401
 
 WOA_ = 'https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail'
 
@@ -29,7 +30,7 @@ def gurk_and_murk():
                               'A lane down the boss\'s facing (a unit that casts at the target\'s place is not needed: the lane starts at the caster)', jitter=2000))
         else:
             special.append(ab('Reckless Charge', 39352, 14000, 26000, 'random_player', 'derived (Spell4 39352 "Murk & Gurk - Malgrave Adventures": 3 s cast, a 3 m circle at the target, proxy 39420: forced move and knockdown 2 s) / guess (that Murk casts it; cadence)',
-                              'Murk charges the marked place: a unit on the player casts the telegraph', hazard=hz(3800), jitter=2000))
+                              'Murk charges the marked place: a unit on the player casts the telegraph', hazard=hz(lingers(39352)), jitter=2000))
         e = boss(key, name, ids(cid), slug, slug + '-veteran', objective=None, role='boss',
                  notes='One of the two Blacksun Bash Brothers, the final bosses of the Malgrave Trail (reference: archived Jabbithole Gurk / Murk, Group Prime, 1,137,139 / 1,663,332; ' + WOA_ + ': "no special skills other than telegraphs").',
                  abilities=special, drop=(), first=7000, every=18000, aa_override=[65952, 65953], armor=2, boss_key=key,
@@ -57,7 +58,7 @@ def elemental_horror():
 def dreglord():
     phases = [ph(1, 100, 'derived', 'Opening'), ph(2, 50, 'guess', 'Below half he lobs mortars faster (guess: Mortar is his signature)')]
     faster = [ab('Mortar (below half)', 66100, 3000, 9000, 'random_player', 'derived (Spell4 66100) / guess (a second Mortar rotation in the second phase)', 'Below half he lobs mortars faster',
-                 hazard=hz(2800), phases=[2], jitter=1500)]
+                 hazard=hz(6400), phases=[2], jitter=1500)]   # (its last bomb hits at 5.9 s)
     return boss('dreglord', 'Blisterbone Dreglord (Blisterbone Staging Grounds)', ids(19818), 'blisterbone-dreglord-24', 'blisterbone-dreglord-24-veteran', objective=181, abilities=faster,
                 notes='The heart of the Blisterbone threat (reference: archived Jabbithole Blisterbone Dreglord, Group Superior, 521,809 / 764,752): Mortar, Longshot, Shell Storm, Plasma Shot, Burning Flames, Bleed.',
                 phases=phases, first=7000, every=15000, armor=1, drop=('Bleed', 'Burning Flames'), aa_override=[65717],
@@ -76,7 +77,7 @@ def obmar():
 
 
 def stormmother():
-    adds = {'spawn': 19524, 'count': nv(1, 2), 'radius': 6.0, 'tag': 'stormcallers', 'attack': True, 'level': nv(45, 50), 'faction': 854, 'experience': nv(2, 4)}
+    adds = {'spawn': 19524, 'count': 1, 'radius': 6.0, 'tag': 'stormcallers', 'attack': True, 'level': nv(45, 50), 'faction': 854, 'experience': 2}
     phases = [ph(1, 100, 'derived', 'Opening'), ph(2, 60, 'guess', 'Stormcallers answer her (the outpost\'s Murgh come to the Stormmother; thresholds ours)', on_enter=[adds]),
               ph(3, 30, 'guess', 'Another Stormcaller', on_enter=[adds])]
     return boss('stormmother', 'Skywing Stormmother (Skywing Outpost)', ids(34427), 'skywing-stormmother-24', 'skywing-stormmother-24-veteran', objective=800,

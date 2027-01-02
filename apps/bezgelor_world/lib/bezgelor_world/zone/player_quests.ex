@@ -88,14 +88,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
   client got at login (`QuestLog.seed/2`). A call of a live event that is over is left out
-  (`QuestLog.withdraw_closed_calls/1`).
+  (`QuestLog.withdraw_closed_calls/1`), and an imbuement quest whose item is not worn is set aside
+  (`imbuements_changed/1`).
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
     {:ok, log, _events} =
       id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
 
-    %{log | seed: Map.get(character, :daily_seed)}
+    %{set_aside_unworn(log, id) | seed: Map.get(character, :daily_seed)}
   end
 
   def load(_character), do: QuestLog.new()
@@ -455,6 +456,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  # The client offers no quest it has in progress, so one that asks for a quest the log holds has lost it: it was
+  # told Mentioned after Accepted, say, and lists the quest as a missed call for good (GitHub #3152). It is told
+  # again where the quest stands, and why the accept did nothing.
+  defp accept_run(info, quest_id, {:error, :already_in_progress} = result, ctx) do
+    {info, said} = run(info, :accept, quest_id, result, ctx)
+    standing = for {:send, packet} <- QuestLog.standing(log(info), quest_id), do: player(packet)
+    {info, standing ++ said}
+  end
+
   defp accept_run(info, quest_id, result, ctx), do: run(info, :accept, quest_id, result, ctx)
 
   # Whether the bags hold every item the turn-in gives: what it takes back (the pushed quest items)
@@ -706,20 +716,75 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   Give the imbuement quests the worn items ask for and the log does not have, and
   finish any that is ready (`BezgelorWorld.Imbuements`). A quest done before for
   another item is taken again: the progress is each item's own.
+
+  An open imbuement quest is in the log only while an item that asks for it is worn. Without one it could not move
+  (`imbuement_worn?/2`), so it is set aside (`QuestLog.set_aside/2`), and it is back as it was when such an item is worn
+  again.
   """
   @spec imbuements_changed(map()) :: {map(), outbound()}
   def imbuements_changed(info) do
-    # With nothing worn that asks for an imbuement quest, or none but quests that are under way, there is nothing to
-    # give or to finish, and the equipment is not read: this runs in the zone for every looted item.
-    accepted = QuestLog.state(:accepted)
-    log = log(info)
+    # This runs in the zone for every looted item, so it looks at what is worn in memory, and the equipment is read only
+    # when a quest is to be given or finished.
+    case known_worn(character_id(info)) do
+      {:ok, items} ->
+        {info, moved} = follow_worn(info, items)
 
-    if Enum.any?(worn_items(info), fn item ->
-         quest_id = Imbuements.next_quest(item)
-         quest_id != nil and QuestLog.quest_state(log, quest_id) != accepted
-       end),
-       do: give_and_complete(info),
-       else: {info, []}
+        {info, given} =
+          if quest_due?(log(info), items), do: give_and_complete(info), else: {info, []}
+
+        {info, moved ++ given}
+
+      :error ->
+        {info, []}
+    end
+  end
+
+  # Does an item ask for an imbuement quest on offer that is not under way?
+  defp quest_due?(log, items) do
+    accepted = QuestLog.state(:accepted)
+
+    Enum.any?(items, fn item ->
+      quest_id = Imbuements.next_quest(item)
+      quest_id != nil and QuestLog.quest_state(log, quest_id) != accepted
+    end)
+  end
+
+  defp follow_worn(info, items) do
+    case move_imbuements(log(info), items) do
+      {_log, []} -> {info, []}
+      {log, events} -> run(info, :imbuements, 0, {:ok, log, events})
+    end
+  end
+
+  # The log with the open imbuement quests that no worn item asks for set aside, and those set aside that one asks for
+  # taken up again. An item asks for its next quest whether it is broken or not and whether the quest is on offer or not.
+  defp move_imbuements(log, items) do
+    asked = Imbuements.next(items)
+
+    off =
+      for id <- open_imbuements(log),
+          not is_map_key(asked, id),
+          do: &QuestLog.set_aside(&1, id)
+
+    on = for {id, _quest} <- log.set_aside, is_map_key(asked, id), do: &QuestLog.take_up(&1, id)
+
+    Enum.reduce(off ++ on, {log, []}, fn move, {log, events} ->
+      {:ok, log, more} = move.(log)
+      {log, events ++ more}
+    end)
+  end
+
+  defp open_imbuements(log),
+    do: for(%{id: id} <- QuestLog.active(log), Imbuements.quest?(id), do: id)
+
+  # A log just loaded, as `imbuements_changed/1` would have it. Most have no such quest, and nothing is read for them.
+  defp set_aside_unworn(log, character_id) do
+    with [_ | _] <- open_imbuements(log),
+         {:ok, items} <- known_worn(character_id) do
+      log |> move_imbuements(items) |> elem(0)
+    else
+      _ -> log
+    end
   end
 
   defp give_and_complete(info) do
@@ -806,19 +871,26 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # What is worn, from `BezgelorDb.WornCache`; [] without a character or on error, as `worn/1`.
   defp worn_items(info) do
-    case character_id(info) do
-      id when is_integer(id) -> BezgelorDb.WornCache.equipped(id)
-      _ -> []
+    case known_worn(character_id(info)) do
+      {:ok, items} -> items
+      :error -> []
     end
+  end
+
+  # The same, where nothing worn is not the same as not known.
+  defp known_worn(id) when is_integer(id) do
+    {:ok, BezgelorDb.WornCache.equipped(id)}
   rescue
     error ->
-      Logger.debug("No equipment for character #{character_id(info)}: #{Exception.message(error)}")
-      []
+      Logger.debug("No equipment for character #{id}: #{Exception.message(error)}")
+      :error
   catch
     :exit, reason ->
-      Logger.debug("No equipment for character #{character_id(info)}: #{inspect(reason)}")
-      []
+      Logger.debug("No equipment for character #{id}: #{inspect(reason)}")
+      :error
   end
+
+  defp known_worn(_id), do: :error
 
   # A step of an imbuement quest counts only while an item asking for it next is worn.
   defp imbuement_worn?(info, quest_id),
@@ -1336,7 +1408,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # The items a creature drops that no table names (`BezgelorData.Store.creature_item_drops/1`): the
   # Humanoid Skull the pikes of the Bloodfire Blood Ritual ask for, from the Deadwind and Shadeleaf
-  # humanoids that an archived page saw dropping it. A kill rolls the page's share as its chance and
+  # humanoids that an archived page saw dropping it, and the Animal Skull they take as well, from the
+  # animals of Deradune (a guess). A kill rolls the entry's chance and
   # gives one, only while the player holds none (a designed value, docs/design/designed-values.md,
   # "Creature item drops").
   defp item_drops(info, creature_id) do
@@ -1345,9 +1418,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         []
 
       drops ->
-        held = held_items(info)
-
-        for %{item_id: item_id, chance: chance} <- drops,
+        for {:ok, held} <- [held_items(info)],
+            %{item_id: item_id, chance: chance} <- drops,
             not MapSet.member?(held, item_id),
             :rand.uniform() < chance,
             do: {item_id, 1}
@@ -1362,9 +1434,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
       starter ->
         log = log(info)
-        held = held_items(info)
 
-        for {quest_id, item_id} <- starter,
+        for {:ok, held} <- [held_items(info)],
+            {quest_id, item_id} <- starter,
             starter_wanted?(log, quest_id),
             starter_suits?(info, quest_id),
             starter_open?(quest_id, before),
@@ -1400,6 +1472,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # tooth the Zubblehead drops, whose entry asks that 9041 is not Accepted. Read after the kill, 9041 is Achieved, the
   # tooth dropped, and the same bounty was handed in twice (GitHub #2350). Any other kind of condition is left to the
   # accept.
+  #
+  # The halves of other bounties name each other as alternatives instead ("Topple the Colossus": 5160 from Thermock Hold's
+  # board, 8958 from Hagus's rib, #233): one in the log or done shuts the other out (`QuestLog.shut_out_by/3`).
   defp starter_open?(quest_id, before) do
     case Info.get(quest_id) do
       {:ok, info_q} ->
@@ -1462,11 +1537,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # The item ids in the player's bags.
+  # The item ids in the player's bags, or that they could not be read (`Zone.Stored`): what is asked of them is then
+  # not known, so a kill drops nothing the player might hold.
   defp held_items(info) do
     case character_id(info) do
-      nil -> MapSet.new()
-      id -> id |> Inventory.load() |> Inventory.items() |> MapSet.new(& &1.item_id)
+      nil -> {:ok, MapSet.new()}
+      id -> Stored.read("bags", id, fn -> id |> Inventory.load() |> Inventory.items() |> MapSet.new(& &1.item_id) end)
     end
   end
 
@@ -2096,6 +2172,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       else: {info, []}
   end
 
+  @doc "The hidden tallies of the player's checklists take the units done since (`QuestLog.tally/1`)."
+  @spec tally(map()) :: {map(), outbound()}
+  def tally(info), do: run(info, :tally, 0, QuestLog.tally(log(info)))
+
   @doc "Does an accepted quest of the player have a SpellSuccess objective, or a launch step, for Spell4 `spell4_id`?"
   @spec has_spell_objective?(map(), non_neg_integer()) :: boolean()
   def has_spell_objective?(info, spell4_id) do
@@ -2107,42 +2187,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end)
   end
 
-  # KillCreature (2) and KillCreature2 (46): `data` is the Creature2 to kill.
-  @kill_creature_types [2, 46]
-
   # A step the cast of `spell4_id` does; not one a script does itself (the Sense of Sylvan Test of Spirit 7023).
   defp cast_step?(o, spell4_id),
     do:
       o.type in @spell_success_types and o.data == spell4_id and
         not BezgelorWorld.Script.Registry.owned_objective?(o.id)
-
-  @doc """
-  The Creature2 ids that hide in a unit of `creature_id` and come out when the player's spell
-  `spell4_id` searches it: in an accepted quest with a SpellSuccess objective of that spell whose
-  TargetGroup holds the unit, a kill objective, still unfinished, whose `targetGroupIdRewardPane`
-  is that same group and whose own creature is not in it. "Flush the Ambush" (6625): "Use the
-  Decloaking Grenade to flush out $m(creature=30600) hiding in $m(creature=31054)" (12521, Spell4
-  34684) and "Kill $m(creature=30600) hiding in $m(creature=31054)" (10299) both name TargetGroup
-  3570, the Suspicious Bushes; the accepted text says "lob the decloaking grenade to reveal any
-  ambushers in hiding. Should any emerge, execute them." Designed (docs/design/designed-values.md,
-  Quests); the zone puts them out (`Zone.Instance`).
-  """
-  @spec hidden_in(map(), non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
-  def hidden_in(info, spell4_id, creature_id) do
-    groups = Relations.target_groups(creature_id)
-
-    for {quest, info_q} <- accepted_quests(log(info)),
-        search <- info_q.objectives,
-        search.type in @spell_success_types and search.data == spell4_id and
-          search.target_group != 0 and search.target_group in groups,
-        {kill, progress} <- Enum.zip(info_q.objectives, quest.objectives),
-        kill.type in @kill_creature_types and kill.target_group == search.target_group and
-          is_integer(kill.data) and kill.data > 0 and
-          search.target_group not in Relations.target_groups(kill.data) and
-          progress < Info.max_progress(kill),
-        uniq: true,
-        do: kill.data
-  end
 
   @doc """
   The player's standing with `faction` is `amount` (BezgelorWorld.Progress):
@@ -2327,10 +2376,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # account's one free OmniBit was spent (report 1283). Designed (docs/design/designed-values.md).
   defp store_items_owned(info, info_q) do
     with [_ | _] = steps <- Enum.filter(info_q.objectives, &ObjectiveRules.store_stand_in?/1),
-         id when is_integer(id) <- character_id(info) do
-      held = held_items(info)
-      titles = owned_titles(id)
-
+         id when is_integer(id) <- character_id(info),
+         {:ok, held} <- held_items(info),
+         {:ok, titles} <- Stored.read("titles", id, fn -> owned_titles(id) end) do
       done =
         for o <- steps,
             Enum.any?(
@@ -3311,6 +3359,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The Snowshadow Energy Cages of "Freedom at Snowshadow" (5315): in the recording of the quest a hacked cage stays, its
   # field out (its first Creature2 animation priority reads its bit). Without the unit the client drew the map's own, shut.
   def kept_when_used?(20_427), do: true
+  # The Psionic Portal Dynamos of "Psychic Rescue in Progress" (9063, 9122): in the recording of the quest the console stays
+  # beside the couch, before and after the way through the portal it opens.
+  @psionic_dynamos [60_192, 60_193]
+  def kept_when_used?(creature_id) when creature_id in @psionic_dynamos, do: true
 
   # The four test animals of "Some Testing Required" (5057): in the recording of the quest they stay before Vikmos once
   # fed, the two that died too, until the hand-in.
@@ -3340,9 +3392,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
 
+  # The Cargo Lifter of "Swapping Troubles" (7003): in a recording of the quest it still floats there, empty, once the eggs
+  # are picked up.
+  def kept_when_used?(33_699), do: true
+
   # The Info Column of "Escape from Junction Snowshadow" (5112): in two recordings of the quest it stays as it is once the code
   # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
   def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
+
+  # Arvine Moonleaf's grave marker of "In Memory" (8813): the flowers the client shows once the step is done (46635,
+  # prerequisite 18875) lie at it.
+  def kept_when_used?(46_632), do: true
 
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
@@ -3373,6 +3433,110 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       _ ->
         false
     end
+  end
+
+  @doc """
+  Does the client show the unit of `creature_id` done for this player by itself, from their quest
+  log? Both must hold:
+
+    * it no longer offers the unit: its activation gate (`prerequisiteIdAnimState`) fails, or the
+      quest step the row names (`questAnimStateId`, `questAnimObjectiveIndex`) is not the one the
+      player is on. The client reads that step before it offers a unit (0x1405a8b30: the quest
+      Accepted and the objective active, 0x140550c00; index 0xFFFFFFFF asks for the quest alone);
+    * the look it draws (the first animation priority that has a sequence and whose condition holds)
+      is another than the one it drew before the quest's steps were done, so the unit's look tells
+      the player it is done.
+
+  The Shadeleaf Weavers of quest 5796 (10137, #1434) lie wounded (State_Wounded_Ground_03 under
+  30182) in place of kneeling, the Circuit Switches of Servicing Circuitry (73498, 74745, 74746,
+  #1861) play AP_State0_Idle in place of AP_State3_Idle. A look that reads the checklist bit alone
+  is not one of these (`done_look?/1`, the Trapped Scanbot 25036), nor is a vehicle's: the player
+  leaves in it (the Stinger 20169).
+  """
+  @spec done_look_shown?(map(), non_neg_integer()) :: boolean()
+  def done_look_shown?(info, creature_id) do
+    with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id),
+         true <- Map.get(creature, :unitVehicleId) in [0, nil],
+         log = log(info),
+         true <- closed_by_client?(creature, log),
+         [_ | _] = steps <- look_steps(creature) do
+      drawn_look(creature, log) != drawn_look(creature, reopened(log, steps))
+    else
+      _ -> false
+    end
+  end
+
+  @any_objective 0xFFFFFFFF
+
+  # The client's own check of the row before it offers the unit (`done_look_shown?/2`). A gate the
+  # server cannot decide (the checklist bit) does not close it.
+  defp closed_by_client?(creature, log) do
+    gate = Map.get(creature, :prerequisiteIdAnimState)
+    quest_id = Map.get(creature, :questAnimStateId) || 0
+
+    Prerequisite.decide(gate, %{quests: log}) == false or
+      (quest_id > 0 and
+         case Map.get(creature, :questAnimObjectiveIndex) do
+           @any_objective -> QuestLog.quest_state(log, quest_id) != QuestLog.state(:accepted)
+           index -> not QuestLog.objective_active?(log, quest_id, index)
+         end)
+  end
+
+  # The sequence the client's animation priorities give the unit for this quest log.
+  defp drawn_look(creature, log) do
+    Enum.find_value(0..4, fn i ->
+      sequence = Map.get(creature, :"modelSequenceIdAnimationPriority0#{i}") || 0
+
+      if sequence > 0 and
+           Prerequisite.met?(Map.get(creature, :"prerequisiteIdPriority0#{i}"), %{quests: log}),
+         do: sequence
+    end)
+  end
+
+  # What of the quest log the unit's look reads: `{quest, nil}` for a quest's state (type 6),
+  # `{quest, index}` for one of its steps (43 active, 68 complete).
+  defp look_steps(creature) do
+    0..4
+    |> Enum.flat_map(&prerequisite_steps(Map.get(creature, :"prerequisiteIdPriority0#{&1}"), 4))
+    |> Enum.uniq()
+  end
+
+  defp prerequisite_steps(id, depth) when id in [0, nil] or depth == 0, do: []
+
+  defp prerequisite_steps(id, depth) do
+    case BezgelorData.Store.get_prerequisite(id) do
+      {:ok, row} ->
+        Enum.flat_map(0..2, fn i ->
+          object = Map.get(row, :"objectId#{i}")
+
+          case Map.get(row, :"prerequisiteTypeId#{i}") do
+            6 -> [{object, nil}]
+            type when type in [43, 68] -> [{object, Map.get(row, :"value#{i}")}]
+            11 -> prerequisite_steps(object, depth - 1)
+            _ -> []
+          end
+        end)
+
+      _ ->
+        []
+    end
+  end
+
+  # The log as it was before these steps were done: their quests Accepted, the steps at nothing.
+  defp reopened(log, steps) do
+    Enum.reduce(steps, log, fn {quest_id, index}, log ->
+      case log.quests do
+        %{^quest_id => quest} ->
+          objectives =
+            if index, do: List.replace_at(quest.objectives, index, 0), else: quest.objectives
+
+          quest = %{quest | state: QuestLog.state(:accepted), objectives: objectives}
+          %{log | quests: Map.put(log.quests, quest_id, quest)}
+
+        _ ->
+          log
+      end
+    end)
   end
 
   defp prerequisite_reads_bit?(id, depth), do: checklist_conditions(id, depth) != []
@@ -3435,6 +3599,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec kill_drops(map(), non_neg_integer(), term()) :: [{non_neg_integer(), pos_integer()}]
   def kill_drops(info, creature_id, unit_key) do
+    for o <- wanted_drops(info, creature_id, unit_key),
+        pieces <- KillDrops.bags(o, creature_id),
+        do: {o.data, pieces}
+  end
+
+  @doc """
+  What falls off `unit` for the player to pick up as a hit takes it down to `health`, for the steps its kill would leave
+  something for (`kill_drops/3`), when it is mined (`KillDrops.mined?/1`).
+  """
+  @spec mined_drops(map(), map(), number(), term()) :: [{non_neg_integer(), pos_integer()}]
+  def mined_drops(info, %{creature_id: creature_id} = unit, health, unit_key) do
+    with [_ | _] = bags <- KillDrops.mined_bags(unit, unit.health, health) do
+      for o <- wanted_drops(info, creature_id, unit_key), pieces <- bags, do: {o.data, pieces}
+    end
+  end
+
+  # The steps, one for each item, that a kill of the unit leaves something for.
+  defp wanted_drops(info, creature_id, unit_key) do
     log = log(info)
     groups = MapSet.new(Relations.target_groups(creature_id))
 
@@ -3448,7 +3630,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           imbuement_worn?(info, quest.id),
           do: o
 
-    for o <- Enum.uniq_by(wanted, & &1.data), pieces <- KillDrops.bags(o, creature_id), do: {o.data, pieces}
+    Enum.uniq_by(wanted, & &1.data)
   end
 
   @doc "Does an active step of the player's accepted quests collect virtual item `virtual_id`?"
@@ -3562,19 +3744,26 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The Snowblower Power Suits of Snowblower Stoppage (10034, 10035) too: the jumpstarts are a button of the suit's bar,
   # and the quest has a step of its own for it, "Re-equip the Snowblower Power Suit ... if it's removed" (the optional
   # 19133 and 21155). The suit belongs to the city's quest and stays there (`Scripts.SnowblowerSuitCity`, #3059).
-  @power_suits [70_902, 72_523]
+  # And the Anti-Primal Custodial Suit and its Charger of Anti-Primal Antics (10014): the suit comes off by its button or by a
+  # death, and the client shows both units through the collecting (`Scripts.AntiPrimalAntics`, #3872).
+  @power_suits [70_902, 72_523, 70_436, 70_437]
   # And the polymorph potions of Crafty Critter (8910): the polymorph ends when the player enters combat, and the step
   # after says "Drink Viscous Polymorph Potion, then trigger Explosives". The client offers each while its own step or
   # the next is active and the player is not under it (Creature2 `prerequisiteIdAnimState` 27923, 27925).
   @polymorph_potions [50_364, 50_369]
   # And the Projectionbot Supplies of 6346 and 6440: every later step is done with the bot
   # (`BezgelorWorld.Quest.RemoteProbes`). And the Flank Tanks of 7664 and 8054, for who comes back without one
-  # (`BezgelorWorld.Quest.FlankTanks`).
+  # (`BezgelorWorld.Quest.FlankTanks`). And the panel of a colour game: its own step is the first of the quest, and a
+  # session that ran out of time is begun again there (`BezgelorWorld.Scripts.DataMining`).
 
+  # So does a vehicle to board with an ability for its rider (`Mounts.vehicle_bar/1`): boarding the Deadrock Patrol
+  # Copter (37464) does "Hop onto a Deadrock Patrol Copter" (8132), and the 30 inmates of the next step are gassed
+  # from its seat, on as many flights as it takes (#1384).
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
     (creature_id in @delivery_uniforms or creature_id in @power_suits or
        BezgelorWorld.Quest.RemoteProbes.supply?(creature_id) or BezgelorWorld.Quest.FlankTanks.activator?(creature_id) or
-       creature_id in @polymorph_potions or vehicle_unit?(creature_id)) and
+       BezgelorWorld.Scripts.DataMining.panel?(creature_id) or creature_id in @polymorph_potions or
+       vehicle_unit?(creature_id) or BezgelorWorld.Zone.Mounts.vehicle_bar(%{creature_id: creature_id}) != nil) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()

@@ -211,6 +211,15 @@ is the client's, from one hit circle to the other, and the server measures from 
 advances the objective itself too (42691 has a QuestAdvanceObjective row for 8166) is marked `advances_step`: the
 server then counts its unit only.
 
+A thirteenth rule is the third for an area: the spell's area, not its cast, is for the objective's own TargetGroup. "Use
+your Focused Totality of Willpower on the Captive Dominion Citizens" (Psychic Rescue in Progress 9063, QuestObjective
+16356: ActivateTargetGroup on TargetGroup 8007) and its Exile twin (9122, 16479, TargetGroup 8374) name captives with
+nothing to press. Spell4 56427 and 60935 "Focused Totality of Willpower" (tooltip, 1.5 s, 10 m, an Activate on the units
+its telegraph takes) are tagged with the quests, granted by no table and have no cast group; their Spell4Bases'
+`targetGroupIdAoeGroup` are 8007 and 8374. The rule: a quest-tagged, tooltip-bearing, ungranted Spell4 without a cast
+group, with an Activate effect on its telegraph's units (targetFlags 4), whose AoE group is the `data` TargetGroup of an
+ActivateTargetGroup objective of that quest, is that objective's ability. It finds these two and no other.
+
 The reach (`radius`, derived): how near one of the objective's units a cast must be. The client's
 own check is only the InSubZone prerequisite: the spell targets its caster (Spell4TargetMechanics
 1, targetType 0 Self), so its targetMaxRange (5 m for 34493, the value of 16,635 Spell4 rows)
@@ -269,6 +278,8 @@ SPELL_SUCCESS = {11, 13, 35, 36}
 VEHICLE_BARS = (265, 271)
 # Spell4Effects targetFlags: the cast's primary target, and the units of its telegraph.
 AT_TARGET = 0x02 | 0x04
+# Spell4Effects targetFlags of a row for the units the spell's telegraph takes, and for no other.
+TELEGRAPH_UNITS = 0x04
 # The shortest reach the twelfth rule gives (metres; ours, see the docstring).
 SHORTEST_REACH = 5.0
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
@@ -382,6 +393,37 @@ def cast_group_abilities(spell, base, quest, objectives, groups, with_activate):
                 'radius': float(spell.get('targetMaxRange') or 0) or None,
                 'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
             })
+    return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
+def own_area_abilities(spells, bases, effects_of, granted, quests, objectives):
+    """Ability entries for a spell whose area is for the TargetGroup of an ActivateTargetGroup objective (the
+    thirteenth rule)."""
+    found = []
+    for spell in spells:
+        quest = quests.get(quest_tag(spell))
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        group = base.get('targetGroupIdAoeGroup')
+        if (not quest or not group or base.get('targetGroupIdCastGroup') or spell['ID'] in granted
+                or not spell.get('localizedTextIdActionBarTooltip')
+                or not any(e['effectType'] == ACTIVATE and e.get('targetFlags') == TELEGRAPH_UNITS
+                           for e in effects_of.get(spell['ID'], []))):
+            continue
+        for key in OBJECTIVE_KEYS:
+            objective = objectives.get(quest[key] or 0)
+            if objective and objective['type'] == ACTIVATE_TARGET_GROUP and objective['data'] == group:
+                found.append({
+                    'quest_id': quest['ID'],
+                    'objective_id': objective['ID'],
+                    'spell4_id': spell['ID'],
+                    'provenance': 'derived',
+                    'basis': ('Spell4 %d is tagged Q%d, has a player tooltip, is granted by no table and has no cast '
+                              'group; the Activate effect of its telegraph is for its AoE group, TargetGroup %d, the '
+                              'group ActivateTargetGroup objective %d names' %
+                              (spell['ID'], quest['ID'], group, objective['ID'])),
+                    'radius': float(spell.get('targetMaxRange') or 0) or None,
+                    'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
+                })
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
 
@@ -1151,6 +1193,9 @@ def build(db):
     abilities.extend(a for a in only_way_abilities(spells.values(), bases, effects_of, granted, quests, objectives,
                                                    groups, creatures, with_activate,
                                                    conditions)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in own_area_abilities(spells.values(), bases, effects_of, granted, quests, objectives)
                      if a['objective_id'] not in linked)
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(v for k, v in sorted(BY_HAND.items()) if k not in linked)

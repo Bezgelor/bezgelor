@@ -14,8 +14,12 @@ defmodule BezgelorWorld.Loot.Rules do
     * **credits** are free for all and split evenly between the members near
       whoever picks them up;
     * **free for all**: anyone in the party;
-    * **round robin**: the next member in turn (a counter per group) has it
-      alone for `round_robin_ffa_after_ms`, then anyone;
+    * **round robin**: the next member in turn has it alone for
+      `round_robin_ffa_after_ms`, then anyone. The turn is the member's whose
+      last one is longest ago (one who had none comes first, and who starts is
+      drawn), so the drops are
+      even by count, and who was away for some kills neither leaves a gap nor
+      is owed more than the next turn;
     * **need before greed**: everyone rolls (Need, Greed or Pass) within
       `roll_time_ms`; need beats greed, then the higher roll (1-100); a tie is
       decided by a further draw; a missed roll is a pass; if all pass, the
@@ -23,6 +27,9 @@ defmodule BezgelorWorld.Loot.Rules do
     * **master**: only the master looter (the group leader) can assign it, to
       a member near the corpse; after `master_ffa_after_ms`, or if the master
       leaves, anyone;
+    * a party of **one** (the group's others are elsewhere, or dead) has nobody
+      to roll against and nobody to assign to: need before greed and master are
+      free for all then;
     * **personal** (no rule of the group's): its owner alone, for as long as it
       lies there.
 
@@ -57,36 +64,40 @@ defmodule BezgelorWorld.Loot.Rules do
   def rule_for(quality, settings) do
     if quality >= Map.get(settings, :loot_threshold, 3),
       do: rule_name(Map.get(settings, :loot_rule_threshold, 2)),
-      else: rule_name(Map.get(settings, :loot_rule, 0))
+      else: rule_name(Map.get(settings, :loot_rule, 1))
   end
 
   @doc """
   The initial state of a drop for `members` (the party's guids, ordered):
   `%{rule, can_loot (MapSet), state (:open | :rolling | :master), master,
   rolls, ffa_at, owned_by}` (`owned_by`: the player a personal drop belongs
-  to, else nil), and the round-robin counter after it.
+  to, else nil), and the round robin's turns after it: who had one, the
+  latest first (`opts.round_robin`, none yet when it is missing). `opts.rand`
+  draws between the members who had none (`:rand.uniform/0` when it is missing).
   """
-  @spec open(rule(), [non_neg_integer()], map()) :: {map(), non_neg_integer()}
+  @spec open(rule(), [non_neg_integer()], map()) :: {map(), [non_neg_integer()]}
   def open(rule, members, opts) do
     now = Map.fetch!(opts, :now)
-    counter = Map.get(opts, :round_robin, 0)
+    # (a zone that ran before the turns were a list has a number here: no member's guid)
+    turns = opts |> Map.get(:round_robin, []) |> List.wrap()
+    rule = if match?([_], members) and rule in [:need_before_greed, :master], do: :ffa, else: rule
     base = %{rule: rule, master: nil, rolls: %{}, roll_deadline: nil, ffa_at: nil, owned_by: nil}
 
     case rule do
       :ffa ->
-        {Map.merge(base, %{can_loot: MapSet.new(members), state: :open}), counter}
+        {Map.merge(base, %{can_loot: MapSet.new(members), state: :open}), turns}
 
       {:personal, guid} ->
-        {Map.merge(base, %{can_loot: MapSet.new([guid]), state: :open, owned_by: guid}), counter}
+        {Map.merge(base, %{can_loot: MapSet.new([guid]), state: :open, owned_by: guid}), turns}
 
       :round_robin ->
-        owner = Enum.at(members, rem(counter, max(length(members), 1)))
+        owner = next_in_turn(members, turns, Map.get(opts, :rand, &:rand.uniform/0))
 
         {Map.merge(base, %{
            can_loot: MapSet.new(List.wrap(owner)),
            state: :open,
            ffa_at: now + Map.fetch!(opts, :round_robin_ffa_after_ms)
-         }), counter + 1}
+         }), [owner | List.delete(turns, owner)]}
 
       :need_before_greed ->
         {Map.merge(base, %{
@@ -94,7 +105,7 @@ defmodule BezgelorWorld.Loot.Rules do
            state: :rolling,
            roll_deadline: now + Map.fetch!(opts, :roll_time_ms),
            rollers: MapSet.new(members)
-         }), counter}
+         }), turns}
 
       :master ->
         master = Map.get(opts, :master)
@@ -105,10 +116,18 @@ defmodule BezgelorWorld.Loot.Rules do
              state: :master,
              master: master,
              ffa_at: now + Map.fetch!(opts, :master_ffa_after_ms)
-           }), counter}
+           }), turns}
         else
-          {Map.merge(base, %{can_loot: MapSet.new(members), state: :open}), counter}
+          {Map.merge(base, %{can_loot: MapSet.new(members), state: :open}), turns}
         end
+    end
+  end
+
+  # A member without a turn yet (drawn when there are several), else the one whose last turn is longest ago.
+  defp next_in_turn(members, turns, rand) do
+    case Enum.reject(members, &(&1 in turns)) do
+      [] -> turns |> Enum.reverse() |> Enum.find(&(&1 in members))
+      new -> Enum.at(new, min(trunc(rand.() * length(new)), length(new) - 1))
     end
   end
 
@@ -143,7 +162,7 @@ defmodule BezgelorWorld.Loot.Rules do
 
   def rolls_complete?(_entry), do: false
 
-  @doc "A roller left: their roll is a pass."
+  @doc "A roller left: a roll they have not made is a pass; one they have made stands."
   @spec remove_roller(map(), non_neg_integer()) :: map()
   def remove_roller(%{state: :rolling} = e, guid) do
     if MapSet.member?(e.rollers, guid) and not Map.has_key?(e.rolls, guid),

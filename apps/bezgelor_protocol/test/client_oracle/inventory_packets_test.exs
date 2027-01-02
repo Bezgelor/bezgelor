@@ -216,6 +216,23 @@ defmodule BezgelorProtocol.ClientOracle.VendorPacketsTest do
     })
   end
 
+  test "ServerBuybackItemUpdated: a crafted item with runes" do
+    stored = %{
+      circuit: %{
+        "props" => [34, 29, 0, 0, 0],
+        "mults" => [1.0625, 0.875],
+        "apsp" => 1,
+        "apsp_max" => 5,
+        "core" => 13_940
+      },
+      runes: %{"slots" => [1, 4, 6], "installed" => [22_000, 0, 22_001]}
+    }
+
+    check(:server_buyback_item_updated, ServerBuybackItemUpdated, %ServerBuybackItemUpdated{
+      item: @buyback |> Map.put(:item_id, 1_137) |> Map.put(:stored, stored)
+    })
+  end
+
   test "ServerBuybackItems (0x00BC)" do
     check(:server_buyback_items, ServerBuybackItems, %ServerBuybackItems{
       items: [@buyback, %{@buyback | unique_id: 4, currencies: [{1, 5}, {2, 9}]}]

@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Matching.Rewards do
   always and shows no limit: `GetReward` reads the match type, the difficulty and
   the level, no "received" mark. Whether retail's server limited it is not known.
   The random normal dungeon's once-a-day reward is another one, of the reward
-  rotations (`BezgelorWorld.Rewards.Rotations`).
+  rotations (`rotation_content/2`, `BezgelorWorld.Rewards.Rotations`).
 
   Actions are in the format of `BezgelorWorld.Zone.PlayerQuests.reward/2`.
   """
@@ -45,6 +45,15 @@ defmodule BezgelorWorld.Matching.Rewards do
       _ -> []
     end
   end
+
+  @dungeon 1
+  # MatchTypeRewardRotationContent's only row: match type 1, its random normal content 46, none for random veteran.
+  @random_normal_dungeon 46
+
+  @doc "The RewardRotationContent of finishing `match` through the random queue, or nil: a normal dungeon's alone."
+  @spec rotation_content(map(), boolean()) :: pos_integer() | nil
+  def rotation_content(%{match_type: @dungeon, difficulty: 0}, true), do: @random_normal_dungeon
+  def rotation_content(_match, _random?), do: nil
 
   # What the Content Finder shows a character of `level` for the row.
   defp shown(row, level) when level < @level_cap do

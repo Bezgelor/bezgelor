@@ -98,10 +98,14 @@ defmodule BezgelorWorld.Zone.VisibilityGatesRecheckTest do
     def checklist_hidden(creatures, gates, log) do
       for {unit, c} <- creatures,
           {gate, idx} <- [gate(gates, unit, c)],
-          not Prerequisite.met?(gate, %{quests: log, checklist_idx: idx}),
+          not met?(gate, %{quests: log, checklist_idx: idx}),
           into: MapSet.new(),
           do: unit
     end
+
+    # (a designed unit's `gone_with`: there until it is met)
+    defp met?({:not, gate}, view), do: not Prerequisite.met?(gate, view)
+    defp met?(gate, view), do: Prerequisite.met?(gate, view)
 
     defp gate(gates, unit, c) do
       case Map.get(gates, c.entity.creature_id) do

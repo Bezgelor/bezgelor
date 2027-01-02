@@ -25,6 +25,10 @@ defmodule BezgelorWorld.ScriptCase do
     map's instance (`%{kind: :tutorial, ...}`: the instance data's spawns load);
     `load_timeout:` how long a big world (a city's thousands of spawns) may take
     to load before `start_zone/1` returns (10 s by default, as `Instance.info/1`).
+    `shared_database: true` for a test whose database connection is shared
+    (`BezgelorDb.DataCase.checkout_sandbox/1`): the zone uses that one. Without it the
+    test and its zone get a connection of their own, on which the character's writer
+    (`BezgelorDb.WriteBehind`) and the zone's tasks do not find a character of the test.
   * `connection/0` - a fake player connection: every packet sent to it is
     forwarded to the test as `{:sent, opcode, payload, verdict}`, where the
     verdict is the client oracle's (`:ok` when the oracle isn't available).
@@ -71,7 +75,7 @@ defmodule BezgelorWorld.ScriptCase do
 
     {:ok, pid} = InstanceSupervisor.start_instance(world_id, instance_id, zone_data)
     ExUnit.Callbacks.on_exit(fn -> InstanceSupervisor.stop_instance(world_id, instance_id) end)
-    allow_database(pid)
+    unless opts[:shared_database], do: allow_database(pid)
     # Wait for the spawns and scripts to load (handle_continue); a caller that names its own
     # `load_timeout` waits that long first (a city's load passes the default call timeout), then
     # `await_loaded/1` asks again if the machine is slow.
@@ -402,9 +406,49 @@ defmodule BezgelorWorld.ScriptCase do
     |> Enum.filter(&(&1.entity.creature_id == creature_id))
   end
 
+  @doc """
+  The boss who won: the same unit, home at `anchor`, out of the fight, at full health and open to be hit again (no
+  shield, not passive) within `timeout` ms. Returns the creature.
+  """
+  def home_again(zone, guid, anchor, timeout \\ 10_000) do
+    eventually(
+      fn ->
+        with %{ai: %{state: state}, entity: entity} = c when state not in [:combat, :evade, :dead] <-
+               Instance.get_creature(zone, guid),
+             flags = Map.get(c, :script_flags) || %{},
+             true <- entity.health == entity.max_health,
+             true <-
+               Map.get(flags, :invulnerable, false) == false and
+                 Map.get(flags, :passive, false) == false,
+             true <- BezgelorWorld.Script.Context.distance(entity.position, anchor) < 1.0 do
+          c
+        else
+          _ -> nil
+        end
+      end,
+      timeout
+    )
+  end
+
   @doc "Damage a creature as `attacker`."
   def damage(zone, guid, attacker, amount),
     do: Instance.damage_creature(zone, guid, attacker, amount)
+
+  @doc """
+  Put `players` in the fight with `enemy`: each hits it once, for one point (the first for 100, so that it turns to them).
+
+  For every player whose health a test reads, once all of them have entered. Who is on nobody's threat list is out of combat
+  and heals half a percent of their MAXIMUM health every quarter second (`regenerate_players`, `Zone.Instance`). With the
+  millions a test gives them that is more than any hit: a hit reads as a miss, and a check that somebody was spared holds
+  though they were hit.
+  """
+  def join_fight(zone, enemy, players) do
+    for {player, n} <- Enum.with_index(List.wrap(players)) do
+      {:ok, :damaged, _} = damage(zone, enemy, player, if(n == 0, do: 100, else: 1))
+    end
+
+    :ok
+  end
 
   @doc """
   Press the Scientist's Scan key once (ClientPathScientistDismissScanbotPathAction, 0x015F, which
@@ -434,6 +478,26 @@ defmodule BezgelorWorld.ScriptCase do
     after
       250 -> if Process.alive?(test), do: scan_presses(zone, guid, test), else: :ok
     end
+  end
+
+  @doc """
+  Put a player into the Void for 3.5 s (Void Slip 58428, GitHub #1039). Returns a function that says whether they are
+  still there.
+  """
+  def slip_into_void({world, instance} = zone, player) do
+    Instance.cast_spell(zone, player, %{
+      spell4_id: 58_428,
+      target_id: player,
+      user_initiated: false
+    })
+
+    in_the_void? = fn ->
+      state = GenServer.call(Instance.via_tuple(world, instance), :get_state)
+      BezgelorWorld.Zone.PlayerAuras.planes(state.player_info[player]) == {4, 4}
+    end
+
+    if not eventually(in_the_void?, 2_000), do: raise("not in the Void")
+    in_the_void?
   end
 
   @doc "Poll `fun` until it returns a truthy value or `timeout` passes; returns the value (or false)."

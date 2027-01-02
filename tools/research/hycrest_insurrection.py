@@ -1208,7 +1208,7 @@ def kits():
     out.append(kit('dominion-shocktrooper', 'Dominion Shocktrooper', 17858, [('Slashing Strikes', 66353, 6000, 14000, 'target'), ('Feet of Fury', 66354, 10000, 12000, 'target')], auto=[65715, 65716], page='dominion-shocktrooper-33'))
     out.append(kit('dominion-guardbot', 'Dominion Guardbot', 49118, [('Chain Gun', 66148, 5000, 11000, 'target'), ('Default Attack Sequence', 66352, 9000, 15000, 'target')], auto=[65735], page='dominion-guardbot-33'))
     for cid in (50465, 50466, 17824):
-        out.append(kit('dominion-scientist-%d' % cid, 'Dominion Scientist', cid, [('Flametorch', 66020, 6000, 12000, 'target'), ('Napalm Grenade', 66273, 10000, 18000, 'random_player', hz(HAZARD, 5200, 1.0))], auto=[65717], page='dominion-scientist-33'))
+        out.append(kit('dominion-scientist-%d' % cid, 'Dominion Scientist', cid, [('Flametorch', 66020, 6000, 12000, 'target'), ('Napalm Grenade', 66273, 10000, 18000, 'random_player', hz(HAZARD, 8600, 1.0))], auto=[65717], page='dominion-scientist-33'))
     out.append(kit('suppression-specialist', 'Suppression Specialist', 17742, [('Suppressing Flames', 32258, 1500, 6000, 'target')], auto=False, stationary=True, page='suppression-specialist-33'))
     out.append(kit('suppression-sniper', 'Suppression Sniper', 26360, [('Snipe', 27324, 2500, 8000, 'random_player')], auto=False, stationary=True, page='suppression-sniper-33'))
     out.append(kit('rapid-response-commando', 'Rapid Response Commando', 50378, [('Flametorch', 66020, 6000, 12000, 'target')], auto=[65717], page='rapid-response-commando-33'))
@@ -1562,6 +1562,7 @@ def definitions():
                   '(' + EL + '; ' + ML + ' gives 30 and 35: the sources disagree and the first is kept, and InstancePortal 96\'s expected completion time is 30 minutes, derived). '
                   '5239 holds unless a player dies (the achievements "Hycrest Survivalist" and "Insurrection Master"; no points: guess that the medal does not depend on deaths). Thresholds 5000 / 7500 / 10000.'),
     })
+    INTRO_PAY = ' It pays nothing itself (no_pay, designed): it is a talk and a briefing with no fight, before the adventure (419) begins.'
     for ev, st in STAGES.items():
         d = DEFS[ev]
         e = {'id': ev, 'name': '%s (Hycrest Insurrection)' % st['name'], 'start': {'kind': 'script'}, 'scope': 'instance'}
@@ -1577,8 +1578,10 @@ def definitions():
                 e[key] = d[key]
         if d.get('locations'):
             e['locations'] = d['locations']
+        if ev == 418:
+            e['no_pay'] = True
         e['provenance'] = 'guess'
-        e['basis'] = ('designed. ' + BASIS[ev] + (' Reward tier: any contribution is the top tier (guess: "blue gear at each regroup", ' + ML + ').' if ev not in (418, 445) else ''))
+        e['basis'] = ('designed. ' + BASIS[ev] + (INTRO_PAY if ev == 418 else '') + (' Reward tier: any contribution is the top tier (guess: "blue gear at each regroup", ' + ML + ').' if ev not in (418, 445) else ''))
         events.append(e)
     return events
 

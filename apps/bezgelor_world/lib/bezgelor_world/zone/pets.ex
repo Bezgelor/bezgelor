@@ -31,6 +31,12 @@ defmodule BezgelorWorld.Zone.Pets do
       instead (`pet_rotation/1`). Otherwise follow the owner, staying within 5 m of
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
+    * **Players** (GitHub #4293): a player is a target as a creature is, by order and by stance, where the owner may
+      hurt them: the opponent of an active duel and the other team of a running match (`player_target/3`). The Stop command
+      holds a bot off all of them until its next order, a change of stance, the end of the duel or match, or, for the
+      player who strikes the owner, that blow (`stopped?/4`). Never
+      otherwise, nor one in stealth, dead, or more than 40 m from the owner. Two players fight each other from the start
+      of their duel, or while they exchange hits in a match (`fighting?/5`), and a player's pet fights whom its owner does.
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill). A pet is on a threat
       list only with what it took from its owner: a Tier 8 Geist takes 75% of
@@ -38,7 +44,8 @@ defmodule BezgelorWorld.Zone.Pets do
     * **Blitz** (the Bruiser Bot's Taunt): the creatures it holds attack the bot
       until it ends.
     * **Health** (the bots and the Esper's Geist, `hurtable?/1`): such a pet can be attacked and has its owner's
-      maximum health at the summon; a creature's area attacks do it a tenth of their damage, an attack aimed at it
+      maximum health at the summon, as its own auras then modify it (the Diminisherbot's Boost);
+      a creature's area attacks do it a tenth of their damage, an attack aimed at it
       all (`Spell.DamageCalculator`). Between players a bot takes a tenth of an area attack too, a Geist all. Other players and their pets can hurt it only where they can hurt its
       owner, in a duel or a running match (`with_owner_side/2`). At 0 it is gone like a dismissed one (`died/3`),
       with what it gave its owner (the Geist's 15% less damage taken, Spell4 70277) and what it took of
@@ -59,23 +66,36 @@ defmodule BezgelorWorld.Zone.Pets do
           sends the bar's slot and the button's index; the command is the button's object in
           the shown set. The client names them (229250, 232141, 232142): 0 "attack your target
           foe": the bots attack the owner's target until it dies, whatever their stance; 1
-          "stop their current actions and return to you": the order, the held spot and the
-          owner's current target are dropped (they take it again when the owner picks another);
+          "stop their current actions and return to you": the order and the held spot are dropped, and what the
+          owner has selected, what fights the owner and what the bot was at are left alone (`held_now/5`) until
+          the next order, a change of stance, or the end of that creature's fight with the owner. What enters
+          combat with the owner afterwards is not held;
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
-        * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
+        * Go To Location (41693, NPCForceAIMovement), "go to a location and stay there" (368986): they go to its ground
+          point and hold it; by stance they then attack only what they reach from there (`in_place?/3`). The attack order
+          sends them off it, and they come back.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target once the two fight
-          (`joined?/4`), not when it is only selected (GitHub #3551); Stay as Assist, from
-          the spot where it was given; Passive attacks nothing; Defensive the owner's target
-          when it fights the owner, else the nearest creature that does (30 m); Aggressive
-          the owner's target, else the nearest hostile creature (15 m). The client names the
-          stances; what each does is designed.
+          `@stances`). Stay and Passive end an attack order given before. The client says in a text what each does, the
+          same to creatures and players:
+            * Assist (563859, the default), "attack any foe that enters combat with you": the owner's target once the
+              two fight (`joined?/5`), not when it is only selected (GitHub #3551), else the nearest that fights the
+              owner (30 m);
+            * Stay (563861), "stay at their current locations and remain out of combat": nothing, from the spot where
+              it was given;
+            * Follow, Passive on the bar (563863), "never enter combat": nothing;
+            * Defensive (563865), "attack any foes that attack you": as Assist, but no unit that never fights back;
+            * Aggressive (563867), "attack all foes which are within their agro range": the owner's target, else the
+              nearest hostile creature (15 m).
     * **Gone:** with its owner's death, when the owner leaves the zone, by the
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
       A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
+    * **The pet bar's label:** the stock bar has one for all the bots, Pet_GetStance(0), and for 0 the client answers
+      with the stance of the first pet of its list, the one with the lowest unit id, bot or not (WildStar64.exe
+      0x14050a130; the list is what ServerPetSpawned put in and ServerPetDespawned took out). So a pet that takes no
+      stance (the Scientist's scanbot) is told to the client in the first bot's (`shown_stance/1`, GitHub #4078).
     * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
       is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
       tier 8), and dies after the hold. One that is dismissed, or whose time is up with no
@@ -104,7 +124,8 @@ defmodule BezgelorWorld.Zone.Pets do
   }
 
   alias BezgelorWorld.CreatureViewers
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerAuras}
+  alias BezgelorWorld.Spell.PlayerProperties
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerAuras, PlayerResources, PvpHooks}
 
   @view_range 200.0
   # The ActionBarShortcutSets of the bots' bars (see the moduledoc): the commands in the pet
@@ -137,6 +158,8 @@ defmodule BezgelorWorld.Zone.Pets do
   # bigger and may be two of different spells, further.
   @spread 1.5
   @bot_spread 2.5
+  # Property 7 (BaseHealth).
+  @base_health 7
   @bot_limiter 56_487
   @bot_count_prerequisite 23_199
   @bot_limit 2
@@ -214,7 +237,7 @@ defmodule BezgelorWorld.Zone.Pets do
     # Cast admission can precede another spawn. Check the current roster,
     # excluding the bot this spell would replace, before changing it.
     with %{} <- Map.get(state.player_info, owner),
-         %Entity{} = entity <- Map.get(state.entities, owner),
+         %Entity{} <- Map.get(state.entities, owner),
          counts_as_bot? = bot_summon?(spell4_id),
          family = if(counts_as_bot?, do: bot_family(spell4_id)),
          false <- counts_as_bot? and bot_limit_reached?(live_bot_families(state, owner), family) do
@@ -230,8 +253,10 @@ defmodule BezgelorWorld.Zone.Pets do
           sync_limiter: not counts_as_bot?
         )
 
-      # Read after the dismissal: the pets it left are the ones to keep.
+      # Read after the dismissal: the pets it left are the ones to keep, and the owner's maximum health is without
+      # the old bot's Boost.
       info = Map.get(state.player_info, owner)
+      entity = Map.fetch!(state.entities, owner)
       siblings = Enum.count(Map.get(info, :pets, %{}), fn {_guid, pet} -> pet.spell4_id == spell4_id end)
       creature_id = Map.get(effect, :dataBits00, 0)
       duration = Map.get(effect, :durationTime) || 0
@@ -296,6 +321,13 @@ defmodule BezgelorWorld.Zone.Pets do
                     |> Map.put(:pet_attack_interval, attack_interval(attack))
                 end
 
+              # A pace that is the summon's, whichever attack the pet swings.
+              c =
+                case summon_interval(spell4_id) do
+                  nil -> c
+                  interval -> Map.put(c, :pet_attack_interval, interval)
+                end
+
               # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
               c =
                 case pet_owner_heal(spell4_id) do
@@ -328,8 +360,10 @@ defmodule BezgelorWorld.Zone.Pets do
             pet_unit_id: guid,
             summoning_spell4_id: spell4_id,
             valid_stances: valid,
-            stance: @assist
+            stance: if(bot?(pet), do: @assist, else: shown_stance(info))
           })
+
+          if bot?(pet), do: tell_shown_stance(info)
 
           Logger.info("[Pets] #{owner} summoned pet #{guid} (creature #{creature_id}, spell #{spell4_id})")
           :telemetry.execute([:bezgelor, :pet, :summon], %{count: 1}, %{creature_id: creature_id})
@@ -374,6 +408,7 @@ defmodule BezgelorWorld.Zone.Pets do
     %{
       race: Map.get(character, :race) || 0,
       sex: Map.get(character, :sex) || 0,
+      class: Map.get(character, :class),
       item_visuals: BezgelorProtocol.Packets.World.ServerEntityCreate.player_visuals(character),
       bones: bones(Map.get(character, :appearance))
     }
@@ -471,6 +506,9 @@ defmodule BezgelorWorld.Zone.Pets do
       its second swing, `CreatureCombat`): the Spectral Swarm tooltip of tier N
       names that spell's damage row (tier 2, 55666: "each deal
       $(eff=132866.input0pct) magic damage", 132866 the row of 55682).
+    * The Geist's own attacks are named "Esper - Pet - Geist - Auto Attack #1 - Tier N" (36174,
+      55896 to 55903), its summons "Esper - Geist - Summon Pet - Tier N": the tooltip of tier N names
+      that spell's damage row (tier 1, 36155: 74583, the row of 36174).
     * The Figment AMP's Figment (Creature2 40202) has the same model. "Esper - Damage -
       Inlaid - C7 T3 - Summon Figment Proc - Tier 1" (41775) attacks with "Esper - Figment -
       Auto Attack - Tier 1" (41906, 30 m): the AMP's tooltip names its damage row (94422).
@@ -504,8 +542,9 @@ defmodule BezgelorWorld.Zone.Pets do
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
           [_, name, tier] = match
-          wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
-          find_attack(fn _description, spaced -> spaced == wanted end)
+          attack = "#{name} - Auto Attack #1 - Tier #{tier}"
+          wanted = ["Esper - " <> attack, "Esper - Pet - " <> attack]
+          find_attack(fn _description, spaced -> spaced in wanted end)
 
         match = Regex.run(~r/^Esper - .+ - Summon (.+) Proc - Tier (\d+)$/, spaced(description)) ->
           [_, name, tier] = match
@@ -539,10 +578,23 @@ defmodule BezgelorWorld.Zone.Pets do
   @doc """
   The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
   (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
-  (`CreatureCombat`, at least 2.5 s).
+  (`CreatureCombat`, at least 2.5 s) unless their summon has one (`summon_interval/1`).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
   def attack_interval(attack), do: Map.get(@attack_intervals, attack)
+
+  # The Geist, by the tooltips of all its tiers (texts 291623, 490557 to 490564): "every 2.25s".
+  @geist_attack_ms 2_250
+
+  @doc """
+  The time (ms) between two attacks of the pet of a summoning spell, where the tooltip gives it for the
+  summon: the Esper's Geist, of any tier. nil for the others, whose attack may have a time of its own
+  (`attack_interval/1`).
+  """
+  @spec summon_interval(non_neg_integer()) :: pos_integer() | nil
+  def summon_interval(summon_spell4_id) do
+    if AbilityPackets.spell4_base(summon_spell4_id) == @geist_base, do: @geist_attack_ms
+  end
 
   # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
   # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
@@ -796,7 +848,7 @@ defmodule BezgelorWorld.Zone.Pets do
 
     unit
     |> Map.put(:duel_opponent, info[:duel_opponent])
-    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+    |> Map.merge(PvpHooks.unit_fields_of(info))
   end
 
   def with_owner_side(unit, _player_info), do: unit
@@ -881,40 +933,78 @@ defmodule BezgelorWorld.Zone.Pets do
     with %{} = info <- state.player_info[owner],
          %{guid: target} <- unit_target(state, info, Map.get(info, :target), now),
          do:
-           update_bots(state, owner, fn _guid, pet -> %{pet | attack: target, hold_off: nil} end),
+           update_bots(state, owner, fn _guid, pet ->
+             free(%{pet | attack: target})
+           end),
          else: (_ -> state)
   end
 
-  def order(state, owner, {:command, 1}, _now) do
-    target = get_in(state.player_info, [owner, :target])
-
-    update_bots(state, owner, fn _guid, pet ->
-      %{pet | attack: nil, spot: nil, hold_off: target}
+  def order(state, owner, {:command, 1}, now) do
+    update_bots(state, owner, fn guid, pet ->
+      held = held_now(state, owner, guid, pet, now)
+      %{pet | attack: nil, spot: nil, hold_off: held, stopped: now}
     end)
   end
 
   def order(state, owner, {:go_to, {_, _, _} = point}, _now) do
     # Each bot holds its own spot beside the point, as it stands beside its owner.
     yaw = yaw(Map.get(state.entities, owner))
-    update_bots(state, owner, fn _guid, pet -> %{pet | attack: nil, spot: aside(point, yaw, side(pet))} end)
+
+    update_bots(state, owner, fn _guid, pet ->
+      free(%{pet | attack: nil, spot: aside(point, yaw, side(pet))})
+    end)
   end
 
   def order(state, owner, {:stance, which, stance}, now) when stance in @stances do
     info = state.player_info[owner]
 
-    update_bots(state, owner, fn guid, pet ->
-      if which in [0, guid] do
-        send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
-        %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
-      else
-        pet
-      end
-    end)
+    state =
+      update_bots(state, owner, fn guid, pet ->
+        if which in [0, guid] do
+          send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+          pet = if stance == pet.stance, do: pet, else: free(pet)
+          # Out of combat, also out of the one it was sent into.
+          pet = if stance in [@passive, @stay], do: %{pet | attack: nil}, else: pet
+          %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
+        else
+          pet
+        end
+      end)
+
+    tell_shown_stance(state.player_info[owner])
+    state
   end
 
   def order(state, owner, order, _now) do
     Logger.debug("[Pets] #{owner}: order #{inspect(order)} not known")
     state
+  end
+
+  # The stance the pet bar's one label stands for: the first bot's, as the client orders its pets; Assist without a bot.
+  defp shown_stance(info) do
+    bots =
+      for {guid, pet} <- Map.get(info || %{}, :pets) || %{},
+          bot?(pet),
+          do: {guid, Map.get(pet, :stance, @assist)}
+
+    bots |> Enum.min(fn -> {nil, @assist} end) |> elem(1)
+  end
+
+  # The client's label reads the first pet of its list, which may be one that takes no stance (see the moduledoc):
+  # those get the bots'. After the bots' own, since the client reads the label anew at each message. The pet
+  # itself does as before; a companion is no pet to the client.
+  defp tell_shown_stance(info) do
+    pets = Map.get(info || %{}, :pets) || %{}
+    others = for {guid, pet} <- pets, not bot?(pet), not is_map_key(pet, :companion), do: guid
+
+    if others != [] and has_bot?(info) do
+      stance = shown_stance(info)
+
+      for guid <- others,
+          do: send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+    end
+
+    :ok
   end
 
   # Apply `fun` to each of `owner`'s bots (the fields an order uses filled in).
@@ -923,7 +1013,12 @@ defmodule BezgelorWorld.Zone.Pets do
       %{pets: pets} = info when map_size(pets) > 0 ->
         pets =
           Map.new(pets, fn {guid, pet} ->
-            pet = Map.merge(%{stance: @assist, attack: nil, spot: nil, hold_off: nil}, pet)
+            pet =
+              Map.merge(
+                %{stance: @assist, attack: nil, spot: nil, hold_off: nil, stopped: nil},
+                pet
+              )
+
             {guid, if(bot?(pet), do: fun.(guid, pet), else: pet)}
           end)
 
@@ -969,9 +1064,10 @@ defmodule BezgelorWorld.Zone.Pets do
     %{state | zone_creatures: zone_creatures}
   end
 
-  # The health of a pet that can be hurt (`hurtable?/1`) is its owner's maximum health.
+  # The health of a pet that can be hurt (`hurtable?/1`) is its owner's maximum health. Its own auras modify that
+  # (`Creatures`, `:pet_base_health`: the Diminisherbot's Boost).
   defp with_owner_health(%{entity: pet} = c, %{max_health: max}) when is_integer(max) and max > 0,
-    do: %{c | entity: %{pet | health: max, max_health: max}}
+    do: c |> Map.put(:pet_base_health, max) |> Map.put(:entity, %{pet | health: max, max_health: max})
 
   defp with_owner_health(c, _owner), do: c
 
@@ -1069,7 +1165,22 @@ defmodule BezgelorWorld.Zone.Pets do
       properties = Map.get(changes, :properties, [])
       # The zone works out a player's properties (Zone.Instance).
       if properties != [], do: send(self(), {:pet_buff_ended, owner, properties})
-      put_in(state.player_info[owner], info)
+      state = put_in(state.player_info[owner], info)
+      if @base_health in properties, do: lower_owner_maximum(state, owner), else: state
+    end
+  end
+
+  # The Diminisherbot's Boost ended: the owner's maximum is the one without it at once, because a bot summoned in
+  # its place takes the owner's maximum in this same step. The zone then brings the owner's health down to it and
+  # tells the clients (`{:pet_buff_ended, ...}`).
+  defp lower_owner_maximum(state, owner) do
+    case state.entities[owner] do
+      %Entity{max_health: max} = entity when is_integer(max) ->
+        properties = PlayerResources.effective_properties(state.player_info[owner])
+        put_in(state.entities[owner], %{entity | max_health: PlayerProperties.max_health(properties, max)})
+
+      _ ->
+        state
     end
   end
 
@@ -1164,12 +1275,13 @@ defmodule BezgelorWorld.Zone.Pets do
         |> BezgelorWorld.Progress.ReputationCache.get()
         |> PlayerAuras.with_overrides(info)
     }
-    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+    |> Map.merge(PvpHooks.unit_fields_of(info))
   end
 
   # The faction a pet is made with, which its owner's allies and foes see: its team's in a match, else its own.
   defp owner_faction(info) do
-    Map.get(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) || 166
+    Map.get(PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) ||
+      166
   end
 
   defp gathering_node?(%{entity_type: 5, creature_id: id}),
@@ -1177,11 +1289,12 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp gathering_node?(_unit), do: false
 
-  # What a pet attacks (see the moduledoc), and the pet with an order that is over (its
-  # target died) dropped.
+  # What a pet attacks (see the moduledoc), and the pet with what is over dropped: an order whose target died, a Stop.
   defp plan(_state, _info, _owner, %{passive: true} = pet, _c, _now), do: {nil, pet}
 
   defp plan(state, info, owner, pet, c, now) do
+    pet = still_held(state, info, owner, pet, now)
+
     case unit_target(state, info, Map.get(pet, :attack), now) do
       %{} = target ->
         {target, pet}
@@ -1193,59 +1306,169 @@ defmodule BezgelorWorld.Zone.Pets do
   end
 
   defp stance_target(state, info, owner, pet, c, now) do
-    held = Map.get(pet, :hold_off)
+    selected = Map.get(info, :target)
 
     owners =
-      case Map.get(info, :target) do
-        ^held -> nil
-        guid -> unit_target(state, info, guid, now)
-      end
+      if held_off?(state, selected, owner, pet),
+        do: nil,
+        else: unit_target(state, info, selected, now)
+
+    owners = if in_place?(pet, c, owners), do: owners
 
     case Map.get(pet, :stance, @assist) do
-      @passive ->
+      stance when stance in [@passive, @stay] ->
         nil
 
       @defensive ->
-        if owners && fighting?(state, owners.guid, owner),
+        if owners && fighting?(state, owners.guid, owner, pet, now),
           do: owners,
           else: nearest_fighter(state, info, owner, pet, c, now)
 
       @aggressive ->
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
-      _assist_or_stay ->
-        if owners && joined?(state, owners.guid, owner, pet), do: owners
+      @assist ->
+        cond do
+          owners && joined?(state, owners.guid, owner, pet, now) -> owners
+          bot?(pet) -> nearest_fighter(state, info, owner, pet, c, now)
+          true -> nil
+        end
     end
   end
 
-  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # May the pet attack `target` (or nil) by its stance from where it is told to be? A bot that holds a spot (Go To Location)
+  # only what it reaches from there.
+  defp in_place?(_pet, _c, nil), do: false
+
+  defp in_place?(pet, c, target) do
+    case Map.get(pet, :spot) do
+      {_, _, _} = spot -> not bot?(pet) or CreatureCombat.pet_reaches?(c, spot, target)
+      _ -> true
+    end
+  end
+
+  # Is `guid` one the Stop command keeps the pet off?
+  defp held_off?(_state, nil, _owner, _pet), do: false
+
+  defp held_off?(state, guid, owner, pet),
+    do: is_map_key(Map.get(pet, :hold_off) || %{}, guid) or stopped?(state, guid, owner, pet)
+
+  # Stop is over: the bot has another order or another stance.
+  defp free(pet), do: %{pet | hold_off: nil, stopped: nil}
+
+  # The creatures the Stop command holds the bot `guid` off (the players by `stopped?/4`): what the owner has selected,
+  # what fights the owner, and what the bot is at, whose fight may start with a shot under way; also what an earlier Stop
+  # holds it off. `%{guid => does it fight the owner?}`.
+  defp held_now(state, owner, guid, pet, now) do
+    info = state.player_info[owner]
+
+    at =
+      with %{} = c <- state.zone_creatures.creatures[guid],
+           {%{guid: target}, _pet} <- plan(state, info, owner, pet, c, now),
+           do: target,
+           else: (_ -> nil)
+
+    fighters =
+      state.zone_creatures
+      |> Creatures.fighters()
+      |> Enum.filter(&fighting?(state, &1, owner, %{}, now))
+
+    for target <- [Map.get(info, :target), at | fighters],
+        is_integer(target) and rival_of(state, target) == nil,
+        into: Map.get(pet, :hold_off) || %{},
+        do: {target, target in fighters}
+  end
+
+  # The pet with what the Stop command still holds it off: not a creature whose fight with the owner is over (dead, or gone
+  # home), which is a new foe when it comes again; no player once the duel or the match it was given in is over.
+  defp still_held(state, info, owner, pet, now) do
+    pet =
+      if Map.get(pet, :stopped) && rivals(state, info) == [], do: %{pet | stopped: nil}, else: pet
+
+    case Map.get(pet, :hold_off) do
+      %{} = held ->
+        held =
+          for {guid, fought?} <- held,
+              fights? <- [fighting?(state, guid, owner, pet, now)],
+              fights? or not fought?,
+              into: %{},
+              do: {guid, fights?}
+
+        %{pet | hold_off: if(held != %{}, do: held)}
+
+      _ ->
+        pet
+    end
+  end
+
+  # A player, or a player's pet, that a stopped pet leaves alone: until that player strikes the owner again. (Not the other
+  # way round: the owner's own hits are also the shots the pet had under way, and damage over time.)
+  defp stopped?(state, guid, owner, %{stopped: at}) when is_integer(at) do
+    case rival_of(state, guid) do
+      nil -> false
+      rival -> (get_in(state.player_info, [owner, :pvp_struck, rival]) || at) <= at
+    end
+  end
+
+  defp stopped?(_state, _guid, _owner, _pet), do: false
+
+  # The player whose side `guid` is on: a player themselves, or the owner of a pet; nil for any other creature.
+  defp rival_of(state, guid),
+    do: if(is_map_key(state.player_info, guid), do: guid, else: owner(state, guid))
+
+  # May an Assist bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
   # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
   # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
-  defp joined?(state, guid, owner, pet) do
-    c = Map.get(state.zone_creatures.creatures, guid)
-
-    not bot?(pet) or fighting?(state, guid, owner) or
-      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
+  defp joined?(state, guid, owner, pet, now) do
+    not bot?(pet) or fighting?(state, guid, owner, pet, now) or
+      case Map.get(state.zone_creatures.creatures, guid) do
+        nil -> false
+        c -> not Creatures.fights?(c) and c.entity.health < c.entity.max_health
+      end
   end
 
-  # A creature in combat with `owner` on its threat list.
-  defp fighting?(state, guid, owner) do
-    match?(
-      %{ai: %{state: :combat, threat_table: %{^owner => _}}},
-      Map.get(state.zone_creatures.creatures, guid)
-    )
+  # Does `guid` fight `owner`: a creature in combat with the owner on its threat list, or a player, or a player's pet, whose
+  # side is in a duel or exchanges hits in a match with the owner? A quest's companion minds the creatures only.
+  defp fighting?(state, guid, owner, pet, now) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{ai: %{state: :combat, threat_table: %{^owner => _}}} ->
+        true
+
+      _ ->
+        rival = rival_of(state, guid)
+
+        is_integer(rival) and not is_map_key(pet, :companion) and
+          (get_in(state.player_info, [owner, :duel_opponent]) == rival or
+             PvpHooks.fighting?(state, owner, rival, now))
+    end
   end
 
-  # The nearest creature that fights the owner: from the zone's fighters, not a range query over every creature.
+  # The players the owner may be at blows with now: its duel's opponent, the other team of its running match. Nobody,
+  # and no look at the zone's players, for an owner in neither. (`unit_target/5` has the last word on each.)
+  defp rivals(_state, %{duel_opponent: opponent}) when is_integer(opponent), do: [opponent]
+
+  defp rivals(state, %{pvp_active: true, pvp_team: team}) when team != nil,
+    do: for({guid, %{pvp_team: other}} <- state.player_info, other not in [nil, team], do: guid)
+
+  defp rivals(_state, _info), do: []
+
+  # The nearest unit that fights the owner: from the zone's fighting creatures and the owner's rivals with their pets, not
+  # a range query over every creature.
   defp nearest_fighter(state, info, owner, pet, c, now) do
     position = CreatureCombat.current_position(c, now)
 
+    theirs =
+      state
+      |> rivals(info)
+      |> Enum.flat_map(&[&1 | Map.keys(get_in(state.player_info, [&1, :pets]) || %{})])
+
     state.zone_creatures
     |> Creatures.fighters()
-    |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
-    |> Enum.filter(&fighting?(state, &1, owner))
+    |> Enum.concat(theirs)
+    |> Enum.reject(&held_off?(state, &1, owner, pet))
+    |> Enum.filter(&fighting?(state, &1, owner, pet, now))
     |> unit_targets(state, info, now)
-    |> Enum.filter(&(&1 && distance(&1.position, position) <= @defend_range))
+    |> Enum.filter(&(in_place?(pet, c, &1) and distance(&1.position, position) <= @defend_range))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
@@ -1256,11 +1479,19 @@ defmodule BezgelorWorld.Zone.Pets do
     state.zone_creatures
     |> Creatures.in_range(position, range, false, now)
     |> Enum.map(& &1.entity.guid)
-    |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
+    |> Enum.concat(rivals_in_range(state, info, position, range))
+    |> Enum.reject(&held_off?(state, &1, pet.owner, pet))
     |> Enum.filter(keep?)
     |> unit_targets(state, info, now)
-    |> Enum.reject(&is_nil/1)
+    |> Enum.filter(&in_place?(pet, c, &1))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
+  end
+
+  defp rivals_in_range(state, info, position, range) do
+    for guid <- rivals(state, info),
+        %Entity{position: {_, _, _} = at} <- [state.entities[guid]],
+        distance(at, position) <= range,
+        do: guid
   end
 
   # `unit_target/5` of each: the owner as the rules see it is the same for all, so it is built once.
@@ -1271,8 +1502,14 @@ defmodule BezgelorWorld.Zone.Pets do
     Enum.map(guids, &unit_target(state, info, &1, now, owner))
   end
 
-  # The creature `guid`, when it is a living creature the owner may fight.
-  defp unit_target(state, info, guid, now, owner \\ nil) do
+  # The unit `guid`, when it is a living creature or player the owner may fight.
+  defp unit_target(state, info, guid, now, owner \\ nil)
+
+  defp unit_target(%{player_info: players} = state, info, guid, _now, owner)
+       when is_map_key(players, guid),
+       do: player_target(state, guid, owner || owner_unit(info))
+
+  defp unit_target(state, info, guid, now, owner) do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
@@ -1283,10 +1520,38 @@ defmodule BezgelorWorld.Zone.Pets do
          unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner, unit) do
-      %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
+         true <- owner_may_hurt?(owner, unit),
+         position = CreatureCombat.current_position(c, now),
+         # (a player's pet is let go as its owner is, `player_target/3`)
+         true <-
+           not is_map_key(state.player_info, unit.owner_guid) or
+             near_owner?(state, owner, position) do
+      %{guid: guid, position: position, hit_radius: 1.0}
     else
       _ -> nil
+    end
+  end
+
+  # The player `guid`, when the owner may hurt them (the rule of its own spells, `owner_may_hurt?/2`: a duel or a running
+  # match). One in stealth is out of the pet's sight, and one further from the owner than a pet is let to stray
+  # (`@catch_up_distance`) is let go: a player has no leash to bring the pet back.
+  defp player_target(state, guid, owner) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{position: {_, _, _} = position} = entity <- state.entities[guid],
+         true <-
+           owner_may_hurt?(owner, BezgelorWorld.Spell.Unit.player_target_fields(entity, info)),
+         false <- PlayerAuras.stealthed?(info),
+         true <- near_owner?(state, owner, position) do
+      %{guid: guid, position: position, hit_radius: 1.0}
+    else
+      _ -> nil
+    end
+  end
+
+  defp near_owner?(state, owner, position) do
+    case state.entities[owner.guid] do
+      %Entity{position: {_, _, _} = home} -> distance(position, home) <= @catch_up_distance
+      _ -> false
     end
   end
 

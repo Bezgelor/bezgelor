@@ -248,7 +248,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes.Bot do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
   alias BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes, as: Prototypes
 
   @commander 54_032
@@ -258,7 +258,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes.Bot do
   @catalyst 66_487
   @catalyst_nodes 10
   @singularity_ms 15_000
-  @singularity_health 150_000
+  # The archived page's (reference), and the client's own.
+  @singularity_health 222_000
   @down_pct 3.0
 
   @impl true
@@ -302,8 +303,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhagetechPrototypes.Bot do
   def on_timer(:singularity_pull, _data, ctx) do
     case Context.spawned(ctx, :singularity) do
       [orb | _] ->
-        # Its health (designed: "the orb dies within 15 s" is Event Horizon; the formula's would take minutes).
-        health = if match?(%{max_health: @singularity_health}, Context.creature(ctx, orb)), do: [], else: [{:set_max_health, orb, @singularity_health}]
+        whole = PlaceHealth.of(ctx, @singularity_health)
+        health = if match?(%{max_health: ^whole}, Context.creature(ctx, orb)), do: [], else: [{:set_max_health, orb, whole}]
         health ++ [{:set_flags, orb, %{passive: true, stationary: true}}, {:auto_attack, orb, false}, {:cast, orb, @singularity_pull, orb}, {:timer, :singularity_pull, 3_000}]
 
       [] ->

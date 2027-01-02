@@ -480,6 +480,18 @@ defmodule BezgelorWorld.InventoryTest do
       assert {:error, :no_item} = Inventory.split(model, 999, {1, 6}, 1)
       assert {:error, :bad_location} = Inventory.split(model, 10, {1, 16}, 1)
     end
+
+    test "puts the new stack only where a move could put the item" do
+      model = tester([stored(10, @stackable, :bag, 0, 12)])
+      item = Inventory.get_item_by_guid(model, 10)
+      free = for i <- 0..(model.bags[0].slots - 1), Inventory.get_item(model, 0, i) == nil, do: i
+      assert free != []
+
+      for index <- free do
+        assert reason = Inventory.can_move_item(model, item, 0, index)
+        assert {:error, ^reason} = Inventory.split(model, 10, {0, index}, 5)
+      end
+    end
   end
 
   describe "ItemDelete" do

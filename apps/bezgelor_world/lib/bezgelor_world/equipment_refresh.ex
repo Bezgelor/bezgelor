@@ -15,7 +15,7 @@ defmodule BezgelorWorld.EquipmentRefresh do
   only BaseHealth (see docs/research/2026-10-10-inventory.md).
   """
 
-  alias BezgelorProtocol.{Connection, PacketWriter}
+  alias BezgelorProtocol.{Connection, Holomark, PacketWriter}
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityBoneUpdate,
@@ -116,6 +116,26 @@ defmodule BezgelorWorld.EquipmentRefresh do
       info ->
         BezgelorDb.WornCache.invalidate(Map.get(info.character, :id))
         tap(state, &broadcast_visuals(&1, guid, info.character))
+    end
+  end
+
+  @doc """
+  A player chose where its guild's holomark is shown (`flags`, the holomark bits of the character flags):
+  its player info takes them and the zone sees its visuals. Returns the new state.
+  """
+  @spec set_holomark(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def set_holomark(state, guid, flags) do
+    case Map.get(state.player_info, guid) do
+      nil ->
+        state
+
+      info ->
+        others =
+          Bitwise.band(Map.get(info.character, :flags) || 0, Bitwise.bnot(Holomark.flag_mask()))
+
+        character = Map.put(info.character, :flags, Bitwise.bor(others, flags))
+        broadcast_visuals(state, guid, character)
+        put_in(state.player_info[guid], %{info | character: character})
     end
   end
 

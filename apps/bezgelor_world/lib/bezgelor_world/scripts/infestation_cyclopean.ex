@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards}
+  alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorWorld.Scripts.Expedition
 
   @divide 57_345
@@ -185,7 +185,11 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
     case {s.burrowed, Context.owner(ctx)} do
       {true, %{position: p, rotation: {yaw, _, _}}} ->
         at = Enum.at(spawnling_places(p, yaw), k)
-        [{:spawn, @spawnling, at, %{tag: :spawnlings, level: level(ctx), aggro: true, experience: length(@spawnling_offsets)}}]
+        # (the room is their leash too: it stays in the ground until the last of them is dead)
+        [
+          {:spawn, @spawnling, at, %{tag: :spawnlings, level: level(ctx), aggro: true, experience: length(@spawnling_offsets)}},
+          {:set_leash, {:spawned, :spawnlings}, @leash}
+        ]
 
       _ ->
         :ok
@@ -228,8 +232,9 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
            %{
              tag: tag,
              count: 1,
-             level: HeldHazards.level(@slime_landing, @normal_level, level(ctx)),
-             faction: @hazard_faction
+             level: level(ctx),
+             faction: @hazard_faction,
+             inherit_stats: true
            }},
           {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
           {:auto_attack, {:spawned, tag}, false},
@@ -278,10 +283,12 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
 
       spawns = for {{_off, ms}, k} <- Enum.with_index(@spawnling_offsets), do: {:timer, {:spawnling, k}, ms}
 
-      # (not passive: a passive boss drops its threat and resets, health and all)
+      # (not passive: a passive boss drops its threat and resets, health and all; and no `cast_range`: one that stands
+      # still gives up who is beyond its spells or out of its sight, and nobody can hit it here to be kept, so it reset
+      # when its last player fought the Spawnlings elsewhere. A reset brings the range back)
       {[
          {:despawn, {:spawned, :spawnlings}},
-         {:set_flags, :self, %{invulnerable: true, untargetable: true, stationary: true}},
+         {:set_flags, :self, %{invulnerable: true, untargetable: true, stationary: true, cast_range: nil}},
          {:auto_attack, :self, false}
        ] ++ spawns ++ [{:timer, :spawnlings_check, 2_000}], %{s | burrowed: true}}
     end

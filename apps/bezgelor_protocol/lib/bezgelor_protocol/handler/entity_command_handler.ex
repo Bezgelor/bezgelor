@@ -89,7 +89,11 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
 
         # Keyframed movement (a fall's packets ran 95-334 bytes on vm1): which commands came,
         # and whether a SetPosition was among them (the fall detector reads only SetPosition).
-        if Enum.any?(packet.commands, &match?({:other, id} when id in [3, 9, 12, 15, 25], &1)) do
+        if Enum.any?(
+             packet.commands,
+             &(match?({:other, id} when id in [9, 12, 15, 25], &1) or
+                 match?({:set_position_keys, _}, &1))
+           ) do
           Logger.debug(
             "[EntityCommand] keyframed: #{inspect(Enum.map(packet.commands, fn {:other, id} -> id; {tag, _} -> tag end))} " <>
               "position #{inspect(ClientEntityCommand.position(packet))}"
@@ -101,6 +105,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
         {state, packet, ridden?} = on_platform(packet, Falling.note(state, packet))
+        packet = flown_to_its_end(packet, state)
         state = note_player_state(packet, state)
 
         # The server checks how far the player could have moved (MovementCheck): in
@@ -131,6 +136,36 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         {:ok, state}
     end
   end
+
+  # How long after a ForcedMove of the server's (`server_moved/1`) the client's answer is taken for that move. The
+  # answer comes a round trip and up to one movement packet (some 130 ms) later. Designed.
+  @flight_answer_ms 2_000
+
+  @doc """
+  The zone moved the player with a ForcedMove, which the player's own client flies: its next SetPositionKeys are
+  that flight.
+  """
+  @spec server_moved(map(), integer()) :: map()
+  def server_moved(state, now \\ System.monotonic_time(:millisecond)),
+    do: put_in(state, [Access.key(:session_data), :flight_answer_until], now + @flight_answer_ms)
+
+  # The client's answer to a ForcedMove: the place it set out from, and the whole flight as keys. The zone has had the
+  # player at the end of the move since it began, and the client reports no place until it has landed. Taken by its
+  # SetPosition, the answer put the player back at the take-off for the whole flight, and what the move casts as it
+  # lands (Leap's hit, 700 ms after the press) fell there when the report of the landing came later than that. So the
+  # player is where the client's flight ends, which also says what the zone cannot know: a wall in the way, a slope.
+  # On a platform the places are relative to it, and stay as they were.
+  defp flown_to_its_end(packet, %{session_data: %{flight_answer_until: until} = session}) do
+    with nil <- session[:platform],
+         {_, _, _} = place <- ClientEntityCommand.flight_end(packet),
+         true <- System.monotonic_time(:millisecond) <= until do
+      %{packet | commands: packet.commands ++ [{:set_position, place}]}
+    else
+      _ -> packet
+    end
+  end
+
+  defp flown_to_its_end(packet, _state), do: packet
 
   # A player standing on a platform unit sends SetPlatform(unit) and then positions relative to
   # it (docs/research/2026-10-10-taxis.md). For a lift (`BezgelorWorld.Zone.Lifts`) or

@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ServerGenericError, ServerItemError}
   alias BezgelorProtocol.PacketWriter
+  alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, SupplySatchel, Vendor}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
@@ -57,7 +58,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     unit = Vendor.selected_unit()
 
     if unit == nil or Interaction.near?(state.session_data, unit) do
-      run_vendor_in_reach(state, label, operation, before, on_commit)
+      run_exchange(state, label, operation, before, on_commit)
     else
       Logger.warning(
         "[Inventory] #{label} from #{state.session_data[:character_name]} without the vendor in " <>
@@ -69,7 +70,14 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     end
   end
 
-  defp run_vendor_in_reach(state, label, operation, before, on_commit) do
+  @doc """
+  `run_vendor/5` without the look at the opened vendor, for an exchange with another creature: the caller
+  has checked its reach (`BezgelorWorld.ResourceConversion.prepare/3`). A vendor opened before, elsewhere,
+  has no say in it.
+  """
+  @spec run_exchange(map(), String.t(), function(), [struct()], (-> any()) | nil) ::
+          {:ok, map()} | tuple()
+  def run_exchange(state, label, operation, before \\ [], on_commit \\ nil) do
     {item_reason, currency_reason} = economy_reasons(label)
 
     run_operation(state, label, before, on_commit, fn character_id ->
@@ -179,6 +187,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   defp save_vendor_plan(character_id, operation) do
     with {:ok, model, deltas, after_packets} <- plan(character_id, operation, true) do
       {from_satchel, deltas} = Enum.split_with(deltas, &match?({{:satchel, _}, _}, &1))
+      {account_payments, deltas} = Enum.split_with(deltas, &match?({:account, _, _, _}, &1))
 
       {rewards, currency_changes} =
         Vendor.stage_currency(character_id, deltas, flush_pending: false)
@@ -189,7 +198,9 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
         {:ok, packets} ->
           satchel_packets = pay_from_satchel(character_id, from_satchel)
           satchel_items = for {{:satchel, id}, n} <- from_satchel, do: {Tradeskills.material(id).item2IdStatRevolution, n}
-          {:saved, model, rewards ++ packets ++ satchel_packets ++ after_packets, currency_changes, satchel_items}
+          # Last, as it reports the payment at once: nothing after it can refuse the exchange.
+          paid = pay_account(character_id, account_payments)
+          {:saved, model, paid ++ rewards ++ packets ++ satchel_packets ++ after_packets, currency_changes, satchel_items}
 
         {:error, reason} ->
           Repo.rollback(reason)
@@ -204,6 +215,18 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     before = SupplySatchel.stored(character_id)
     left = Enum.reduce(deltas, before, fn {{:satchel, id}, n}, s -> Map.update!(s, id, &(&1 + n)) end)
     SupplySatchel.save(character_id, before, left)
+  end
+
+  # A delta `{:account, account_id, currency_id, -cost}` is paid in an account currency (a conversion).
+  defp pay_account(character_id, payments) do
+    Enum.flat_map(payments, fn {:account, account_id, currency, delta} when delta < 0 ->
+      case Currencies.spend(account_id, currency, -delta, "resource_conversion",
+             actor: "character #{character_id}"
+           ) do
+        {:ok, _balance, packets} -> packets
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
   end
 
   # CollectItem quest objectives count what's in the bags.
@@ -223,6 +246,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   defp economy_reasons("ClientSellItemToVendor"), do: {:vendor, :vendor_sell}
   defp economy_reasons("ClientSellJunkToVendor"), do: {:vendor, :vendor_sell}
   defp economy_reasons("ClientBuybackItemFromVendor"), do: {:vendor_buyback, :vendor_buyback}
+  defp economy_reasons("ClientConvertResource"), do: {:conversion, :conversion}
   defp economy_reasons("ClientItemDelete"), do: {:destroy, :destroy}
   defp economy_reasons("ClientRepairItems"), do: {:repair, :repair}
   defp economy_reasons(_label), do: {nil, :unknown}

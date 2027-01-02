@@ -98,7 +98,9 @@ defmodule BezgelorWorld.Instances.Leave do
   def refusal(:moving), do: "You are already being moved. Wait a moment."
 
   def refusal(:open),
-    do: "You are not in a dungeon, adventure or expedition. /c leave only works inside one."
+    do:
+      "You are not in a dungeon, adventure or expedition. /c leave only works inside one. " <>
+        "Type /c stuck if you cannot get out of here."
 
   def refusal(:pvp),
     do: "You cannot use /c leave in a battleground. Use the match's own leave button."

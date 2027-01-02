@@ -99,7 +99,7 @@ inflict more damage!". The rest is read from the kit.
 | Corruption Eruption | 84155 -> 84156 -> 84157 | a 15 m circle under him (magic damage), and a 5 m blast of technology damage under every player 1.5 s later (hazard units) | derived; the timing is a guess |
 | Sustained Life Drain | 84164, 84333 | a Transference channel on a player (stun 2 s): what it takes heals him; the pipeline's | derived |
 | Call of the Mutated | 84172 -> 84184 -> 84173, 84190 | the crew changes faction and aggro; the module brings two Bursters and two Binders at each call, at most eight | derived spells; the crew's numbers are guesses |
-| Mutant Bloom, Binding | 84090, 84102 | a Burster's 8 s channel of 8 m circles; a Binder's root and 12 s of damage; at a player every 16 s and 24 s | derived; the cadences are guesses |
+| Mutant Bloom, Binding | 84090, 84102 | a Burster's 8 s channel of 8 m circles; a Binder's root and 12 s of damage; at a player within 40 m every 16 s and 24 s | derived; the cadences are guesses |
 | Mutated Ship Captain | 73249, 84368, 84349, 84291 | emerges at 50% of his health with the text above; Captain's Orders: the crew hits 50% harder while he lives; Pheromones (7.5 s cast, 60 s channel over 45 m) | text derived; threshold and 50% are guesses |
 | Mutagenic Resurrection | 84393 | killed, he rises once, 6 s later, with half his health | derived cast; the rest is a guess |
 | Cadences | | Triple Leap Stomp 40 s, Corruption Eruption 50 s, Sustained Life Drain 70 s, Call of the Mutated 60 s | guess |

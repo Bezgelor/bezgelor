@@ -124,14 +124,22 @@ def bosses_for(side):
 
 # -- one builder per boss kit -----------------------------------------------------------------------------------------------------------
 
+THROWN = {
+    38589: 'thrown by its missile 38589, which shows the circle for 1.5 s (derived: its Proxy row casts 38625)',
+    38726: 'thrown by 38726, which shows the circle for the 1.5 s before the first hit (derived: its Proxy row casts 38727)',
+    38572: 'thrown by 38572, which shows the circle (derived: its Proxy row casts 38573)',
+}
+
+
 def b_warbot(cid, slug, partner, pv, objective, side):
-    ex = 38573 if side == 'dominion' else 38727
-    exterminate = ab('Exterminate', ex, 5000, 20000, 'random_player',
-                     'derived (Spell4 %d "Warbot (%s) - Exterminate - Telegraph 2": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence)' % (ex, side.capitalize()),
+    # Thrown by the spell that shows the circle; its Proxy row casts the one that hurts.
+    ex, by = (38573, 38572) if side == 'dominion' else (38727, 38726)
+    exterminate = ab('Exterminate', by, 5000, 20000, 'random_player',
+                     '%s; derived (Spell4 %d "Warbot (%s) - Exterminate - Telegraph 2": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence)' % (THROWN[by], ex, side.capitalize()),
                      'A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving', hazard=hz(6000), jitter=2000)
-    swarm = ab('Missile Swarm', 38625, 11000, 24000, 'random_player',
-               'derived (Spell4 38625 / 69210 "Warbot - Missile Swarm - AE Proxy": range 100, circle r4) / reference (the archived page lists it) / guess (cadence)',
-               'Missiles on a player', hazard=hz(2200), jitter=2000)
+    swarm = ab('Missile Swarm', 38589, 11000, 24000, 'random_player',
+               THROWN[38589] + '; derived (Spell4 38625 / 69210 "Warbot - Missile Swarm - AE Proxy": range 100, circle r4) / reference (the archived page lists it) / guess (cadence)',
+               'Missiles on a player', hazard=hz(3700), jitter=2000)
     bombs = ab('Bomb Threat', 52989, 14000, 22000, 'target',
                'derived (Spell4 52989 "Bomb Threat - Warbot Boss - Galeras Adventure Veteran": 1 s cast, 10 s cooldown, lays three mines through 52991-52993 whose 5 s channel ends in 52995: a 2 m circle and a Land Mine, Creature2 21736) / guess (cadence)',
                'Veteran only: three bombs are set on the ground and each leaves a Land Mine', difficulty='veteran', jitter=2000)
@@ -145,9 +153,9 @@ def b_warbot(cid, slug, partner, pv, objective, side):
 def b_esper(cid, slug, partner, pv, objective, side):
     clone = 22289 if side == 'dominion' else 22288
     face = ab('Face in the Crowd', 29317, 9000, 28000, 'self',
-              'derived (Spell4 29317 "Face in the Crowd (Base)": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (three projections, the cadence; the position switch is not built)',
-              'The Esper hides among projections of herself: kill the real one (the projections hit for little and die fast)',
-              actions=[_adds(clone, 3, 'clones', side=side)], jitter=2000)
+              'derived (Spell4 29317 "Face in the Crowd (Base)": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (that the next one replaces the last, the cadence; the position switch is not built)',
+              'The Esper hides behind a projection of herself: one at a time, the next cast\'s in place of the last; kill the real one',
+              actions=[{'despawn': 'clones'}, _adds(clone, 1, 'clones', side=side)], jitter=2000)
     quake = ab('Shadow Quake', 44486, 14000, 26000, 'random_player',
                'derived (Spell4 44486 "Shadow Quake (Base)": 1.1 s cast -> 44488 finds a player -> 44489 telegraph circle r5 -> 44490 damage and Disorient 8 s) / guess (cadence; the find-player step is the random player)',
                'A circle on a player that disorients everyone in it for 8 s', hazard=hz(2500), jitter=2000)
@@ -209,17 +217,17 @@ def b_engineer(cid, slug, partner, pv, objective, side):
     turret = 30718 if side == 'exile' else 30711
     bots = (22402, 22403)
     build = ab('Construct Turret', 34369, 8000, 25000, 'self',
-               'derived (Spell4 34369 "Construct Turret - Minion - Engineer": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer\'s Turret) / guess (that the Engineer boss builds them; the cadence)',
-               'He builds an Engineer\'s Turret', actions=[{'spawn': turret, 'count': 1, 'radius': 8.0, 'tag': 'turrets', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=1500)
+               'derived (Spell4 34369 "Construct Turret - Minion - Engineer": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer\'s Turret) / guess (that the Engineer boss builds them; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell\'s own time for the turret, 5 s, is not used: the bots\' rows say 5 s too, and their archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s)',
+               'He builds an Engineer\'s Turret', actions=[{'spawn': turret, 'count': 1, 'radius': 8.0, 'tag': 'turrets', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=1500, at_most=2)
     over = ab('Overcharge', 66295, 14000, 24000, 'self',
               'derived (Spell4 52778 / 66295 "Overcharge (Base) - Engineer Boss": 1.5 s cast (2 s), 24 s cooldown; 52779 / 52793 "Overcharged (Exile / Dominion Turret)": AssaultRating 8) / guess (the overcharge is not applied to the turrets: #296)',
               'He overcharges his turrets (the damage boost is not built: only the cast)', jitter=1500)
     uplink = ab('Uplink Sparks', 29421, 17000, 30000, 'self',
-                'derived (Spell4 29421 "Uplink Lynix - Summon Bot Spell": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence)',
-                'A bot is summoned', actions=[{'spawn': bots[0], 'count': 1, 'radius': 6.0, 'tag': 'bots', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=2000)
+                'derived (Spell4 29421 "Uplink Lynix - Summon Bot Spell": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell\'s own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s)',
+                'A bot is summoned', actions=[{'spawn': bots[0], 'count': 1, 'radius': 6.0, 'tag': 'bots', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=2000, at_most=2)
     uplink2 = ab('Uplink Hack', 29430, 26000, 30000, 'self',
-                 'derived (Spell4 29430 "Uplink Uniks - Summon Bot Spell": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above)',
-                 'A second bot is summoned', actions=[{'spawn': bots[1], 'count': 1, 'radius': 6.0, 'tag': 'bots', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=2000)
+                 'derived (Spell4 29430 "Uplink Uniks - Summon Bot Spell": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell\'s own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s)',
+                 'A second bot is summoned', actions=[{'spawn': bots[1], 'count': 1, 'radius': 6.0, 'tag': 'bots', 'attack': True, 'level': nv(30, 50), 'faction': ATTACK_FACTION[side]}], jitter=2000, at_most=2)
     return _make('engineer', 'Engineer Boss', cid, slug, partner, pv, objective, side, abilities=[build, over, uplink, uplink2], rotation=[], armor=1, first=6000, every=16000,
                  notes='Vortec / Dax: the guide documents nothing ([ML]: "not documented"); the Engineer Boss rows give wrench strikes, turrets, Overcharge and the Uplink bots.',
                  mech='Wrench Strike is the auto-attack (53374, 53375 normal; 53346, 53347 veteran).', aa=[53374, 53375, 53346, 53347],
@@ -277,17 +285,21 @@ def ateam_for(side):
                  first=7000, every=16000, notes='A member of the %s (reference: archived Jabbithole %s).' % ('FCON Commandos' if ex else 'Jaeger Guard', slug),
                  mech_basis=mech, hp=(n, v, lab), role='miniboss', boss_key='sg-%s-ateam-%s' % (side, key), drop=(),
                  extra={'on_reset': [{'despawn': 'kits'}], 'on_death': [{'despawn': 'kits'}]} if key == 'medic' else None)
+        # Ice Storm strikes 1 to 6 s after its cast began, and the client draws its circle for those 6 s: its unit goes 0.5 s later
+        for a in e['script']['encounter']['abilities']:
+            if a['spell4_id'] == 44449:
+                a['hazard']['linger_ms'] = 6500
         out.append(e)
     return out
 
 
 def projections(side):
-    """The projections of the Esper boss (Face in the Crowd): small copies that die fast (their health is a tenth of the boss's: guess)."""
+    """The projection of the Esper boss (Face in the Crowd), with her health (a tenth of it and three at a time until 1.2.13: guesses)."""
     cid = 22289 if side == 'dominion' else 22288
     boss_hp = JH['esper-moko-23'][1]
     boss_hpv = JH['esper-moko-23-veteran'][1]
-    hp = {N: {'health': int(boss_hp * 0.10)}, V: {'health': int(boss_hpv * 0.10)}}
+    hp = {N: {'health': boss_hp}, V: {'health': boss_hpv}}
     k = kit('sg-%d' % cid, 'Esper %s (Projection)' % ('Moko' if side == 'dominion' else 'Alderblade'), ids(cid), 'esper-moko-23', 'esper-moko-23-veteran',
-            note='Creature2 %d (Group Prime row, "Projection"); the kit is the boss\'s Shadow Darts auto-attack; the health is a tenth of the boss\'s (guess)' % cid,
+            note='Creature2 %d (Group Prime row, "Projection"); the kit is the boss\'s Shadow Darts auto-attack; the health is hers (reference: both are Group Prime rows with the same creature formula, which gives the boss\'s archived page\'s number)' % cid,
             drop=('Shadow Quake', 'Unstable Vision'), hp=hp)
     return k

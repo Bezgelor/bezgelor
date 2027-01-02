@@ -31,16 +31,20 @@ defmodule BezgelorWorld.Spell.UnitEffects do
   ## What the server does
 
     * **SetBusy.** `dataBits00` 1 marks the creature busy with the player whose spell it is,
-      0 clears it. Another player cannot activate a busy creature (`Zone.Instance` drops the
-      press), so two players cannot free the same prisoner at once; the player who set it is
-      not held back, because what they may use the unit for again is the business of their own
-      used-unit records (a unit used up for one player stays usable by the others, and the
-      mark must not make it global). The mark ends with the row's `durationTime` when it has
-      one. **Designed:** otherwise after `default_busy_ms/0` (5 s: the unit's reaction to
-      being used, as long as the leaving animation of the Alchemist, and far shorter than a
-      respawn), and always at its next incarnation. The client is told nothing extra (the
-      press is refused server side); whether it greys the activate prompt of a busy unit is
-      open.
+      0 clears it. A player outside their group cannot activate a busy creature (`Zone.Instance`
+      refuses the press), so two strangers cannot free the same prisoner at once. The player who set
+      it is not held back, because what they may use the unit for again is the business of their
+      own used-unit records (a unit used up for one player stays usable by the others, and the
+      mark must not make it global), and neither is their group: the cages of Predators and Prey
+      are busy for 33 s and each member has to open four (#1425). A unit that counts for a running
+      public event objective makes the group wait too, since that count is shared by all. The mark
+      ends with the row's `durationTime` when it has one. **Designed:** otherwise after `default_busy_ms/0` (5 s: the
+      unit's reaction to being used, as long as the leaving animation of the Alchemist, and far
+      shorter than a respawn), and always at its next incarnation. The mark itself sends the client
+      nothing; a press it refuses is answered with CastResult 0x64 ("Can't do that to this
+      target"). The client takes the prompt from a unit when it is
+      sent ServerUnitInUse; that retail sent it with every SetBusy is open (the tanks of
+      "Heavy Armor" get it from their script, `Scripts.SabotagedTanks`).
     * **DespawnUnit.** The creature leaves: ServerEntityDestroy to its viewers and
       out of every view, for `delayTime` ms after the cast (the leaving
       animation). It comes back when its spawn's respawn period has passed, as a

@@ -11,8 +11,7 @@ defmodule BezgelorWorld.E2E.KraggarSessionTest do
   shown the boss and the event tracker, and delivers the killing blow. Public
   event 169 ends in success for all six: each gets the end packet and a
   history row (`BezgelorDb.PublicEvents`, tier and contribution), the players on
-  his threat list get experience, and the group gets his loot (pinatas, the
-  credits taken).
+  his threat list get experience, and each who took part gets his bag.
 
   The boss is brought down with the GM damage command on the selected unit
   (`!script damage`); his real fight, with every ability and 10 to 30 bots,
@@ -24,8 +23,8 @@ defmodule BezgelorWorld.E2E.KraggarSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, PublicEvents, Realms}
-  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.{CreatureManager, TestClient}
+  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.{CreatureManager, Inventory, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -54,12 +53,8 @@ defmodule BezgelorWorld.E2E.KraggarSessionTest do
 
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
-    # Loot is vacuumed from where the group stands.
-    Application.put_env(:bezgelor_world, :loot, %{loot_range: 500.0})
-
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
-      Application.delete_env(:bezgelor_world, :loot)
     end)
 
     {:ok, players: for(n <- 1..6, do: player(n))}
@@ -170,33 +165,11 @@ defmodule BezgelorWorld.E2E.KraggarSessionTest do
     end
   end
 
-  # ServerLootNotify: see client_session_test's loot_notify/1.
-  defp loot_notify(data) do
-    r = PacketReader.new(data)
-    {:ok, owner, r} = PacketReader.read_bits(r, 32)
-    {:ok, _parent, r} = PacketReader.read_bits(r, 32)
-    {:ok, _explosion, r} = PacketReader.read_bits(r, 1)
-    {:ok, count, r} = PacketReader.read_bits(r, 32)
+  # How many of the boss's bag (`Loot.BossBags`) the character holds.
+  defp bags_of(character_id), do: character_id |> Inventory.load() |> Inventory.item_count(85_082)
 
-    {items, _} =
-      Enum.map_reduce(1..count//1, r, fn _, r ->
-        {:ok, id, r} = PacketReader.read_bits(r, 32)
-        {:ok, type, r} = PacketReader.read_bits(r, 32)
-        {:ok, item_id, r} = PacketReader.read_bits(r, 32)
-        {:ok, amount, r} = PacketReader.read_bits(r, 32)
-        {:ok, can_loot, r} = PacketReader.read_bits(r, 1)
-        {:ok, requires_roll, r} = PacketReader.read_bits(r, 1)
-        {:ok, _flags, r} = PacketReader.read_bits(r, 2)
-        {:ok, _rest, r} = PacketReader.read_bits(r, 32 + 64 + 32 + 32)
-        {:ok, masters, r} = PacketReader.read_bits(r, 32)
-        r = if masters > 0, do: elem(PacketReader.read_bits(r, 78 * masters), 2), else: r
-        {%{id: id, type: type, item_id: item_id, amount: amount, can_loot: can_loot == 1, requires_roll: requires_roll == 1}, r}
-      end)
-
-    {owner, items}
-  end
-
-  test "five headless clients call Kraggar, a sixth joins mid-fight, he dies: event credit and loot", ctx do
+  test "five headless clients call Kraggar, a sixth joins mid-fight, he dies: event credit and his bag",
+       ctx do
     {first5, [late]} = Enum.split(ctx.players, 5)
     [p1 | others] = first5
     leader = enter(ctx.port, p1)
@@ -289,23 +262,123 @@ defmodule BezgelorWorld.E2E.KraggarSessionTest do
     late_row = Enum.find(rows, &(&1.character_id == late.character.id))
     assert late_row.contribution > 0, "the late joiner's damage counts"
 
-    # -- experience for the player who took part, and his loot: pinatas for the group.
+    # -- experience for the player who took part, and his bag for each who did; he drops nothing himself.
     {joiner, _} = TestClient.expect(joiner, :server_combat_reward, 30_000)
 
-    {leader, notify} = TestClient.expect(leader, :server_loot_notify, 30_000)
-    {owner, items} = loot_notify(notify)
-    assert owner == guid
-    assert [_ | _] = items
-    cash = Enum.find(items, &(&1.type == 2))
-    assert cash, "the boss drops credits"
-    credits = BezgelorDb.Inventory.get_currency(p1.character.id, :gold)
-    leader = TestClient.send_packet(leader, :client_loot_vacuum, <<>>)
-    {leader, _} = TestClient.expect(leader, :server_loot_grant, 30_000)
-    assert BezgelorDb.Inventory.get_currency(p1.character.id, :gold) > credits
+    for id <- [p1.character.id, late.character.id],
+        do: assert(until(fn -> bags_of(id) == 1 end, "his bag for character #{id}"))
 
     # Clean up the shared zone: the boss's lifecycle back to idle.
     Instance.scripts(@zone, {:trigger, map.id, :on_signal, [:despawn, nil]})
     Enum.each([leader, joiner | members], &TestClient.close/1)
+  end
+
+  # Whether the zone has the player's unit, under either of its two ids.
+  defp in_the_zone?(p) do
+    Enum.any?(
+      [p.guid, BezgelorCore.EntityId.other(p.guid)],
+      &(Instance.get_entity(@zone, &1) != :error)
+    )
+  end
+
+  defp bags_mailed(character_id),
+    do:
+      for(
+        mail <- BezgelorDb.Mail.list_all(character_id),
+        %{item_id: 85_082} = a <- mail.attachments,
+        do: a
+      )
+
+  # The client's pack: unit 32, type 7 (2: the Holo-Crypt), data 32 bits (ClientResurrectAccept).
+  defp wake_at_holo_crypt(client) do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_bits(2, 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_resurrect_accept, payload)
+  end
+
+  test "who fought and is on the way back from a Holo-Crypt when he dies, or lost the connection, finds one bag in the mail",
+       ctx do
+    Application.put_env(:bezgelor_world, :death_overrides, %{countdown_ms: 0})
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :death_overrides) end)
+
+    [p1, dead, lost, idle | _] = ctx.players
+    [leader, waker, loser, watcher] = for p <- [p1, dead, lost, idle], do: enter(ctx.port, p)
+
+    for p <- [p1, dead, lost],
+        do:
+          :ok =
+            Instance.update_entity(
+              @zone,
+              p.guid,
+              &%{&1 | health: 50_000_000, max_health: 50_000_000}
+            )
+
+    leader = chat(leader, "!script signal summon")
+    {leader, _} = TestClient.expect(leader, :server_public_event_start, 30_000)
+    map = script("WorldBoss(kraggar)")
+    Instance.scripts(@zone, {:trigger, map.id, :on_timer, [:arrive, nil]})
+    guid = until(&boss/0, "Kraggar's arrival").entity.guid
+
+    assert until(
+             fn ->
+               match?(%{units: u} when u >= 1, Instance.scripts(@zone, :public_events)[@event])
+             end,
+             "the boss as an event unit"
+           )
+
+    leader = damage(leader, guid, 3)
+    waker = damage(waker, guid, 1)
+    loser = damage(loser, guid, 1)
+
+    # -- one dies and wakes at the Holo-Crypt: a change of world, and her client is still loading.
+    waker = waker |> TestClient.clear() |> chat("!death kill")
+    {waker, _} = TestClient.expect(waker, :server_resurrection_show, 10_000)
+    {waker, _} = waker |> wake_at_holo_crypt() |> TestClient.expect(:server_change_world, 20_000)
+    until(fn -> not in_the_zone?(dead) end, "the dead one's way back")
+
+    # -- one's connection is gone, and so is one who never took part.
+    TestClient.close(loser)
+    TestClient.close(watcher)
+
+    until(
+      fn -> not in_the_zone?(lost) and not in_the_zone?(idle) end,
+      "the end of the lost connections"
+    )
+
+    # The zone knows whose characters they were: a kill's reward goes once to an account.
+    {world, instance} = @zone
+    left = :sys.get_state(Instance.via_tuple(world, instance)).left_accounts
+    for p <- [dead, lost], do: assert(elem(left[p.character.id], 0) == p.account.id)
+
+    leader = damage(leader, guid, 100)
+    {leader, _} = TestClient.expect(leader, :server_public_event_end, 30_000)
+
+    assert until(fn -> bags_of(p1.character.id) == 1 end, "the bag of who was there")
+
+    for p <- [dead, lost],
+        do:
+          assert(until(fn -> match?([_], bags_mailed(p.character.id)) end, "the bag in the mail"))
+
+    # -- back again, she has the one in the mail and no other.
+    waker = TestClient.send_packet(waker, :client_entered_world, <<@rockridge_zone::little-16>>)
+    {waker, _} = TestClient.expect(waker, :server_player_entered_world, 120_000)
+    Process.sleep(2_500)
+
+    for p <- [dead, lost] do
+      assert [_] = bags_mailed(p.character.id)
+      assert bags_of(p.character.id) == 0
+    end
+
+    assert bags_mailed(p1.character.id) == []
+    assert bags_mailed(idle.character.id) == [] and bags_of(idle.character.id) == 0
+
+    Instance.scripts(@zone, {:trigger, map.id, :on_signal, [:despawn, nil]})
+    Enum.each([leader, waker], &TestClient.close/1)
   end
 
   defp script_phase(module) do

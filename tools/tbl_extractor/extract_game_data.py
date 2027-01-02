@@ -236,6 +236,20 @@ TABLE_CONFIG = {
         'transform': lambda records: [select_fields(r, ['ID', 'localizedTextId', 'accountItemId']) for r in records],
         'compact': True
     },
+    # What a creature's Convert window exchanges, and which exchanges a creature offers
+    # (Creature2 resourceConversionGroupId)
+    'ResourceConversion.tbl': {
+        'output': 'ResourceConversion.json',
+        'key': 'resourceconversion',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    'ResourceConversionGroup.tbl': {
+        'output': 'ResourceConversionGroup.json',
+        'key': 'resourceconversiongroup',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'AccountItem.tbl': {
         'output': 'AccountItem.json',
         'key': 'accountitem',
@@ -725,6 +739,13 @@ TABLE_CONFIG = {
             {'ID': r['ID'],
              'types': columns(r, 'itemStatTypeEnum', 'v')['v'],
              'data': columns(r, 'itemStatData', 'v')['v']} for r in records],
+        'compact': True
+    },
+    # The stats a random slot of ItemStat (type 2) may have, by group
+    'ItemRandomStat.tbl': {
+        'output': 'ItemRandomStat.json',
+        'key': 'itemrandomstat',
+        'transform': lambda records: records,
         'compact': True
     },
     # Faction tree and friendships (who may attack whom)

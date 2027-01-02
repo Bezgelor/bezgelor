@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
   @moduledoc """
   ClientInspectPlayerRequest end to end: another player in the zone is inspected and the reply
   carries that player's equipped items, not their bags (production report 696, "cant inspect
-  people").
+  people"), after the properties the window works out their assault and support power and the other attributes from.
   """
   use BezgelorDb.DataCase
 
@@ -76,17 +76,89 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
       position: {0.0, 0.0, 0.0}
     }
 
-    :ok = Instance.enter({world_id, 1}, entity, Map.put(character, :appearance, nil), sink())
+    :ok =
+      Instance.enter(
+        {world_id, 1},
+        entity,
+        Map.put(character, :appearance, nil),
+        own_client(self())
+      )
 
     # The inspector: another session in the same world.
-    state = %{
-      session_data: %{character_id: -1, world_id: world_id, instance_id: 1, entity_guid: 1}
-    }
-
-    {:ok, guid: guid, state: state, character_id: character.id}
+    {:ok,
+     guid: guid,
+     state: inspector(world_id, 167),
+     character_id: character.id,
+     character: character,
+     entity: entity}
   end
 
-  defp sink, do: spawn_link(fn -> Process.sleep(:infinity) end)
+  defp inspector(world_id, faction) do
+    id = 900_000_000 + System.unique_integer([:positive])
+
+    entity = %Entity{
+      guid: EntityId.player(id),
+      type: :player,
+      name: "Inspector",
+      level: 1,
+      position: {0.0, 0.0, 0.0}
+    }
+
+    character = %{
+      id: id,
+      class: 1,
+      race: 1,
+      level: 1,
+      total_xp: 0,
+      faction_id: faction,
+      active_path: 0
+    }
+
+    idle = spawn_link(fn -> Process.sleep(:infinity) end)
+    :ok = Instance.enter({world_id, 1}, entity, character, idle)
+
+    %{
+      session_data: %{
+        character_id: id,
+        world_id: world_id,
+        instance_id: 1,
+        entity_guid: entity.guid
+      }
+    }
+  end
+
+  # The inspected player's own connection: what the zone tells it of its properties.
+  defp own_client(test) do
+    spawn_link(fn ->
+      Stream.repeatedly(fn ->
+        receive do
+          {:"$gen_cast", {:send_packet, :server_entity_properties_update, data}} ->
+            send(test, {:own, data})
+
+          _ ->
+            :ok
+        end
+      end)
+      |> Stream.run()
+    end)
+  end
+
+  # {unit id, %{property => {base, value}}}
+  defp properties(binary) do
+    {:ok, unit_id, r} = PacketReader.read_bits(PacketReader.new(binary), 32)
+    {:ok, count, r} = PacketReader.read_bits(r, 8)
+
+    {list, _r} =
+      Enum.map_reduce(1..count//1, r, fn _, r ->
+        {:ok, id, r} = PacketReader.read_bits(r, 8)
+        {:ok, base, r} = PacketReader.read_float32(r)
+        {:ok, value, r} = PacketReader.read_float32(r)
+        {{id, {base, value}}, r}
+      end)
+
+    assert length(Enum.uniq_by(list, &elem(&1, 0))) == count
+    {unit_id, Map.new(list)}
+  end
 
   defp request(unit_id),
     do: PacketWriter.new() |> PacketWriter.write_uint32(unit_id) |> PacketWriter.to_binary()
@@ -104,7 +176,9 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
   end
 
   test "the reply lists the inspected player's equipped items", %{guid: guid, state: state} do
-    assert {:reply_multi_world_encrypted, [{:server_inspect_player_response, payload}], _state} =
+    assert {:reply_multi_world_encrypted,
+            [{:server_entity_properties_update, _}, {:server_inspect_player_response, payload}],
+            _state} =
              InspectHandler.handle(request(guid), state)
 
     {unit_id, count, first} = decode(payload)
@@ -112,6 +186,100 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
     assert count == 2
     # Equipped (location 0): the chest piece in slot 0 comes first.
     assert first == {@chest, 0, 0}
+  end
+
+  # Assault power and support power of an inspected player read 0: the inspecting client had only the two maxima.
+  test "the inspecting client has the properties the player's own client has, ahead of the items",
+       ctx do
+    assert_receive {:own, own}, 3_000
+    guid = ctx.guid
+    assert {^guid, own} = properties(own)
+
+    assert {:reply_multi_world_encrypted,
+            [{:server_entity_properties_update, told}, {:server_inspect_player_response, _}],
+            _state} =
+             InspectHandler.handle(request(guid), ctx.state)
+
+    assert {^guid, told} = properties(told)
+
+    # AssaultRating, SupportRating, Armor, BaseCritChance, CriticalHitSeverityMultiplier, BaseMultiHitChance
+    # (one the player's own client was not told has the default there, and is told so here)
+    for id <- [35, 36, 42, 102, 127, 154] do
+      default = BezgelorData.Store.unit_property_default(id)
+      assert told[id] == Map.get(own, id, {default, default}), "property #{id}"
+    end
+
+    for id <- [35, 36], {_, value} = told[id], do: assert(value > 0, "property #{id}")
+
+    # How the unit moves is not told: nobody would say when it changes.
+    assert is_map_key(own, 100)
+    moves = [100, 110, 129, 130, 180, 191]
+    assert Map.keys(own) -- Map.keys(told) == Enum.filter(moves, &is_map_key(own, &1))
+    refute Enum.any?(moves, &is_map_key(told, &1))
+  end
+
+  # The client keeps each property it was told until it is told another value.
+  test "a second look takes back what the player no longer has", ctx do
+    world = ctx.state.session_data.world_id
+    first = told(ctx)
+
+    # The same player without the chest and the weapon
+    for item_id <- [@chest, @weapon],
+        do:
+          InventoryItem
+          |> Repo.get_by!(character_id: ctx.character_id, item_id: item_id)
+          |> Repo.delete!()
+
+    BezgelorDb.WornCache.invalidate(ctx.character_id)
+    :ok = Instance.leave({world, 1}, ctx.guid) |> elem(0)
+
+    :ok =
+      Instance.enter(
+        {world, 1},
+        ctx.entity,
+        Map.put(ctx.character, :appearance, nil),
+        own_client(self())
+      )
+
+    bare = own_properties(ctx.guid)
+    second = told(ctx)
+
+    assert Map.keys(second) == Map.keys(first)
+    gone = Map.keys(first) -- Map.keys(bare)
+    changed = for id <- gone, first[id] != second[id], do: id
+    assert changed != [], "the gear gives nothing a bare player has not"
+
+    for id <- gone do
+      default = BezgelorData.Store.unit_property_default(id)
+      assert {_, value} = second[id]
+      assert_in_delta value, default, 0.0001
+    end
+  end
+
+  test "a player of the other faction is not shown", ctx do
+    state = inspector(ctx.state.session_data.world_id, 166)
+    assert {:ok, ^state} = InspectHandler.handle(request(ctx.guid), state)
+  end
+
+  defp told(ctx) do
+    assert {:reply_multi_world_encrypted,
+            [{:server_entity_properties_update, told}, {:server_inspect_player_response, _}],
+            _state} = InspectHandler.handle(request(ctx.guid), ctx.state)
+
+    told |> properties() |> elem(1)
+  end
+
+  # The last ones the player's own client was told
+  defp own_properties(guid, last \\ nil) do
+    receive do
+      {:own, data} ->
+        case properties(data) do
+          {^guid, values} -> own_properties(guid, values)
+          _ -> own_properties(guid, last)
+        end
+    after
+      1_000 -> last
+    end
   end
 
   # The same record as in the bags of its owner (`NetworkItem.from_db/1`), read from the reply's bits.
@@ -129,7 +297,9 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
     |> InventoryItem.changeset(%{circuit: circuit})
     |> Repo.update!()
 
-    assert {:reply_multi_world_encrypted, [{:server_inspect_player_response, payload}], _state} =
+    assert {:reply_multi_world_encrypted,
+            [{:server_entity_properties_update, _}, {:server_inspect_player_response, payload}],
+            _state} =
              InspectHandler.handle(request(ctx.guid), ctx.state)
 
     # UnitId, count; Guid, Unknown0, ItemId, location, slot, StackCount, Charges.
@@ -138,6 +308,32 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
 
     # Each property plus one, and the marker in the top byte.
     assert {:ok, 0x0100_0000_0000_2123, _reader} = PacketReader.read_bits(reader, 64)
+  end
+
+  # What its owner's tooltip shows.
+  test "gear with random stats is sent with the ones its owner sees", ctx do
+    BezgelorWorld.RandomStatTable.put()
+
+    # a level 5 weapon with a random slot: one with a number of its own, and one of its row's
+    for number <- [5, nil] do
+      row =
+        InventoryItem
+        |> Repo.get_by!(character_id: ctx.character_id, slot: 16)
+        |> InventoryItem.changeset(%{item_id: 50_873, random_seed: number})
+        |> Repo.update!()
+
+      assert [{0, place, _stat}] =
+               BezgelorData.RandomStats.roll(50_873, BezgelorDb.ItemNumber.of(row))
+
+      item =
+        ctx.guid
+        |> InspectHandler.response(ctx.character_id)
+        |> Map.fetch!(:items)
+        |> Enum.find(&(&1.item_id == 50_873))
+
+      assert item == BezgelorProtocol.Packets.World.NetworkItem.from_db(row)
+      assert Bitwise.band(item.random_circuit_data, 0x00FF_FFFF_FFFF_FFFF) == place
+    end
   end
 
   # The client averages EffectiveItemLevel over these items for Unit:GetEffectiveItemLevel; with 0
@@ -152,6 +348,32 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
     {:ok, %{power_level: weapon}} = BezgelorData.Store.get(:items, @weapon)
     assert chest > 0 and weapon > 0
     assert levels == %{@chest => chest, @weapon => weapon}
+  end
+
+  test "an inspected crafted item carries its power core's level, the others their own", ctx do
+    circuit = %{
+      "props" => [34, 32, 0, 0, 0],
+      "mults" => [1.0, 1.0],
+      "apsp" => 0,
+      "apsp_max" => 1,
+      "core" => 13_940
+    }
+
+    InventoryItem
+    |> Repo.get_by!(character_id: ctx.character_id, item_id: @chest)
+    |> InventoryItem.changeset(%{circuit: circuit})
+    |> Repo.update!()
+
+    levels =
+      for item <- InspectHandler.response(ctx.guid, ctx.character_id).items,
+          into: %{},
+          do: {item.item_id, item.effective_item_level}
+
+    {:ok, %{power_level: core}} = BezgelorData.Store.get(:items, 13_940)
+    {:ok, %{power_level: chest}} = BezgelorData.Store.get(:items, @chest)
+    {:ok, %{power_level: weapon}} = BezgelorData.Store.get(:items, @weapon)
+    assert core > 0 and core != chest
+    assert levels == %{@chest => core, @weapon => weapon}
   end
 
   test "a unit that is no player here gets no answer", %{state: state} do

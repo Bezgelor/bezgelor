@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
 
           actions =
             [
-              {:spawn, @hazard, center, %{tag: tag, yaw: angle, level: level, faction: @hostile}},
+              {:spawn, @hazard, center, %{tag: tag, yaw: angle, level: level, faction: @hostile, inherit_stats: true}},
               {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
               {:auto_attack, {:spawned, tag}, false}
             ] ++
@@ -158,7 +158,8 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
 
   # Who faces the Terraformer when it goes off.
   defp overload(ctx, boss, center) do
-    players = Enum.filter(Context.players(ctx), & &1.alive?)
+    # (Not one in the Void: Seared Eyes is put on without a caster and would land there.)
+    players = Context.reached(ctx, Enum.filter(Context.players(ctx), & &1.alive?))
     blinded = Enum.filter(players, &facing?(&1, center))
     boss_blind? = facing?(boss, center)
 

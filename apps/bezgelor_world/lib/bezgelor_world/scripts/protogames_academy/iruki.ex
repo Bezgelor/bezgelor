@@ -193,6 +193,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
         %{position: at} -> Context.players_in_range(ctx, at, cfg["range"] / 1)
         _ -> []
       end
+      |> then(&Context.within_reach(ctx, &1))
       |> Enum.take_random(cfg["targets"])
 
     if players == [] do

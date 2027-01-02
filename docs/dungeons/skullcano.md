@@ -662,7 +662,7 @@ generator: `skullcano.json`, `tools/research/skullcano.py`; the choices:
 | Event 148 | `public_event_dungeons.json`: sequence 322 -> 323 -> 324 (Thunderfoot, Octog, Mordechai), the optional objectives credited by kills, activations and scripts, medal rule "points" (bronze 6300 all bosses and optionals, silver 8800 with the 45-minute bonus, gold 10600 with the challenges; on normal, where 943 does not open, gold 10300) |
 | The branch | at Thunderfoot's death the Molten Chasm (339) or the Molten Cavern (340) opens at random (guess; a GM can force it); the path's creatures arrive as the event's phase 1 or 2 |
 | Tugga (optional) | encounter script + module: Molten Rain, Magma Totems (25,000 health), Into the Stew (root unless interrupted), Feeding Frenzy at 75% (armor 0, +1 per interrupt), Blast Force, Meat Wave and Devour Flesh (the meat; challenge 941) |
-| Thunderfoot | encounter script + module: Swipe autos, Thunder Pound, Pulverize, Seismic Tremor (challenge 942 from the height), mushrooms that give the Moment of Opportunity when destroyed, Enraging Fury, spores, veteran Moodies and no new mushrooms |
+| Thunderfoot | encounter script + module: Swipe autos, Thunder Pound, Pulverize, Seismic Tremor (a jump avoids it and keeps challenge 942), mushrooms that give the Moment of Opportunity when destroyed, Enraging Fury, spores, veteran Moodies and no new mushrooms |
 | Octog | Hookshot then Shred (interruptible), Scab Stab lines, Radio Dispatch (the pod, Razooki), Monkey Mines and Broken Armor (challenge 943), the Ink Shield with Squirgs below 70%, ink trails |
 | Gruh'ar (optional) | 3 interrupt armor, Kneecap, Dead Eye, Debilitating Barrage, Roundhouse, veteran Fatal Shot (kills unless interrupted) |
 | Mordechai | three laser phases (crosses cast in turn from the Terraformer, the lava pit, Molten Gold) and three boss phases (Cross Shot, Turret Grenade, Big Bang, the overcharge with facing and blinding, Vicious Barrage after the second laser phase); challenges 841 (600 s) and 944 |
@@ -672,7 +672,7 @@ generator: `skullcano.json`, `tools/research/skullcano.py`; the choices:
 | Challenges | 838 / 839 per path, 840 any death, 841, 941-944; timer bonus 3203; Kill Enemies 5345 from trash |
 
 Not built (labelled in the data, filed as enhancement issues): the quick-time
-break of Into the Stew, a jump-aware Seismic Tremor and essences, a rotating
+break of Into the Stew, jump-aware essences, a rotating
 laser, Mordechai's Plasma Ball, Evasive Maneuver, Chaingun and the veteran
 counter-rotating beams, the chasm's Molten Tide, Scorching Embers and Blazing
 Slag, the Environmental Hazard mushrooms and Ammunition Deposits, Kaskalak's

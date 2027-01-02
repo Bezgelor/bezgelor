@@ -43,6 +43,16 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapTest do
     end
   end
 
+  test "the rating caps are those of the level 50 reference kit" do
+    for class <- @classes, property <- [35, 36] do
+      gear = Kit.gear(class, 50, :quest)
+      real = PlayerProperties.for_character(%{level: 50, class: class, equipped: gear}, gear, 50)
+
+      assert_in_delta Map.get(real, property), BezgelorWorld.LevelScaling.boost_cap(class, property), 0.01,
+                      "class #{class} property #{property}"
+    end
+  end
+
   test "a real level 50 player is not capped" do
     gear = Kit.gear(3, 50, :quest)
     real = PlayerProperties.for_character(%{level: 50, class: 3, equipped: gear}, gear, 50)

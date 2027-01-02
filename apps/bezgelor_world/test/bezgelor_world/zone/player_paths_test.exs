@@ -153,6 +153,209 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert {_, []} = PlayerPaths.creature_killed(info, creature)
   end
 
+  # "ASSASSINATION: The Munchking" (1837) is Celestion's; the Munchking (33439) stands over the border, in Whitevale (zone
+  # 137), so that zone's episode is the current one where he is fought.
+  test "a started Soldier mission counts its target in the next zone too" do
+    {zone_missions, target_zone} = {248, 137}
+    exile = info()
+    {info, _} = PlayerPaths.entered(exile, zone_missions)
+    assert info.path.episode == 256
+
+    # Not started: nothing counts there.
+    {crossed, _} = PlayerPaths.zone_changed(info, target_zone)
+    assert crossed.path.episode != 256
+    assert {_, []} = PlayerPaths.creature_killed(crossed, 33_439)
+
+    {info, _} = PlayerPaths.start_mission(info, 1837)
+    {crossed, _} = PlayerPaths.zone_changed(info, target_zone)
+    assert {_, []} = PlayerPaths.creature_killed(crossed, 1)
+    {done, out} = PlayerPaths.creature_killed(crossed, 33_439)
+    oracle!(out)
+    assert [%{id: 1837, completed: true, flags: 1}] = mission_updates(out)
+    assert MemoryStore.dump(@character_id).missions[1837].completed
+    assert {_, []} = PlayerPaths.creature_killed(done, 33_439)
+
+    # Another path's player and another world hear nothing of it.
+    assert {_, []} = PlayerPaths.creature_killed(put_in(crossed.path.active, 1), 33_439)
+    {away, _} = PlayerPaths.entered(info, soldier_zone(1061))
+    assert {_, []} = PlayerPaths.creature_killed(away, 33_439)
+  end
+
+  # Whitevale (zone 137) has 31 datacubes, 23 of them for an Exile.
+  test "a datacube discovery is done with the datacubes of the player's faction" do
+    {whitevale, mission} = {137, 3103}
+    {info, _} = PlayerPaths.entered(info(%{active_path: 2}), whitevale)
+
+    {info, out} =
+      Enum.reduce(1..22, {info, []}, fn _, {info, _} ->
+        PlayerPaths.advance(info, mission, {:add, 1, 23})
+      end)
+
+    assert [%{id: ^mission, completed: false, flags: 22}] = mission_updates(out)
+    # Entering again with one still missing changes nothing.
+    {_, out} = PlayerPaths.entered(info, whitevale)
+    assert mission_updates(out) == []
+
+    {_, out} = PlayerPaths.advance(info, mission, {:add, 1, 23})
+    oracle!(out)
+    assert [%{id: ^mission, completed: true, flags: 23}] = mission_updates(out)
+  end
+
+  # Read as an Explorer, or before a relog: the character has them.
+  test "a datacube discovery counts what the character has read before" do
+    {whitevale, mission} = {137, 3103}
+    me = info(%{active_path: 2})
+
+    cubes =
+      BezgelorWorld.Path.Scientist.zone_datacubes(
+        BezgelorData.Paths.mission(mission).objectId,
+        167
+      )
+
+    id = Map.fetch!(me.character, :id)
+    on_exit(fn -> BezgelorWorld.Progress.PlayerCache.delete(id) end)
+
+    BezgelorWorld.Progress.PlayerCache.put_datacubes(
+      id,
+      Map.new(Enum.take(cubes, 4), &{{:datacube, &1}, 1})
+    )
+
+    {entered, out} = PlayerPaths.entered(me, whitevale)
+    oracle!(out)
+    assert [%{id: ^mission, completed: false, flags: 4}] = mission_updates(out)
+    {again, out} = PlayerPaths.entered(entered, whitevale)
+    assert mission_updates(out) == []
+
+    BezgelorWorld.Progress.PlayerCache.put_datacubes(id, Map.new(cubes, &{{:datacube, &1}, 1}))
+    {_, out} = PlayerPaths.entered(again, whitevale)
+    assert [%{id: ^mission, completed: true, flags: 23}] = mission_updates(out)
+  end
+
+  test "a datacube discovery left open with every datacube found is done at the next entry" do
+    {whitevale, mission} = {137, 3103}
+    {info, _} = PlayerPaths.entered(info(%{active_path: 2}), whitevale)
+    {info, _} = PlayerPaths.advance(info, mission, {:add, 23, 31})
+    refute info.path.missions[mission].completed
+
+    {entered, out} = PlayerPaths.entered(info, whitevale)
+    oracle!(out)
+    assert [%{id: ^mission, completed: true, flags: 23}] = mission_updates(out)
+    assert entered.path.missions[mission].completed
+
+    # Crossing the border into the zone does it too, and once only.
+    {away, _} = PlayerPaths.entered(info, 248)
+    {crossed, out} = PlayerPaths.zone_changed(away, whitevale)
+    assert [%{id: ^mission, completed: true}] = mission_updates(out)
+    {_, out} = PlayerPaths.entered(crossed, whitevale)
+    assert mission_updates(out) == []
+  end
+
+  test "a finished datacube discovery stays finished when its zone gets another datacube" do
+    {whitevale, mission} = {137, 3103}
+    {info, _} = PlayerPaths.entered(info(%{active_path: 2}), whitevale)
+    # (finished with one less than it asks for now)
+    {info, _} = PlayerPaths.advance(info, mission, {:add, 22, 22})
+    assert info.path.missions[mission].completed
+
+    for {entered, out} <- [
+          PlayerPaths.entered(info, whitevale),
+          PlayerPaths.advance(info, mission, {:add, 1, 23})
+        ] do
+      assert mission_updates(out) == []
+      assert %{completed: true, objective_flags: 22} = entered.path.missions[mission]
+    end
+  end
+
+  # A zone of `world` with a Soldier episode.
+  defp soldier_zone(world) do
+    %{worldZoneId: zone} =
+      Enum.find(
+        BezgelorData.Store.list(:path_episodes),
+        &(&1.pathTypeEnum == 0 and &1.worldId == world)
+      )
+
+    zone
+  end
+
+  describe "SWAT: Eyes and Ears Everywhere (2424, Illium, #2444) is counted by its tool" do
+    @illium 2191
+    @eyes_and_ears 2424
+    @we_75 42_385
+    # "Spied Upon": the spell that increments the mission, not one the Soldier throws.
+    @spied_upon 42_373
+    @discontented_soldier 41_146
+
+    defp illium_soldier(started?) do
+      {info, _} = PlayerPaths.entered(info(%{faction_id: 166, level: 20}), @illium)
+      if started?, do: info |> PlayerPaths.start_mission(@eyes_and_ears) |> elem(0), else: info
+    end
+
+    test "each unit the tool takes hold of adds one, the fifth completes it" do
+      {info, updates} =
+        Enum.reduce(1..5, {illium_soldier(true), []}, fn _, {info, updates} ->
+          {info, out} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+          oracle!(out)
+          {info, updates ++ mission_updates(out)}
+        end)
+
+      assert [1, 2, 3, 4, 5] == Enum.map(updates, & &1.flags)
+      assert [false, false, false, false, true] == Enum.map(updates, & &1.completed)
+
+      assert %{completed: true, objective_flags: 5} =
+               MemoryStore.dump(@character_id).missions[@eyes_and_ears]
+
+      # Nothing more once complete.
+      assert {_, []} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+    end
+
+    test "nothing counts before the beacon, by another spell, on another unit or by a kill" do
+      assert {_, []} =
+               PlayerPaths.tool_landed(illium_soldier(false), @we_75, @discontented_soldier)
+
+      info = illium_soldier(true)
+      assert {_, []} = PlayerPaths.tool_landed(info, @spied_upon, @discontented_soldier)
+      assert {_, []} = PlayerPaths.tool_landed(info, @we_75, 41_135)
+      assert {_, []} = PlayerPaths.creature_killed(info, @discontented_soldier)
+    end
+
+    test "a mission that counts kills is not counted by its tool" do
+      {info, _} = PlayerPaths.entered(info(), @algoroc)
+      {info, _} = PlayerPaths.start_mission(info, @swat)
+      [creature | _] = BezgelorData.Paths.target_group_creatures(1984)
+
+      assert {_, []} =
+               PlayerPaths.tool_landed(
+                 info,
+                 BezgelorData.Paths.soldier_mission(@swat).spell,
+                 creature
+               )
+    end
+
+    test "a Soldier who started it before has the tool on the tracker at the next entry, with their count" do
+      MemoryStore.save_mission(@character_id, %{
+        mission_id: @eyes_and_ears,
+        completed: false,
+        objective_flags: 2,
+        state_flags: 1
+      })
+
+      {info, out} = PlayerPaths.entered(info(%{faction_id: 166, level: 20}), @illium)
+      assert {@we_75, @eyes_and_ears} in PlayerPaths.mission_shortcuts(info)
+      assert PlayerPaths.mission_ability?(info, @we_75)
+      refute PlayerPaths.mission_ability?(info, @spied_upon)
+
+      assert [@we_75] =
+               for(
+                 data <- payloads(out, :server_quest_spell_shortcut),
+                 {:ok, spell, _} = PacketReader.read_bits(PacketReader.new(data), 18),
+                 do: spell
+               )
+
+      {_, out} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+      assert [%{flags: 3, completed: false}] = mission_updates(out)
+    end
+  end
+
   test "Rescue: activations of the target creature count" do
     {info, _} = PlayerPaths.entered(info(), @algoroc)
     # Before its beacon: nothing counts, nothing starts.
@@ -373,6 +576,88 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     end
   end
 
+  # Issue #3080: the Expansion mission's window never asks for its bars, and the client sets them to 0
+  # on every map entry and ServerPathInitialise.
+  describe "a Settler hub's bars" do
+    # Galeras, Settler episode 57: mission 334 builds hub 21 (39 economy, 49 security, 49 quality of life).
+    @galeras 29
+    @tempest_refuge 334
+
+    defp settler, do: info(%{active_path: 1})
+
+    defp hub_updates(out) do
+      for data <- payloads(out, :server_path_settler_hub_update) do
+        r = PacketReader.new(data)
+        {:ok, hub, r} = PacketReader.read_bits(r, 14)
+        {:ok, economy, r} = PacketReader.read_bits(r, 32)
+        {:ok, security, r} = PacketReader.read_bits(r, 32)
+        {:ok, quality_of_life, _} = PacketReader.read_bits(r, 32)
+        {hub, economy, security, quality_of_life}
+      end
+    end
+
+    defp built(info, avenue, n),
+      do: PlayerPaths.request(info, {:advance, @tempest_refuge, {:contribute, avenue, n}})
+
+    defp with_builds do
+      {info, out} = PlayerPaths.entered(settler(), @galeras)
+      assert hub_updates(out) == []
+      {info, out} = built(info, 1, 22)
+      oracle!(out)
+      assert hub_updates(out) == [{21, 0, 22, 0}]
+      {info, out} = built(info, 0, 18)
+      assert hub_updates(out) == [{21, 18, 22, 0}]
+      # The mission's own update stays what the client knows: the count, and "started" alone.
+      assert [%{id: @tempest_refuge, completed: false, flags: 40, state: 1}] =
+               mission_updates(out)
+
+      info
+    end
+
+    test "each contribution sends them; they are saved and sent again on the next map entry" do
+      _ = with_builds()
+
+      {info, out} = PlayerPaths.entered(settler(), @galeras)
+      oracle!(out)
+      assert hub_updates(out) == [{21, 18, 22, 0}]
+
+      # In another zone too: the client keeps a hub's values, not the zone's.
+      {_info, out} = PlayerPaths.entered(info, @algoroc)
+      assert hub_updates(out) == [{21, 18, 22, 0}]
+    end
+
+    test "a path log empties them: after a path unlock, and a change away and back" do
+      info = with_builds()
+
+      {info, out} = PlayerPaths.request(info, {:force_unlock, 2})
+      oracle!(out)
+      assert hub_updates(out) == [{21, 18, 22, 0}]
+      after_log = out |> opcodes() |> Enum.drop_while(&(&1 != :server_path_initialise))
+      assert :server_path_settler_hub_update in after_log
+
+      {info, out} = PlayerPaths.request(info, {:force_change, 0})
+      assert hub_updates(out) == []
+      {_info, out} = PlayerPaths.request(info, {:force_change, 1})
+      oracle!(out)
+      assert hub_updates(out) == [{21, 18, 22, 0}]
+    end
+
+    test "the mission's end fills all three, then and on the next entry" do
+      {_info, out} = PlayerPaths.request(with_builds(), {:complete_mission, @tempest_refuge})
+      oracle!(out)
+      assert hub_updates(out) == [{21, 39, 49, 49}]
+      {_info, out} = PlayerPaths.entered(settler(), @galeras)
+      assert hub_updates(out) == [{21, 39, 49, 49}]
+    end
+
+    test "a hub without bars sends none (Northern Wilds, mission 650, hub 46)" do
+      {info, _} = PlayerPaths.entered(settler(), @northern_wilds_sub)
+      {_info, out} = PlayerPaths.request(info, {:advance, 650, {:contribute, 0, 1}})
+      assert [%{id: 650, flags: 1}] = mission_updates(out)
+      assert hub_updates(out) == []
+    end
+  end
+
   describe "path XP and levels" do
     test "XP up to a level with an ability fills an empty spell-book slot" do
       # Soldier level 3 (120 XP); level 4 (270) grants "Back into the Fray" (69661).
@@ -390,6 +675,35 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert info.spells.abilities == [18_309, base, 18_585]
       assert info.path.entries[0].level_rewarded == 4
       assert MemoryStore.dump(@character_id).entries[0].total_xp == 270
+      assert PlayerPaths.ability_tiers(info) == %{base => 1}
+    end
+
+    test "XP up to a level that grants a known ability again raises its tier (#2549)" do
+      # Soldier level 13 (4320 XP); level 14 (5070) grants Back into the Fray tier 2 (69664).
+      MemoryStore.save_entry(@character_id, %{
+        path: 0,
+        unlocked: true,
+        total_xp: 4_320,
+        level_rewarded: 13
+      })
+
+      base = AbilityPackets.spell4_base(69_661)
+      info = put_in(info(), [:spells, :abilities], [18_309, base])
+      assert PlayerPaths.ability_tiers(info)[base] == 1
+
+      {info, out} = PlayerPaths.add_xp(info, 750)
+
+      # No new slot: its book entry's tier, for the spell the client has.
+      assert [{:ability_slots, [18_309, ^base], packets}] =
+               Enum.filter(out, &match?({:ability_slots, _, _}, &1))
+
+      assert [{:server_spell_update, data}] = packets
+      {:ok, ^base, r} = PacketReader.read_bits(PacketReader.new(data), 18)
+      assert {:ok, 2, _} = PacketReader.read_bits(r, 4)
+      oracle!(Enum.map(packets, fn {opcode, data} -> {:player, opcode, data} end))
+
+      assert info.spells.abilities == [18_309, base]
+      assert PlayerPaths.ability_tiers(info)[base] == 2
     end
 
     test "no XP at the level cap" do

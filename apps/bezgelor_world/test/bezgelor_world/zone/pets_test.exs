@@ -245,7 +245,11 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert Enum.map(Map.values(pets(state)), & &1.attack) == [foe, foe]
 
     state = Pets.order(state, @owner, {:button, 1, 1}, 0)
-    assert Enum.all?(Map.values(pets(state)), &(&1.attack == nil and &1.hold_off == foe))
+
+    assert Enum.all?(
+             Map.values(pets(state)),
+             &(&1.attack == nil and is_map_key(&1.hold_off, foe))
+           )
 
     # The 4th button is a spell (Zone.Instance.bar_button/3), not a pet command; nothing is
     # shown in slot 4, and button 11 is empty.
@@ -288,6 +292,81 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert sent() == []
   end
 
+  # The client's list of pets, kept as its handlers keep it (WildStar64.exe 0x1403c08d0 spawned, 0x1403c0a80 stance changed,
+  # 0x1403c09b0 despawned), and what Pet_GetStance(0) then answers (0x14050a130): the stance of the pet with the lowest unit
+  # id. The stock bar writes that on its label at each of these messages but the last.
+  defp label(packets, listed \\ %{}) do
+    listed =
+      Enum.reduce(packets, listed, fn {opcode, bin}, listed ->
+        r = BezgelorProtocol.PacketReader.new(bin)
+
+        case opcode do
+          :server_pet_spawned ->
+            {:ok, pet, r} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+            {:ok, _spell, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
+            {:ok, _valid, r} = BezgelorProtocol.PacketReader.read_bits(r, 5)
+            {:ok, stance, _} = BezgelorProtocol.PacketReader.read_bits(r, 5)
+            Map.put_new(listed, pet, stance)
+
+          :server_pet_stance_changed ->
+            {:ok, pet, r} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+            {:ok, stance, _} = BezgelorProtocol.PacketReader.read_bits(r, 5)
+            if is_map_key(listed, pet), do: %{listed | pet => stance}, else: listed
+
+          :server_pet_despawned ->
+            {:ok, pet, _} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+            Map.delete(listed, pet)
+
+          _ ->
+            listed
+        end
+      end)
+
+    {listed |> Enum.min() |> elem(1), listed}
+  end
+
+  # The Scientist's scanbot (`Zone.PathHooks.request_scanbot/3`), with a bot's Creature2.
+  defp scanbot(state),
+    do:
+      Pets.summon(state, @owner, %{
+        effect: %{dataBits00: @bruiser, durationTime: 0, passive: true},
+        spell4_id: 0
+      })
+
+  # GitHub #4078: "the stance display still says Assist".
+  test "the pet bar's label shows the bots' stance with a scanbot out, whichever came first" do
+    for {what, summon_both} <- [
+          {"the scanbot first",
+           &(&1 |> scanbot() |> summon(@artillerybot_summon, @artillerybot, 1))},
+          {"the bot first", &(&1 |> summon(@artillerybot_summon, @artillerybot, 1) |> scanbot())}
+        ] do
+      state = summon_both.(state())
+      {stance, listed} = label(sent())
+      assert stance == 1
+
+      # Aggressive, Passive.
+      state = Pets.order(state, @owner, {:stance, 0, 16}, 0)
+      {stance, listed} = label(sent(), listed)
+      assert stance == 16, "#{what}: the label stayed behind"
+      state = Pets.order(state, @owner, {:stance, 0, 4}, 0)
+      {stance, listed} = label(sent(), listed)
+      assert stance == 4, "#{what}: the label shows another stance"
+
+      # A new bot comes in Assist, and the label says so.
+      state = summon(state, @artillerybot_summon, @artillerybot, 2)
+      {stance, listed} = label(sent(), listed)
+      assert stance == 1, "#{what}: the label kept the last bot's stance"
+
+      # The scanbot called again while the bot is Passive.
+      state = Pets.order(state, @owner, {:stance, 0, 4}, 0)
+      state = state |> Pets.dismiss_spell(@owner, 0) |> scanbot()
+      {stance, _listed} = label(sent(), listed)
+      assert stance == 4, "#{what}: the label shows another stance"
+      # It takes no stance of its own.
+      assert [%{stance: 1}] = for({_, %{passive: true} = pet} <- pets(state), do: pet)
+    end
+  end
+
   test "the bots' orders: attack takes the owner's target, stop drops it, go to holds a spot" do
     {state, foe} = state() |> summon(@artillerybot_summon, @artillerybot, 1) |> with_foe()
     sent()
@@ -295,9 +374,9 @@ defmodule BezgelorWorld.Zone.PetsTest do
     state = Pets.order(state, @owner, {:command, 0}, 0)
     assert [%{attack: ^foe}] = Map.values(pets(state))
 
-    # Stop: the order goes, and the owner's current target is left alone until they pick another.
+    # Stop: the order goes, and the owner's current target is left alone.
     state = Pets.order(state, @owner, {:command, 1}, 0)
-    assert [%{attack: nil, spot: nil, hold_off: ^foe}] = Map.values(pets(state))
+    assert [%{attack: nil, spot: nil, hold_off: %{^foe => _}}] = Map.values(pets(state))
 
     state = Pets.order(state, @owner, {:go_to, {110.0, 0.0, 100.0}}, 0)
     assert [%{attack: nil, spot: {110.0, 0.0, 100.0}}] = Map.values(pets(state))

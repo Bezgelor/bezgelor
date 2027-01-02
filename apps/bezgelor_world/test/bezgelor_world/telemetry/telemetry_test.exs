@@ -568,7 +568,10 @@ defmodule BezgelorWorld.TelemetryTest do
 
     test "check_now/0 raises once per episode, logs a warning and clears" do
       # Alerts raised by earlier tests stay active until the next check; clear their sources,
-      # then let a check retire them, so this test starts from none.
+      # then let a check retire them, so this test starts from none. A session's test leaves the
+      # saves of its logout queued; without its database connection each is tried for 3 s, then
+      # dropped, and two in a row pass the 5 s of the lag alert. Wait for the queue to empty.
+      BezgelorDb.WriteBehind.flush_all()
       Store.reset()
       BezgelorDb.WriteBehind.Stats.reset()
       BezgelorWorld.Telemetry.Abuse.reset()

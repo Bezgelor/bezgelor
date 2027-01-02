@@ -226,7 +226,13 @@ defmodule BezgelorPortalWeb.LongPasswordEntriesTest do
       {:ok, account} = TwoFactor.enable(account, secret, hashes)
       account = reload(account)
 
-      conn = visitor() |> init_test_session(%{current_account_id: account.id})
+      conn =
+        visitor()
+        |> init_test_session(%{
+          current_account_id: account.id,
+          session_epoch: Auth.session_epoch(account)
+        })
+
       {:ok, view, _html} = live(conn, ~p"/settings/totp/disable")
 
       result =

@@ -96,6 +96,23 @@ defmodule BezgelorData.Paths do
         do: reward.spell4Id
   end
 
+  @doc """
+  The tier each path ability is held at on `path` at `level`: Spell4Base id => the highest tier its
+  level rewards have granted. A path ability is granted again at a higher tier as the path levels up
+  (the Soldier's Back into the Fray, Spell4Base 46781: 69661 at level 4, 69664 at 14, 69665 at 27, its
+  cooldown 10, 6 and 3 minutes).
+  """
+  @spec ability_tiers(0..3, pos_integer()) :: %{non_neg_integer() => pos_integer()}
+  def ability_tiers(path, level) do
+    cached({:ability_tiers, path, level}, fn ->
+      for spell4_id <- ability_spells(path, level),
+          {:ok, %{base_spell_id: base, tier_index: tier}} <- [Store.get(:spells, spell4_id)],
+          reduce: %{} do
+        tiers -> Map.update(tiers, base, tier, &max(&1, tier))
+      end
+    end)
+  end
+
   @doc "A PathMission row."
   @spec mission(non_neg_integer()) :: map() | nil
   def mission(id) do
@@ -448,6 +465,13 @@ defmodule BezgelorData.Paths do
   @spec resource_item(non_neg_integer()) :: non_neg_integer() | nil
   def resource_item(creature_id), do: Map.get(targets().resource_items, creature_id)
 
+  @doc """
+  The creatures that give a Settler project's (PathSettlerInfrastructure) resources:
+  `%{resource slot => [creature ids]}`, by the client's own links (`path_mission_targets.py`).
+  """
+  @spec project_resources(non_neg_integer()) :: %{(0..2) => [non_neg_integer(), ...]}
+  def project_resources(project_id), do: Map.get(targets().project_resources, project_id, %{})
+
   @doc "The Datacube id a creature holds (Creature2.datacubeId), or nil."
   @spec datacube_for_creature(non_neg_integer()) :: non_neg_integer() | nil
   def datacube_for_creature(creature_id), do: Map.get(targets().datacubes, creature_id)
@@ -481,6 +505,61 @@ defmodule BezgelorData.Paths do
       Enum.any?(targets().soldier, fn {_id, m} ->
         m.type_name == "SWAT" and m.spell == spell4_id
       end)
+
+  @doc """
+  The creatures the SWAT missions of this tool spell count: the `creature2Id` and the target group of
+  each mission's PathSoldierSWAT row. Empty for a spell that is no SWAT tool.
+  """
+  @spec swat_tool_targets(non_neg_integer()) :: MapSet.t(non_neg_integer())
+  def swat_tool_targets(spell4_id) do
+    :swat_tool_targets
+    |> cached(fn ->
+      for {mission_id, %{type_name: "SWAT", spell: spell}} when is_integer(spell) <-
+            targets().soldier,
+          {:ok, mission} <- [Store.get(:path_missions, mission_id)],
+          row = target(mission),
+          creature <- [
+            Map.get(row, :creature2Id, 0)
+            | target_group_creatures(Map.get(row, :targetGroupId, 0))
+          ],
+          creature > 0,
+          reduce: %{} do
+        acc -> Map.update(acc, spell, MapSet.new([creature]), &MapSet.put(&1, creature))
+      end
+    end)
+    |> Map.get(spell4_id, MapSet.new())
+  end
+
+  # The client's SpellEffectType PathMissionIncrement: `dataBits00` the PathMission, `dataBits01` how many.
+  @path_mission_increment 119
+
+  @doc """
+  The SWAT missions that count what their tool lands on, not kills: `%{mission => tool Spell4}`. The client's data says
+  which: a spell of the mission's other than its tool adds one to it (effect 119). "SWAT: Eyes and Ears Everywhere" (2424)
+  is the one: 42373 "Spied Upon" adds one for a unit that is not under the tool 42385 yet (its prerequisite 16276).
+  """
+  @spec counted_by_tool() :: %{non_neg_integer() => non_neg_integer()}
+  def counted_by_tool do
+    cached(:counted_by_tool, fn ->
+      for {id, %{type_name: "SWAT", spell: tool, other_spells: others}} when is_integer(tool) <-
+            targets().soldier,
+          Enum.any?(others, &increments?(&1, id)),
+          into: %{},
+          do: {id, tool}
+    end)
+  end
+
+  @doc "Is this Spell4 the tool of a SWAT mission that counts what it lands on (`counted_by_tool/0`)?"
+  @spec counting_tool?(non_neg_integer()) :: boolean()
+  def counting_tool?(spell4_id), do: spell4_id in Map.values(counted_by_tool())
+
+  defp increments?(spell4_id, mission_id) do
+    Enum.any?(
+      Store.get_spell4_effects(spell4_id),
+      &(Map.get(&1, :effectType) == @path_mission_increment and
+          Map.get(&1, :dataBits00) == mission_id)
+    )
+  end
 
   @doc "The non-holdout Soldier mission whose beacon is this creature, or nil."
   @spec soldier_mission_for_beacon(non_neg_integer()) :: non_neg_integer() | nil
@@ -537,6 +616,10 @@ defmodule BezgelorData.Paths do
             end),
           resource_nodes: nodes,
           resource_items: Map.new(nodes, fn {item, creature} -> {creature, item} end),
+          project_resources:
+            Map.new(data["settler_project_resources"] || %{}, fn {k, v} ->
+              {String.to_integer(k), int_map(v["creatures"])}
+            end),
           datacubes: int_map(data["datacube_creatures"]),
           experiments: int_map(data["experimentation_creatures"]),
           soldier: soldier,
@@ -552,7 +635,11 @@ defmodule BezgelorData.Paths do
               Map.keys(t.soldier_beacons) ++
               Map.keys(t.datacubes) ++
               Map.keys(t.experiments) ++
-              Map.values(t.resource_nodes)
+              Map.values(t.resource_nodes) ++
+              (t.project_resources
+               |> Map.values()
+               |> Enum.flat_map(&Map.values/1)
+               |> List.flatten())
 
           Map.put(t, :path_units, MapSet.new(units))
         end)
@@ -564,6 +651,7 @@ defmodule BezgelorData.Paths do
             scans: %{},
             resource_nodes: %{},
             resource_items: %{},
+            project_resources: %{},
             datacubes: %{},
             experiments: %{},
             soldier: %{},
