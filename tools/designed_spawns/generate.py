@@ -420,6 +420,11 @@ CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
              "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
+ONE_CHEST = ("on the marker itself (WorldLocation2 %d), as all four of the camp: a recording of the Exiles' quest shows one chest at "
+             "one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a "
+             "metre of this (https://datacube.nexus/#/creatures/802; #4524). %s")
+CHEST_SEEN = "Turned a quarter from the marker, as in the recording (matched in the client, within 0.1 rad)"
+CHEST_UNSEEN = "How it was turned is not known (no recording of this camp): as the marker is"
 WALKWAY = ('on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and '
            'the ring put it 9.8 m over the ground beside it')
 SNOWSHADOW_SEEN = "where Jabbithole's users saw it, at (%d, %d, %d) (Jabbithole creature %d): "
@@ -528,6 +533,16 @@ CORRECTED_PLACES = {
                         "on the plate of the interrogation table (25328), 0.974 m over the planks it stands on (-926.326), "
                         "as two recordings of the quest show him, turned as the marker is; Jabbithole's users saw him at "
                         "(-2476, -925, -1845)", 1.570796),
+    # "Best Safecracker This Side of Nearside" (6499, 6167; GitHub #4524): the four chests of a camp, of which the player sees one at a
+    # time (`Zone.VisibilityGates`), stand on the steps' one marker. The Exiles' fourth, 28802, is an archive spawn
+    # (designed_spawn_moves.json).
+    (1421, 29880, 6499): ((3577.748, -737.508, -5367.076), ONE_CHEST % (23104, CHEST_UNSEEN), -0.720066),
+    (1421, 29881, 6499): ((3577.748, -737.508, -5367.076), ONE_CHEST % (23104, CHEST_UNSEEN), -0.720066),
+    (1421, 29882, 6499): ((3577.748, -737.508, -5367.076), ONE_CHEST % (23104, CHEST_UNSEEN), -0.720066),
+    (1421, 51395, 6499): ((3577.748, -737.508, -5367.076), ONE_CHEST % (23104, CHEST_UNSEEN), -0.720066),
+    (1421, 28821, 6167): ((3457.852, -739.042, -5523.106), ONE_CHEST % (22223, CHEST_SEEN), 1.564199),
+    (1421, 28822, 6167): ((3457.852, -739.042, -5523.106), ONE_CHEST % (22223, CHEST_SEEN), 1.564199),
+    (1421, 51377, 6167): ((3457.852, -739.042, -5523.106), ONE_CHEST % (22223, CHEST_SEEN), 1.564199),
     # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
     (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
     (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),

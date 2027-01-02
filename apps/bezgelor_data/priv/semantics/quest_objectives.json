@@ -1648,6 +1648,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [28_822, 29_882]",
+     "ids": [28822, 29882],
+     "issue": "#4524",
+     "reason": "The Level A chests of Best Safecracker This Side of Nearside (6167 and 6499) stay in view once solved, as the recording of the Exiles' quest shows; their client gates (10007, 10564) hold with the quest achieved and completed."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "in [20_527, 20_554, 20_555, 21_517]",
      "ids": [20527, 20554, 20555, 21517],
      "issue": "#2466",

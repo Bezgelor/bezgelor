@@ -901,6 +901,39 @@
    "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28612 (step 13570). The facing is that row's. The height is the archive's: the panel sits on its stand (36580, designed_scenery.json), whose model is 1.81 m high, on the platform's floor at -935.29, as a recording shows it (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276)."
   },
   {
+   "world_id": 1421,
+   "creature_id": 28802,
+   "from": [
+    3458.0,
+    -739.5,
+    -5523.0
+   ],
+   "to": [
+    3457.852,
+    -739.042,
+    -5523.106
+   ],
+   "rotation": [
+    1.564199,
+    0.0,
+    0.0
+   ],
+   "label": "High Security Eldan Chest, Level C, Stonebreaker's Stand (quest 6167 Best Safecracker This Side of Nearside)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's steps mark the one place of its four chests, WorldLocation2 22223. The facing, a quarter turn from that row's, is matched in the client against a recording of the quest (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=126), within 0.1 rad."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 28802,
+   "from": [
+    3577.0,
+    -737.5,
+    -5367.0
+   ],
+   "label": "High Security Eldan Chest in Warbringer's Break (retired: a chest of the Exiles' quest in the camp of the Dominion)",
+   "basis": "derived: the archive keeps one page for all eight chests, by their name (https://datacube.nexus/#/creatures/802), with a sighting in each of the two camps, and the importer gave both to one creature, the Exiles' Level C (quest 6167). The one in the camp of the Dominion is one of the Dominion's own four (quest 6499), which stand there by the steps' marker, WorldLocation2 23104 (designed_spawns.json).",
+   "retire": true
+  },
+  {
    "world_id": 22,
    "creature_id": 23977,
    "from": [

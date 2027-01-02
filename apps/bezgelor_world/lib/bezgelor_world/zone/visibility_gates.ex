@@ -198,6 +198,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   from being applied. Only one faction can have each quest, so the quest's condition alone is their gate here: 26366 for
   7442 and 26367 for 7443, the wave defence won or the quest done, as for the pile of rations beside them (26368).
 
+  The four High Security Eldan Chests of "Best Safecracker This Side of Nearside" (Farside: 51395, 29880, 29881 and 29882 for
+  6499, 51377, 28802, 28821 and 28822 for 6167; GitHub #4524) have such gates too (10561, 10562, 22146 and 10564; 10004, 10005,
+  22142 and 10007), and stood there side by side. Theirs here are the same less the faction: the first while its step is open
+  or the quest is not taken, the next two while theirs are, and the last from its step on, also once the quest is done. A
+  recording of the Exiles' quest shows one chest at one place, and the next come as it goes
+  (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11).
+
   Camp Viridian (Celestion) after "Caretaker Showdown" (6972): the Safety Avatar (52479, "Q6972 Complete") on the display
   module where the Augmentation Avatar (32994) stood, with Tomas (52483) and Ashella (52484, both "Q6972 Achieved"). Their
   rows have no gate; Jabbithole's users saw both Avatars on that spot. The gate is prerequisite 12096, 6972 achieved or
@@ -401,7 +408,16 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     52_484 => 12_096,
     32_994 => {:not, 12_096},
     # The parked taxi on Annihilator Silo N22, after the same quest: its client gate 12883 is not applied.
-    34_343 => 12_096
+    34_343 => 12_096,
+    # The High Security Eldan Chests of Best Safecracker, Levels D, C, B and A: the Dominion's, then the Exiles'.
+    51_395 => 10_560,
+    29_880 => {:objective_active, 6499, 1},
+    29_881 => {:objective_active, 6499, 2},
+    29_882 => 10_563,
+    51_377 => 10_003,
+    28_802 => {:objective_active, 6167, 1},
+    28_821 => {:objective_active, 6167, 2},
+    28_822 => 10_006
   }
   # The later copy of an NPC on the spot of the earlier one, and that earlier one: Sergeant Kormak of Tremor Ridge
   # (#1626). While the earlier one stays for a quest only he takes in (`stand_ins/3`), the later one is out of view.

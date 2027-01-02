@@ -162,7 +162,7 @@ defmodule BezgelorWorld.Quest.Info do
           |> put_reputation_faction(entry)
         end
 
-      objectives = put_quest_worlds(objectives, entry)
+      objectives = objectives |> put_opened_groups(quest_id) |> put_quest_worlds(entry)
 
       rewards =
         quest_id
@@ -227,6 +227,55 @@ defmodule BezgelorWorld.Quest.Info do
       true ->
         o
     end
+  end
+
+  @whole_quest 0xFFFFFFFF
+
+  # The client opens a unit for use only on the step its own row names (Creature2 `questAnimStateId`, the quest, and
+  # `questAnimObjectiveIndex`, the step; WildStar64.exe 0x14046c4d0, 0x1405a8b30), whatever group the step's row names. Where
+  # the groups of some ActivateEntity steps are those of the same steps in another order, each such step takes the group whose
+  # units the client opens on it. Over the client data these are the four steps of "Best Safecracker This Side of Nearside"
+  # (6499, GitHub #4524): their rows name the chests of Levels C, B, A and D, and the client opens D, C, B and A, the order
+  # in which the rows of the Exiles' 6167 name theirs. The chest of Level D counted for the last step, which waits for the
+  # three before it, so nobody could do the first one.
+  defp put_opened_groups(objectives, quest_id) do
+    opened_on =
+      for {%{type: @activate_entity, data: 0, target_group: group}, index}
+          when group not in [0, nil] <-
+            Enum.with_index(objectives),
+          opens_on = opened_on(group, quest_id),
+          opens_on != nil,
+          into: %{},
+          do: {index, {opens_on, group}}
+
+    groups = Map.new(opened_on, fn {_index, opens_on_and_group} -> opens_on_and_group end)
+
+    if Enum.sort(Map.keys(groups)) == Enum.sort(Map.keys(opened_on)) do
+      objectives
+      |> Enum.with_index()
+      |> Enum.map(fn {o, index} ->
+        %{o | target_group: Map.get(groups, index, o.target_group)}
+      end)
+    else
+      objectives
+    end
+  end
+
+  # The index of the one step of the quest all units of the group are opened on, or nil.
+  defp opened_on(group, quest_id) do
+    steps =
+      for unit <- BezgelorData.Paths.target_group_creatures(group), uniq: true do
+        case Store.get_creature_full(unit) do
+          {:ok, %{questAnimStateId: ^quest_id, questAnimObjectiveIndex: index}}
+          when index != @whole_quest ->
+            index
+
+          _ ->
+            nil
+        end
+      end
+
+    with [index] <- steps, do: index, else: (_ -> nil)
   end
 
   # An EnterArea still without a place gets the designed one (`Quest.DesignedAreas`, #400): map markers

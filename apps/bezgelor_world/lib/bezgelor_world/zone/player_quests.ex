@@ -3379,6 +3379,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
 
+  # The Level A chests of "Best Safecracker This Side of Nearside" (6167 and 6499): in the recording of the Exiles' quest the
+  # last chest stays once it is solved, with nothing to open. Its gate says so too (the quest achieved or completed).
+  def kept_when_used?(creature_id) when creature_id in [28_822, 29_882], do: true
+
   # The ordinary patrons of "The Black Hoods" (5070): in the recording of the quest one who was asked loses his marker and
   # stays where he is.
   def kept_when_used?(creature_id) when creature_id in [20_527, 20_554, 20_555, 21_517], do: true
