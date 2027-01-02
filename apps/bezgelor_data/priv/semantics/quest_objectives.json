@@ -691,16 +691,20 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_units",
      "ids": [
+      10069,
+      10070,
+      10071,
       11509,
       12584,
       14398,
       14588,
+      16164,
       16585,
       16586,
       16587
      ],
      "issue": "bez-bchk",
-     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit). A use of the circuit's pieces 31416, 31518 and 31558 counts for 11509 (The Sunken Temple 6794); this one is derived from the client's prerequisites, not a chosen rule."
+     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit). A use of the circuit's pieces 31416, 31518 and 31558 counts for 11509 (The Sunken Temple 6794); this one is derived from the client's prerequisites, not a chosen rule. The chests 51395, 29880, 29881 and 29882 count for 10069, 10070, 10071 and 16164 (Best Safecracker This Side of Nearside 6499): derived from the number of colors of each chest's puzzle and its questAnimObjectiveIndex."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
