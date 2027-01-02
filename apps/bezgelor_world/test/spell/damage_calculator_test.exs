@@ -221,6 +221,41 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     refute result == 1
   end
 
+  test "Toughness lowers damage by the victim's own missing health" do
+    effect = %{@kick_damage | parameterValue02: 20.0}
+    attacker = %{@player | level: 50}
+    mob = %{@mob | level: 50, max_health: 200, properties: %{149 => 0.2}}
+
+    for {health, expected} <- [{200, 1_000}, {100, 900}, {0, 800}] do
+      assert hit_damage(attacker, %{mob | health: health}, effect) == expected
+    end
+
+    # The rating is on the curve from its first point (2380's soft cap is 0), and the whole is capped at 75%.
+    rated = %{mob | health: 0, properties: %{170 => 1_000}}
+    # 1000 rating is 10 x cos(1000 / 6000 x 90 degrees) = 9.66%
+    assert hit_damage(attacker, rated, effect) == 903
+    assert hit_damage(attacker, %{rated | properties: %{149 => 5.0}}, effect) == 250
+    # The attacker's own Toughness does nothing, and a unit without a maximum is left alone.
+    tough = %{attacker | health: 1, properties: %{149 => 0.2}}
+    assert hit_damage(tough, %{mob | properties: %{}}, effect) == 1_000
+    assert hit_damage(attacker, %{mob | health: 0, max_health: 0}, effect) == 1_000
+  end
+
+  test "Hope raises heals by the target's missing health, and only heals" do
+    heal = %{@kick_damage | effectType: 10, damageType: 4, parameterValue02: 20.0}
+    healer = %{@player | level: 50, properties: %{148 => 0.2}}
+    target = %{@mob | max_health: 200}
+    amount = &DamageCalculator.heal(healer, %{target | health: &1}, &2, random: fixed()).adjusted_damage
+
+    assert for(health <- [200, 100, 0], do: amount.(health, heal)) == [1_000, 1_100, 1_200]
+    # 1000 rating is 5%.
+    rated = %{healer | properties: %{169 => 1_000}}
+    assert %{adjusted_damage: 1_050} = DamageCalculator.heal(rated, %{target | health: 0}, heal, random: fixed())
+    # A shield heal is no healing in the tables' words.
+    assert amount.(0, %{heal | effectType: 0x76}) == 1_000
+    assert hit_damage(healer, %{target | health: 0}, %{heal | effectType: 8, damageType: 1}) == 1_000
+  end
+
   test "a row that always crits does, a share of the target's health too" do
     # Insta-Gib (Spell4 64892): 300 % of the target's maximum health, dataBits06 10000; the attacker has no crit chance.
     gib = %{

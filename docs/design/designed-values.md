@@ -639,6 +639,16 @@ Within each area the most gameplay-relevant entries come first.
   no mitigation of any kind; only friendly living players, capped at missing
   health. NF has no heal handler. Where: `spell/damage_calculator.ex` `heal/4`,
   `spell/support_effects.ex`. Status: designed.
+- **Hope and Toughness, two bonuses that grow with missing health.** Hope raises a heal (effect type Heal, after
+  the critical) by `missing health share of the target x hope`; Toughness lowers a hit by `missing health share of
+  the one hit x toughness`, after armor. The character sheet's texts: 767925 "Your healing is increased up to this
+  percent, based on your target's current missing health", 767920 "Your damage reduction is increased up to this
+  percent, based on your current missing health". Properties 169 / 148 and 170 / 149, GameFormulas 2379 and 2380
+  (client 0x140465500, 0x1404658a0). Their only source for players in the client's tables is the Primal Matrix (three
+  PrimalMatrixReward rows, 44, 58 and 70, rating 30 each), which is not built, so nobody has them yet; the test spells
+  "[Stats]" 87880 to 87883 give them. Where: `spell/damage_calculator.ex` `hope_factor/2`, `toughness_factor/1`.
+  Status: client (rules, curves, properties), designed (linear; Toughness as a factor of its own, not added to armor,
+  so armor pierce does not lower it).
 - **Ratings become chances with the client's own formula** (decompiled
   rating routine 0x140453b60): `k = datafloat0 / level x datafloat01` percent
   per point, linear to the soft cap `datafloat02`, then

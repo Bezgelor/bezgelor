@@ -383,7 +383,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           launch_personal_mod?(mod) and in_scope?(mod, spells)
         end)
 
-      damage = round(damage * personal)
+      damage = round(damage * personal * toughness_factor(victim))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
@@ -764,7 +764,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp healing_scaled(caster, target, effect, amount) do
     if field(effect, :effectType) == @heal do
       factor =
-        (1.0 + intensity(caster)) * max(property(caster, @healing_outgoing), 0.0) *
+        (1.0 + intensity(caster)) * hope_factor(caster, target) * max(property(caster, @healing_outgoing), 0.0) *
           max(property(target, @healing_incoming), 0.0)
 
       if factor == 1.0, do: amount, else: trunc(amount * factor)
@@ -1205,6 +1205,35 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     do: max(property(victim, damage_type + 158), 0.0)
 
   defp taken_multiplier(_victim, _damage_type), do: 1.0
+
+  @base_hope 148
+  @rating_hope 169
+  @base_toughness 149
+  @rating_toughness 170
+
+  # "Your healing is increased up to this percent, based on your target's current missing health" (client text
+  # 767925, the character sheet's Hope; the client's 0x140465500 reads GameFormula 2379).
+  defp hope_factor(caster, target),
+    do: 1.0 + missing_health_bonus(2379, caster, @rating_hope, @base_hope, target)
+
+  # "Your damage reduction is increased up to this percent, based on your current missing health" (767920, Toughness;
+  # 0x1404658a0 reads GameFormula 2380, capped at 75%).
+  defp toughness_factor(victim),
+    do: 1.0 - missing_health_bonus(2380, victim, @rating_toughness, @base_toughness, victim)
+
+  # The value of a rating of `unit` times the share of health `wounded` is missing (linear: designed).
+  defp missing_health_bonus(formula_id, unit, rating_property, base_property, wounded) do
+    rating = property(unit, rating_property)
+    base = property(unit, base_property)
+    max_health = field(wounded, :max_health)
+
+    if max_health > 0 and (rating != 0 or base != 0) do
+      missing = (1.0 - field(wounded, :health) / max_health) |> max(0.0) |> min(1.0)
+      missing * rating_value(formula_id, level(unit), rating, base)
+    else
+      0.0
+    end
+  end
 
   defp vigor_factor(attacker) do
     max_health = field(attacker, :max_health)
