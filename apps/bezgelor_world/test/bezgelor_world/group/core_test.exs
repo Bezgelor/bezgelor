@@ -766,6 +766,36 @@ defmodule BezgelorWorld.Group.CoreTest do
       assert [_] = sent(out, @a, ServerGroupLeave) |> Enum.take(1)
     end
 
+    test "the match's leader leaves the party they joined while they waited; it can't take them out of the match" do
+      # Alice leads a party with Bob and Dave, and is matched with Cara alone.
+      s = world([{@a, "Alice"}, {@b, "Bob"}, {@c, "Cara"}, {@d, "Dave"}])
+      {s, party, _} = Core.form_group(s, [@a, @b, @d], @a)
+      {s, formed, out} = Core.form_group(s, [@a, @c], @a)
+
+      refute formed == party
+      assert Core.member_ids(s, formed) == [@a, @c]
+      assert Core.member_ids(s, party) == [@b, @d]
+      assert s.groups[party].leader in [@b, @d]
+      assert [%ServerGroupLeave{group_id: ^party}] = sent(out, @a, ServerGroupLeave)
+      assert [%ServerGroupRemove{group_id: ^party}] = sent(out, @b, ServerGroupRemove)
+
+      # Nobody of the old party can touch her place in the new one.
+      {s, _} = Core.leave(s, @a, party, false)
+      assert Core.group_of(s, @a) == formed
+    end
+
+    test "a party of two ends when its leader is matched without the other" do
+      s = group_of_two()
+      party = Core.group_of(s, @a)
+      s = online(s, @c, "Cara")
+      {s, formed, out} = Core.form_group(s, [@a, @c], @a)
+
+      assert Core.member_ids(s, formed) == [@a, @c]
+      assert Core.group_of(s, @b) == nil
+      refute Map.has_key?(s.groups, party)
+      assert [%ServerGroupLeave{group_id: ^party}] = sent(out, @b, ServerGroupLeave)
+    end
+
     test "a replacement is added to the group; one who is in another group leaves it first" do
       s = group_of_two()
       group_id = Core.group_of(s, @a)

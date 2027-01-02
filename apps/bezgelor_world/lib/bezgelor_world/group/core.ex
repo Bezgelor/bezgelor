@@ -1181,8 +1181,16 @@ defmodule BezgelorWorld.Group.Core do
           {state, id, []}
 
         nil ->
+          # The leader leaves the party they are in first, as the others do below: a party that still listed them could
+          # take them out of this group.
+          {state, left} =
+            case group_of(state, leader) do
+              nil -> {state, []}
+              other -> remove_member(state, other, leader, @left)
+            end
+
           {state, group, out} = create_group(state, leader)
-          {state, group.id, out}
+          {state, group.id, left ++ out}
       end
 
     {state, out} =
