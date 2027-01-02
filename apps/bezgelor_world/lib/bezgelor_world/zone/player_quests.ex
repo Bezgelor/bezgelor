@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorWorld.Imbuements
+  alias BezgelorWorld.{ElderPoints, Imbuements}
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
   alias BezgelorWorld.Quest.{
@@ -2574,9 +2574,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  @max_level 50
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
-  # ExpReason.KillCreature: the only experience that drops OmniBits.
+  # ExpReason.KillCreature: the only experience, or Elder Points, that drops OmniBits.
   @xp_reason_kill_creature 2
 
   @doc """
@@ -2587,22 +2588,41 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def grant_xp(info, amount, reason) do
     {info, out} = grant_experience(info, amount, reason)
 
-    if out != [] and reason == @xp_reason_kill_creature do
-      earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
-      {info, out ++ Enum.map(earned, &player/1)}
-    else
-      {info, out}
-    end
+    # (by what the kill is worth, not by `out`: a level 50 player whom the zone scales down is told later)
+    if reason == @xp_reason_kill_creature, do: {info, out ++ omnibits(info, amount)}, else: {info, out}
   end
+
+  # The OmniBits of a kill worth `amount` experience or Elder Points: none when it is worth nothing. Past the
+  # weekly limit of Elder Points they still drop, up to their own.
+  defp omnibits(info, amount) when amount > 0 do
+    Map.get(info.character, :account_id)
+    |> BezgelorWorld.Account.OmniBits.earn(Map.get(info, :guid))
+    |> Enum.map(&player/1)
+  end
+
+  defp omnibits(_info, _amount), do: []
 
   @doc """
   Experience that counts for the guild's influence only: a kill by a player at the level cap
-  (`KillExperience.for_guild/3`). The player gains nothing and is told nothing.
+  (`KillExperience.for_guild/3`). The player gains nothing by it and is told nothing: their Elder Points
+  are `kill_elder_points/2`.
   """
   @spec guild_experience(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def guild_experience(info, amount, reason) do
     earn_influence(info, with_bonus(info, amount, reason), reason)
     {info, []}
+  end
+
+  @doc """
+  The Elder Points of a kill by a player at the level cap (`KillExperience.for_elder_points/4`), with the
+  bonuses to experience. They are saved behind the fight, and the client is told once they are. With them
+  the OmniBits the kill drops, as in `grant_xp/3`.
+  """
+  @spec kill_elder_points(map(), non_neg_integer()) :: {map(), outbound()}
+  def kill_elder_points(info, amount) do
+    level = Map.get(info.character, :level) || 1
+    amount = with_bonus(info, amount, @xp_reason_kill_creature)
+    {info, earn_elder_points(info, level, amount, @xp_reason_kill_creature) ++ omnibits(info, amount)}
   end
 
   # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
@@ -2626,11 +2646,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     rest_pool = Map.get(character, :rest_bonus_xp) || 0
 
     case Experience.grant(level, total, amount, reason, rest_pool) do
-      # Nothing for the player: nothing given, or the level cap, where the guild still counts it.
-      # The rested pool is not spent at the cap, so it adds nothing.
+      # No experience: nothing given, or the level cap, where it is Elder Points and the guild still counts
+      # it. The rested pool is not spent at the cap, so it adds nothing.
       %{packet: nil} ->
         earn_influence(info, amount, reason)
-        {info, []}
+        {info, earn_elder_points(info, level, amount, reason)}
 
       %{
         packet: packet,
@@ -2655,6 +2675,50 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, [player(packet) | level_out]}
     end
   end
+
+  # Elder Points instead of experience at the level cap (`BezgelorWorld.ElderPoints`), not for a GM's grant.
+  # A kill's are queued on the character's writer, as a fight must not wait for the database: nothing to send yet.
+  # (It comes from `kill_elder_points/2`, or from `grant_xp/3` where the zone scales a level 50 player down.)
+  defp earn_elder_points(info, level, amount, @xp_reason_kill_creature) when level >= @max_level and amount > 0 do
+    with id when is_integer(id) <- character_id(info),
+         %{} = rules <- ElderPoints.rules() do
+      told = &ElderPoints.told(id, Map.get(info, :connection), &1)
+      Store.impl().queue_elder_points(id, amount, ElderPoints.week_start(), rules, told)
+    end
+
+    []
+  end
+
+  defp earn_elder_points(info, level, amount, reason)
+       when level >= @max_level and amount > 0 and reason != @xp_reason_cheat do
+    with id when is_integer(id) <- character_id(info),
+         %{} = rules <- ElderPoints.rules() do
+      case Store.impl().add_elder_points(id, amount, ElderPoints.week_start(), rules) do
+        {:ok, earned} ->
+          if earned.gems > 0 do
+            emit(info, :currency_changed, %{
+              currency_type: ElderPoints.elder_gems(),
+              amount: earned.gems,
+              balance: earned.elder_gems,
+              source: Map.get(info, :reward_source, :quest)
+            })
+          end
+
+          earned |> ElderPoints.packets() |> Enum.map(&player/1)
+
+        {:error, reason} ->
+          Logger.warning("[Quest] Elder Points x#{amount} not added: #{inspect(reason)}")
+
+          # Inside a turn-in the whole turn-in is undone (`atomically/4`).
+          if Process.get(:quest_tx), do: raise("Elder Points x#{amount} not added: #{inspect(reason)}")
+          []
+      end
+    else
+      _ -> []
+    end
+  end
+
+  defp earn_elder_points(_info, _level, _amount, _reason), do: []
 
   # Experience earned in a guild group is influence for the guild (`Guild.Manager.earned_experience/2`).
   # Not a GM's grant, and nothing in a battleground or arena (`:pvp_team`).

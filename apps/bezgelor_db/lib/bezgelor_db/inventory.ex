@@ -1219,6 +1219,77 @@ defmodule BezgelorDb.Inventory do
     end
   end
 
+  @doc """
+  Add Elder Points to a character and pay the Elder Gems they complete.
+
+  `week_start` is when the current week began: the stored weekly count only holds for that week. `rules`
+  are the price of a gem and the weekly limit. Returns what `BezgelorCore.ElderPoints.earn/3` returns, plus
+  `elder_gems`, the new gem total. Points, gems and the weekly count are written in the same update, so a
+  gem is never paid without its points or the other way round.
+
+  Queued currency gains are written first, as in `modify_currency/4`, so the gem total counts them. Inside
+  the writer there is nothing to wait for, and it takes only the wallet lock, as `add_renown/3` does.
+  """
+  @spec add_elder_points(
+          integer(),
+          non_neg_integer(),
+          DateTime.t(),
+          BezgelorCore.ElderPoints.rules()
+        ) :: {:ok, map()} | {:error, term()}
+  def add_elder_points(character_id, amount, %DateTime{} = week_start, rules)
+      when is_integer(character_id) and is_integer(amount) and amount >= 0 do
+    WriteBehind.flush(character_id, [:currency])
+
+    result =
+      Repo.transaction(fn ->
+        lock = if WriteBehind.writer?(), do: :ok, else: Characters.lock_for_write(character_id)
+
+        with :ok <- lock,
+             {:ok, currency} <- lock_currency(character_id) do
+          add_elder_points_to(currency, amount, DateTime.truncate(week_start, :second), rules)
+        end
+      end)
+
+    with {:ok, inner} <- result, do: inner
+  end
+
+  defp add_elder_points_to(currency, amount, week_start, rules) do
+    earned = BezgelorCore.ElderPoints.earn(elder_balance(currency, week_start), amount, rules)
+    total = (currency.elder_gems || 0) + earned.gems
+
+    changeset =
+      Ecto.Changeset.change(currency,
+        elder_gems: total,
+        elder_points: earned.points,
+        elder_points_week: week_start,
+        elder_points_week_count: earned.weekly
+      )
+
+    with {:ok, _} <- Repo.update(changeset), do: {:ok, Map.put(earned, :elder_gems, total)}
+  end
+
+  @doc """
+  A character's Elder Points: `points` towards the next gem and `weekly`, earned since `week_start`. Both 0
+  for a character without a currency row.
+  """
+  @spec elder_points(integer(), DateTime.t()) :: BezgelorCore.ElderPoints.balance()
+  def elder_points(character_id, %DateTime{} = week_start) do
+    WriteBehind.flush(character_id, [:currency])
+
+    case Repo.get_by(CharacterCurrency, character_id: character_id) do
+      nil -> %{points: 0, weekly: 0}
+      currency -> elder_balance(currency, DateTime.truncate(week_start, :second))
+    end
+  end
+
+  # The weekly count is that of the stored week: in any other week nothing is earned yet.
+  defp elder_balance(currency, week_start) do
+    weekly =
+      if currency.elder_points_week == week_start, do: currency.elder_points_week_count, else: 0
+
+    %{points: currency.elder_points, weekly: weekly}
+  end
+
   defp modify_wallet(character_id, currency_type, amount) do
     with {:ok, currency} <- lock_currency(character_id),
          {:ok, changeset} <- CharacterCurrency.modify_changeset(currency, currency_type, amount) do

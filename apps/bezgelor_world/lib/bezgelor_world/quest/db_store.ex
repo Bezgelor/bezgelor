@@ -248,6 +248,33 @@ defmodule BezgelorWorld.Quest.DbStore do
     error -> {:error, Exception.message(error)}
   end
 
+  @impl true
+  def add_elder_points(character_id, amount, week_start, rules) do
+    BezgelorDb.Inventory.add_elder_points(character_id, amount, week_start, rules)
+  rescue
+    error -> {:error, Exception.message(error)}
+  end
+
+  @impl true
+  def queue_elder_points(character_id, amount, week_start, rules, told) do
+    # The result waits in the writer's process for the commit, as in `Zone.GroupRenown`.
+    key = {__MODULE__, make_ref()}
+
+    add = fn ->
+      with {:ok, earned} <- BezgelorDb.Inventory.add_elder_points(character_id, amount, week_start, rules) do
+        Process.put(key, earned)
+        :ok
+      end
+    end
+
+    written = fn result ->
+      earned = Process.delete(key)
+      if result == :ok and earned != nil, do: told.(earned)
+    end
+
+    WriteBehind.enqueue(character_id, :currency, add, what: "Elder Points of a kill", after: written)
+  end
+
   # Account currencies (quest reward type 7) go through the account layer, which
   # writes the balance and a transaction row and builds ServerAccountCurrencyGrant.
   @impl true

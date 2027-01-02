@@ -211,6 +211,9 @@ defmodule BezgelorWorld.Guild.EarningsTest do
     saved
   end
 
+  # This week's Elder Points, once what was queued is written.
+  defp elder_points(p), do: DbInventory.elder_points(p.cid, BezgelorWorld.ElderPoints.week_start()).weekly
+
   defp credits(p) do
     :ok = WriteBehind.flush(p.cid)
     DbInventory.get_currency(p.cid, :gold)
@@ -369,7 +372,7 @@ defmodule BezgelorWorld.Guild.EarningsTest do
     # What a level 50 Challenger is worth: 1% of the span of level 49 (KillExperience.for_guild/3).
     @capped_kill 24_981
 
-    test "two level 50s grouped earn from kills, and gain nothing themselves", ctx do
+    test "two level 50s grouped earn from kills, and gain no experience themselves", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
       gid = guild([a, b])
       group([a, b])
@@ -387,7 +390,51 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       refute_received {:sent, _, :server_channel_update_loot, _}
     end
 
-    test "a level 50's quest counts with its own experience, and gives the player none", ctx do
+    # (the points of a Challenger are the experience it is worth, `@capped_kill`)
+    test "a level 50's kills give Elder Points: to each of a group, or alone", ctx do
+      [a, b, c] = for n <- ~w(Ann Bob Cid), do: join(ctx, n, @capped)
+      group([a, b])
+
+      kill(ctx, a, 2, 50)
+      for p <- [a, b], do: assert(elder_points(p) == 2 * @capped_kill)
+      assert elder_points(c) == 0
+
+      assert_receive {:sent, "Ann", :server_elder_points,
+                      <<@capped_kill::little-32, @capped_kill::little-32, @capped_kill::little-32, 0::64>>}
+
+      kill(ctx, c, 1, 50)
+      assert elder_points(c) == @capped_kill
+      assert elder_points(a) == 2 * @capped_kill
+    end
+
+    test "a level 50's kill drops OmniBits for each credited player, one drop a minute, and a grey one none", ctx do
+      [a, b] =
+        for n <- ~w(Ann Bob) do
+          {:ok, account} = BezgelorDb.Accounts.create_account("omni#{System.unique_integer([:positive])}@test.com", "password123")
+          Map.put(join(ctx, n, Map.put(@capped, :account_id, account.id)), :account_id, account.id)
+        end
+
+      group([a, b])
+      omnibits = fn -> for p <- [a, b], do: BezgelorWorld.Account.OmniBits.earned_this_week(p.account_id) end
+
+      kill(ctx, a, 1, 46)
+      assert omnibits.() == [0, 0]
+
+      kill(ctx, a, 2, 50)
+      assert omnibits.() == [1, 1]
+      for name <- ~w(Ann Bob), do: assert_receive({:sent, ^name, :server_account_currency_grant, _})
+    end
+
+    test "a level 50 gets no Elder Points from a grey creature, and a level 49 none at all", ctx do
+      [a, b] = [join(ctx, "Ann", @capped), join(ctx, "Bob", %{level: 49, total_xp: 24_000_000})]
+      kill(ctx, a, 1, 46)
+      kill(ctx, b, 1, 50)
+      for p <- [a, b], do: assert(elder_points(p) == 0)
+      assert_receive {:sent, "Bob", :server_experience_gained, _}
+      refute_received {:sent, _, :server_elder_points, _}
+    end
+
+    test "a level 50's quest counts with its own experience, and gives the player Elder Points", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
       gid = guild([a, b])
       group([a, b])
@@ -399,11 +446,13 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       assert influence(gid) == 7_500
       assert characters(ctx) == before
       refute_received {:sent, _, :server_experience_gained, _}
+      assert_received {:sent, "Ann", :server_elder_points, <<75_000::little-32, _::binary>>}
 
       # a GM's grant counts for nobody
       Instance.grant_xp(ctx.zone, a.guid, 75_000, @reason_cheat)
       gained(ctx)
       assert influence(gid) == 7_500
+      refute_received {:sent, _, :server_elder_points, _}
     end
 
     test "a level 50 alone earns none, from kills or quests", ctx do
@@ -468,7 +517,11 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       group([a, b])
 
       # 1% of the span of level 49 (2,498,080), ten times, for each of the two; 10 experience are 1 influence.
-      assert influence_for(ctx, gid, a, 23_809, 50, %{}) in 49_961..49_962
+      influence = influence_for(ctx, gid, a, 23_809, 50, %{})
+      assert influence in 49_961..49_962
+
+      # Their own Elder Points are by his rank, 25 for 10, as experience is below the cap.
+      for p <- [a, b], do: assert_in_delta(elder_points(p), influence * 10 / 2 * 25 / 10, 20)
     end
 
     test "two level 50s stop at the day's 200,000 like anyone", ctx do
