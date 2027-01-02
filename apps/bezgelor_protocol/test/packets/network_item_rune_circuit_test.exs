@@ -133,6 +133,17 @@ defmodule BezgelorProtocol.NetworkItemRuneCircuitTest do
       assert item.glyphs == [78_250, 0]
     end
 
+    test "a Genetic Archives helmet sends a type for each of its five slots" do
+      for saved <- [%{}, %{runes: %{"slots" => [7], "installed" => [0]}}] do
+        item = NetworkItem.from_db(stored(69_768, saved))
+        types = for i <- 0..4, do: item.random_glyph_data >>> (7 + 3 * i) &&& 7
+        assert [7 | drawn] = types
+        assert Enum.all?(drawn, &(&1 in 1..6)), inspect(types)
+        assert (item.random_glyph_data >>> 3 &&& 7) == 0
+        assert length(item.glyphs) == 5
+      end
+    end
+
     test "armour with random slots counts the slots beyond its quality's default" do
       {:ok, row} = BezgelorData.Store.get(:items, @armour)
       base = BezgelorData.Runes.base_slots(Map.put(row, :id, @armour))

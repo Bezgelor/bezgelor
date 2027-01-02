@@ -287,12 +287,16 @@ defmodule BezgelorData.Runes do
   The slot types a fresh item has: its fixed sockets, or its quality's
   `defaultRunes` slots of random elements (never Fusion), drawn from `seed`
   (the item's database id, so the same item always has the same slots).
+
+  Instance 140 (the 180 items of the Genetic Archives) counts five sockets and names the type
+  of the first only, Fusion: the other four are drawn too. The client counts all five
+  (`base_slots/1`), and a slot without a type is an error in its rune window.
   """
   @spec default_slots(map(), integer()) :: [1..7]
   def default_slots(%{id: id} = item, seed) do
     case fixed_sockets(id) do
       [_ | _] = fixed ->
-        fixed
+        fixed ++ random_types(id, seed, base_slots(item) - length(fixed))
 
       _ ->
         if gear?(item) do
@@ -304,20 +308,40 @@ defmodule BezgelorData.Runes do
               _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :defaultRunes, 0)
             end
 
-          count = min(count, scaled_limit(item) || count)
-          s = :rand.seed_s(:exsss, {seed, id, 17})
-
-          {types, _} =
-            Enum.map_reduce(List.duplicate(nil, count), s, fn _, s ->
-              {t, s} = :rand.uniform_s(6, s)
-              {t, s}
-            end)
-
-          types
+          random_types(id, seed, min(count, scaled_limit(item) || count))
         else
           []
         end
     end
+  end
+
+  defp random_types(item_id, seed, count) do
+    s = :rand.seed_s(:exsss, {seed, item_id, 17})
+
+    {types, _} =
+      Enum.map_reduce(List.duplicate(nil, max(count, 0)), s, fn _, s -> :rand.uniform_s(6, s) end)
+
+    types
+  end
+
+  @doc """
+  The slot types of an item and the rune in each (0 for none): the saved ones (`%{"slots" => types,
+  "installed" => runes}`), else its `default_slots/2`. Saved with fewer slots than the client counts
+  (`base_slots/1`), it has the missing ones as a fresh item has them.
+  """
+  @spec slots(map(), integer(), map() | nil) :: {[1..7], [non_neg_integer()]}
+  def slots(item, seed, saved) do
+    {slots, installed} =
+      case saved do
+        %{"slots" => slots, "installed" => installed} -> {slots, installed}
+        _ -> {[], []}
+      end
+
+    missing =
+      if slots == [] or length(slots) < base_slots(item), do: default_slots(item, seed), else: []
+
+    missing = Enum.drop(missing, length(slots))
+    {slots ++ missing, installed ++ List.duplicate(0, length(missing))}
   end
 
   defp ok_or({:ok, v}, _), do: v
