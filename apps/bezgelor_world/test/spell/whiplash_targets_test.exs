@@ -1,19 +1,20 @@
 defmodule BezgelorWorld.Spell.WhiplashTargetsTest do
   @moduledoc """
-  Whiplash hits every foe in its area (issue 1234), with the client's tables.
+  Whiplash hits every foe in its area (issue 1234), twice (issue 4224), with the client's tables.
 
   Whiplash (Spell4Base 23500, tier 1 Spell4 39157: "Deal ... physical damage twice to
   $(spell=39157.aoeTc) foes", constraints 694: 360 degrees, 5 targets, 0-6.5 m, Closest) draws a
   6.5 m cone of 90 degrees (TelegraphDamage 2071, shape 4) and has only Proxy rows: Slash 1 (39167)
   and Slash 2 (39169) at the telegraph targets (targetFlags 0x4), each a Damage row aimed at its
   primary target (0x2), and 39162, a VitalModifier on the caster (0x1). All three Proxy rows have
-  `dataBits04` 1.
+  `dataBits04` 1. Each slash has three phases within 0.07 s and strikes in the first only
+  (`CastMethod.once_on_primary?/2`).
   """
   use ExUnit.Case, async: true
 
   alias BezgelorCore.{AI, Entity, Telegraph}
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties, Unit, Vital}
+  alias BezgelorWorld.Spell.{Caster, CastMethod, PlayerProperties, Unit, Vital}
 
   @whiplash 39_157
   @slash_1 39_167
@@ -136,8 +137,7 @@ defmodule BezgelorWorld.Spell.WhiplashTargetsTest do
 
     actions = cast_all(@whiplash, stalker, foes, stalker.guid)
 
-    # Each slash is a multiphase cast whose Damage row runs in all three of its phases; how many
-    # times a slash lands is not what this checks, only that both reach every foe.
+    # How many times a slash lands is the next test's; this one checks that both reach every foe.
     hits =
       for {:damage, guid, amount, %{spell4_id: slash}} <- actions,
           amount > 0,
@@ -152,6 +152,78 @@ defmodule BezgelorWorld.Spell.WhiplashTargetsTest do
     # The row aimed at the caster through the telegraph targets (39162, a VitalModifier on the
     # caster) still goes off once per execution, not once per foe.
     assert length(for {:modify_vital, guid, _, _} <- actions, guid == stalker.guid, do: guid) == 1
+  end
+
+  # "Deal ... physical damage twice to ... foes", at every tier: one hit a slash. Each slash's Damage row names all
+  # three of its phases, and a hit in each of them made six (issue 4224).
+  test "every tier of Whiplash hits each foe twice, once with each slash" do
+    stalker = player(0x2000_0001, @stalker, @pos)
+    foes = [creature(0x4000_0011, at(2.0, -20.0)), creature(0x4000_0012, at(3.0, 10.0))]
+
+    tiers = for %{base_spell_id: 23_500, id: id} <- Store.list(:spells), do: id
+    assert length(tiers) == 9
+
+    for spell4_id <- tiers do
+      slashes =
+        for %{effectType: 0x1A, dataBits00: id} <- Store.get_spell4_effects(spell4_id),
+            Enum.any?(Store.get_spell4_effects(id), &(&1.effectType == 0x08)),
+            do: id
+
+      hits =
+        for {:damage, guid, amount, %{spell4_id: slash}} <-
+              cast_all(spell4_id, stalker, foes, stalker.guid),
+            amount > 0,
+            do: {guid, slash}
+
+      expected = for foe <- foes, slash <- slashes, do: {foe.guid, slash}
+
+      assert length(slashes) == 2
+
+      assert Enum.sort(hits) == Enum.sort(expected),
+             "Spell4 #{spell4_id}: #{inspect(Enum.frequencies(hits))}, not one hit a slash on each foe"
+    end
+  end
+
+  # The same shape but for its target: Shred's one Damage row (every phase, targetFlags 0x4) is a hit in each of its
+  # three phases, "Deal ... physical damage 3 times to 5 foes" (text 310887).
+  test "Shred, whose row takes its area's foes, still hits each foe in all three phases" do
+    stalker = player(0x2000_0001, @stalker, @pos)
+    foes = [creature(0x4000_0011, at(2.0, -20.0)), creature(0x4000_0012, at(3.0, 10.0))]
+
+    hits =
+      for {:damage, guid, amount, _} <- cast_all(38_767, stalker, foes, stalker.guid),
+          amount > 0,
+          do: guid
+
+    assert Enum.frequencies(hits) == Map.new(foes, &{&1.guid, 3})
+  end
+
+  test "a slash strikes in its first phase, and an area's row in each" do
+    for slash <- [@slash_1, @slash_2] do
+      assert Enum.map(Store.get_spell_phases(slash), &Map.get(&1, :orderIndex, 0)) == [0, 1, 2]
+      [damage | _] = Store.get_spell4_effects(slash)
+      assert Enum.map(0..2, &CastMethod.runs_in_phase?(slash, damage, &1)) == [true, false, false]
+    end
+
+    [shred] = Store.get_spell4_effects(38_767)
+    assert Enum.map(0..2, &CastMethod.runs_in_phase?(38_767, shred, &1)) == [true, true, true]
+  end
+
+  # The rule goes by the shape of the rows. Another client or a wider rule would show here which spells it takes in.
+  test "the once-per-cast rows are those of Whiplash's slashes, and no other spell's" do
+    found =
+      for spell4 <- Store.list(:spells),
+          CastMethod.of(spell4) == CastMethod.multiphase(),
+          length(Store.get_spell_phases(spell4.id)) > 1,
+          Enum.any?(
+            Store.get_spell4_effects(spell4.id),
+            &CastMethod.once_on_primary?(spell4.id, &1)
+          ),
+          do: spell4.id
+
+    assert Enum.sort(found) ==
+             [@slash_1, @slash_2, 45_191, 45_192] ++
+               Enum.to_list(59_942..59_957) ++ [76_502, 76_503]
   end
 
   # A count above 1 is the count the tooltip prints: Epiphany's heal (88086, 5 allies) "Plants a

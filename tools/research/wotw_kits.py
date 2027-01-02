@@ -98,7 +98,8 @@ def all_kits():
     out.append(trash_kit('wotw-yeti', 25960, 'yeti-snowstalker-32', 'yeti-snowstalker-32-veteran', leash=45.0,
                          note='Creature2 25960 "Yeti Snowstalker - NWADV" / 52513 veteran; ability list: archived Jabbithole yeti-snowstalker-32 (reference)'))
     out.append(trash_kit('wotw-rootbrute', 25961, 'rootbrute-deathcap-32', 'rootbrute-deathcap-32-veteran', leash=45.0,
-                         note='Creature2 25961 "Rootbrute Deathcap - NWADV" / 52511 veteran; the intro\'s guards of the energy source (event 170 / 171 objective 509/543) and the shrines\' guards; ability list: archived Jabbithole rootbrute-deathcap-32-veteran (reference; the normal page was not archived)'))
+                         hp={N: {'health': 21570, 'damage_scale': 1.0}, V: {'health': JH['rootbrute-deathcap-32-veteran'][0]}},
+                         note='Creature2 25961 "Rootbrute Deathcap - NWADV" / 52511 veteran; the intro\'s guards of the energy source (event 170 / 171 objective 509/543) and the shrines\' guards; ability list: archived Jabbithole rootbrute-deathcap-32-veteran (reference; the normal page was not archived: its health there is the client\'s creature formula, derived)'))
     out.append(trash_kit('wotw-shadowling', 46709, 'wilds-shadowling-32', 'wilds-shadowling-32-veteran', leash=60.0,
                          note='Creature2 46709 "Wilds Shadowling - Summon - Normal - NWADV": the adds of Call of Darkness; ability list: archived Jabbithole wilds-shadowling-32 (reference)'))
     # the champions' companions

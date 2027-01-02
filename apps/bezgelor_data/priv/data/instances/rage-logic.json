@@ -5091,7 +5091,7 @@
      "abilities": [
       {
        "name": "Exterminate",
-       "spell4_id": 38727,
+       "spell4_id": 38726,
        "first_ms": 5000,
        "every_ms": 24000,
        "jitter_ms": 1500,
@@ -5104,24 +5104,24 @@
         "damage_scale": 1.0
        },
        "provenance": "guess",
-       "basis": "Spell4 38727 \"Exterminate\" ([TELEGRAPH] Warbot (Exile) - Exterminate - Telegraph 2 - VFX Proxy - T): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of axiom-96 (reference); the order and the timing are ours (guess)"
+       "basis": "thrown by 38726, which shows the circle for the 1.5 s before the first hit (derived: its Proxy row casts 38727); Spell4 38727 \"Exterminate\" ([TELEGRAPH] Warbot (Exile) - Exterminate - Telegraph 2 - VFX Proxy - T): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of axiom-96 (reference); the order and the timing are ours (guess)"
       },
       {
        "name": "Missile Swarm",
-       "spell4_id": 38625,
+       "spell4_id": 38589,
        "first_ms": 9500,
        "every_ms": 24000,
        "jitter_ms": 1500,
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2300,
+        "linger_ms": 3800,
         "faction": 691,
         "level": 28,
         "damage_scale": 1.0
        },
        "provenance": "guess",
-       "basis": "Spell4 38625 \"Missile Swarm\" ([TELEGRAPH] Warbot - Missile Swarm -  AE Proxy - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of axiom-96 (reference); the order and the timing are ours (guess)"
+       "basis": "thrown by its missile 38589, which shows the circle for 1.5 s (derived: its Proxy row casts 38625); Spell4 38625 \"Missile Swarm\" ([TELEGRAPH] Warbot - Missile Swarm -  AE Proxy - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of axiom-96 (reference); the order and the timing are ours (guess)"
       },
       {
        "name": "Liquefy",

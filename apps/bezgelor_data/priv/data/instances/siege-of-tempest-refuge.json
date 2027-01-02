@@ -18504,7 +18504,7 @@
       },
       {
        "name": "Exterminate",
-       "spell4_id": 38573,
+       "spell4_id": 38572,
        "first_ms": 5000,
        "every_ms": 20000,
        "jitter_ms": 2000,
@@ -18519,19 +18519,19 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 38573 \"Warbot (Dominion) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
+       "basis": "thrown by 38572, which shows the circle (derived: its Proxy row casts 38573); derived (Spell4 38573 \"Warbot (Dominion) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
        "provenance": "guess"
       },
       {
        "name": "Missile Swarm",
-       "spell4_id": 38625,
+       "spell4_id": 38589,
        "first_ms": 11000,
        "every_ms": 24000,
        "jitter_ms": 2000,
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2200,
+        "linger_ms": 3700,
         "level": {
          "normal": 30,
          "veteran": 50
@@ -18539,7 +18539,7 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
+       "basis": "thrown by its missile 38589, which shows the circle for 1.5 s (derived: its Proxy row casts 38625); derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
        "provenance": "guess"
       },
       {
@@ -18641,8 +18641,11 @@
        "target": "self",
        "actions": [
         {
+         "despawn": "clones"
+        },
+        {
          "spawn": 22289,
-         "count": 3,
+         "count": 1,
          "radius": 6.0,
          "tag": "clones",
          "attack": true,
@@ -18653,7 +18656,7 @@
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 29317 \"Face in the Crowd (Base)\": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (three projections, the cadence; the position switch is not built); The Esper hides among projections of herself: kill the real one (the projections hit for little and die fast)",
+       "basis": "derived (Spell4 29317 \"Face in the Crowd (Base)\": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (that the next one replaces the last, the cadence; the position switch is not built); The Esper hides behind a projection of herself: one at a time, the next cast's in place of the last; kill the real one",
        "provenance": "guess"
       },
       {
@@ -19260,7 +19263,8 @@
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 34369 \"Construct Turret - Minion - Engineer\": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer's Turret) / guess (that the Engineer boss builds them; the cadence); He builds an Engineer's Turret",
+       "at_most": 2,
+       "basis": "derived (Spell4 34369 \"Construct Turret - Minion - Engineer\": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer's Turret) / guess (that the Engineer boss builds them; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the turret, 5 s, is not used: the bots' rows say 5 s too, and their archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); He builds an Engineer's Turret",
        "provenance": "guess"
       },
       {
@@ -19294,7 +19298,8 @@
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 29421 \"Uplink Lynix - Summon Bot Spell\": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence); A bot is summoned",
+       "at_most": 2,
+       "basis": "derived (Spell4 29421 \"Uplink Lynix - Summon Bot Spell\": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); A bot is summoned",
        "provenance": "guess"
       },
       {
@@ -19318,7 +19323,8 @@
          "faction": 170
         }
        ],
-       "basis": "derived (Spell4 29430 \"Uplink Uniks - Summon Bot Spell\": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above); A second bot is summoned",
+       "at_most": 2,
+       "basis": "derived (Spell4 29430 \"Uplink Uniks - Summon Bot Spell\": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); A second bot is summoned",
        "provenance": "guess"
       }
      ],
@@ -19825,7 +19831,7 @@
        "basis": "derived (Spell4 44449: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 44449 \"ATeam Boss 3 - Ice Storm - Galeras Adv [W] - Tier 1\"; ability lists: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3300,
+        "linger_ms": 6500,
         "level": {
          "normal": 30,
          "veteran": 50
@@ -20028,7 +20034,7 @@
       },
       {
        "name": "Exterminate",
-       "spell4_id": 38727,
+       "spell4_id": 38726,
        "first_ms": 5000,
        "every_ms": 20000,
        "jitter_ms": 2000,
@@ -20043,19 +20049,19 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 38727 \"Warbot (Exile) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
+       "basis": "thrown by 38726, which shows the circle for the 1.5 s before the first hit (derived: its Proxy row casts 38727); derived (Spell4 38727 \"Warbot (Exile) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
        "provenance": "guess"
       },
       {
        "name": "Missile Swarm",
-       "spell4_id": 38625,
+       "spell4_id": 38589,
        "first_ms": 11000,
        "every_ms": 24000,
        "jitter_ms": 2000,
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2200,
+        "linger_ms": 3700,
         "level": {
          "normal": 30,
          "veteran": 50
@@ -20063,7 +20069,7 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
+       "basis": "thrown by its missile 38589, which shows the circle for 1.5 s (derived: its Proxy row casts 38625); derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
        "provenance": "guess"
       },
       {
@@ -20155,8 +20161,11 @@
        "target": "self",
        "actions": [
         {
+         "despawn": "clones"
+        },
+        {
          "spawn": 22288,
-         "count": 3,
+         "count": 1,
          "radius": 6.0,
          "tag": "clones",
          "attack": true,
@@ -20167,7 +20176,7 @@
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 29317 \"Face in the Crowd (Base)\": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (three projections, the cadence; the position switch is not built); The Esper hides among projections of herself: kill the real one (the projections hit for little and die fast)",
+       "basis": "derived (Spell4 29317 \"Face in the Crowd (Base)\": 1 s cast; 29322 / 29324 summon Creature2 22289 (Dominion) / 22288 (Exile), the projections; 44447 a position switch) / reference ([ML]: clones) / guess (that the next one replaces the last, the cadence; the position switch is not built); The Esper hides behind a projection of herself: one at a time, the next cast's in place of the last; kill the real one",
        "provenance": "guess"
       },
       {
@@ -20779,7 +20788,8 @@
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 34369 \"Construct Turret - Minion - Engineer\": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer's Turret) / guess (that the Engineer boss builds them; the cadence); He builds an Engineer's Turret",
+       "at_most": 2,
+       "basis": "derived (Spell4 34369 \"Construct Turret - Minion - Engineer\": cooldown 25 s, summons Creature2 30711 (Dominion) / 30718 (Exile) Engineer's Turret) / guess (that the Engineer boss builds them; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the turret, 5 s, is not used: the bots' rows say 5 s too, and their archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); He builds an Engineer's Turret",
        "provenance": "guess"
       },
       {
@@ -20813,7 +20823,8 @@
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 29421 \"Uplink Lynix - Summon Bot Spell\": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence); A bot is summoned",
+       "at_most": 2,
+       "basis": "derived (Spell4 29421 \"Uplink Lynix - Summon Bot Spell\": 3 s cast, summons Creature2 22402 Sparks, a DPS bot) / guess (that the Engineer boss uses it; the cadence) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); A bot is summoned",
        "provenance": "guess"
       },
       {
@@ -20837,7 +20848,8 @@
          "faction": 171
         }
        ],
-       "basis": "derived (Spell4 29430 \"Uplink Uniks - Summon Bot Spell\": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above); A second bot is summoned",
+       "at_most": 2,
+       "basis": "derived (Spell4 29430 \"Uplink Uniks - Summon Bot Spell\": 3 s cast, summons Creature2 22403 Hack, a tank bot) / guess (as above) / guess (never more than two of a kind stand at once and a call beyond that does not come: chosen for this server. The spell's own time for the bot, 5 s, is not used: the archived page gives Sparks 411,291 health on veteran, more than a group takes down in 5 s); A second bot is summoned",
        "provenance": "guess"
       }
      ],
@@ -21369,7 +21381,7 @@
        "basis": "derived (Spell4 44449: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 44449 \"ATeam Boss 3 - Ice Storm - Galeras Adv [W] - Tier 1\"; ability lists: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/elementalist-frostleaf-23",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3300,
+        "linger_ms": 6500,
         "level": {
          "normal": 30,
          "veteran": 50
@@ -23372,7 +23384,7 @@
     "normal": 22289,
     "veteran": 51592
    },
-   "basis": "Creature2 22289 (Group Prime row, \"Projection\"); the kit is the boss's Shadow Darts auto-attack; the health is a tenth of the boss's (guess)",
+   "basis": "Creature2 22289 (Group Prime row, \"Projection\"); the kit is the boss's Shadow Darts auto-attack; the health is hers (reference: both are Group Prime rows with the same creature formula, which gives the boss's archived page's number)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence); Casts, telegraphs and cooldowns are the spells' own; which spells the creature uses is the archived Jabbithole ability list (http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23); first casts and repeats are ours",
     "encounter": {
@@ -23393,10 +23405,10 @@
      ],
      "tuning": {
       "normal": {
-       "health": 37160
+       "health": 371600
       },
       "veteran": {
-       "health": 75192
+       "health": 751920
       }
      }
     },
@@ -23412,7 +23424,7 @@
     "normal": 22288,
     "veteran": 51591
    },
-   "basis": "Creature2 22288 (Group Prime row, \"Projection\"); the kit is the boss's Shadow Darts auto-attack; the health is a tenth of the boss's (guess)",
+   "basis": "Creature2 22288 (Group Prime row, \"Projection\"); the kit is the boss's Shadow Darts auto-attack; the health is hers (reference: both are Group Prime rows with the same creature formula, which gives the boss's archived page's number)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence); Casts, telegraphs and cooldowns are the spells' own; which spells the creature uses is the archived Jabbithole ability list (http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23); first casts and repeats are ours",
     "encounter": {
@@ -23433,10 +23445,10 @@
      ],
      "tuning": {
       "normal": {
-       "health": 37160
+       "health": 371600
       },
       "veteran": {
-       "health": 75192
+       "health": 751920
       }
      }
     },

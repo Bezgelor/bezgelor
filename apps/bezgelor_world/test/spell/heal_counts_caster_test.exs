@@ -69,7 +69,9 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
       units_near: fn _position, _radius -> units end,
       unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
       random: fn low, _high -> low end,
-      effect_id: fn -> System.unique_integer([:positive]) end
+      effect_id: fn -> System.unique_integer([:positive]) end,
+      # All of one party: Extricate is for party members.
+      same_group?: fn _one, _other -> true end
     }
 
     {state, actions} =

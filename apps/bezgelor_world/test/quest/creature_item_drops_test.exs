@@ -4,19 +4,23 @@ defmodule BezgelorWorld.Quest.CreatureItemDropsTest do
   (PublicEvent 96, issue 1052) ask the player to carry. Nothing named a dropper, so no player
   could use a pike. The Deadwind and Shadeleaf humanoids of Deradune drop it, as an archived
   Jabbithole page records (`priv/data/designed_item_drops.json`, docs/design/designed-values.md,
-  "Creature item drops").
+  "Creature item drops"). The pikes take an Animal Skull (6167) as well, which the event's text names
+  beside it: the animals of Deradune drop that one, by design.
   """
   use BezgelorDb.DataCase
 
   alias BezgelorData.Store
   alias BezgelorDb.Repo
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Faction, Inventory}
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @skull 6_200
   # Deadwind Jackal, Deadwind Caster, Shadeleaf Mystic.
   @droppers [23_450, 23_456, 9_636]
+  @animal_skull 6_167
+  # Zomclaw Scavenger, Ungala Shocker, Coarsehair Bull, Gnarlfoot Climber: what lives round Bloodfire Village.
+  @animals [9_579, 9_603, 9_620, 9_570]
 
   defp info(character), do: %{character: %{id: character.id, level: 3}, quests: QuestLog.new([])}
 
@@ -61,6 +65,43 @@ defmodule BezgelorWorld.Quest.CreatureItemDropsTest do
     end
 
     assert PlayerQuests.quest_drops(info(character), 11_061) == []
+  end
+
+  test "the animals round Bloodfire Village drop the Animal Skull, one while the player holds none" do
+    character = create_character!(create_account().id)
+    MemoryStore.reset(character.id)
+
+    skulls = fn id, n ->
+      Enum.count(1..n, fn _ ->
+        {@animal_skull, 1} in PlayerQuests.quest_drops(info(character), id)
+      end)
+    end
+
+    for id <- @animals do
+      assert [%{item_id: @animal_skull}] = Store.creature_item_drops(id)
+      got = skulls.(id, 400)
+      assert got > 100 and got < 260, "creature #{id} dropped a skull #{got} times in 400 kills"
+    end
+
+    put_item(character, @animal_skull)
+    assert skulls.(hd(@animals), 100) == 0
+  end
+
+  test "every animal that drops the Animal Skull is one that both sides can fight" do
+    droppers =
+      for %{id: id} <- Store.list(:creatures),
+          Enum.any?(Store.creature_item_drops(id), &(&1.item_id == @animal_skull)),
+          do: id
+
+    assert length(droppers) == 41
+
+    for id <- droppers, {side, faction} <- [Dominion: 166, Exile: 167] do
+      {:ok, creature} = Store.get_creature_full(id)
+      player = %{type: :player, faction: faction, reputation: %{}}
+
+      assert Faction.units_hostile?(player, %{creature_id: id, faction: creature.factionId}),
+             "no #{side} player can attack #{id}"
+    end
   end
 
   test "a player who holds a skull gets no second one" do

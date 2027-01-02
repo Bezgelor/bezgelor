@@ -19,7 +19,10 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
   @idle_ms 1_000
   # (the idle time and two of the zone's one-second event ticks)
   @long_after 3_500
+  @next_tick 1_500
   @character 7_971
+  @bystander 7_972
+  @winner 7_973
   # Scorched Wings: the teleporter (objective 18150), then "Kill Scorchwing" (17673).
   @scorched_wings 9229
 
@@ -56,10 +59,10 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
     ) || flunk("#{boss.name} did not land")
   end
 
-  defp comes(zone, {x, y, z}) do
+  defp comes(zone, {x, y, z}, id \\ @character, away \\ 6.0) do
     enter(zone, connection(),
-      id: @character,
-      position: {x + 6.0, y, z},
+      id: id,
+      position: {x + away, y, z},
       login: false,
       health: 50_000_000,
       character: [level: 50, class: 1]
@@ -225,7 +228,28 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
     assert script_errors(zone) ++ script_errors(quiet) == []
   end
 
-  test "a reset fight: the event stays through the countdown and the boss returns to it" do
+  test "every world boss: near death when the group is gone, he is home at full health, open to be hit, his event still on" do
+    bosses = Registry.world_bosses() |> Map.keys() |> Enum.map(&boss/1)
+    assert length(bosses) == 13
+
+    for boss <- bosses do
+      [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
+      zone = boss_zone(boss, [{:creature, [boss.creature_id], module, encounter}])
+      guid = lands(zone, boss)
+      player = comes(zone, boss.position)
+      max = Instance.get_creature(zone, guid).entity.max_health
+      {:ok, :damaged, _} = damage(zone, guid, player, trunc(max * 0.9))
+      {:ok, _} = Instance.leave(zone, player)
+
+      assert home_again(zone, guid, boss.position), "#{boss.name} did not come home"
+      assert script_state(zone, script_name(boss)).phase == :active
+      assert %{status: :active} = public_events(zone)[boss.public_event_id]
+      assert objective(zone, boss) == :active
+      assert script_errors(zone) == []
+    end
+  end
+
+  test "a lost fight: the boss stays, her event goes on, and the next group can fight her at once" do
     boss = boss("scorchwing")
     [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
     zone = boss_zone(boss, [{:creature, [boss.creature_id], module, encounter}])
@@ -234,21 +258,158 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
     {:ok, :damaged, _} = damage(zone, guid, player, 1)
     {:ok, _} = Instance.leave(zone, player)
 
-    again =
-      eventually(
-        fn ->
-          case creatures_of(zone, boss.creature_id, boss.position) do
-            [%{entity: %{guid: other}}] when other != guid -> other
-            _ -> nil
-          end
-        end,
-        6_000
-      )
-
-    assert again
+    assert home_again(zone, guid, boss.position)
     Process.sleep(@long_after)
+    assert [%{entity: %{guid: ^guid}}] = creatures_of(zone, boss.creature_id, boss.position)
+    assert script_state(zone, script_name(boss)).phase == :active
     assert %{855 => %{status: :active}} = public_events(zone)
     assert objective(zone, boss) == :active
+
+    player = comes(zone, boss.position)
+    {:ok, :killed, _} = damage(zone, guid, player, 2_000_000_000)
+    assert %{855 => %{status: :success, objectives: %{5053 => 1}}} = public_events(zone)
     assert script_errors(zone) == []
   end
+
+  test "a boss sent home again and again: the next fight starts from the beginning, and the lost ones earn nothing" do
+    boss = boss("scorchwing")
+    [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
+    zone = boss_zone(boss, [{:creature, [boss.creature_id], module, encounter}])
+    Events.subscribe([:public_event_finished, :combat_kill])
+    guid = lands(zone, boss)
+    max = Instance.get_creature(zone, guid).entity.max_health
+    event = fn -> public_events(zone)[855] end
+    earned = fn id -> Map.get(event.().contributions, id, 0) end
+    # (a hit earns something once the event knows her as its unit, on its next tick)
+    assert eventually(fn -> event.().units == 1 end, 3_000), "she is no unit of her event"
+
+    # (two of these fights together would take more health than she has)
+    for _ <- 1..3 do
+      player = comes(zone, boss.position)
+      assert {:ok, :damaged, _} = damage(zone, guid, player, trunc(max * 0.9))
+      assert eventually(fn -> earned.(@character) in 89..90 end, 2_000), "the hit earned nothing"
+      {:ok, _} = Instance.leave(zone, player)
+      assert %{ai: ai} = home_again(zone, guid, boss.position), "she did not come home healed"
+      assert {ai.threat_table, MapSet.size(ai.combat_participants)} == {%{}, 0}
+      assert earned.(@character) == 0
+    end
+
+    refute_received {:event, :public_event_finished, _}
+
+    # Who lost those fights watches the next one from afar, beside somebody who never fought her.
+    _beaten = comes(zone, boss.position, @character, 60.0)
+    _bystander = comes(zone, boss.position, @bystander, 60.0)
+    assert eventually(fn -> event.().members == 2 end, 3_000), "the two are not in the event"
+    winner = comes(zone, boss.position, @winner)
+    {:ok, :killed, _} = damage(zone, guid, winner, 2_000_000_000)
+
+    creature_id = boss.creature_id
+
+    assert_receive {:event, :combat_kill,
+                    %{creature_id: ^creature_id, participant_character_ids: credited}},
+                   3_000
+
+    assert credited == [@winner]
+
+    [beaten, bystander] =
+      for id <- [@character, @bystander] do
+        assert_receive {:event, :public_event_finished, %{character_id: ^id} = paid}, 3_000
+        {paid.tier, paid.contribution}
+      end
+
+    assert beaten == bystander
+    assert elem(beaten, 1) == 0
+    assert script_errors(zone) == []
+  end
+
+  # A boss whose fight is lost walks home and heals, in the same run of the event. What was earned in the lost fight is
+  # gone, and the hits of the next one count like the first ones, for the event's scoreboard; the medal asks only who
+  # took part in the kill (`world_boss_medal_test.exs`).
+  @tag timeout: 240_000
+  test "every world boss: the hits count for the event before a reset fight and after it" do
+    counted =
+      for slug <- Registry.world_bosses() |> Map.keys() |> Enum.sort() do
+        boss = boss(slug)
+        [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
+        zone = boss_zone(boss, [{:creature, [boss.creature_id], module, encounter}])
+
+        guid = lands(zone, boss)
+        player = comes(zone, out_of_reach(boss))
+        first = tenth_counts(zone, boss, guid, player)
+
+        {:ok, _} = Instance.leave(zone, player)
+        assert home_again(zone, guid, boss.position, 45_000), "#{slug} did not come home"
+        assert eventually(fn -> contribution(zone, boss) == 0 end, 2_000), "#{slug}: the lost fight counts"
+
+        player = comes(zone, out_of_reach(boss))
+        second = tenth_counts(zone, boss, guid, player)
+
+        assert script_errors(zone) == []
+        {slug, first, second}
+      end
+
+    assert length(counted) == 13
+
+    assert for(
+             {slug, first, second} <- counted,
+             first < 9 or second < 9,
+             do: {slug, first, second}
+           ) == []
+  end
+
+  # Nobody leaves here: the player strikes from beyond the boss's reach and stays where they are. The boss comes for them,
+  # turns back at the end of its leash and heals, and the same player pulls it again.
+  @tag timeout: 900_000
+  test "every world boss: a player who stays out of reach through the reset pulls it again, and the hits count" do
+    pulled =
+      for slug <- Registry.world_bosses() |> Map.keys() |> Enum.sort() do
+        boss = boss(slug)
+        [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
+        zone = boss_zone(boss, [{:creature, [boss.creature_id], module, encounter}])
+
+        guid = lands(zone, boss)
+        player = comes(zone, out_of_reach(boss))
+        first = tenth_counts(zone, boss, guid, player)
+
+        if home_again(zone, guid, boss.position, 45_000) do
+          assert eventually(fn -> contribution(zone, boss) == 0 end, 2_000), "#{slug}: the lost fight counts"
+          second = tenth_counts(zone, boss, guid, player)
+          assert script_errors(zone) == []
+          {slug, first, second}
+        else
+          {slug, first, :no_reset}
+        end
+      end
+
+    assert length(pulled) == 13
+
+    assert for(
+             {_, first, second} = p <- pulled,
+             second == :no_reset or first < 9 or second < 9,
+             do: p
+           ) == []
+  end
+
+  # (inside the event's area, but no boss walks up to the player before the test's own blow)
+  defp out_of_reach(%{position: {x, y, z}}), do: {x + 90.0, y, z}
+
+  # The points of the player's work for the event once it took a tenth of the boss's health. (The event finds its boss
+  # on its next tick, up to a second after the landing; the blow waits for that.)
+  defp tenth_counts(zone, boss, guid, player) do
+    Process.sleep(@next_tick)
+    c = Instance.get_creature(zone, guid) || flunk("#{boss.slug} is gone before the blow")
+    {:ok, :damaged, _} = damage(zone, guid, player, div(c.entity.max_health, 10))
+
+    assert eventually(
+             fn -> match?(%{ai: %{state: :combat}}, Instance.get_creature(zone, guid)) end,
+             2_000
+           ),
+           "the blow does not pull #{boss.slug}"
+
+    eventually(fn -> contribution(zone, boss) > 0 end, 1_000)
+    contribution(zone, boss)
+  end
+
+  defp contribution(zone, boss),
+    do: Map.get(public_events(zone)[boss.public_event_id].contributions, @character, 0)
 end

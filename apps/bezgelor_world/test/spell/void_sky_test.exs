@@ -72,8 +72,28 @@ defmodule BezgelorWorld.Spell.VoidSkyTest do
     refute_receive {:sent, ^other, @opcode, _}, 500
   end
 
-  # The client refuses a right-click on this buff (Spell4Base 37920, spellClass 37, not
-  # dispellable), so nothing in play cancels it yet; whatever does goes through the same removal.
+  # The second press casts 58429 "Void Slip - Escape" (Spell4Thresholds 955), a SpellForceRemove of Spell4Base 37920. A
+  # press is refused while the first one's global cooldown lasts, 1 s.
+  test "a second press ends it, and does not start another", %{zone: zone} do
+    player = in_the_void(zone)
+    started = System.monotonic_time(:millisecond)
+
+    eventually(
+      fn ->
+        cast(zone, player, {:spell4, @void_slip}, 0, 2)
+        void_aura(zone, player) == nil
+      end,
+      2_500,
+      "the second press did not end the Void"
+    )
+
+    assert System.monotonic_time(:millisecond) - started < 3_000, "its time ran out"
+    assert_receive {:sent, @id, @opcode, @world}, 500
+    cast(zone, player, {:spell4, @void_slip}, 0, 3)
+    refute_receive {:sent, @id, @opcode, _}, 500
+  end
+
+  # The client refuses a right-click on this buff (Spell4Base 37920, spellClass 37, not dispellable).
   test "taken off before its time, it ends", %{zone: zone} do
     player = in_the_void(zone)
     info = zone_state(zone).player_info[player]
@@ -113,18 +133,18 @@ defmodule BezgelorWorld.Spell.VoidSkyTest do
     assert void_aura(zone, player) == nil
   end
 
-  # What the server does about creatures is the threat drop and AggroImmune (void_slip_test.exs),
-  # not the planes: a fight the player starts from the Void goes on, as with any AggroImmune.
-  test "a creature still takes on a player who attacks it from the Void", ctx do
+  # A creature and a player in the Void share no plane (BezgelorWorld.Planes, #1039): neither reaches the other, so a
+  # creature put into a fight with the player there gives it up. (Until then it went on, as with any AggroImmune.)
+  test "a creature does not take on a player who is in the Void", ctx do
     player = in_the_void(ctx.zone)
     creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 5.0), health: 1_000_000, level: 12)
     Instance.creature_enter_combat(ctx.zone, creature, player)
 
-    # Two seconds of combat ticks, all within the Void.
-    for _ <- 1..8 do
-      Process.sleep(250)
-      assert void_aura(ctx.zone, player)
-      assert Map.has_key?(creature(ctx.zone, creature).ai.threat_table, player)
-    end
+    eventually(
+      fn -> not Map.has_key?(creature(ctx.zone, creature).ai.threat_table, player) end,
+      1_500
+    )
+
+    assert void_aura(ctx.zone, player)
   end
 end

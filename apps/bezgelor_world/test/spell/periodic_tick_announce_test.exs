@@ -138,8 +138,7 @@ defmodule BezgelorWorld.Spell.PeriodicTickAnnounceTest do
           {"caster gone", aura, []},
           {"caster gone (said)", aura, [caster_present: false]},
           {"a channel or multiphase cast", %{aura | single_cast: false}, [caster_present: true]},
-          {"no cast id", Map.delete(aura, :cast_id), [caster_present: true]},
-          {"Transference", put_in(aura.periodic.effect.effectType, 5), [caster_present: true]}
+          {"no cast id", Map.delete(aura, :cast_id), [caster_present: true]}
         ] do
       actions = tick(aura, opts)
       assert [{:server_combat_log, log}] = sent(actions), why

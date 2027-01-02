@@ -198,6 +198,9 @@ b.definition = definition(
     SEQ, CREDIT, PHASE_ON, bonus=[4703, 1006], hold=[],
     enter=[], counts={229: 6, 231: 4, 1006: 1, 1500: 1},
     extra={'locations': {'1438': 16400}, 'not_required': [4698],
+           # Administering Medicine on the tracker while 231 is open, for a player who joins late too. No creatures: the event counts
+           # one for every cast that reaches a listed creature, and Scripts.InfestationShip counts each shiphand once.
+           'abilities': {'231': {'spell4_id': 29487, 'creatures': []}},
            # 1005 "Proceed onto the cargo ship": the table's marker (WorldLocation2 33174, r1) lies at the far end of the Blue Sparrow;
            # in retail the step completes a few metres into the Blue Sparrow (a community tester: 0.03 -499.88 20.49 with 10 m fired already at the start point 0.03 -499.92 11.48).
            # The area begins there, at z 21, and holds the rest of the ship up to its airlock (z 101): it is looked at once a second for one

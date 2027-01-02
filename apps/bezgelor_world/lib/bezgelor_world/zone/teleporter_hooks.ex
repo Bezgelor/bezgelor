@@ -70,8 +70,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   end
 
   defp step(state, guid, position, cast) do
-    with [_ | _] = pads <- Teleporters.live(state.zone_id),
-         %{} = info <- state.player_info[guid] do
+    with %{} = info <- state.player_info[guid],
+         [_ | _] = pads <- pads(state, guid) do
       prior = Map.get(info, :teleporters)
       {fired, disarmed} = Teleporters.step(pads, position, prior)
       disarmed = at_the_door(state, prior, disarmed)
@@ -110,8 +110,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   def fall_exempt(state, guid, position) do
     # A pad fires only for a player inside its sphere: with none about the step, nothing can.
     with true <- Teleporters.any_within?(state.zone_id, position, 0.0),
-         [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid],
+         [_ | _] = pads <- pads(state, guid),
          {%{} = fired, _} <- Teleporters.step(pads, position, Map.get(info, :teleporters)),
          true <- available?(state, guid, fired) do
       BezgelorWorld.Zone.FallDamage.exempt(state, guid)
@@ -184,6 +184,10 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
       _ -> nil
     end
   end
+
+  defp pads(state, guid),
+    do:
+      state.zone_id |> Teleporters.live() |> Teleporters.for_player(&available?(state, guid, &1))
 
   # Only the inbound pads are gated. Leave the return trip and the legacy
   # location fallback available even when no event data is installed.

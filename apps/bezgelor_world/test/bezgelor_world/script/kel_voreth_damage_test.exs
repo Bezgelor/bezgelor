@@ -38,9 +38,9 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
   @boss_at {0.0, 0.0, 0.0}
   # in front of the boss (yaw 0 faces -z)
   @player_at {0.0, 0.0, -2.0}
-  # Grond's swings (37281/37282) hit a cone (TelegraphDamage 1406) that starts 8 m out less his hit radius:
-  # a player at his feet is not in it
-  @grond_player_at {0.0, 0.0, -6.0}
+  # Grond's swings (37281/37282) hit a cone (TelegraphDamage 1406) that starts 8 m out, drawn from 7 m for a player with a
+  # hit radius of 1 m: a player at his feet is not in it
+  @grond_player_at {0.0, 0.0, -8.0}
 
   test "Grond: auto attack, Thrash, Headbutt" do
     measure(@grond, "auto attack", [], true, 8_000, @grond_player_at)

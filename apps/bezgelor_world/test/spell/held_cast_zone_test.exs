@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
 
   # Relentless Strikes (RapidTap: each press is the next tap, a global cooldown apart).
   @relentless_strikes 18_309
+  # Its three taps (Spell4). Each hits through spells of its own, 266 and 400 ms after the press.
+  @taps [32_078, 32_079, 32_080]
   # Kick (an instant with a 20 s cooldown).
   @kick 38_017
   # [PMOUNT] Summon Spell - Ground Mount - Equivar: 1.5 s cast.
@@ -36,15 +38,27 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
 
   defp starts(packets), do: Enum.count(packets, &match?({:server_spell_start, _}, &1))
 
-  # The Spell4Bases of the casts started (ServerSpellStart: uint32 unique id, then the
+  # The Spell4s of the casts started (ServerSpellStart: uint32 unique id, then the
   # Spell4 id in 18 bits).
-  defp started_bases(packets) do
+  defp started(packets) do
     for {:server_spell_start, data} <- packets do
       {:ok, _id, reader} = PacketReader.read_uint32(PacketReader.new(data))
       {:ok, spell4_id, _reader} = PacketReader.read_bits(reader, 18)
-      with {:ok, spell4} <- Store.get(:spells, spell4_id), do: Map.get(spell4, :base_spell_id)
+      spell4_id
     end
   end
+
+  defp started_bases(packets) do
+    for spell4_id <- started(packets),
+        do:
+          with(
+            {:ok, spell4} <- Store.get(:spells, spell4_id),
+            do: Map.get(spell4, :base_spell_id)
+          )
+  end
+
+  # The presses of the held key: a tap begun. (The hits of the last one come later than its release.)
+  defp presses(packets), do: Enum.count(started(packets), &(&1 in @taps))
 
   defp held(zone, guid), do: get_in(zone_state(zone).player_info, [guid, :held_cast])
   defp held_bases(zone, guid), do: Enum.map((held(zone, guid) || %{keys: []}).keys, & &1.spell4_base_id)
@@ -76,12 +90,13 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     key_down(zone, guid)
     held = collect(3_000)
     assert starts(held) >= 3 * one
+    assert presses(held) >= 3
     assert refusals(held) == 0
 
     key_up(zone, guid)
-    # Whatever was already under way ends; nothing new starts after the release.
+    # The last press's hits still come; no press does after the release.
     collect(300)
-    assert starts(collect(2_000)) == 0
+    assert presses(collect(2_000)) == 0
   end
 
   # The client keeps a list of held keys (0x1403bd3d0) and sends each one's press and release.
@@ -107,20 +122,20 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     key_up(zone, guid)
     assert held(zone, guid) == nil
     collect(300)
-    assert starts(collect(1_500)) == 0
+    assert presses(collect(1_500)) == 0
   end
 
   test "turning the hold option off lets go of the key", %{zone: zone, guid: guid} do
     one_press(zone, guid)
 
     key_down(zone, guid)
-    assert starts(collect(1_500)) > 0
+    assert presses(collect(1_500)) > 0
 
     # ClientOptions turning a casting option the hold needs off: the client sends no release.
     Instance.end_held_casts(zone, guid)
     assert held(zone, guid) == nil
     collect(300)
-    assert starts(collect(2_000)) == 0
+    assert presses(collect(2_000)) == 0
   end
 
   describe "ChargeRelease cancellation" do

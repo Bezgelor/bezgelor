@@ -1,13 +1,16 @@
 defmodule BezgelorWorld.Housing.Buffs do
   @moduledoc """
-  The buffs a residence's decor gives to the people inside its house (pure).
+  The buffs a residence's decor gives to the people in the residence (pure).
 
   HousingDecorInfo.`spell4IdInteriorBuff` names a Spell4 for 506 decor. They
   are 15 spells in five categories (Comfort, Lighting, Aroma, Ambience, Pride)
   and three sizes (Small, Medium, Large; "Housing Decor - Tier 1"), each with
   one effect of type 109, **RestedXpDecorBonus**, whose data is a float: 0.2,
-  0.4 and 0.6. So the interior buff is a *rested bonus*: standing inside a
-  house, a character's rested experience builds faster the better the decor.
+  0.4 and 0.6. So the interior buff is a *rested bonus*: at home, a character's
+  rested experience builds faster the better the decor. "Interior" is the column's
+  name only: a recording of the live game from December 2016
+  (https://www.youtube.com/watch?v=5ncio6YInD8, 2:07, 4:43 and 4:57) has the
+  buffs of decor placed outside, on a player standing outside, the moment it is placed.
 
   Designed (no client table gives the rates; docs/design/designed-values.md,
   "Housing"):
@@ -16,7 +19,7 @@ defmodule BezgelorWorld.Housing.Buffs do
       the spells of the placed decor are taken once each;
     * per category only the best spell counts (and is the buff a player gets), so the five categories add up
       to at most 5 x 0.6 = 3.0;
-    * inside the interior a character's rested pool grows at the offline rate
+    * in the residence a character's rested pool grows at the offline rate
       (`BezgelorProtocol.RestedXp`: 5% of the level's experience span per hour)
       times `1 + bonus`.
 

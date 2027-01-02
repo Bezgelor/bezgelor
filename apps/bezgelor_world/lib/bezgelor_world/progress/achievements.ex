@@ -61,15 +61,34 @@ defmodule BezgelorWorld.Progress.Achievements do
   @doc "Rows for the database."
   @spec rows(t()) :: [map()]
   def rows(state) do
-    for {id, r} <- Enum.sort(state.rows) do
-      %{achievement_id: id, data0: r.data0, data1: r.data1, date_completed: r.completed_at}
-    end
+    for {id, r} <- Enum.sort(state.rows), do: stored_entry(id, r)
   end
 
-  @doc "The row for the client (`ServerAchievementList` entry)."
+  @doc "The row for the database."
+  @spec stored_entry(non_neg_integer(), row()) :: map()
+  def stored_entry(id, row),
+    do: %{
+      achievement_id: id,
+      data0: row.data0,
+      data1: row.data1,
+      date_completed: row.completed_at
+    }
+
+  @doc """
+  The row for the client (`ServerAchievementList` entry). "You found and completed 15 quests in Celestion" is a number
+  to the client, so it gets the number of quests, not their bits (`told`, `BezgelorData.AchievementTypes`).
+  """
   @spec client_entry(non_neg_integer(), row()) :: map()
-  def client_entry(id, row),
-    do: %{achievement_id: id, data0: row.data0, data1: row.data1, date_completed: row.completed_at}
+  def client_entry(id, row) do
+    case AchievementIndex.definition(id) do
+      %{told: :number} = definition ->
+        {have, need} = progress_of(row, definition)
+        stored_entry(id, %{row | data0: min(have, need), data1: 0})
+
+      _ ->
+        stored_entry(id, row)
+    end
+  end
 
   @doc """
   The rows the client is told, lower tiers first: all of them, or those of `ids`.
@@ -199,6 +218,12 @@ defmodule BezgelorWorld.Progress.Achievements do
     need = max(definition.value, 1)
     data0 = max(row.data0, min(amount, need))
     save(state, definition, row, %{row | data0: data0}, amount >= need, now)
+  end
+
+  # What the row had is replaced: rows of type 137 counted another currency before 1.2.14 (GitHub #3930).
+  defp progress(state, %{style: :total} = definition, nil, row, amount, now) do
+    need = max(definition.value, 1)
+    save(state, definition, row, %{row | data0: min(amount, need)}, amount >= need, now)
   end
 
   defp progress(state, %{style: :checklist} = definition, checklist_row, row, _amount, now) do

@@ -250,11 +250,19 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     assert %{quest_id: @quest, state: 1, objective: 0} =
              receive_packet(:server_quest_state_change, 5_000)
 
-    assert %{quests: %{@quest => %{state: 1, flags: 2}}} = MemoryStore.dump(@character_id)
+    # The zone sends Accepted before it finishes changing the player's world. Check the log
+    # it has installed before timing the reply to another request.
+    pid = Instance.via_tuple(w, 1)
+    current = fn -> :sys.get_state(pid).player_info[guid].quests.quests[@quest] end
+    assert %{state: 1, objectives: [0, 0]} = current.()
+    accepted = MemoryStore.dump(@character_id).quests[@quest]
+    assert %{state: 1, flags: 2, objectives: [0, 0]} = accepted
 
-    # Accepting again is refused (already in progress): no packet.
+    # A client that asks again is reminded of the quest it has. The server does not accept it twice.
     Instance.quest_accept(zone, guid, @quest)
-    refute_receive {:sent, :server_quest_state_change, _}, 200
+    assert %{quest_id: @quest, state: 1, objective: 0} = receive_packet(:server_quest_state_change, 200)
+    assert MemoryStore.dump(@character_id).quests[@quest] == accepted
+    refute_received {:sent, :server_quest_state_change, _}
 
     # Off to the yetis. They die from spell damage (the zone's damage path), each adding its
     # XpMultiplier's share of the per-mille step (KillCredit), until one more Snowstalker would
@@ -289,6 +297,15 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
       end)
 
     assert done > 0 and done < 1000
+
+    # A reminder with partial credit must replay that credit without resetting or advancing it.
+    assert %{state: 1, objectives: [0, ^done]} = current.()
+    partial = MemoryStore.dump(@character_id).quests[@quest]
+    assert %{state: 1, objectives: [0, ^done]} = partial
+    Instance.quest_accept(zone, guid, @quest)
+    assert %{quest_id: @quest, state: 1, objective: 0} = receive_packet(:server_quest_state_change, 200)
+    assert %{quest_id: @quest, index: 1, completed: ^done} = receive_packet(:server_quest_objective_update, 200)
+    assert MemoryStore.dump(@character_id).quests[@quest] == partial
 
     # ...and the last to a Kick cast by the player (spell pipeline end to end).
     yeti_pos = Telegraph.point_for_telegraph(@yeti_pos, :math.pi() / 2, 4.0)

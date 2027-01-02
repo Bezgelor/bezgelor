@@ -287,6 +287,44 @@ defmodule BezgelorProtocol.CreatureMovement do
   end
 
   @doc """
+  Commands that carry a creature from `from` to `to` in `ms` milliseconds: a charge or a leap of its own
+  spell. On the ground as it stands, and facing as it does (no rotation is sent): a move backwards does
+  not turn it round. `mode` as in `stop_commands/2`: one that is `:raised` keeps the heights of its way.
+  """
+  @spec carry_commands(
+          {number(), number(), number()},
+          {number(), number(), number()},
+          pos_integer(),
+          mode()
+        ) :: [map()]
+  def carry_commands(from, to, ms, mode \\ @mode_walk)
+
+  def carry_commands(from, to, ms, :swim = mode),
+    do: mode_commands(mode) ++ carry_commands(from, to, ms, @mode_swim)
+
+  def carry_commands(from, to, ms, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ carry_commands(from, to, ms, walk)
+
+  def carry_commands({fx, fy, fz} = from, {tx, ty, tz} = to, ms, mode)
+      when is_integer(ms) and ms > 0 do
+    length = :math.sqrt((tx - fx) * (tx - fx) + (ty - fy) * (ty - fy) + (tz - fz) * (tz - fz))
+
+    [
+      if(mode == :raised, do: %{type: :set_state, state: 0}, else: %{type: :set_state_default}),
+      %{type: :set_move_defaults, blend: false},
+      %{
+        type: :set_position_path,
+        positions: [from, to],
+        speed: length * 1000 / ms,
+        spline_type: :linear,
+        spline_mode: :one_shot,
+        offset: 0,
+        blend: true
+      }
+    ]
+  end
+
+  @doc """
   Like `encode/2` but not server controlled: for a player's own unit, whose
   movement its client keeps (a ForcedMove such as Gate's blink).
   """

@@ -38,7 +38,7 @@ EVENTS_PATH = os.path.join(DATA, 'public_event_dungeons.json')
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'provenance'))
 from canon import canonicalise  # noqa: E402
-from datascape import ab, ph, engaged, tuning, RAID_HEALTH_FACTOR, DAMAGE_SCALE, SPELL, CADENCE  # noqa: E402
+from datascape import ab, ph, engaged, tuning, DAMAGE_SCALE, SPELL, CADENCE  # noqa: E402
 
 WIKI = 'https://wildstar.fandom.com/wiki/'
 RAIDCORE = 'https://github.com/Immemor/RaidCore/blob/48173d4/Encounters/RMT'
@@ -94,34 +94,18 @@ def tp_label(kind):
 
 
 # ---------------------------------------------------------------------------------------------
-# health: the retail value where an archived page gave one, else the corrected client-table formula, times the raid factor
-
-SWABBIE, ROBOMINATION, ENGINEERS, STAR_EATER, STARMAP, LAVEKA = 15_000_000, 6_000_000, 10_000_000, 11_000_000, 8_000_000, 7_000_000
-
-# Health set by the encounter simulator (Level 3), per boss, in place of the formula x RAID_HEALTH_FACTOR: the 20-bot raid
-# (2 tanks, 5 healers, 13 damage dealers in dungeon gear) deals 20,000 to 60,000 damage a second to a boss, depending on how
-# much of the fight the boss can't be hurt or the bots chase adds; each value below is a kill in five to eight minutes
-# (docs/community/test-reports/redmoon-terror-sim-*.md, docs/design/designed-values.md "Redmoon Terror"). The Engineers'
-# value is for each of the two. Nobody has simulated the minibosses and the trash, which keep the formula x 0.45.
-SIM_TUNED = {
-    'swabbie_skili': SWABBIE,
-    'robomination': ROBOMINATION,
-    'engineers': ENGINEERS,
-    'mordechai_redmoon': 5_000_000,
-    'star_eater': STAR_EATER,
-    'starmap': STARMAP,
-    'laveka': LAVEKA,
-}
-SIM_NOTE = 'set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to eight minutes)'
+# Health: the original game's, the client-table formula of the research blocks (`est_max_health`; no archived page has this raid,
+# the one of "Mordechai Redmoon" is another creature's). Until 1.2.13 0.45 of it for the minibosses and the trash, and for each
+# boss, the Robomination's arms and its Scanning Eye what the encounter simulator had set (0.04 to 0.34). place_health.json has
+# the one value that lowers the place again (docs/design/designed-values.md "Redmoon Terror").
+HEALTH_NOTE = "health: the original game's (the client formula)"
 
 
-def mark_tuned(sc):
-    sc['basis'] = sc['basis'].replace('health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)', 'health: ' + SIM_NOTE)
-    return sc
-
-
-def sp(n, s, f, e, t, note, b, **kw):
-    return ab(n, s, f, e, t, SPELL + ' / ' + note, b, **kw)
+def sp(n, s, f, e, t, note, b, stand_ms=None, **kw):
+    a = ab(n, s, f, e, t, SPELL + ' / ' + note, b, **kw)
+    if stand_ms:  # (before the label and the basis)
+        a = {k: v for k, v in [*list(a.items())[:-2], ('stand_ms', stand_ms), *list(a.items())[-2:]]}
+    return a
 
 
 # ---------------------------------------------------------------------------------------------
@@ -152,7 +136,7 @@ def swabbie_script(health):
         ],
     }
     return script('derived (spells, telegraphs, creatures, bridge anchors 51683-51732) / reference (the walk START/END, the add waves at 11/45/66 % of the walk, the saw lanes: RaidCore) / guess (walking speed, wave compositions, cadences)',
-                  DOC + ' "1. Swabbie Ski\'Li"; the walk, the waves and the saws are RedmoonTerror.Swabbie; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "1. Swabbie Ski\'Li"; the walk, the waves and the saws are RedmoonTerror.Swabbie; ' + HEALTH_NOTE,
                   'Swabbie', enc)
 
 
@@ -184,14 +168,14 @@ def robomination_script(health):
             sp('Noxious Belch', 83824, 15600, 31750, 'self', 'reference (first 15.6 s, then 31.75 s; 10 s after a maze) / derived (Spell4 83824 channel 4 s)',
                'Spell4 83824: raid-wide damage', phases=p),
             sp('Vile Revulsion', 83941, 25000, 36000, 'random_player', CADENCE, 'Spell4 83941 (cast 3 s, line 2 x 50)', phases=p),
-            ab('Summon Arms', 85486, 45000, 45000, 'self', SPELL + ' / reference (every 45 s: ' + rc('Robomination.lua') + ')',
+            dict(ab('Summon Arms', 85486, 45000, 45000, 'self', SPELL + ' / reference (every 45 s: ' + rc('Robomination.lua') + ')',
                'Spell4 85486 / 85485: a Cannon Arm 66084 and a Flailing Arm 66083 beside the boss',
                phases=p, actions=[{'spawn': 66084, 'count': 1, 'radius': 14.0, 'tag': 'cannon_arms', 'attack': True, 'faction': 1209},
-                                  {'spawn': 66083, 'count': 1, 'radius': 14.0, 'tag': 'flail_arms', 'attack': True, 'faction': 1209}]),
+                                  {'spawn': 66083, 'count': 1, 'radius': 14.0, 'tag': 'flail_arms', 'attack': True, 'faction': 1209}]), at_most=1),
         ],
     }
     return script('derived (spells, creatures, the compactor grid anchors 51435-51442) / reference (timers, maze at 75 and 50 %: RaidCore, patch 09/14/2016) / guess (the maze itself, cadence of Vile Revulsion)',
-                  DOC + ' "2. Robomination"; the maze is RedmoonTerror.Robomination; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "2. Robomination"; the maze is RedmoonTerror.Robomination; ' + HEALTH_NOTE,
                   'Robomination', enc)
 
 
@@ -219,7 +203,7 @@ def engineers_script(role, health, primary):
              sp('Quick Shot', 75315, 5000, 8000, 'target', 'derived (the gun\'s auto attack) / ' + CADENCE, 'Spell4 75315 (cast 0.5 s, line 7 x 40)')]),
     }
     return script('derived (spells, creatures 65758/65759, platform anchors 51418-51420) / reference (platforms, cores and heat: RaidCore, patch 08/31/2016) / guess (the fourth platform, heat rate, cadence)',
-                  DOC + ' "3. Redmoon Engineers" (' + ('Wilbargh' if hammer else 'Orvulgh') + '); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "3. Redmoon Engineers" (' + ('Wilbargh' if hammer else 'Orvulgh') + '); the platforms, the cores and Engine Heat are RedmoonTerror.Engineers; ' + HEALTH_NOTE,
                   'Engineers', enc)
 
 
@@ -255,7 +239,7 @@ def mordechai_script(health):
         ],
     }
     return script('derived (spells, creatures, anchors) / reference (airlocks at 85/60/35/10 %, timers, anchor positions, the say lines: RaidCore, LUI) / guess (airlock length, junk cadence)',
-                  DOC + ' "4. Mordechai Redmoon"; the airlocks are RedmoonTerror.Mordechai; health: set by the encounter simulator (SIM_TUNED, Level 3)',
+                  DOC + ' "4. Mordechai Redmoon"; the airlocks are RedmoonTerror.Mordechai; ' + HEALTH_NOTE,
                   'Mordechai', enc)
 
 
@@ -285,7 +269,7 @@ def star_eater_script(health):
         'abilities': [
             sp('Hookshot', 85447, 10000, 30000, 'random_player', 'reference (first 10 s, then 30 s: ' + rc('Octog.lua') + ')', 'Spell4 85447 (cast 1.5 s) -> pull 85448', phases=allp),
             sp('Flamethrower', 85544, 40000, 40000, 'target', 'reference (every 40 s; interrupt) / derived (Spell4 85544 cast 2 s, cone r75 30 deg; Space Fire 87159 DoT)',
-               'Spell4 85544 (interrupt armor 2 on the boss: designed)', phases=allp),
+               'Spell4 85544 (interrupt armor 2 on the boss: designed)', phases=allp, stand_ms=5250),
             sp('Shred', 85445, 14000, 16000, 'target', 'reference (a tank stack: Rend) / ' + CADENCE, 'Spell4 85445 (share circle r9)', phases=allp),
             ab('Summon Squirglings', 85597, 20000, 32000, 'self', SPELL + ' / reference (Squirgling Smasher stacks) / ' + CADENCE, 'Spell4 85597 (cast 2.5 s): Squirglings 73569',
                phases=allp, actions=[{'spawn': 73569, 'count': 3, 'radius': 10.0, 'tag': 'squirglings', 'attack': True, 'faction': 1209}]),
@@ -295,7 +279,7 @@ def star_eater_script(health):
         ],
     }
     return script('derived (spells, creatures, turret objective 4555) / reference (midphases 85/65/35/5 %, timers, the Supernova wipe 25 s: RaidCore) / guess (arena position, the Astral Shield and shards)',
-                  DOC + ' "5. Star-Eater the Voracious"; the orbs and the Supernova are RedmoonTerror.StarEater; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "5. Star-Eater the Voracious"; the orbs and the Supernova are RedmoonTerror.StarEater; ' + HEALTH_NOTE,
                   'StarEater', enc)
 
 
@@ -331,7 +315,7 @@ def starmap_script(health):
         ],
     }
     return script('derived (spells, creatures, the sun\'s anchor 51708) / reference (midphases 75/45/12 %, asteroid 26 s, World Ender 52 s then 78 s, ring radii: RaidCore, LUI) / guess (flight speeds, cadences)',
-                  DOC + ' "6. Navigation Core"; the asteroids and the planets are RedmoonTerror.Starmap; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "6. Navigation Core"; the asteroids and the planets are RedmoonTerror.Starmap; ' + HEALTH_NOTE,
                   'Starmap', enc)
 
 
@@ -369,7 +353,7 @@ def laveka_script(health):
         ],
     }
     return script('derived (spells, creatures 65997/65998, the room anchors 51601 and 51676-51707) / reference (barriers at 75/50/25 %, timers, bait points: RaidCore) / guess (the realms are not built; cadences)',
-                  DOC + ' "7. Laveka the Dark-Hearted"; the barriers and the apparitions are RedmoonTerror.Laveka; health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
+                  DOC + ' "7. Laveka the Dark-Hearted"; the barriers and the apparitions are RedmoonTerror.Laveka; ' + HEALTH_NOTE,
                   'Laveka', enc)
 
 
@@ -389,13 +373,13 @@ def unit_script(name, health, abilities, module=None, interrupt_armor=None, aggr
         enc['interrupt_armor'] = interrupt_armor
     if aggro_range:
         enc['aggro_range'] = aggro_range
-    return script(label or 'derived (spells) / guess (cadence)', 'Kit: the Spell4 rows whose developer text names ' + name + ' (derived); cadences are guesses; health: formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)', module, enc)
+    return script(label or 'derived (spells) / guess (cadence)', 'Kit: the Spell4 rows whose developer text names ' + name + ' (derived); cadences are guesses; ' + HEALTH_NOTE, module, enc)
 
 
 def units(h):
     sw = lambda n, s, f, e, t, b: sp(n, s, f, e, t, CADENCE, b)
     return [
-        ('orvulgh', 'Head Engineer Orvulgh', 65759, 'engineers', mark_tuned(engineers_script('gun', SIM_TUNED['engineers'], False))),
+        ('orvulgh', 'Head Engineer Orvulgh', 65759, 'engineers', engineers_script('gun', h(65759), False)),
         ('cannon_arm', 'Cannon Arm', 66084, 'robomination', unit_script('the Cannon Arm', h(66084), [
             sp('Cannon Fire', 83825, 6000, 12000, 'target', 'reference (interrupt it: ' + rc('Robomination.lua') + ') / ' + CADENCE, 'Spell4 83825 (cast 1.85 s, cross)'),
             sp('Decomposition', 84118, 10000, 22000, 'random_player', CADENCE, 'Spell4 84118 (cast 3 s, circle r3, DoT)')], interrupt_armor=1)),
@@ -494,7 +478,7 @@ def mini(key, health, abilities, interrupt_armor=None, phases=None, leash=90.0):
     }
     if interrupt_armor is not None:
         enc['interrupt_armor'] = interrupt_armor
-    return {'label': MB, 'basis': DOC + ' "Minibosses" (' + key + '); health: retail/formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)', 'encounter': enc}
+    return {'label': MB, 'basis': DOC + ' "Minibosses" (' + key + '); ' + HEALTH_NOTE, 'encounter': enc}
 
 
 def minibosses(h):
@@ -660,19 +644,9 @@ def main():
 
     def h(cid):
         v = est.get(cid)
-        return int(round(v * RAID_HEALTH_FACTOR)) if v and v > 1000 else None
+        return v if v and v > 1000 else None
 
     hm = {m['key']: h(m['creatures'][0]['creature_id']) for m in doc['minibosses']}
-
-    # The adds the raid has to kill to finish a fight the simulator tuned take that boss's ratio to the formula
-    # x RAID_HEALTH_FACTOR (designed): the Robomination's arms and Scanning Eye, which the raid met at the formula
-    # health and never got through (the Cannon Arms' Decomposition killed the simulated raid before the Eye fell).
-    robo_ratio = SIM_TUNED['robomination'] / h(66085)
-    add_ratio = {66021: robo_ratio, 66083: robo_ratio, 66084: robo_ratio}
-
-    def h_unit(cid):
-        v = h(cid)
-        return int(round(v * add_ratio[cid])) if v and cid in add_ratio else v
 
     doc['level'] = {'normal_creature_level': 50, 'veteran_creature_level': 50, 'queue_min': 50, 'provenance': 'derived',
                     'basis': 'Creature2 levels of every [RMT] unit are 50 (redmoon-terror.json creatures); the wiki gives level 50 (' + FACTS + ')'}
@@ -750,13 +724,13 @@ def main():
 
     # -- encounters --------------------------------------------------------------------------
     scripts = {
-        'swabbie_skili': mark_tuned(swabbie_script(SIM_TUNED['swabbie_skili'])),
-        'robomination': mark_tuned(robomination_script(SIM_TUNED['robomination'])),
-        'engineers': mark_tuned(engineers_script('hammer', SIM_TUNED['engineers'], True)),
-        'mordechai_redmoon': mordechai_script(SIM_TUNED['mordechai_redmoon']),
-        'star_eater': mark_tuned(star_eater_script(SIM_TUNED['star_eater'])),
-        'starmap': mark_tuned(starmap_script(SIM_TUNED['starmap'])),
-        'laveka': mark_tuned(laveka_script(SIM_TUNED['laveka'])),
+        'swabbie_skili': swabbie_script(h(68655)),
+        'robomination': robomination_script(h(66085)),
+        'engineers': engineers_script('hammer', h(65758), True),
+        'mordechai_redmoon': mordechai_script(h(65800)),
+        'star_eater': star_eater_script(h(72758)),
+        'starmap': starmap_script(h(66154)),
+        'laveka': laveka_script(h(65997)),
     }
     bosses = []
     for e in bosses_old:
@@ -792,10 +766,7 @@ def main():
 
     # -- units (scripted parts of an encounter) -----------------------------------------------
     us = []
-    for uid, name, cid, enc, sc in units(h_unit):
-        if cid in add_ratio:
-            sc['basis'] = sc['basis'].replace('health: formula x ' + str(RAID_HEALTH_FACTOR) + ' (designed)',
-                                              'health: formula x ' + str(RAID_HEALTH_FACTOR) + ' x ' + str(round(robo_ratio, 3)) + " (the simulator's ratio for the Robomination; designed)")
+    for uid, name, cid, enc, sc in units(h):
         us.append({'id': uid, 'name': name, 'creature_id': {'normal': cid}, 'encounter': enc, 'script': sc})
     us.append({'id': 'dudli_luki_partner', 'name': "Torpedo Technician Dud'li", 'creature_id': {'normal': 72881}, 'encounter': 'torpedo_bay', 'script': mk['luki_dudli_2']})
     doc['units'] = us
@@ -856,6 +827,10 @@ def write_event(doc):
         'sequence': sequence,
         'bonus': bonus,
         'enter': enter,
+        # Star-Eater stands among the seven turrets of the step before him (4555): killed while one of them still stands, he
+        # counts when his step opens, else his and every later step of the tracker stay open. His death opens the way to the
+        # Starmap, so Alpha Cassus (4620) can fall early the same way.
+        'early_kills': [4556, 4620],
         # Laveka's objective carries the completes-the-event flag; the map script ends the event itself, after the challenges
         'no_complete': [4621],
         'counts': counts,

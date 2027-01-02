@@ -12,17 +12,19 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     * **Disintegration Sequence** (46725, the JSON's): "Avatus sets his focus on X!".
     * **Null and Void** (69485, cast 10 s, r150; reference: pillars every 45-75 s,
       10 s timeout, "turn off 4 pillars or wipe"): four Circuit Breakers (48439,
-      200,000 health, designed) stand on a 22 m ring; each switched off (activated,
+      63,543 health, derived) stand on a 22 m ring; each switched off (activated,
       or destroyed) counts; all four within 10 s and it passes, else the raid dies.
     * **Data Devour** (47012, cast 10 s; reference: devourers every 10-68 s): a Data
-      Devourer (48771, 300,000 health, designed) runs from the room's edge to a floor
+      Devourer (48771, 47,214 health, derived) runs from the room's edge to a floor
       cube and eats it (cast 10 s); one alive when the cast ends destroys the cube:
       "Malware Byter" (2522) is lost and anyone within 5 m of it falls.
-    * **Format C:\\ and Obliterate** (47023, cast 15 s, at 40 and 80 % Exit Power;
+    * **Format C:\\ and Obliterate** (47023, cast 15 s, at 40 and 80 % Exit Power: it kills who
+      stays in its square of 60 x 60 m, and the floor goes on some 12 m beyond it on every side;
       46870, cast 5 s after each): three Logic Walls (48483) stand around; whoever
-      is not within 7 m of one when Obliterate lands loses 60 % of their health
-      (designed: "hide behind the Logic Wall"; the client's line of sight is not
-      modelled).
+      stands in Obliterate's field when it lands and is not within 7 m of one is
+      dead, and nobody else is touched (designed: "hide behind the Logic Wall"; the
+      client's line of sight is not modelled). The field is the half of the room he
+      looks at.
     * **Omega Laser** (47161, at 20 and 60 % Exit Power): the beam is the spell's.
 
   Script state for the simulator: `power`, `blocks_lost`, `breakers`, `phase`.
@@ -31,7 +33,8 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorCore.Telegraph
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 157
   @power_objective 1817
@@ -51,13 +54,14 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   @void_min 45_000
   @void_max 75_000
   @void_ms 10_200
-  @breaker_health 200_000
+  # The breaker's and the devourer's are the client's creature formula (derived).
+  @breaker_health 63_543
   @devourer_first 20_000
   @devourer_min 10_000
   @devourer_max 68_000
   @devourer_walk 6_000
   @devour_ms 10_200
-  @devourer_health 300_000
+  @devourer_health 47_214
   @cubes 12
   @cube_radius 12.0
   @fall_radius 5.0
@@ -66,7 +70,8 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   @format_ms 15_200
   @obliterate_ms 5_200
   @wall_radius 7.0
-  @hide_loss 0.6
+  # Obliterate's field, 270 x 230 m before him (TelegraphDamage, the client's row).
+  @obliterate_field 4_937
 
   @doc "The twelve floor cubes around the room's centre (guess: the room's geometry is not in the client data we read)."
   def cubes({cx, cy, cz}), do: for(k <- 0..(@cubes - 1), do: {cx + @cube_radius * :math.cos(2 * :math.pi() * k / @cubes), cy, cz + @cube_radius * :math.sin(2 * :math.pi() * k / @cubes)})
@@ -128,8 +133,8 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     end
   end
 
-  def on_timer(:breaker_flags, _data, _ctx),
-    do: [{:set_flags, {:spawned, :breaker}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, :breaker}, false}, {:set_max_health, {:spawned, :breaker}, @breaker_health}]
+  def on_timer(:breaker_flags, _data, ctx),
+    do: [{:set_flags, {:spawned, :breaker}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, :breaker}, false}, {:set_max_health, {:spawned, :breaker}, PlaceHealth.of(ctx, @breaker_health)}]
 
   def on_timer(:void_end, _data, ctx) do
     s = state(ctx)
@@ -168,8 +173,8 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     end
   end
 
-  def on_timer({:devourer_setup, tag, cube}, _data, _ctx),
-    do: [{:set_flags, {:spawned, tag}, %{passive: true}}, {:set_max_health, {:spawned, tag}, @devourer_health}, {:move_to, {:spawned, tag}, cube, 7.0}]
+  def on_timer({:devourer_setup, tag, cube}, _data, ctx),
+    do: [{:set_flags, {:spawned, tag}, %{passive: true}}, {:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, @devourer_health)}, {:move_to, {:spawned, tag}, cube, 7.0}]
 
   def on_timer({:devourer_eat, tag, cube}, _data, ctx) do
     if alive?(ctx, tag),
@@ -219,8 +224,11 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   def on_timer(:wall_flags, _data, _ctx),
     do: [{:set_flags, {:spawned, :wall}, %{invulnerable: true, passive: true, stationary: true}}, {:auto_attack, {:spawned, :wall}, false}]
 
+  # Its field covers all the room before him, and its pulses (35 % of a life every 250 ms) took also who hid at a wall there: the
+  # client spares who is in the walls' Safe Zone (46910), which nothing gives yet. So the cast itself takes no player, and
+  # `:obliterated` kills who is in the field then and not at a wall.
   def on_timer(:obliterate, _data, ctx) do
-    if state(ctx).phase == nil, do: :ok, else: [{:cast, :self, @obliterate, :self}, {:timer, :obliterated, @obliterate_ms}]
+    if state(ctx).phase == nil, do: :ok, else: [{:cast, :self, @obliterate, :self, strikes: [@wall]}, {:timer, :obliterated, @obliterate_ms}]
   end
 
   def on_timer(:obliterated, _data, ctx) do
@@ -231,9 +239,12 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
     else
       walls = for w <- Context.spawned(ctx, :wall), c = Context.creature(ctx, w), c, do: c.position
 
+      field = obliterate_field(ctx)
+
       exposed =
-        for p <- Context.players(ctx), p.alive?, not Enum.any?(walls, &(Context.distance(p.position, &1) <= @wall_radius)),
-            do: {:hurt, p.guid, round((p.max_health || 1) * @hide_loss), nil}
+        for p <- Context.players(ctx), p.alive?, field != nil, Telegraph.inside?(field, p.position, 1.0),
+            not Enum.any?(walls, &(Context.distance(p.position, &1) <= @wall_radius)),
+            do: {:hurt, p.guid, 100_000_000, nil}
 
       mechanic(ctx, "obliterate", "#{length(exposed)}_exposed")
       {exposed ++ [{:despawn, {:spawned, :wall}}], %{s | hiding: false}}
@@ -241,6 +252,16 @@ defmodule BezgelorWorld.Scripts.Datascape.VolatilityLattice do
   end
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)
+
+  # As the client draws it: from where he stands, the way he looks (he holds that for the whole cast).
+  defp obliterate_field(ctx) do
+    with %{position: at, rotation: {yaw, _, _}} <- Context.owner(ctx),
+         {:ok, row} <- BezgelorData.Store.get(:telegraph_damage, @obliterate_field) do
+      Telegraph.new(row, at, yaw, caster_is_player: false)
+    else
+      _ -> nil
+    end
+  end
 
   # -- switches -----------------------------------------------------------------------------------------------
 

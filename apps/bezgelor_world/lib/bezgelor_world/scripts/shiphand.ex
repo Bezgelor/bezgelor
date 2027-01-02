@@ -29,6 +29,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `phase_traps` - `%{"2" => [%{creature, spell, linger_ms, lift}]}`: when a phase begins a unit of `creature` appears at every live
       player (raised `lift` metres, as its model reaches below its origin) and casts `spell` at them, and goes after `linger_ms` (Fragment Zero's Skeech ambush: a Bone Trap roots each player;
       the root is a crowd control, which a player's cast on themselves does not land, `Spell.AuraEffects`);
+    * `phase_engages` - `%{"3" => %{"at" => wl, "range" => m}}`: a phase's creatures go for the nearest player within `range` of the
+      place as the phase begins, whatever the player's level (`Script.Actions` `:engage`: not a stealthed one); one who is further
+      away is left to their ordinary notice (The Gauntlet's Handler and his pets);
     * `phase_activates` - `%{"4" => [%{event, objective}]}`: objectives a phase activates (an optional objective that is not one of the
       event's `bonus` ones from the start: Fragment Zero's Cargo Crates come when the first wing is done);
     * `objective_activates` - `[%{on: %{event, objective, status}, activate: [%{event, objective}]}]`: objectives another
@@ -37,8 +40,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
     * `activate_spawns` - `[%{creatures, spawn, count, radius, aggro}]`: what comes out of a unit a player uses, once per unit:
       `count` creatures (`spawn` is one id or a list, cycled) in a ring of `radius` round it (Infestation's vents, closed);
-    * `waves` - `[%{id, creatures, sites, pack, every_ms, cap, start, stop, aggro}]`: a pack of creatures appears at a site every
-      `every_ms` while fewer than `cap` stand, from `start` (`"load"`, or an objective status) until `stop` (the Skeech hordes);
+    * `waves` - `[%{id, creatures, sites, pack, every_ms, cap, start, stop, aggro, difficulty}]`: a pack of creatures appears at a
+      site every `every_ms` while fewer than `cap` stand, from `start` (`"load"`, or an objective status) until `stop` (an objective
+      status, or a list of them: the first ends it) (the Skeech hordes); with a `difficulty` (`"normal"` or `"veteran"`) only there;
     * `holdouts` - `[%{id, start, site, radius, gap_ms, aggro, advance, waves | variants}]`: waves one after the other (the next comes in
       `gap_ms` after the one before is dead; `waves` is a list of waves, each a list of `%{creature, count}`; `variants` is a list of such
       lists, one of which is drawn when the holdout begins); each wave cleared advances `advance`'s objective (Space Madness's
@@ -56,6 +60,8 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       shows at a trigger-volume objective while the objective is active (the ring's Creature2 visibility prerequisite), raised
       `lift` metres, as its model reaches below its origin (Fragment Zero's "Objective Ring - Shiphand Level 6" units); `floor`, when
       given, is the ground's height measured in game, used instead of the anchor's;
+    * `exit` - `%{creature, at, yaw, start, ship, switch}`: the way out (`exit_ship/1`), and the `ship` (`%{creature, at, yaw}`) that
+      waits for the group beside it from the start (Fragment Zero's smuggler fighter and its ladder);
     * `beams` - `%{creature, spell, repeat_ms, radius, speed, step, points, sources, projector, start, stop}`: from `start` until `stop`
       a unit of `creature` stands at each of `points` and holds `spell` on itself (one cast held on, its last execution again
       every `repeat_ms`), and wanders slowly and at random (`speed` m/s): with `tracks` (one list of ground points per
@@ -179,12 +185,12 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     })
 
     waves =
-      for w <- cfg["waves"] || [],
+      for w <- waves(ctx, cfg),
           into: %{},
           do: {w["id"], %{running: w["start"] in [nil, "load"], n: 0}}
 
     timers =
-      for w <- cfg["waves"] || [],
+      for w <- waves(ctx, cfg),
           w["start"] in [nil, "load"],
           do: {:timer, {:wave, w["id"]}, w["every_ms"]}
 
@@ -203,7 +209,8 @@ defmodule BezgelorWorld.Scripts.Shiphand do
           h["start"] in [nil, "load"],
           do: {:timer, {:holdout, h["id"]}, @holdout_tick_ms}
 
-    {[{:public_event, :start, start}] ++ timers ++ aura_timers ++ holdout_timers,
+    {[{:public_event, :start, start}] ++
+       waiting_ship(world) ++ timers ++ aura_timers ++ holdout_timers,
      %{
        started_at: Context.now(ctx),
        event: event,
@@ -385,7 +392,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     s = Context.state(ctx) || %{}
 
     {actions, waves} =
-      Enum.reduce(cfg["waves"] || [], {[], s[:waves] || %{}}, fn w, {acc, waves} ->
+      Enum.reduce(waves(ctx, cfg), {[], s[:waves] || %{}}, fn w, {acc, waves} ->
         state = Map.get(waves, w["id"], %{running: false, n: 0})
 
         cond do
@@ -650,6 +657,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   defp trigger?(%{"event" => e, "objective" => o, "status" => st}, event, objective, status),
     do: e == event and o == objective and st == to_string(status)
 
+  defp trigger?(any, event, objective, status) when is_list(any),
+    do: Enum.any?(any, &trigger?(&1, event, objective, status))
+
   defp trigger?(_, _, _, _), do: false
 
   @doc "A timer: a wave is due, the escort looks round."
@@ -701,6 +711,12 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   end
 
   # -- waves ----------------------------------------------------------------------------
+
+  # The block's waves at the instance's difficulty.
+  defp waves(ctx, cfg) do
+    difficulty = to_string(difficulty(ctx))
+    Enum.filter(cfg["waves"] || [], &(&1["difficulty"] in [nil, difficulty]))
+  end
 
   defp wave(ctx, world, id) do
     cfg = config(world)
@@ -1043,36 +1059,78 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       zone_id: world
     )
 
-    {projections_down(world) ++ beams_down(world) ++ exit_ship(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
+    {projections_down(world) ++
+       beams_down(world) ++ exit_at_end(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
      Map.put(s, :projections, MapSet.new())}
   end
 
   @instance_portal 14
+  @simple_collidable 32
 
   @doc """
   The way out. A shiphand's `shiphand.exit` block names the client's exit object of the world (an InstancePortal of type 3,
-  Creature2 69013 "Transport from Fragment Zero" with its Teleport from Fragment Zero activate spell) and where it stands; it is
-  put up when the mission's event has ended, in success or in failure, so a group is never left on the asteroid with nothing to
-  click. Without a block, or with the block's `switch` (a `:bezgelor_world` key, `fragment_zero_exit`) false, nothing is put up.
-  Designed (docs/design/designed-values.md, "Shiphand exits"): the client has the object but no spawn of it survives.
+  Creature2 69013 "Transport from Fragment Zero" with its Teleport from Fragment Zero activate spell) and where it stands. With
+  `start: "load"` it stands from the moment the instance starts, else it is put up when the mission's event has ended, in success
+  or in failure, so a group is never left on the asteroid with nothing to click. Without a block, or with the block's `switch`
+  (a `:bezgelor_world` key, `fragment_zero_exit`) false, nothing is put up. Basis: docs/design/designed-values.md, "Shiphand exits".
 
   The block may be a list. An exit that is no portal has an `entity_type` of its own and may stand on a prop of the client's map
   (`active_prop_id`, `pitch`, `roll`): Rage Logic's Escape Pods, whose activate spell takes the player out (`Scripts.RageLogicExit`).
   """
-  def exit_ship(world) do
-    for %{"creature" => creature, "at" => at} = block <- List.wrap(config(world)["exit"]), exit_switch?(block) do
-      turn = &((block[&1] || 0.0) * :math.pi() / 180)
-      opts = %{entity_type: block["entity_type"] || @instance_portal, tag: :exit, yaw: turn.("yaw")}
+  def exit_ship(world), do: exit_spawns(List.wrap(config(world)["exit"]))
+
+  defp exit_spawns(blocks) do
+    for %{"creature" => creature, "at" => at} = block <- blocks, exit_switch?(block) do
+      opts = %{
+        entity_type: block["entity_type"] || @instance_portal,
+        tag: :exit,
+        yaw: radians(block["yaw"])
+      }
 
       # (on a prop of the client's map, with the prop's tilt)
       on_prop =
         if prop = block["active_prop_id"],
-          do: %{active_prop_id: prop, pitch: turn.("pitch"), roll: turn.("roll")},
+          do: %{
+            active_prop_id: prop,
+            pitch: radians(block["pitch"]),
+            roll: radians(block["roll"])
+          },
           else: %{}
 
-      {:spawn, creature, position(at), Map.merge(opts, on_prop)}
+      # (its place from the start is measured)
+      height = if exit_from_start?(block), do: %{keep_height: true}, else: %{}
+
+      {:spawn, creature, position(at), opts |> Map.merge(on_prop) |> Map.merge(height)}
     end
   end
+
+  # What waits for the group from the start: the exit block's `ship`, a SimpleCollidable by its Creature2 row (the client gives
+  # it a body), and with `start: "load"` the exit itself. The client's map has neither.
+  defp waiting_ship(world) do
+    blocks = List.wrap(config(world)["exit"])
+
+    ships =
+      for %{"ship" => %{"creature" => creature, "at" => at} = ship} <- blocks do
+        {:spawn, creature, position(at),
+         %{
+           entity_type: @simple_collidable,
+           tag: :exit_ship,
+           yaw: radians(ship["yaw"]),
+           keep_height: true
+         }}
+      end
+
+    ships ++ exit_spawns(Enum.filter(blocks, &exit_from_start?/1))
+  end
+
+  # (an exit that stands from the start is not put up a second time)
+  defp exit_at_end(world),
+    do: exit_spawns(Enum.reject(List.wrap(config(world)["exit"]), &exit_from_start?/1))
+
+  defp exit_from_start?(%{"start" => "load"}), do: true
+  defp exit_from_start?(_), do: false
+
+  defp radians(degrees), do: (degrees || 0.0) * :math.pi() / 180
 
   defp exit_switch?(%{"switch" => switch}) when is_binary(switch),
     do: Application.get_env(:bezgelor_world, String.to_atom(switch), true) != false
@@ -1094,8 +1152,17 @@ defmodule BezgelorWorld.Scripts.Shiphand do
          []) ++
       for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell}) ++
       traps(cfg["phase_traps"][key] || [], ctx) ++
+      engages(cfg["phase_engages"][key], phase, ctx) ++
       for(a <- cfg["phase_activates"][key] || [], do: {:public_event, :activate, a["event"], a["objective"]})
   end
+
+  # The phase's creatures (`Scripts.Expedition.phase_actions/3` tags them) go for the nearest player in the place.
+  defp engages(%{"at" => at, "range" => range}, phase, ctx) do
+    near = for p <- Context.players_in_range(ctx, position(at), range), do: p.guid
+    [{:engage, {:spawned, :"phase_#{phase}"}, near}]
+  end
+
+  defp engages(nil, _phase, _ctx), do: []
 
   # A trap unit at each live player, which casts its spell at that player and goes after `linger_ms`.
   defp traps(traps, ctx) do

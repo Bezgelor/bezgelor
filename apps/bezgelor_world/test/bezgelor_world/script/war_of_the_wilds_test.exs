@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
   @intro %{170 => [508, 509, 510, 511, 512, 513, 514, 515, 516, 2473], 171 => [542, 543, 544, 545, 546, 547, 549, 550, 551, 2474]}
   @event_ids [158, 165, 170, 171, 175, 176]
 
+  defp distance({x, z}, {a, b}), do: :math.sqrt((x - a) ** 2 + (z - b) ** 2)
   defp doc, do: Instances.for_world(1393)
   defp adv, do: doc()["adventure"]
   defp script_of(e), do: get_in(e, ["script", "encounter"])
@@ -136,16 +137,51 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
   defp spell_ids(_), do: []
 
   describe "the data: events, places and rules" do
-    test "the intro's chains are the client's objectives of events 170 and 171, in id order, each credited" do
+    test "the intro's chains are the client's objectives of events 170 and 171, in the order of their texts, each credited" do
       for {event, objectives} <- @intro do
         rows = doc()["objectives"] |> Enum.filter(&(&1["event_id"] == event)) |> Enum.map(& &1["objective_id"]) |> Enum.sort()
         assert rows == objectives, "event #{event}"
         chain = adv()["events"][to_string(event)]["variants"] |> hd() |> Map.fetch!("chain")
-        assert List.flatten(chain) == objectives
+
+        # out of the cave with the professor (513 / 547) before the Skeech are observed there (511 / 545) and the control point beyond is cleared (512 / 546)
+        [meet, rootbrutes, build, observe, moodies, follow | rest] = objectives
+        assert List.flatten(chain) == [meet, rootbrutes, build, follow, observe, moodies | rest]
         defn = Definitions.get(event)
         assert defn.credit != %{} and defn.counts != %{}
-        assert hd(objectives) in Map.keys(defn.counts), "event #{event}"
+        assert Map.take(defn.counts, [meet, rootbrutes]) == %{meet => 1, rootbrutes => 3}
       end
+    end
+
+    test "the intro's first people stand where the client's direction arrows of their steps point, and the group arrives apart from them" do
+      for {event, [meet, rootbrutes, build, _observe, _moodies, follow | _]} <- @intro do
+        defn = Definitions.get(event)
+        # (QuestDirection 701 and 702 for a player in the cavern, zone 4361)
+        assert defn.locations == %{meet => 20_262, rootbrutes => 20_275, build => 20_275}
+        assert defn.radii == %{follow => 12.0}
+
+        for {objective, step} <- [{meet, 0}, {rootbrutes, 1}, {build, 2}] do
+          {:ok, wl} = BezgelorData.get_world_location(defn.locations[objective])
+
+          phase =
+            adv()["events"][to_string(event)]["variants"]
+            |> hd()
+            |> get_in(["phases", to_string(step)])
+
+          here =
+            for %{"phase" => ^phase, "position" => [x, _, z]} <- doc()["spawns"],
+                do: distance({x, z}, {wl.position0, wl.position2})
+
+          assert here != [] and Enum.all?(here, &(&1 <= 7.0)),
+                 "objective #{objective}: #{inspect(here)}"
+        end
+      end
+
+      start = Instances.start(doc())
+      assert start.world_location_id == 38_048
+      {x, _, z} = start.position
+
+      for %{"role" => "enemy", "position" => [ex, _, ez]} <- doc()["spawns"],
+          do: assert(distance({x, z}, {ex, ez}) > 30.0, "an enemy where the group arrives")
     end
 
     test "the definitions of the six events are written, with the medal carriers of the adventure's own" do
@@ -165,7 +201,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
       end
     end
 
-    test "13 control points along the route, the first the intro's retake point; the shrines are the three anchors" do
+    test "13 control points, the first the intro's retake point; the shrines are the three anchors" do
       ts = adv()["places"]["totems"]
       assert length(ts) == 13
       assert Enum.map(ts, & &1["index"]) == Enum.to_list(1..13)
@@ -176,6 +212,49 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
       assert shrines["hoarfrost"]["position"] == [4349.39, -746.32, -5608.4]
       # every point of the route is labelled
       for t <- ts, do: assert(labelled?(t["provenance"]) and is_binary(t["basis"]))
+    end
+
+    # A control point was too high to reach (report 1781): the places had been drawn without the map's terrain.
+    test "the other twelve stand where the retail totems stood, on the floor of the adventure's map" do
+      # {x, z}: the dots of the archived pages of the Energy Node, the Moodie Totem and the Skeech Totem (whole metres, cut toward zero);
+      # y: the map's floor there
+      retail = %{
+        2 => {4510, -737.81, -5727},
+        3 => {4549, -741.97, -5484},
+        4 => {4472, -742.75, -5555},
+        5 => {4455, -716.5, -5284},
+        6 => {4398, -720.31, -5294},
+        7 => {4312, -750.84, -5692},
+        8 => {4168, -723.59, -5695},
+        9 => {4242, -746.06, -5561},
+        10 => {4133, -745.72, -5566},
+        11 => {4199, -703.41, -5304},
+        12 => {4152, -736.97, -5447},
+        13 => {3997, -726.16, -5481}
+      }
+
+      for %{"index" => i, "position" => [x, y, z], "field_provenance" => provenance} <-
+            tl(adv()["places"]["totems"]) do
+        {rx, ry, rz} = retail[i]
+        assert {trunc(x), trunc(z)} == {rx, rz}, "control point #{i} stands at #{x}, #{z}"
+        assert_in_delta y, ry, 0.3, "control point #{i} stands at #{y}, the floor is at #{ry}"
+
+        assert %{"position" => "reference", "initial" => "guess", "guarded" => "guess"} =
+                 provenance
+      end
+
+      # The armies march by the numbers (`Control.skeech_front/1`): toward the Moodie lair, and not to and fro across the
+      # map. By distance from the lair alone the way was 2,553 m: the point by the giant's shrine lay between the
+      # village and the two by the spider's, 432 m and 462 m from its neighbours.
+      ground = fn [x1, _, z1], [x2, _, z2] -> :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2) end
+      places = Enum.map(adv()["places"]["totems"], & &1["position"])
+      legs = Enum.zip_with(places, tl(places), ground)
+      assert_in_delta Enum.sum(legs), 2_271, 5
+      assert Enum.max(legs) < 410
+
+      lair = adv()["places"]["moodie_base"]["totem"]
+      [first | _] = from_lair = Enum.map(places, &ground.(&1, lair))
+      assert first == Enum.max(from_lair) and List.last(from_lair) == Enum.min(from_lair)
     end
 
     test "Level 1: the start, the portal, no lockout, the exits, the levels" do
@@ -272,6 +351,143 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
       assert p == Army.spot({100.0, 0.0, 100.0}, 42, 6.0)
       assert Army.dist(p, {100.0, 0.0, 100.0}) <= 9.1
       assert_in_delta Army.dist(Army.toward({0.0, 0.0, 0.0}, {30.0, 0.0, 40.0}, 10.0), {0.0, 0.0, 0.0}), 10.0, 0.001
+    end
+  end
+
+  describe "Army: the ways on foot" do
+    # An L: 100 m east, then 100 m north, and a blind end off its corner.
+    @bend %{
+      "points" => [
+        [0.0, 0.0, 0.0],
+        [50.0, 2.0, 0.0],
+        [100.0, 0.0, 0.0],
+        [100.0, 0.0, 100.0],
+        [150.0, 0.0, 0.0]
+      ],
+      "lines" => [[0, 1, 2], [2, 3], [2, 4]]
+    }
+
+    defp bend, do: Army.network(@bend)
+
+    defp steps(from, way), do: Enum.zip([from | way], way)
+
+    defp length_of(from, way),
+      do:
+        steps(from, way)
+        |> Enum.map(fn {{x1, y1, z1}, {x2, y2, z2}} ->
+          :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+        end)
+        |> Enum.sum()
+
+    test "a unit takes the road, not the straight line, from where it stands to its place" do
+      flat = fn way -> Enum.map(way, fn {x, _, z} -> {round(x), round(z)} end) end
+
+      assert flat.(Army.way(bend(), {25.0, 1.0, 3.0}, {103.0, 0.0, 90.0})) == [
+               {25, 0},
+               {50, 0},
+               {100, 0},
+               {100, 90},
+               {103, 90}
+             ]
+
+      # both on one stretch of the road, either way along it
+      assert flat.(Army.way(bend(), {99.0, 0.0, 20.0}, {101.0, 0.0, 80.0})) == [
+               {100, 20},
+               {100, 80},
+               {101, 80}
+             ]
+
+      assert flat.(Army.way(bend(), {101.0, 0.0, 80.0}, {99.0, 0.0, 20.0})) == [
+               {100, 80},
+               {100, 20},
+               {99, 20}
+             ]
+    end
+
+    test "a place at hand, and a map without roads, is gone to straight" do
+      assert Army.way(bend(), {0.0, 0.0, 0.0}, {8.0, 0.0, 6.0}) == [{8.0, 0.0, 6.0}]
+
+      assert Army.way(Army.network(nil), {0.0, 0.0, 0.0}, {80.0, 0.0, 60.0}) == [
+               {80.0, 0.0, 60.0}
+             ]
+    end
+
+    test "the network and the ways to a place are worked out once, not for every order" do
+      # (whoever asks first builds it, and holds their own copy of what is kept)
+      Wotw.roads()
+      roads = Wotw.roads()
+      # the same term, not one like it
+      assert :erts_debug.same(roads, Wotw.roads())
+
+      p = adv()["places"]
+      at = fn [x, y, z] -> {x / 1, y / 1, z / 1} end
+      [first, second | _] = Enum.map(p["totems"], &at.(&1["position"]))
+      base = at.(p["skeech_base"]["spawn"])
+      lair = at.(p["moodie_base"]["spawn"])
+
+      kept = fn ->
+        for {{Army, :towards, id, to}, ways} <- :persistent_term.get(),
+            id == roads.id,
+            into: %{},
+            do: {to, ways}
+      end
+
+      Army.way(roads, base, second)
+      after_one = kept.()
+      assert after_one != %{}
+
+      # to the same place from elsewhere: nothing new, and what is there is not made again
+      for from <- [first, lair, at.(p["village_gate"])], do: Army.way(roads, from, second)
+      after_more = kept.()
+      assert Map.keys(after_more) == Map.keys(after_one)
+      assert Enum.all?(after_one, fn {to, ways} -> :erts_debug.same(ways, after_more[to]) end)
+
+      assert Enum.all?(after_one, fn {to, ways} ->
+               :erts_debug.same(ways, Army.towards(roads, to))
+             end)
+    end
+
+    test "a unit is told the next metres of its way; a short way to its end" do
+      from = {0.0, 0.0, 0.0}
+      way = [{10.0, 0.0, 0.0}, {10.0, 0.0, 30.0}]
+      assert Army.ahead(way, from, 25.0) == [{10.0, 0.0, 0.0}, {10.0, 0.0, 15.0}]
+      assert Army.ahead(way, from, 100.0) == way
+    end
+
+    test "the roads join every place of the war over ground that can be walked" do
+      p = adv()["places"]
+      at = fn [x, y, z] -> {x / 1, y / 1, z / 1} end
+      points = Enum.map(p["totems"], &at.(&1["position"]))
+      base = at.(p["skeech_base"]["spawn"])
+      lair = at.(p["moodie_base"]["spawn"])
+      stops = [base, at.(p["village_gate"])] ++ points ++ [lair]
+      assert labelled?(p["roads"]["provenance"])
+      roads = Army.network(p["roads"])
+
+      for {from, to} <- Enum.zip(stops, tl(stops)) do
+        way = Army.way(roads, from, to)
+        assert List.last(way) == to
+        # none of the ways goes far about
+        assert length_of(from, way) < 1.4 * Army.dist(from, to) + 10
+
+        # (the straight line from the fourth point to the fifth went 37 m under a hill; no step here is steeper than a unit can walk)
+        for {{_, y1, _} = a, {_, y2, _} = b} <- steps(from, way) do
+          assert abs(y1 - y2) <= 0.9 * Army.dist(a, b) + 0.8,
+                 "from #{inspect(a)} to #{inspect(b)}"
+        end
+      end
+
+      # the march over all 13 points
+      march =
+        Enum.zip(points, tl(points))
+        |> Enum.map(fn {a, b} -> length_of(a, Army.way(roads, a, b)) end)
+
+      assert_in_delta Enum.sum(march), 2_531, 10
+      assert_in_delta Enum.max(march), 536, 5
+
+      # the shrines, where the champions go
+      for {_key, sh} <- p["shrines"],
+          do: assert(length(Army.way(roads, lair, at.(sh["position"]))) > 5)
     end
   end
 

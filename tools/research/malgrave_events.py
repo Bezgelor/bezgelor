@@ -28,15 +28,16 @@ MEMBERS = MEMBERS_EXILE + MEMBERS_DOMINION
 EVENTS = {}
 
 
-def U(stage, cid, n, at, r=4.0, role='enemy', note=None):
-    """A unit group: `n` creatures of `cid` on a circle of `r` around `at`, arriving with step `stage` of the chain."""
-    return {'stage': stage, 'cid': cid, 'n': n, 'at': list(at), 'r': r, 'role': role, 'note': note}
+def U(stage, cid, n, at, r=4.0, role='enemy', note=None, entry=None):
+    """A unit group: `n` creatures of `cid` on a circle of `r` around `at`, arriving with step `stage` of the chain. `entry` is the unit's own
+    entry of a checklist objective (types 4 and 18): the client offers a unit for one only while that entry is open."""
+    return {'stage': stage, 'cid': cid, 'n': n, 'at': list(at), 'r': r, 'role': role, 'note': note, 'entry': entry}
 
 
-def ev(eid, name, variants, credit=None, counts=None, enter=None, deadline=None, gain=None, ok=None, bad=None, notes='', relative=False, node=None):
+def ev(eid, name, variants, credit=None, counts=None, enter=None, deadline=None, gain=None, ok=None, bad=None, notes='', relative=False, node=None, abilities=None):
     """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)]."""
     EVENTS[eid] = {'id': eid, 'name': name, 'variants': variants, 'credit': credit or {}, 'counts': counts or {}, 'enter': enter or [],
-                   'deadline': deadline or {}, 'gain': gain or [], 'ok': ok or [], 'bad': bad or [], 'notes': notes, 'relative': relative, 'node': node}
+                   'deadline': deadline or {}, 'gain': gain or [], 'ok': ok or [], 'bad': bad or [], 'notes': notes, 'relative': relative, 'node': node, 'abilities': abilities or {}}
 
 
 def kill(*cs, amount=None):
@@ -55,6 +56,17 @@ def activate(*cs, amount=None):
 
 def interact(*cs):
     return {'interact': both(cs)}
+
+
+def either(*credits):
+    """One credit of several kinds: a unit that may be talked to or pressed for the same objective."""
+    return {how: cs for c in credits for how, cs in c.items()}
+
+
+def asked(*cs):
+    """Somebody to ask or to find in an objective of type 5: the client offers no talk for that type, it casts the unit's own
+    activate spell. A talk counts as well."""
+    return either(interact(*cs), activate(*cs))
 
 
 def res(resource, n):
@@ -178,18 +190,18 @@ ev(38, 'Sunfeather Nesting Grounds', [('the nests', [[21], [45]], [
 A77 = A(14237)
 EMPLOYEES = [19643, 19644, 19645, 19646, 19647, 19648, 19649, 19650]
 ev(35, 'Area 77', [('the thief', [[22], [4383, 42], [213]], [
-    U(1, EMPLOYEES[0], 1, off(A77, 8, 0), 0, 'npc', 'Junior Water Technician: a Protostar employee to question'),
-    U(1, EMPLOYEES[1], 1, off(A77, -8, 0), 0, 'npc', 'Junior Security Supervisor'),
-    U(1, EMPLOYEES[2], 1, off(A77, 0, 8), 0, 'npc', 'Junior Transport Processor'),
-    U(1, EMPLOYEES[3], 1, off(A77, 6, 6), 0, 'npc', 'Senior Water Processor'),
-    U(1, EMPLOYEES[4], 1, off(A77, -6, 6), 0, 'npc', 'Senior Security Technician'),
-    U(1, EMPLOYEES[5], 1, off(A77, 6, -6), 0, 'npc', 'Senior Transport Supervisor'),
-    U(1, EMPLOYEES[6], 1, off(A77, -6, -6), 0, 'npc', 'Lead Water Supervisor'),
-    U(1, EMPLOYEES[7], 1, off(A77, 0, -10), 0, 'npc', 'Lead Security Processor: the thief (Accuse, Spell4 28041, Settler 3)'),
+    U(1, EMPLOYEES[0], 1, off(A77, 8, 0), 0, 'npc', 'Junior Water Technician: a Protostar employee to question', entry=0),
+    U(1, EMPLOYEES[1], 1, off(A77, -8, 0), 0, 'npc', 'Junior Security Supervisor', entry=1),
+    U(1, EMPLOYEES[2], 1, off(A77, 0, 8), 0, 'npc', 'Junior Transport Processor', entry=2),
+    U(1, EMPLOYEES[3], 1, off(A77, 6, 6), 0, 'npc', 'Senior Water Processor', entry=3),
+    U(1, EMPLOYEES[4], 1, off(A77, -6, 6), 0, 'npc', 'Senior Security Technician', entry=4),
+    U(1, EMPLOYEES[5], 1, off(A77, 6, -6), 0, 'npc', 'Senior Transport Supervisor', entry=5),
+    U(1, EMPLOYEES[6], 1, off(A77, -6, -6), 0, 'npc', 'Lead Water Supervisor', entry=6),
+    U(1, EMPLOYEES[7], 1, off(A77, 0, -10), 0, 'npc', 'Lead Security Processor: the thief (Accuse, Spell4 28041, Settler 3)', entry=7),
     U(2, 19652, 1, off(A77, 10, 10), 0, 'npc', 'Site Manager (TG3923): hears the report (objective 213)'),
     U(0, 19662, 2, off(A77, 14, -14), 6, 'enemy', 'Securitybot (Settler 3): the site\'s guards'),
 ])],
-   credit={22: interact(*BRAITHWAIT), 4383: interact(*EMPLOYEES[:7]), 42: interact(EMPLOYEES[7]), 213: interact(19652)}, counts={4383: 5, 42: 1},
+   credit={22: interact(*BRAITHWAIT), 4383: interact(*EMPLOYEES), 42: asked(EMPLOYEES[7]), 213: interact(19652)}, counts={4383: 5, 42: 1},
    bad=[], ok=[res('food', 6), res('water', 6)], deadline={},
    notes='Question five Protostar employees (objective 4383), accuse the thief (42, 240 s), report to the Site Manager (213). Finding the thief halves the price of the Protostar ship to Seaview Plateau (votes 9 and 22).', node='area77')
 
@@ -237,7 +249,7 @@ ev(34, 'Brokenhorn Valley', [
         U(3, 20700, 1, off(BH, -10, 6), 0, 'npc', 'Leraak'),
     ]),
 ],
-   credit={17: interact(*BRAITHWAIT), 41: interact(53934), 46: interact(20700, 53251), 2285: interact(53934), 2252: kill(*SPIRITS), 2253: interact(32687, 53250), 2265: interact(32687, 53250)},
+   credit={17: interact(*BRAITHWAIT), 41: asked(53934), 46: interact(20700, 53251), 2285: asked(53934), 2252: kill(*SPIRITS), 2253: interact(32687, 53250), 2265: interact(32687, 53250)},
    counts={2252: 4, 2253: 1, 2265: 1},
    ok=[res('water', 8)], bad=[],
    notes='Two chains in the table (the transmitter for Leraak: objectives 41 and 46; the spirits of the battlefield: 2285, 2252, 2253, 2265). Either is played; the later ids (2252-2285) are the later revision.', node='brokenhorn')
@@ -377,7 +389,7 @@ ev(40, "Clunk's Scrap-O-Teria", [('the defense', [[29], [47], [858]], [
     U(2, 19777, 3, off(CK, 0, -12), 44, 'enemy', 'Blisterbone Freak'),
     U(2, 19778, 2, off(CK, 12, -10), 40, 'enemy', 'Freebot Basher (a defector)'),
 ])],
-   credit={29: interact(*BRAITHWAIT), 47: activate(33798, 19863, 19864), 858: kill(19774, 19775, 19776, 19777, 19778)}, counts={47: 8, 858: 16},
+   credit={29: interact(*BRAITHWAIT), 47: activate(19863, 19864), 858: kill(19774, 19775, 19776, 19777, 19778)}, counts={47: 6, 858: 16},
    deadline={}, ok=[res('food', 15), res('water', 15), res('feed', 15)], bad=[members(2, 'event')],
    notes="Station Freebots, turrets and mines (objective 47, 120 s), then defend Clunk and the Freebots from the waves of Dreg (858). The Scrap-O-Teria's stock, for the last leg: 15 of each. Last stage of the Scientist trail.", node='clunks')
 
@@ -440,7 +452,7 @@ ev(28, 'Gorgefly Swarm', [('the swarm', [[35]], [U(0, 19296, 8, Z, 10, 'enemy', 
    credit={35: kill(19296)}, counts={35: 8}, deadline={0: 100000}, bad=[res('feed', -15)], relative=True,
    notes='Exterminate the bugs swarming the kurg (objective 35: Bug Bombs, 20155); left alone they foul 15 kurg feed.')
 ev(29, 'Flux Outbreak', [('the outbreak', [[36]], [U(0, 19388, 4, Z, 8, 'npc', 'Caravan Member: an infected one (cured by a Medical Grenade, 20154; objective 36)')])],
-   credit={36: interact(19388)}, counts={36: 4}, deadline={0: 100000}, bad=[members(2, 'disease')], relative=True,
+   abilities={36: {'spell4_id': 35834, 'creatures': [19388], 'once_per_unit': True}}, counts={36: 4}, deadline={0: 100000}, bad=[members(2, 'disease')], relative=True,
    notes='Cure four infected caravan members (objective 36) in 100 s or lose two.')
 ev(220, 'Hunting', [('the hunt', [[796]], [
     U(0, 19295, 6, Z, 30, 'enemy', 'Fat Jabbit: the hunt for food (Hunting, 150 s)'),
@@ -453,5 +465,5 @@ ev(234, 'Dropped Supplies', [('the supplies', [[849]], [
    notes='Recover the dropped supplies in 60 s (objective 849): six, each 2 food, 2 water and 2 kurg feed.')
 ev(239, 'Extinguish Fire in Your Camp', [('the fire', [[950]], [
     U(0, 35786, 5, Z, 8, 'object', 'Small Fire'), U(0, 20149, 1, Z, 4, 'object', 'Big Fire'), U(0, 20211, 1, Z, 10, 'object', 'Fire Extinguisher')])],
-   credit={950: activate(35786, 20149)}, counts={950: 6}, deadline={0: 75000}, bad=[members(1, 'fire'), res('food', -10)], relative=True,
+   abilities={950: {'spell4_id': 39073, 'creatures': [35786, 20149], 'once_per_unit': True}}, counts={950: 6}, deadline={0: 75000}, bad=[members(1, 'fire'), res('food', -10)], relative=True,
    notes='Put out the fires and burning caravan members with the Fire Extinguisher (objective 950) in 75 s or lose a member and 10 food.')

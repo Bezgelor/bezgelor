@@ -504,6 +504,34 @@ defmodule BezgelorWorld.MarketplaceTest do
     end
   end
 
+  describe "equippable_by?" do
+    test "a class-only item is usable by that class and no other" do
+      for {item_id, class} <- [{74_907, 3}, {74_908, 1}, {74_909, 4}, {74_910, 2}, {74_911, 5}, {74_912, 7}] do
+        assert Rules.equippable_by?(item_id, 1, class, 167, 50)
+
+        for other <- [1, 2, 3, 4, 5, 7], other != class do
+          refute Rules.equippable_by?(item_id, 1, other, 167, 50), "item #{item_id} should not be for class #{other}"
+        end
+      end
+    end
+
+    test "an item with a mask of two classes is usable by both and no other" do
+      for {item_id, [c1, c2]} <- [{8514, [4, 5]}, {8520, [3, 7]}] do
+        assert Rules.equippable_by?(item_id, 1, c1, 167, 50)
+        assert Rules.equippable_by?(item_id, 1, c2, 167, 50)
+
+        for other <- [1, 2, 3, 4, 5, 7], other not in [c1, c2] do
+          refute Rules.equippable_by?(item_id, 1, other, 167, 50), "item #{item_id} should not be for class #{other}"
+        end
+      end
+    end
+
+    test "a class filter of 0 still means any class" do
+      assert Rules.equippable_by?(74_907, 1, 0, 167, 50)
+      assert Rules.equippable_by?(74_909, 1, 0, 167, 50)
+    end
+  end
+
   describe "switching it off" do
     test "an exchange that is off refuses and a search finds nothing", %{seller: s, buyer: b} do
       Marketplace.set_disabled([:commodities, :auctions])

@@ -78,23 +78,17 @@ class CheckTables(unittest.TestCase):
             f.write(b'\xff\xfe')
         self.assertEqual(self.run_it()[0], 1)
 
-    def test_a_parsed_copy_from_before_the_new_table_stops_the_start(self):
+    def test_the_date_of_a_table_does_not_matter(self):
+        # the server reads its parsed copy only for the very file it was made from (BezgelorData.JsonCache)
         os.mkdir(os.path.join(self.dir, '.cache'))
         table = os.path.join(self.dir, 'Spell4Aura.json')
         cached = os.path.join(self.dir, '.cache', 'Spell4Aura.etf')
         open(cached, 'wb').close()
         now = os.stat(table).st_mtime
-        # written an hour ago from the table before; the new one was copied just now with its own, older time
         os.utime(cached, (now - 3600, now - 3600))
         os.utime(table, (now - 7200, now - 7200))
         code, out = self.run_it()
-        self.assertEqual(code, 1, out)
-        self.assertIn('touch Spell4Aura.json', out)
-        os.utime(table)
-        self.assertEqual(self.run_it()[0], 0)
-        # a copy the server wrote from this very table is right
-        os.utime(cached, (now + 3600, now + 3600))
-        self.assertEqual(self.run_it()[0], 0)
+        self.assertEqual(code, 0, out)
 
     def test_wrong_use(self):
         self.assertEqual(self.run_it('/no/such/folder')[0], 2)

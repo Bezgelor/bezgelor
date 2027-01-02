@@ -40,8 +40,11 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     ServerSpellUpdateEffectDuration,
     ServerSpellBuffRemove,
     ServerSpellBuffRemoveSingle,
-    ServerSpellBuffsUpdate
+    ServerSpellBuffsUpdate,
+    ServerSpellList
   }
+
+  alias BezgelorWorld.Spell.Auras
 
   @type outbound :: [{atom(), binary()}]
 
@@ -121,6 +124,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
         {:stacks, aura, count}, {acc, gone} ->
           {[stacks(guid, aura, count) | acc], gone}
 
+        # An earlier stack of damage over time that a new one gave its time (`Spell.Auras`).
+        {:extended, aura, ms}, {acc, gone} ->
+          {[update_effect_duration(guid, aura, ms) | acc], gone}
+
         _event, acc ->
           acc
       end)
@@ -151,6 +158,76 @@ defmodule BezgelorWorld.Spell.AuraPackets do
         buffs: [%{server_unique_id: Map.get(aura, :cast_id, 0), target_id: guid, count: count}]
       })
 
+  @doc """
+  The lasting effects of `holders` (`[{unit, its auras}]`) at `now`, for a client that is given units back: one
+  ServerSpellList with each cast of `casts` once and every holder of it, its effects there, their time left (-1 until
+  removed) and its stacks. `[]` with none. A client keeps one spell for a cast, and an entry first ends the cast's
+  lasting looks on every unit, then plays them on the units it names (0x140541130): so it names all who hold it, those
+  the client had all along too. It passes over a unit it does not know.
+  """
+  @spec running([{non_neg_integer(), map()}], MapSet.t(), integer()) :: outbound()
+  def running(holders, casts, now) do
+    held =
+      for {guid, auras} <- holders, a <- lasting(auras, now), a.cast_id in casts, do: {guid, a}
+
+    case held |> Enum.group_by(fn {_, a} -> a.cast_id end) |> Enum.sort() do
+      [] ->
+        []
+
+      by_cast ->
+        [encode(%ServerSpellList{spells: for({_, held} <- by_cast, do: running_cast(held, now))})]
+    end
+  end
+
+  @doc "The casts whose lasting effects a unit with `auras` has at `now`."
+  @spec running_casts(map(), integer()) :: [non_neg_integer()]
+  def running_casts(auras, now), do: for(a <- lasting(auras, now), uniq: true, do: a.cast_id)
+
+  @doc "The control states unit `guid` is in at `now`, for a client that is given it back (after `running/3`)."
+  @spec control_states(non_neg_integer(), map(), integer()) :: outbound()
+  def control_states(guid, auras, now),
+    do: for(%{cc_state: cc} = a <- lasting(auras, now), is_integer(cc), do: cc_set(guid, a))
+
+  # (An effect no cast brought has no buff on a client.)
+  defp lasting(auras, now) do
+    auras
+    |> Map.values()
+    |> Enum.filter(
+      &(is_integer(Map.get(&1, :effect_id)) and Map.get(&1, :cast_id, 0) not in [nil, 0])
+    )
+    |> Enum.reject(&Auras.expired?(&1, now))
+    |> Enum.sort_by(&{&1.cast_id, &1.effect_unique_id})
+  end
+
+  # (TargetFlags: 0x4, a target of the spell, and 0x1 on its caster, as `Caster.target_info_flags/3` has them.)
+  defp running_cast([{first, aura} | _] = held, now) do
+    caster = Map.get(aura, :caster_guid) || first
+
+    %{
+      caster_id: caster,
+      target_id: first,
+      server_unique_id: aura.cast_id,
+      spell4_id: aura.spell4_id,
+      targets:
+        for [{guid, _} | _] = its <- Enum.chunk_by(held, &elem(&1, 0)) do
+          %{
+            unit_id: guid,
+            target_flags: if(caster == guid, do: 5, else: 4),
+            instance_count:
+              its |> Enum.map(fn {_, a} -> Map.get(a, :stacks) || 1 end) |> Enum.max(),
+            effects:
+              for {_, a} <- its do
+                %{
+                  spell4_effect_id: a.effect_id,
+                  effect_unique_id: a.effect_unique_id,
+                  time_remaining: if(at = Map.get(a, :expires_at), do: at - now, else: -1)
+                }
+              end
+          }
+        end
+    }
+  end
+
   @doc "Encode the control-state Set for an already known spell effect."
   @spec cc_set(non_neg_integer(), map()) :: {atom(), binary()}
   def cc_set(guid, aura),
@@ -161,9 +238,21 @@ defmodule BezgelorWorld.Spell.AuraPackets do
         spell_effect_unique_id: aura.effect_unique_id
       })
 
-  @doc "Encode the exact control-state removal for one aura effect."
+  @doc """
+  Encode the exact control-state removal for one aura effect. `removed` is the message's last bit, and the client reads it
+  in one place (0x14045dbf3): when it is set, a state whose row has dataBits02 bit 4 (`outlives_removal`) stays on when
+  the client still has the spell's effect. That is so when a hold ends early (a rescue, a cleanse). Whether the client
+  still has the effect when a hold runs out by itself is not known. Without the bit every state goes. So a state of such
+  a row is sent without it (one that `client_holds` goes after its buff instead, which was seen in the client).
+  """
+  @spec cc_remove(non_neg_integer(), map()) :: {atom(), binary()}
+  def cc_remove(guid, aura) do
+    stays? = Map.get(aura, :outlives_removal, false) and not Map.get(aura, :client_holds, false)
+    cc_remove(guid, aura, not stays?)
+  end
+
   @spec cc_remove(non_neg_integer(), map(), boolean()) :: {atom(), binary()}
-  def cc_remove(guid, aura, removed \\ true),
+  def cc_remove(guid, aura, removed),
     do:
       encode(%ServerEntityCCStateRemove{
         unit_id: guid,

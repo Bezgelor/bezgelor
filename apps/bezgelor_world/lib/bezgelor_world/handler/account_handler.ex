@@ -14,10 +14,12 @@ defmodule BezgelorWorld.Handler.AccountHandler do
       item from its bags (NexusForever `ClientItemGenericUnlockHandler`)
   """
 
-  alias BezgelorProtocol.Packets.World.ClientAccount
+  alias BezgelorDb.{Characters, Repo, WriteBehind}
+  alias BezgelorProtocol.Packets.World.{ClientAccount, ServerItemError}
   alias BezgelorWorld.Account.{Items, Unlocks}
   alias BezgelorWorld.Appearance.Session
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.Bank.Access
+  alias BezgelorWorld.{EconomyEvents, Inventory}
 
   require Logger
 
@@ -119,7 +121,10 @@ defmodule BezgelorWorld.Handler.AccountHandler do
     @impl true
     def handle(payload, state) do
       Session.run(:client_item_generic_unlock, ClientAccount, payload, state, fn ctx, message ->
-        BezgelorWorld.Handler.AccountHandler.use_dye_item(ctx, message)
+        case Access.check(state.session_data, [message]) do
+          :ok -> BezgelorWorld.Handler.AccountHandler.use_dye_item(ctx, message)
+          {:error, reason} -> {[%ServerItemError{item_guid: 0, error_code: reason}], []}
+        end
       end)
     end
   end
@@ -128,22 +133,27 @@ defmodule BezgelorWorld.Handler.AccountHandler do
   Use the dye item at an item location (NexusForever `ClientItemGenericUnlockHandler`):
   its GenericUnlockSet unlocks for the account and, when something new was
   unlocked, the item is used up (one from the stack), with ItemUpdateReason
-  GenericUnlock. An item that unlocks nothing, or only what the account already
-  has, is left alone.
+  GenericUnlock. Both are saved together or neither is. An item that unlocks
+  nothing, or only what the account already has, is left alone.
   """
   @spec use_dye_item(map(), %{location: integer(), bag_index: integer()}) :: {[struct()], [atom()]}
   def use_dye_item(ctx, %{location: location, bag_index: bag_index}) do
     model = Inventory.load(ctx.character_id)
 
-    with %{item_id: item_id} = item <- Inventory.get_item(model, location, bag_index),
+    with %{item_id: item_id, id: guid} <- Inventory.get_item(model, location, bag_index),
          set when set > 0 <- BezgelorData.Store.item_generic_unlock_set(item_id) do
-      case Unlocks.unlock_set(ctx.account_id, set) do
-        {:ok, packets} ->
-          {consume_packets(model, item, location, bag_index), [:items_changed]}
-          |> then(fn {used, effects} -> {packets ++ used, effects} end)
+      case use_up_and_unlock(ctx, guid, set) do
+        {:ok, {unlocked, used, deltas}} ->
+          Unlocks.publish(ctx.account_id, unlocked)
+          EconomyEvents.items(ctx.character_id, deltas, :generic_unlock)
+          {unlocked ++ used, [:items_changed]}
 
-        {_status, packets} ->
+        {:error, {:not_unlocked, packets}} ->
           {packets, []}
+
+        {:error, reason} ->
+          Logger.warning("[Unlock] dye item #{item_id} not used: #{inspect(reason)}", character_id: ctx.character_id)
+          {[], []}
       end
     else
       _ ->
@@ -152,19 +162,33 @@ defmodule BezgelorWorld.Handler.AccountHandler do
     end
   end
 
-  defp consume_packets(model, item, location, bag_index) do
-    result =
-      if item.quantity > 1,
-        do: {:ok, Inventory.set_stack_count(model, item, item.quantity - 1, :generic_unlock)},
-        else: Inventory.delete(model, {location, bag_index}, :generic_unlock)
+  # The item's row is read again under its lock (as `ItemUse.consume_with/2` does).
+  defp use_up_and_unlock(%{character_id: character_id, account_id: account_id}, guid, set) do
+    WriteBehind.transaction(character_id, fn ->
+      with :ok <- Characters.lock_for_write(character_id),
+           %{} = row <- BezgelorDb.Inventory.get_item_for_update(character_id, guid),
+           {:ok, model} <- use_one(Inventory.new(character_id, [row]), guid),
+           {:ok, used} <- Inventory.commit(model, emit: false, flush_pending: false),
+           {:ok, unlocked} <- Unlocks.unlock_set(account_id, set, emit: false) do
+        {unlocked, used, Inventory.item_deltas(model)}
+      else
+        nil -> Repo.rollback(:no_item)
+        {:error, reason} -> Repo.rollback(reason)
+        {_status, packets} -> Repo.rollback({:not_unlocked, packets})
+      end
+    end)
+  end
 
-    with {:ok, model} <- result,
-         {:ok, packets} <- Inventory.commit(model) do
-      packets
-    else
-      error ->
-        Logger.error("[Unlock] could not use up the dye item: #{inspect(error)}")
-        []
+  defp use_one(model, guid) do
+    case Inventory.get_item_by_guid(model, guid) do
+      nil ->
+        {:error, :no_item}
+
+      %{quantity: n} = item when n > 1 ->
+        {:ok, Inventory.set_stack_count(model, item, n - 1, :generic_unlock)}
+
+      item ->
+        Inventory.delete(model, {item.location, item.index}, :generic_unlock)
     end
   end
 end

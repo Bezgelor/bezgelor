@@ -232,6 +232,22 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     refute Guilds.get(gid).deleted_at
   end
 
+  test "a perk that has no effect yet is refused in chat, and the influence stays", %{a: a} do
+    register(a)
+    gid = guild_id(a)
+    :ok = Manager.admin_influence(gid, 500_000, "gm")
+    opcodes(a)
+
+    # The Guild Influence Enhancer, then the first bank tab.
+    op(a, gid, :purchase_perk, %{data: 10})
+    assert :server_chat in opcodes(a)
+    assert %{data: %{influence: 500_000}, perks: []} = Guilds.get(gid)
+
+    op(a, gid, :purchase_perk, %{data: 36})
+    refute :server_chat in opcodes(a)
+    assert %{data: %{influence: 400_000}, perks: [%{perk_id: 36}]} = Guilds.get(gid)
+  end
+
   test "everything survives a restart", %{a: a, b: b} do
     register(a)
     gid = guild_id(a)

@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Scripts.Gargantua do
       (82938: magic damage every 2 s, Lethargic on whoever stands in it). The Vein casts **Euthanize** (82979, a
       27 s cast): if it still lives when the cast ends, everyone in the bubble is euthanized (designed: killed;
       the tables give the cast a signal and a despawn, no damage). Killing it ends the bubble at once.
-    * **Languid Spores** (82980 -> 82917): the line (a 10 m wide, 45 m long square) burns for 30 s once its 3 s
+    * **Languid Spores** (82980 -> 82917): the line (a 5 m wide, 45 m long square) burns for 30 s once its 3 s
       cast has run: a **zone** (`BossKit`), magic damage every second.
     * **Isolation** (Forlorn Rage's Proxy 82940 -> 82941): the Isolation Barrier (71981) stands where the
       victim was for 7.1 s.
@@ -114,7 +114,8 @@ defmodule BezgelorWorld.Scripts.Gargantua do
       %{centre: centre} ->
         Logger.info("[Script] Gargantua's bubble euthanizes", zone_id: ctx.world_id)
         BossKit.mechanic(@boss_name, "containment", "euthanized")
-        victims = for p <- Context.players_in_range(ctx, centre, @bubble_radius), do: {:hurt, p.guid, max(p.max_health || p.health || 1, 1), :self}
+        inside = Context.on_foot(ctx, Context.players_in_range(ctx, centre, @bubble_radius))
+        victims = for p <- inside, do: {:hurt, p.guid, max(p.max_health || p.health || 1, 1), :self}
         {taken_down, s} = end_bubble(s)
         {victims ++ taken_down, s}
 

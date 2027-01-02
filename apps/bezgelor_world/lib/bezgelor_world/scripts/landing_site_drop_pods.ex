@@ -19,9 +19,14 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
   The four spots start 0, 9.4, 10.9 and 12.2 s into the cycle, so a landing is over before the
   next cycle. The timings, StandStates, spots and step-down paths are the contributor's account
   of retail and not published (docs/design/designed-values.md, "Landing Site drop pods").
-  Not here: the falling pod's visual effect (the creature visual effects are not on this branch),
-  and the pod doors (13867): they are door objects bound to map props, which the zone does not
-  spawn (`Zone.Creatures`' `@scripted_doors`), so the client keeps its own door props.
+  Not here: the falling pod's visual effect (the creature visual effects are not on this branch).
+
+  The pod doors (13867) are what a player bumps into: a door unit on each spot, bound to a map prop
+  that shows nothing (by the reports), 18 m long and 4 m high (PRP_DropPod_GenericBlueOrangeCollider_000). The client
+  tests a door's prop for collision only while the door is shut (StandState State0), and always when
+  there is no door unit, so players stood in mid-air on pods that were not there. `Zone.Creatures`
+  spawns the doors open (`@pod_doors`); a spot's door is shut while its pod stands (0 s to 25.7 s),
+  but not for a landing that finds a player there: the pod would close over them.
 
   The world's own pod by the camp (13747 at 4125.5, -687.1, -5246.3) stays. The capture's
   copies of the landing's units at the Landing Site (four mercenaries: three on the camp's
@@ -36,6 +41,11 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
   @pod 13_747
   @decal 14_126
   @mercenary 11_467
+  @door 13_867
+  # The doors hang about 4 m above their pods; the spots are more than 15 m apart.
+  @door_reach 6.0
+  # A pod's body reaches 9 m from its middle; the rest is for a player on the run.
+  @pod_body 14.0
   @cycle_ms 68_300
   @camp_spline 2818
   @run_speed 10.0
@@ -137,7 +147,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
     ]
   end
 
-  def on_timer({:land, i}, _data, _ctx) do
+  def on_timer({:land, i}, _data, ctx) do
     spot = Enum.at(@spots, i)
     {pos, yaw} = spot.pod
 
@@ -151,6 +161,7 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
       {:timer, {:pod_gone, i}, 25_700},
       {:timer, {:mercenary_gone, i}, 7_000 + @run_ms},
       {:timer, {:decal_gone, i}, 30_000}
+      | door(ctx, i, :close)
     ]
   end
 
@@ -168,7 +179,8 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
     [{:patrol, {:spawned, tag(:mercenary, i)}, run(spot), %{speed: @run_speed, mode: :one_shot}}]
   end
 
-  def on_timer({:pod_gone, i}, _data, _ctx), do: [{:despawn, {:spawned, tag(:pod, i)}}]
+  def on_timer({:pod_gone, i}, _data, ctx),
+    do: [{:despawn, {:spawned, tag(:pod, i)}} | door(ctx, i, :open)]
 
   def on_timer({:mercenary_gone, i}, _data, _ctx),
     do: [{:despawn, {:spawned, tag(:mercenary, i)}}]
@@ -189,6 +201,19 @@ defmodule BezgelorWorld.Scripts.LandingSiteDropPods do
         Context.distance(@camp, c.position) <= @landing_site_radius,
         id != @pod or Enum.any?(spots, &(Context.distance(&1, c.position) <= 3.0)),
         do: c.guid
+  end
+
+  # The pod door of a landing spot, opened, or shut if no player (dead or alive) is where the pod comes down.
+  defp door(ctx, i, open_or_close) do
+    {pod_at, _yaw} = Enum.at(@spots, i).pod
+
+    under? =
+      Enum.any?(Context.players(ctx), &(Context.distance(pod_at, &1.position) <= @pod_body))
+
+    for c <- Context.creatures(ctx, @door),
+        open_or_close == :open or not under?,
+        Context.distance(pod_at, c.position) <= @door_reach,
+        do: {:door, c.guid, open_or_close}
   end
 
   defp tag(kind, i), do: :"landing_#{kind}_#{i}"

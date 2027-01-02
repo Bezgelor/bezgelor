@@ -41,7 +41,9 @@ defmodule BezgelorProtocol.NetworkItemRuneCircuitTest do
     for id <- [@rundown, @armour, @weapon] do
       item = NetworkItem.from_db(stored(id))
       assert item.random_glyph_data != 0, "item #{id} should carry rune slot types"
-      assert item.random_circuit_data == @present, "item #{id}"
+      # beside it only the item's random stats, if it has any
+      stats = BezgelorData.RandomStats.circuit_data(id, 9_000 + id)
+      assert item.random_circuit_data == (@present ||| stats), "item #{id}"
       assert item.random_circuit_data >>> 56 >= 1
     end
   end

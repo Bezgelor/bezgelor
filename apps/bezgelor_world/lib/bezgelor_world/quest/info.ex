@@ -70,6 +70,9 @@ defmodule BezgelorWorld.Quest.Info do
   @flag_cannot_abandon_when_achieved 0x8000
   @flag_contract 0x80000
 
+  # Quest2 type: a task, which the client's zone map offers.
+  @type_task 11
+
   # QuestObjectiveFlags
   @objective_sequential 0x0002
   @objective_hidden 0x0008
@@ -581,12 +584,18 @@ defmodule BezgelorWorld.Quest.Info do
   The item that starts the quest when used, as `[{item_id, 1}]`, or `[]`: Quest2 `preq_item` when
   that item's Item2 `quest2IdActivation` is this quest (true for all 28 quests no creature gives;
   34 other `preq_item`s name an item that does not start the quest).
+
+  For a few quests only the item names the quest: "A Heart of Stone" (4968) has no `preq_item`, and
+  Stonefist's Heart (12648) starts it (#233). Such an item counts when no creature gives the quest and
+  the client's map does not offer it either (a task, type 11).
   """
   @spec starter_items(t()) :: [{non_neg_integer(), pos_integer()}]
   def starter_items(info) do
     case field(info, :preq_item) do
       0 ->
-        []
+        if field(info, :type) != @type_task and Relations.givers(info.id) == [],
+          do: for(item <- Store.quest_started_by(info.id), do: {item, 1}),
+          else: []
 
       item ->
         if BezgelorData.Store.item_quest_activation(item) == info.id, do: [{item, 1}], else: []
@@ -737,9 +746,15 @@ defmodule BezgelorWorld.Quest.Info do
   shots at one creature count four times. So every other quest keeps the once-per-unit rule
   (`Quest.QuestLog`), and only the designed list counts again. A designed value
   (docs/design/designed-values.md, Quests).
+
+  The readings of the Progress Panels count a panel again as well: each waits for a reagent
+  (`BezgelorWorld.Quest.ObjectiveRules.reading_step?/1`).
   """
   @spec counts_again?(objective()) :: boolean()
-  def counts_again?(objective), do: BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
+  def counts_again?(objective) do
+    id = Map.get(objective, :id)
+    BezgelorWorld.Quest.CountsAgain.objective?(id) or BezgelorWorld.Quest.ObjectiveRules.reading_step?(id)
+  end
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.
@@ -771,6 +786,23 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   def checklist_follower?(_objective, _objectives), do: false
+
+  # Defense Breach (4753): the hidden checklist 17804, beside 6596 "Destroy Chua Tunnel Entrances".
+  @tallies [17_804]
+
+  @doc """
+  Is `objective` a hidden checklist that names no units and takes the bits of the checklist before it,
+  once the units' look for done has played?
+
+  "Defense Breach" (4753): the Groundswell Drill (20414) of a destroyed Chua Tunnel Entrance plays its way
+  out (ModelSequence 1112, AP_State1_State0, prerequisite 26533) while the entrance's bit is set in 6596,
+  and stands in its end state (1118, AP_State0_Idle, 26534) once the same bit is set in 17804; drill and
+  entrance show only while that bit is clear (26535). No client data says who sets it, so retail's script
+  did. Of the checklists (type 14) that name no units, only this one is read by a unit. Derived
+  (docs/design/designed-values.md, Quests).
+  """
+  @spec tally?(map()) :: boolean()
+  def tally?(objective), do: Map.get(objective, :id) in @tallies
 
   @doc """
   Dynamic objectives count progress in per mille rather than units: kill

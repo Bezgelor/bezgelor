@@ -86,6 +86,12 @@
       "not_required": [
         4698
       ],
+      "abilities": {
+        "231": {
+          "spell4_id": 29487,
+          "creatures": []
+        }
+      },
       "centers": {
         "1005": [
           0.03,
@@ -457,6 +463,9 @@
           "creatures": []
         }
       },
+      "early_kills": [
+        791
+      ],
       "provenance": "guess",
       "basis": "designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player's account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory's entrance (786, the whole group) when 783 and 784 are both done, within the client's blue ring there (Creature2 58819 \"Gather Marker - PE214 - Cave\", whose model has a radius of 21.5 m: derived; that it stands on the objective's WorldLocation2 is a guess); the factory (787), its defenders (789) and the optional drillers (1496) together; then the signal relay (1529), the teleporter (790), Axiom's control room (5107) and Axiom (791). The infected Freebots' objective (788, the client's NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where 783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) is opened on veteran alone, by Scripts.RageLogicAsteroid (reference: two retail recordings and the archived wiki page). The broadcast transmitter 4691 (a veteran boss) is not built. The drillers are hacked with the tracker's ability Spell4 43616 (derived: \"W1627 Rage Driller Spell - Hack\", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704"
     },
@@ -714,7 +723,10 @@
           "kill": [
             49212,
             49214,
-            49213
+            49213,
+            69273,
+            69275,
+            69276
           ]
         },
         "1957": {
@@ -859,6 +871,16 @@
           2435
         ]
       ],
+      "abilities": {
+        "2108": {
+          "spell4_id": 48039,
+          "creatures": [
+            50024,
+            50172
+          ],
+          "once_per_unit": true
+        }
+      },
       "credit": {
         "1846": {
           "kill": [
@@ -899,12 +921,6 @@
           "kill": [
             48704,
             69299
-          ]
-        },
-        "2108": {
-          "activate": [
-            50024,
-            50172
           ]
         },
         "1851": {
@@ -960,6 +976,9 @@
           "on": "succeeded:2118"
         }
       ],
+      "early_kills": [
+        1998
+      ],
       "provenance": "guess",
       "basis": "designed. The 28 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order follows the story the creature descriptions tell (the ship is abducted by the Steelfin's Steel Serpent, shown in three positions: right side up, on end, upside down; the crew is rescued from the Steel Serpent, the ship is righted and the crew thanked at the Starlab) and the quest directions 641-655 (guess); the teleports between the four places are ours. The creature that completes each objective is read from the target groups (derived) or named in credit (guess). the maintenance drone 1966 and the Ikthian guns 4687 are not built; the gold medal needs Clamp's parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706"
     },
@@ -973,6 +992,10 @@
       "medal": "bonus",
       "bonus": [
         4416,
+        4690
+      ],
+      "veteran_bonus": [
+        4686,
         4690
       ],
       "hold_unless_failed": [],
@@ -1070,6 +1093,25 @@
           ],
           "amount": 1
         },
+        "4686": {
+          "kill": [
+            69629,
+            69630,
+            69631,
+            69632,
+            69622,
+            69623,
+            69624,
+            69625,
+            69681,
+            69682,
+            69696,
+            69697,
+            69687,
+            69767,
+            69794
+          ]
+        },
         "4632": {
           "kill": [
             68811,
@@ -1156,17 +1198,25 @@
         "4421": 4625,
         "4420": 4622,
         "4430": 4623,
-        "4443": 4623
+        "4443": 4623,
+        "4426": 4625,
+        "4429": 4622
       },
+      "by_turns": [
+        4427,
+        4429,
+        4418
+      ],
       "early_kills": [
         4423,
         4449,
         4450,
         4417,
-        4444
+        4444,
+        4632
       ],
       "provenance": "guess",
-      "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (\"continue the search\", then \"search for Captain Hugo\": the last wing is the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)"
+      "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (\"continue the search\", then \"search for Captain Hugo\": the last wing is the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684 and 4693 are not built: the notes of the instance document). On veteran the timer runs beside 4686 \"Kill Skeech\" (250, TargetGroup 12567 = every creature of the race Skeech) in place of 4416 (20): the tracker of a retail veteran run shows it (https://www.youtube.com/watch?v=6F1Nx8l9xhU, 1:35 to 11:20) (reference)"
     },
     {
       "id": 781,
@@ -1183,6 +1233,10 @@
       ],
       "hold_unless_failed": [
         4942
+      ],
+      "once_for_group": [
+        4941,
+        4947
       ],
       "enter": [
         4974,

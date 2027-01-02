@@ -47,14 +47,18 @@ defmodule BezgelorWorld.HoloCrypt do
     2. the Holo-Crypts its public event objectives name ("Enable the Invoker's
        Holocrypt", Stormtalon's Lair objective 4867 at WorldLocation2 20740),
        once the objective succeeded: derived;
-    3. the place of each boss the group has defeated (its "Defeat ..."
-       objective succeeded): designed, after the patch notes above.
+    3. the place of each boss the group has defeated (the objective of an
+       encounter in the instance data succeeded, `checkpoints/1`): designed,
+       after the patch notes above. In a dungeon also after its event is over
+       (`Zone.DeathHooks`); an adventure's events are its chapters, and only the
+       running one's count.
 
   An instance whose data places its Holo-Crypts (`routes.holocrypts`, Protogames
   Academy) uses those alone: the player wakes in front of the nearest
   (`docs/design/designed-values.md`). A station with an `after` objective counts once that
   objective has succeeded, and one with `until` until that one has (Evil from the Ether: the part of the
-  ship the group has reached and can still walk to).
+  ship the group has reached and can still walk to), or the first of several (an objective is no longer
+  known once its event is gone, so the Bay of Betrayal names one of the main event beside it).
 
   Returns `{:ok, location, label}` with a teleport location, or nil.
   """
@@ -104,6 +108,17 @@ defmodule BezgelorWorld.HoloCrypt do
 
   # Instance objective texts that name a Holo-Crypt.
   @named ~r/holo-?crypt/i
+
+  # Instances whose rooms are islands: a player who woke in a finished room would be cut off from the group, so the dead
+  # wake at the start (the Ultimate Protogames).
+  @islands [2980]
+
+  # Boss objectives whose place (the client's marker) is not on the floor: the floor's height there, read from the
+  # client's map with `tools/placement_check`. Blade-Wind, Selene, Breeze-Binder, the Skywing Stormmother.
+  @floors %{312 => -10.6, 492 => -785.8, 556 => -31.1, 800 => -883.7}
+
+  # The place of "Bigtime" Zorgg is inside a landing pad.
+  @blocked [1377]
 
   @doc "Creature2 ids of the Holo-Crypt units."
   def creature_ids, do: @holo_crypt_creatures
@@ -164,11 +179,9 @@ defmodule BezgelorWorld.HoloCrypt do
       end
 
     checkpoints =
-      for o <- (doc || %{})["objectives"] || [],
-          checkpoint?(o),
-          is_integer(o["objective_id"]) and succeeded?.(o["objective_id"]),
-          [x, y, z] <- [o["position"]],
-          do: {{x / 1, y / 1, z / 1}, location(ctx.world_id, {x / 1, y / 1, z / 1}, 0.0), "a Holo-Crypt of this place"}
+      for {id, position} <- checkpoints(doc),
+          succeeded?.(id),
+          do: {position, location(ctx.world_id, position, 0.0), "a Holo-Crypt of this place"}
 
     stations(doc, ctx, succeeded?) ||
       nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
@@ -186,7 +199,7 @@ defmodule BezgelorWorld.HoloCrypt do
     candidates =
       for %{"position" => [x, y, z]} = s <- stations,
           s["after"] == nil or succeeded?.(s["after"]),
-          s["until"] == nil or not succeeded?.(s["until"]) do
+          not Enum.any?(List.wrap(s["until"]), succeeded?) do
         yaw = (s["yaw"] || 0) / 1
         at = {Float.round(x - :math.sin(yaw) * ahead, 2), y / 1, Float.round(z - :math.cos(yaw) * ahead, 2)}
         {{x / 1, y / 1, z / 1}, location(ctx.world_id, at, yaw), "the Holo-Crypt of this place"}
@@ -232,15 +245,35 @@ defmodule BezgelorWorld.HoloCrypt do
 
   defp side_locations(_), do: MapSet.new()
 
-  @doc "Is this instance objective a Holo-Crypt checkpoint (named, or a defeated boss)?"
-  @spec checkpoint?(map()) :: boolean()
-  def checkpoint?(o) do
-    text = o["text"] || ""
-    position? = match?([_, _, _], o["position"])
+  @doc """
+  The Holo-Crypt checkpoints of an instance document, `[{objective_id, position}]`: the objectives that name a
+  Holo-Crypt and those of its bosses (`encounters[].objective_id`) the data gives a place.
+  """
+  @spec checkpoints(map() | nil) :: [{non_neg_integer(), {float(), float(), float()}}]
+  def checkpoints(%{"world_id" => world_id}) when world_id in @islands, do: []
 
-    position? and
-      (Regex.match?(@named, text) or (o["type"] == 0 and (o["creature_ids"] || []) != [] and String.starts_with?(text, "Defeat")))
+  def checkpoints(doc) do
+    doc = doc || %{}
+    bosses = MapSet.new(doc["encounters"] || [], & &1["objective_id"])
+
+    for %{"objective_id" => id, "position" => [x, y, z]} = o <- doc["objectives"] || [],
+        is_integer(id) and id not in @blocked,
+        MapSet.member?(bosses, id) or Regex.match?(@named, o["text"] || client_text(id)),
+        do: {id, {x / 1, Map.get(@floors, id, y / 1), z / 1}}
   end
+
+  # The objective's English text from the client's tables: the instance data names an objective by its id alone, since
+  # it holds none of the client's texts (GitHub #3124: without this no objective was a checkpoint). "" without them.
+  defp client_text(id) when is_integer(id) do
+    with {:ok, %{localizedTextId: text_id}} <- Store.get_public_event_objective(id),
+         {:ok, text} when is_binary(text) <- BezgelorData.get_text(text_id) do
+      text
+    else
+      _ -> ""
+    end
+  end
+
+  defp client_text(_id), do: ""
 
   # -- helpers ---------------------------------------------------------------------
 

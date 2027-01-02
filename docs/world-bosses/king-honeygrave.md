@@ -92,7 +92,7 @@ Reference: "he goes invulnerable to heal; kill the healing hives during those ph
 |---|---|---|---|
 | Stinger Flurry | 64829 -> 64830, 64831 | a 50 degree, 15 m cone of three stings, then a 6 m knockdown (2 s); the pipeline's | derived (in the Jabbithole kit) |
 | Honey Blast | 41430 -> 41449 -> 42305 | a 6.3 s cast, five missiles (6 s channel) whose pools snare (60% for 2 s) and hurt every second; the pipeline's | derived (in the Jabbithole kit) |
-| Stir the Swarm | 41521 -> 41520 | a 3 s cast, then three raid-wide pulses of Sting of the Swarm, magic damage 3 s apart | derived; the count is a guess |
+| Stir the Swarm | 41521 -> 41520 | a 3 s cast, then three raid-wide pulses of Sting of the Swarm, magic damage 3 s apart (who is in the fight within 200 m; a bystander within 40 m) | derived; the count is a guess |
 | Wandering Swarms | 65454 -> 72182, 83186 | a 10 s channel: a Wandering Swarm every 2 s near a random player, each for 15 s | derived |
 | Encircling Swarm | 83335 | Storm of the Hivelord: an 8 s cast whose rings close in from the edge, physical damage to everyone in the 100 m at the end; the pipeline's | derived |
 | Heal phases | 41467, 41468, 29689 / 39458 | at 75, 50 and 25% of his health: invulnerable, three Buzzbing Hives (39458, 1,352,393 health each) rise and mend him 0.25% of his health each every 2 s; the phase ends with the last hive or after 60 s | reference behaviour; thresholds, rate and count are guesses |

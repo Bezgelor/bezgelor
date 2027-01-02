@@ -14,7 +14,7 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
 
   alias BezgelorDb.Repo
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorPortal.{ClientFiles, RateLimiter}
+  alias BezgelorPortal.{ClientFiles, CrashReportRetention, RateLimiter}
 
   defmodule Site do
     @moduledoc false
@@ -136,6 +136,7 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
       body = body(String.replace(@id, "EF56", hash))
       answer = upload(port, body, byte_size(body), "X-Forwarded-For: #{address}\r\nX-Forwarded-Proto: https\r\n")
       assert {:ok, "HTTP/1.1 200" <> _} = answer
+      assert taken?(0)
       for report <- crash_reports(), do: report.context["client_crash"]["hash"]
     end
 
@@ -211,6 +212,7 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
           do: {Path.basename(file), Integer.to_string(File.stat!(file).mode, 8)}
 
     assert copies == []
+    assert taken?(0)
     assert File.read!(Path.join(kept(), "info.txt")) == "  C:\\W.exe /password [removed] /lang en\r\n"
     :gen_tcp.close(socket)
   end
@@ -273,6 +275,72 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     :gen_tcp.close(second)
     assert taken?(0)
     assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+    assert taken?(0)
+  end
+
+  # Another process holds the store: a report that takes long, or the daily clean-up.
+  defp hold_the_store do
+    test = self()
+
+    holder =
+      spawn_link(fn ->
+        :global.trans(
+          {CrashReportRetention, self()},
+          fn ->
+            send(test, :held)
+            receive do: (:let_go -> :ok)
+          end,
+          [node()]
+        )
+      end)
+
+    assert_receive :held, 5_000
+    holder
+  end
+
+  test "the answer does not wait for the store, and the upload keeps its place until it is stored",
+       %{port: port} do
+    holder = hold_the_store()
+    body = body()
+
+    for n <- 1..2 do
+      assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+      assert taken?(n)
+    end
+
+    # Two at most, also while they wait to be stored.
+    assert status(begin(port, "", byte_size(body))) == "503"
+    assert crash_reports() == []
+    assert Path.wildcard(Path.join(ClientFiles.crash_reports_dir(), "EF56/*")) == []
+
+    send(holder, :let_go)
+    # (`:global` looks for the lock again after up to some seconds)
+    assert taken?(0, 20_000)
+
+    assert crash_reports()
+           |> Enum.map(&(&1.context["client_crash"]["reports"] || 1))
+           |> Enum.sum() == 2
+
+    assert length(Path.wildcard(Path.join(ClientFiles.crash_reports_dir(), "EF56/*"))) == 2
+  end
+
+  test "a report that cannot be stored is answered, and gets one line in the log without its content",
+       %{port: port} do
+    # A file where the folder of the reports belongs.
+    File.mkdir_p!(Path.dirname(ClientFiles.crash_reports_dir()))
+    File.write!(ClientFiles.crash_reports_dir(), "")
+    body = body()
+
+    logged =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+        assert taken?(0)
+      end)
+
+    assert length(String.split(logged, "[CrashReport]")) == 2
+    assert logged =~ "[CrashReport] not kept"
+    refute logged =~ ~r/access violation|Machine|EF56|MDMP|log line/
+    assert crash_reports() == []
   end
 
   test "an upload that cannot be read gives its place back", %{port: port} do

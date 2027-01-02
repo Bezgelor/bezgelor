@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
   alias BezgelorCore.Entity
   alias BezgelorData.Store
   alias BezgelorWorld.BossWire
+  alias BezgelorWorld.Spell.{HitTiming, Unit}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Pets}
 
   @owner 0x2000_0001
@@ -56,10 +57,10 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
              end)
 
       assert at(casts, @strike) == [0, 5_000]
-      # The strike goes first; the slash it holds back a tick keeps its beat.
-      assert at(casts, @slash) == [250, 1_250, 2_500, 3_750, 5_250, 6_250, 7_500, 8_750]
+      # The strike goes first and takes a slash's place: the next slash is a beat after it.
+      assert at(casts, @slash) == [1_250, 2_500, 3_750, 6_250, 7_500, 8_750]
       assert at(casts, @pounce) == []
-      assert length(casts) == 10
+      assert length(casts) == 8
     end
 
     test "it pounces on a foe out of reach, once in the spell's own cooldown" do
@@ -124,6 +125,20 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
     end
   end
 
+  # Its hits are timed by the model the client shows, its owner's with the class's weapon, not by its own creature's.
+  test "a clone's hits are timed by its owner's model" do
+    for {race, sex} <- [{1, 0}, {1, 1}, {4, 0}, {13, 0}] do
+      {state, pet, _foe} = state(@clone_summon, @clone, 4.0, %{race: race, sex: sex})
+      clone = Unit.from_creature(state.zone_creatures.creatures[pet])
+      owner = %{type: :player, race: race, sex: sex, class: 5}
+
+      assert HitTiming.caster_model(clone) == HitTiming.caster_model(owner)
+      ms = HitTiming.animation_ms(%{id: @strike}, clone)
+      assert ms > 0, "no hit time for the strike of race #{race}, sex #{sex}"
+      assert ms == HitTiming.animation_ms(%{id: @strike}, owner)
+    end
+  end
+
   describe "in a zone" do
     test "near its foe it lands the slash chain and the strikes, and no player Shred" do
       {_zone, pet, foe} = zone_with_clone(4.0)
@@ -136,8 +151,9 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
       by_spell = Enum.frequencies_by(hits, &elem(&1, 0))
       starts = packets |> BossWire.casts(pet) |> Enum.frequencies_by(& &1.spell4_id)
 
-      assert starts[@slash] in 7..8, inspect(starts)
-      assert by_spell[@slash_damage] >= 19, inspect(by_spell)
+      # (six in 9 s, a seventh when the zone's ticks come early)
+      assert starts[@slash] in 5..7, inspect(starts)
+      assert by_spell[@slash_damage] >= 15, inspect(by_spell)
       assert by_spell[@strike] == 2, inspect(by_spell)
       refute Map.has_key?(starts, @shred_second)
       refute Map.has_key?(starts, @pounce)
@@ -149,7 +165,7 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
         for {ms, packet} <- timed, BossWire.cast_ids([packet], pet) == [@slash_damage], do: ms
 
       gaps = slashes |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> b - a end)
-      assert length(slashes) >= 19
+      assert length(slashes) >= 15
       assert Enum.min(gaps) >= 150, inspect(gaps)
     end
 
@@ -192,7 +208,7 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
   defp row_ids(spell4_id), do: Enum.map(Store.get_spell4_effects(spell4_id), & &1.id)
 
   # A level 20 owner with a pet of `summon` out and, as its target, a foe `distance` m in front of the pet.
-  defp state(summon, creature_id, distance) do
+  defp state(summon, creature_id, distance, look \\ %{}) do
     entity = %Entity{
       guid: @owner,
       type: :player,
@@ -209,7 +225,7 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
       player_info: %{
         @owner => %{
           connection: self(),
-          character: %{id: 1, class: 5, faction_id: 166},
+          character: Map.merge(%{id: 1, class: 5, faction_id: 166}, look),
           pets: %{}
         }
       }

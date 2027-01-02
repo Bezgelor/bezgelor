@@ -508,7 +508,7 @@ defmodule BezgelorProtocol.TaxiFlight do
     packets =
       if Map.get(last, :landing),
         do: [],
-        else: landing(taxi, position, destination[:rotation], 0)
+        else: landing(taxi, position, destination[:rotation], 0, destination.position)
 
     Logger.info("Taxi flight for unit #{taxi.guid} landed at #{inspect(position)}")
 
@@ -531,14 +531,17 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   # In the taxi: the zone lands the taxi, then the player, and removes the
   # taxi, in order with the taxi's other packets (Zone.TaxiVehicle).
-  defp landing(%{vehicle: vehicle} = taxi, position, rotation, descent_ms)
+  defp landing(taxi, position, rotation, descent_ms, ground \\ nil)
+
+  defp landing(%{vehicle: vehicle} = taxi, position, rotation, descent_ms, ground)
        when is_integer(vehicle) do
     BezgelorWorld.Zone.Instance.land_taxi(
       {taxi.world_id, taxi.instance_id},
       taxi.guid,
       position,
       rotation,
-      descent_ms
+      descent_ms,
+      ground
     )
 
     []
@@ -546,7 +549,7 @@ defmodule BezgelorProtocol.TaxiFlight do
     :exit, _ -> [control_back(taxi)]
   end
 
-  defp landing(taxi, position, _rotation, _descent_ms),
+  defp landing(taxi, position, _rotation, _descent_ms, _ground),
     do: [entity_command(taxi, landing_commands(position)), control_back(taxi)]
 
   defp control_back(taxi),
