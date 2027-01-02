@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Instances.VeteranExpeditionScriptsTest do
     }
 
   # (a thing a script drops, Katja's schematics, names no level)
+  defp levels({actions, _state}), do: levels(actions)
+
   defp levels(actions),
     do: for({:spawn, _, _, opts} <- actions, level = Map.new(opts)[:level], uniq: true, do: level)
 
