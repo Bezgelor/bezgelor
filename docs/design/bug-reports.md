@@ -57,7 +57,7 @@ is per player and ends with the connection. The server asks short questions; the
 | `!bug 1` | Quest: lists the player's current quests by name; `!bug 0` is "none of these" |
 | `!bug 2` (after the quest list) | What went wrong: 1 An objective didn't count, 2 The quest didn't appear or I can't get it, 3 I can't hand it in, 4 Something else |
 | `!bug 2` (combat) | Shows the current target and the last abilities used; the player picks the one that went wrong (0 = none or all) |
-| `!bug the vendor ate my money` | Free text: kept as the description (at any step, also first thing) |
+| `!bug the vendor ate my money` | Free text: kept as the description (at any step, also first thing); later text replaces it, but a link stays |
 | `!bug yes` | Sends a report the rate limit held back, once the wait is over |
 | `!bug cancel` | Stop; nothing is sent |
 | `!bug status` (or `list`) | The player's latest reports and where they stand; a fix to check says how to answer it |

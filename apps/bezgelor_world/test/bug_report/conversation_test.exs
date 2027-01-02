@@ -317,6 +317,29 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
     end
   end
 
+  describe "a link in the player's words (#2162)" do
+    @clip "https://youtu.be/sDxx7oS1jg0?t=1899"
+
+    test "stays when later words take the place of the first ones" do
+      {nil, _, [{:submit, draft}]} = talk([@clip, "1", "the crate stands on the mine path", "1", "1"])
+      assert draft.description == "the crate stands on the mine path " <> @clip
+
+      {nil, _, [{:submit, draft}]} = talk(["", "1", "see #{@clip} please", "1", "#{@clip} the crate", "1"])
+      assert draft.description == "#{@clip} the crate"
+    end
+
+    test "stays at the end of a description that is too long, whose words are cut instead" do
+      {nil, _, [{:submit, draft}]} = talk(["", "9", String.duplicate("a", 600) <> " " <> @clip])
+      assert String.length(draft.description) == 500
+      assert String.ends_with?(draft.description, "aaa " <> @clip)
+    end
+
+    test "is cut itself only when it is longer than a whole description" do
+      {nil, _, [{:submit, draft}]} = talk(["", "9", "https://example.org/" <> String.duplicate("a", 600)])
+      assert String.length(draft.description) == 500
+    end
+  end
+
   test "a crashing or missing source of quests does not break the conversation" do
     {conv, lines, []} = talk(["", "1"], ctx(%{quests: fn -> raise "database down" end}))
     assert conv.step == :quest_issue
