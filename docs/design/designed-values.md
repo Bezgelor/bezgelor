@@ -15165,6 +15165,11 @@ first; everything after them is ours and gives way to any recording of the event
   animation sequences 1118 and 1120. Prop 1625105 uses the static variant and stays scenery.
   The two bindings in `designed_scenery.json` are derived from the map props' positions and
   rotations and follow the captured stations' five-minute respawn.
+- **Tomas Borgoli and Ashella Sunfell in the Augmentation Chamber** (2027-01-01, quest 6969, #4262). The client has copies of
+  both for this quest (Creature2 32995 and 32996, "Quest Flavor"); nothing placed them. Jabbithole's users saw them in the
+  chamber, at (2806, -1468) and (2813, -1468) (datacube creatures 30734, 31016 and 2910), 10 m before the Avatar.
+  `designed_scenery.json`. Status: reference (the places, to a metre), chosen (they face the Avatar, and stand there for
+  everyone).
 - **Making Contact attackers** (2026-12-03, quest 6969, objective 12713, the attackers in the chamber). Nothing
   spawned the step's N22 Extractor (Creature2 33184, the only unit of the objective's TargetGroup 3979; in no capture
   and no spawn file), so the Exile story stopped at level 10. Evidence: 12713 is ActivateEntity of the Avatar (data

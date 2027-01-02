@@ -18284,6 +18284,58 @@
   },
   {
    "world_id": 51,
+   "creature_id": 32995,
+   "entity_type": 0,
+   "position": [
+    2806.5,
+    -1303.3,
+    -1468.5
+   ],
+   "rotation": [
+    -0.365,
+    0.0,
+    0.0
+   ],
+   "area_id": 376,
+   "display_info": 29265,
+   "outfit_info": 9086,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6969,
+   "role": "scenery",
+   "basis": "The Augmentation Chamber in 'Making Contact' (6969; GitHub #4262): Creature2 32995 ('Q6969 - Tomas Borgoli - Celestion T2E2 (Quest Flavor)'). No capture has them. Jabbithole's users saw Tomas Borgoli here (https://datacube.nexus/#/creatures/30734, whole metres); the height is that of the Avatar 33183 beside them. That they look at the Avatar is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 32996,
+   "entity_type": 0,
+   "position": [
+    2813.5,
+    -1303.3,
+    -1468.5
+   ],
+   "rotation": [
+    0.295,
+    0.0,
+    0.0
+   ],
+   "area_id": 376,
+   "display_info": 29868,
+   "outfit_info": 9054,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 6969,
+   "role": "scenery",
+   "basis": "The Augmentation Chamber in 'Making Contact' (6969; GitHub #4262): Creature2 32996 ('Q6969 - Ashella Sunfell - Celestion T2E2 (Quest Flavor)'). No capture has them. Jabbithole's users saw Ashella Sunfell here (https://datacube.nexus/#/creatures/31016, whole metres); the height is that of the Avatar 33183 beside them. That they look at the Avatar is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
    "creature_id": 26513,
    "entity_type": 10,
    "position": [
