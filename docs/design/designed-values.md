@@ -9563,6 +9563,37 @@ first; everything after them is ours and gives way to any recording of the event
   the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
   found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
   `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
+- **A collection step whose units a player can only touch is done by touching them** (2027-01-01, GitHub #4527). "Collect
+  spilled Loftite Crystals around the Dustrunner crash site" ("Denser than Diamonds", 6184 Exile and 6545 Dominion,
+  QuestObjective 9562 and 10160, TargetGroup 8172, count 14) names the Loftite Crystal 28229 and the Pure Loftite Crystal 28233.
+  The client gives a player nothing to do to them: no activate spell, no prompt, Friendly To All, and every spell aimed at
+  them refused (Creature2 `flags` bit 0). The rule (`ObjectiveRules.touched_unit?/1`): a VirtualCollect objective whose reward pane holds
+  only such units, and that no script does itself, is done by touching them. In the client tables that is these two and the
+  Primal Air Anomaly 59392 of "Heartbreaker" (7770, 18078), whose heart a recording shows taken by a jump into it
+  (https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=584, 9:59). That step is a script's (`Scripts.Heartbreaker`, #1400), so the
+  rule leaves it out.
+  - What a touch does, from [a recording](https://www.youtube.com/watch?v=0TpuU-roO4M&t=1100) of the whole quest (2015, 18:20 to
+    19:41): each crystal counts one of the fourteen, on a mount too; it lights up, and its pieces fly apart 0.25 s later; it gives
+    no buff. It breaks for a player without the quest too, there at 18:07 and in
+    [a second one](https://www.youtube.com/watch?v=asUbVOkMR0Q&t=127) (2014, 2:08). Status: reference.
+  - How near: where the crystal's model hangs, not at the spawn point. In the client's model
+    (PRP_Floating_EldanPowerCrystal_000.m3, display 22275) the crystal is 2.9 to 6.9 m above it at scale 1, so 2.3 to 5.6 m for
+    28229 (0.8). The trigger is a column about that: 1.8 m wide from its middle (the unit's hit radius 0.8 and the player's 1.0),
+    from the feet of a player of 1.9 m whose head meets the tip to those of one who stands on the top. In the recording a rider who
+    passes over a crystal at 18:24.7 leaves it, and one whose feet are at the top of another at 19:32 takes it.
+    Where: `Zone.PassThrough.body_trigger/1`. Status: derived (the model), designed (the 1.0 and 1.9 m).
+  - It breaks for everybody: it dies, which is what the client plays the model's Default_Death (1.5 s) for, and its remains leave 2 s
+    later, as the Pure Loftite Crystals' of Shardspire Canyon do. Whether it is gone for the other players is not seen in a
+    recording. Where: `Zone.PassThrough.breaks?/1`, `Zone.Creatures.despawn_unit/2`. Status: designed.
+  - It comes back after **90 s** (`creature_respawns.json`). In the first recording two crystals are not back 79 and 85 s after
+    they were taken; none is seen to come back, so the time may be longer. Status: derived (more than 85 s), designed (the 90 s).
+  - It is no target, and the height it hangs at is sent with it, as a scene prop's is (`Zone.SceneProps.mark/2`). Nobody can hurt
+    it: before, the quest made it a unit to kill, so an area spell of a player hurt it and its kill counted. What the
+    live game did with an area spell over one is not known. Status: derived.
+  - Spigo's call that offers the quest (CommunicatorMessages 2827 for 6184, 2983 for 6545; started by the server, without a zone)
+    rings at the touch and no longer on entering the quest's zone. In the first recording it rings 0.15 s after the rider's first
+    touch, in Fatalis Fields for 87 s by then with the same quest log; in the second 0.3 to 0.4 s after the touch, there for 20 s. Where:
+    `Quest.Communicator` `@touch_calls`. Status: reference (the touch), designed (the 10 s between two calls).
 - **A quest collectable with a prompt of its own is pressed** (issue #3753): a CollectableUnit (Creature2 CreationTypeEnum
   8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
   pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the

@@ -2102,7 +2102,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   and to targeting; it comes back as a new incarnation (`respawn/2`) when its spawn's respawn
   period has passed (`Zone.Respawn`, like a killed creature of its rank), and a spawn with no
   respawn (a script's) is removed for good. Its auras end with this life, as at a death. A dead, despawned or
-  unknown creature is left alone. A thing taken by touch (`Zone.SpeedPads.pickup?/1`) breaks first: it dies and
+  unknown creature is left alone. A thing taken by touch (`Zone.PassThrough.breaks?/1`) breaks first: it dies and
   leaves its viewers 2 s later.
   """
   @spec despawn_unit(t(), non_neg_integer()) :: t()
@@ -2155,7 +2155,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           auras: %{}
         })
 
-      if BezgelorWorld.Zone.SpeedPads.pickup?(creature_id(creature_state)) do
+      if BezgelorWorld.Zone.PassThrough.breaks?(creature_id(creature_state)) do
         # Taken by touch: it breaks. The client plays that for a unit that dies, not for one that is removed, so it
         # dies and its remains leave when the break is over (`despawn_corpse/2`).
         broadcast_to_viewers(guid, death_state(guid, true, 0))

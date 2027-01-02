@@ -24,9 +24,10 @@ defmodule BezgelorWorld.Quest.Communicator do
       (5548, Auroria) has no giver but the communicator-only Director Kalea
       25088, and its giver offers a flag-0x400 quest such as "Yeti
       Extermination" (4536) only once Mentioned (`Info.needs_mention?/1`).
-    * A server-started row that the touch of a unit rings (`BezgelorWorld.Zone.SpeedPads.calls/0`) does not
-      ring in its zone: call 3633 offers "A Purer Form" (7434) when the player touches a Pure Loftite
-      Crystal (`touch_call?/2`), as recorded, not on entering Shardspire Canyon.
+    * A server-started row that the touch of a unit rings (`BezgelorWorld.Zone.SpeedPads.calls/0`, `unit_calls/1`) does
+      not ring in its zone: call 3633 offers "A Purer Form" (7434) when the player touches a Pure Loftite
+      Crystal (`touch_call?/2`), as recorded, not on entering Shardspire Canyon; so do 2827 and 2983 "Denser than
+      Diamonds" (6184, 6545) at a Loftite Crystal of Fatalis Fields.
 
   `meets?/2` is the client's condition check (0x14043d3d0), in its order:
   world, WorldZone, class, race, faction, level, quest conditions
@@ -52,6 +53,10 @@ defmodule BezgelorWorld.Quest.Communicator do
   # Server-started rows without a zone, and the WorldZone they ring in (designed): Avra Darkos' call for "Freedom at
   # Snowshadow" (5315), in the Junction Snowshadow Cave, where its prisoners are.
   @call_zones %{2201 => 1365}
+  # Server-started rows, without a zone, that the touch of a unit rings, by the unit: Spigo's calls for "Denser than
+  # Diamonds" (6184 Exile, 6545 Dominion). In a recording of the live game the first rings 0.15 s after a rider's first
+  # touch of a crystal (https://www.youtube.com/watch?v=0TpuU-roO4M&t=1086, 18:07).
+  @touch_calls %{28_229 => [2827, 2983]}
   @server_triggered 0x01
   @quest_conditions [{:quest00, :state00}, {:quest01, :state01}, {:quest02, :state02}]
 
@@ -106,6 +111,10 @@ defmodule BezgelorWorld.Quest.Communicator do
         uniq: true,
         do: m.id
   end
+
+  @doc "The server-started calls that the touch of a unit of `creature_id` rings (`@touch_calls`), for who meets their conditions."
+  @spec unit_calls(non_neg_integer()) :: [non_neg_integer()]
+  def unit_calls(creature_id), do: Map.get(@touch_calls, creature_id, [])
 
   @doc "Does server-started call `call_id`, which the touch of a unit rings, meet the player's conditions?"
   @spec touch_call?(non_neg_integer(), player()) :: boolean()
@@ -302,7 +311,8 @@ defmodule BezgelorWorld.Quest.Communicator do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         rows = Store.list(:communicator_messages)
-        touched = MapSet.new(BezgelorWorld.Zone.SpeedPads.calls())
+        unit_calls = Enum.concat(Map.values(@touch_calls))
+        touched = MapSet.new(BezgelorWorld.Zone.SpeedPads.calls() ++ unit_calls)
 
         delivering = Enum.filter(rows, &(f(&1, :questIdDelivered) != 0))
 
