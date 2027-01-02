@@ -17,7 +17,7 @@ Every designed value is in `docs/design/designed-values.md` ("Path missions").
 | Scientist | Scan (2), ScanChecklist (14), FieldStudy (20), SpecimenSurvey (23) | Summon the scanbot (path action / `!path scanbot`), target a scan target within 30 m: scanned after 3.2 s; +20% (Scan) or a bit; the scan buff is cast | profile + creature info: client tables; targets: derived; trigger: designed |
 | Scientist | Datacube (24) | Activate a datacube creature (Creature2.datacubeId) of the zone | tables; needed: designed |
 | Scientist | Experimentation (22) | Activate the experiment unit: window opens; any attempt completes | messages: client; rules: placeholder |
-| Explorer | Vista/Surveillance (15), Area / Staking Claim (3) | Reach the node (PathExplorerNode place): client report (ClientPathExplorerProgressReport) checked against the place, or walking there | tables + client layout; radius slack: designed |
+| Explorer | Vista/Surveillance (15), Area / Staking Claim (3) | Reach the node (PathExplorerNode place): client report (ClientPathExplorerProgressReport), sent by the Place button within a quarter of the place's radius and checked against the place; 46 places with no proven way to them count on arrival | tables + client code; radius slack: designed |
 | Explorer | Cartography (16) | Client report, or entering 75% of the zone's subzones | client computes its own percent; fallback designed |
 | Explorer | Scavenger hunt (13) | Activate the start creature: clues sent (units / dig place); activate, kill or dig to solve | tables + messages; flow designed |
 | Explorer | Power map (18) | Follow a unit to the end of its way; [design note](../design/explorer-cartography-and-power-maps.md) | client messages and tables, recordings |

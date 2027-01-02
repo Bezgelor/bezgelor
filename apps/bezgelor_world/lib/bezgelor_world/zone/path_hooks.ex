@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       joins it.
     * Scientist: the scanbot (a passive pet) and target scans
       (`BezgelorWorld.Path.Scientist`), datacubes, experimentation.
-    * Explorer: nodes reached (client report and movement), cartography (the
-      zone map revealed), scavenger hunts, the start of a TRACKING mission, doors (`BezgelorWorld.Path.Explorer`).
+    * Explorer: nodes reached (the client's report; movement for the few it may never send one for), cartography
+      (the zone map revealed), scavenger hunts, the start of a TRACKING mission, doors (`BezgelorWorld.Path.Explorer`).
     * Settler: resource nodes, depots and improvements with their buffs,
       projects, civil service and public safety (`BezgelorWorld.Path.Settler`).
 
@@ -183,7 +183,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
     |> then(&put(&1, Map.put(hooks(&1), :behind_door, Map.delete(Map.get(hooks(&1), :behind_door, %{}), guid))))
   end
 
-  @doc "The player moved: the door it has come through, explorer and scout nodes it reached."
+  @doc """
+  The player moved: the door it has come through, and the explorer and scout nodes it reached that count on arrival
+  (`Explorer.on_arrival?/1`).
+  """
   def moved(state, guid, position, effect) do
     state = through_door(state, guid, position, effect)
 
@@ -218,7 +221,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # The player's open node missions [{mission, index, node}], cached per episode.
+  # The nodes that count on arrival of the player's open missions [{mission, index, node}], cached per episode.
   defp node_cache(state, guid) do
     h = hooks(state)
     info = state.player_info[guid]
@@ -233,6 +236,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
           for {row, progress} <- PlayerPaths.open_missions(info, Explorer.node_types()),
               {index, node} <- Explorer.nodes(row),
               not Missions.bit?(progress, index),
+              Explorer.on_arrival?(node),
               do: {row.id, index, node}
 
         {put(state, %{h | nodes: Map.put(h.nodes, guid, {episode, entries})}), entries}

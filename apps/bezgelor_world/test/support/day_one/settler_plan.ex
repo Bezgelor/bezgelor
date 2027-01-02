@@ -8,7 +8,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
   rule there changes the plan here, and it invents none.
 
     * **Cache** (Scout 27): the nodes of the mission's PathExplorerArea, one bit each. A node counts
-      when the player stands within its radius plus a margin (`Explorer.at_node?/2`).
+      on the client's report from within its radius plus a margin (`Explorer.at_node?/2`).
     * **Hub** (Expansion 19): gather the hub's resource items at the nodes the server places, build a
       first-tier improvement at a depot of the hub, as often as the contribution needs.
   """

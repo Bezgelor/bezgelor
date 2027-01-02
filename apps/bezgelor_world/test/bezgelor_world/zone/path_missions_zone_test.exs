@@ -2,15 +2,15 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   @moduledoc """
   The remaining path mission types driven through a real zone instance
   (`BezgelorWorld.Zone.PathHooks`): Soldier holdouts on the scripting layer
-  (win, timed win, leaving), Explorer nodes (movement and the client's
-  report), cartography, Scientist scanbot scans, and the progress feed.
+  (win, timed win, leaving), Explorer nodes (the client's report, and movement
+  where the player can't get near enough for it), cartography, Scientist scanbot scans, and the progress feed.
   Every packet is checked by the client oracle (ScriptCase).
   """
   use BezgelorWorld.ScriptCase
 
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Path.MemoryStore
+  alias BezgelorWorld.Path.{MemoryStore, Missions}
 
   @moduletag :path_missions
 
@@ -38,6 +38,12 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   @survey_map 1
   # Vista 35's node: WorldLocation2 8912
   @vista_node {4469.2, -701.6, -5516.5}
+  # Vista 158's node, which the ground leads to: WorldLocation2 8910
+  @open_vista 158
+  @open_vista_node {4027.64, -649.45, -5689.77}
+  # Area 846 of Galeras, whose third place is WorldLocation2 16259.
+  @area 846
+  @area_node_2 {4751.1, -877.3, -3368.4}
   @scan_vitalium 160
   @vitalium_crystal 15_888
 
@@ -98,6 +104,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   defp start(path, id, world_zone_id \\ @northern_wilds, opts \\ []) do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
+    if opts[:saved], do: save_mission(id, opts[:saved])
     world_id = opts[:world_id] || 961_000 + System.unique_integer([:positive])
     scripts = [{:map, [world_id], Spawner, nil} | Keyword.get(opts, :scripts, [])]
     zone = start_zone(world_id: world_id, scripts: scripts)
@@ -115,6 +122,15 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     _ = collect_packets(300)
     {zone, guid}
   end
+
+  # A mission the character has begun: its objective bits, from an earlier session.
+  defp save_mission(id, {mission, flags}) do
+    progress = Missions.new(BezgelorData.Paths.mission(mission))
+    MemoryStore.save_mission(id, %{progress | objective_flags: flags})
+  end
+
+  # Out of reach of a place.
+  defp beside({x, y, z}), do: {x + 100.0, y, z}
 
   defp mission_update(data) do
     r = PacketReader.new(data)
@@ -1378,10 +1394,30 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   end
 
   describe "Explorer" do
-    test "walking onto a vista's node completes it" do
+    test "walking onto a vista's node leaves it to the Place button, whose report completes it" do
       {zone, guid} = start(3, 9_101_010)
+      Instance.player_moved(zone, guid, @open_vista_node, nil)
+      refute_packet(:server_path_mission_update, 3_000)
+
+      Instance.path_mission(zone, guid, {:progress_report, @open_vista, 0})
+      assert %{completed: true, flags: 1} = await_mission(@open_vista)
+    end
+
+    test "a vista with no proven way up still counts on arrival" do
+      {zone, guid} = start(3, 9_101_012)
       Instance.player_moved(zone, guid, @vista_node, nil)
       assert %{completed: true, flags: 1} = await_mission(@vista)
+    end
+
+    test "an area half done on arrival keeps its places; the rest are pressed" do
+      {zone, guid} =
+        start(3, 9_101_014, @galeras, position: beside(@area_node_2), saved: {@area, 0b11})
+
+      Instance.player_moved(zone, guid, @area_node_2, nil)
+      refute_packet(:server_path_mission_update, 3_000)
+
+      Instance.path_mission(zone, guid, {:progress_report, @area, 2})
+      assert %{completed: false, flags: 0b111} = await_mission(@area)
     end
 
     test "the client's report is checked against where the player is" do

@@ -18376,10 +18376,22 @@ messages; everything below is ours.
   client, need a client check (the totems selectable with the scanbot in).
 - **Experimentation** completes on the first attempt at the experiment unit
   (pattern rules unknown). Status: designed placeholder.
-- **Explorer nodes:** reached within the place's radius + 10 units
-  horizontally (+25 vertically), on the client's report or by moving there;
-  nodes without a WorldLocation2 radius aren't counted (as the client's area
-  cache). Where: `path/explorer.ex`. Status: designed.
+- **Explorer nodes** (and the Settler's caches): counted on the client's report,
+  which its Place button sends within a quarter of the place's radius (client,
+  `0x14056fbe0` and `0x1405700f0`); the server takes it within the radius + 10
+  units horizontally (+25 vertically). 46 of the 463 places count on arrival, at
+  the same distance, because the player may not get near enough to press:
+  * 38 that no way is found to (`@no_way`, derived from the client's map by
+    `tools/placement_check/explorer_places.py`: steps up to 4.5, within a double
+    jump (UnitProperty2 129 JumpHeight is 2.5), gaps up to 5). Retail had
+    platforms at some that are not built, or whose rocks players fall through;
+  * three the tool finds a way to that may not hold (`@doubtful`: 9286, 18267, 31336);
+  * five where the press is offered within less than 1 unit (15807, 15808, 20055,
+    29484, 43014; the limit of 1 unit is a choice).
+
+  Nodes without a WorldLocation2 radius aren't counted (as the client's area
+  cache). Where: `path/explorer.ex`. Status: derived (when a place waits for the
+  report) / designed (the distances and the limits).
 - **Cartography:** the mission is the zone map its objectId names (each of the
   20 rows names the MapZone of its episode's zone); it completes when that map
   is fully revealed (every hex group, `ZoneMap.complete?/2`): at that moment and at

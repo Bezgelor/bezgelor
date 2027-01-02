@@ -619,6 +619,38 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Explorer.reached(vista, done, {x, y, z}) == []
     end
 
+    test "a node waits for the client's report, but for those the player may not get near enough to" do
+      on_arrival = fn mission ->
+        for {i, node} <- Explorer.nodes(row(mission)), Explorer.on_arrival?(node), do: i
+      end
+
+      # Everstar Grove, a vista on open ground of the Northern Wilds, the sixteen places of an area of Galeras, and
+      # "Cutting Through the Fog" of Levian Bay.
+      for mission <- [1528, 158, 846, 1264], do: assert(on_arrival.(mission) == [])
+
+      # The two vistas of the Northern Wilds behind rocks that players fall through.
+      for mission <- [35, 36], do: assert(on_arrival.(mission) == [0])
+
+      # Two of the twelve places of an area; three vistas and a cache with a press within less than 1 unit.
+      assert on_arrival.(1872) == [6, 7]
+      for vista <- [812, 813, 1340], do: assert(on_arrival.(vista) == [0])
+
+      assert [29_484] =
+               for({i, node} <- Explorer.nodes(row(2123)), i in on_arrival.(2123), do: node.id)
+    end
+
+    test "every place that counts on arrival belongs to a mission" do
+      places =
+        for mission <- BezgelorData.Store.list(:path_missions),
+            mission.pathMissionTypeEnum in Explorer.node_types(),
+            {_, node} <- Explorer.nodes(mission),
+            uniq: true,
+            do: {node.id, Explorer.on_arrival?(node)}
+
+      assert length(places) == 463
+      assert Enum.count(places, fn {_, on_arrival} -> on_arrival end) == 46
+    end
+
     test "cartography is the zone map its objectId names, and every such map but Halon Ring's has hex groups" do
       cartography =
         for m <- BezgelorData.Store.list(:path_missions),

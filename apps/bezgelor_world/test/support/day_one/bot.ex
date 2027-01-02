@@ -6852,9 +6852,9 @@ defmodule BezgelorWorld.DayOne.Bot do
   end
 
   # Settler cache (Scout 27) and the other node missions: walk to each node not yet reached, nearest
-  # first. The server counts a node when the player is within its radius plus a margin, as it moves
-  # (`PathHooks.moved/4`); the client's own report (ClientPathExplorerProgressReport) is sent when the
-  # walk alone did not set the bit. Nodes in another world are noted, not travelled to (a cache is
+  # first. The server counts a node on the client's report (ClientPathExplorerProgressReport), sent when
+  # the walk alone did not set the bit; it does at the places that count on arrival
+  # (`Explorer.on_arrival?/1`). Nodes in another world are noted, not travelled to (a cache is
   # in the episode's own zone).
   defp path_nodes(s, m) do
     flags = path_flags(s, m.id)
