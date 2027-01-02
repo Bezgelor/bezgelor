@@ -38,19 +38,16 @@ defmodule BezgelorWorld.Quest.PrimeKillsTest do
   end
 
   test "a kill below Prime does not count, one at Prime and one above it do", ctx do
-    kill(ctx, @superior)
-    assert objectives(ctx.id) == [0]
-
     kill(ctx, @prime)
     assert eventually(fn -> objectives(ctx.id) == [1] end, 3_000), inspect(objectives(ctx.id))
 
+    # (One Sourhive Overseer stands here.) The next kill counts to 2, so this one counted nothing, late or not.
+    kill(ctx, @superior)
+    assert objectives(ctx.id) == [1]
+
     kill(ctx, @group_fodder)
     assert eventually(fn -> objectives(ctx.id) == [2] end, 3_000), inspect(objectives(ctx.id))
-
-    # Still nothing for the Superior, once the others have counted.
-    kill(ctx, @superior)
-    _ = Instance.info(ctx.zone)
-    assert objectives(ctx.id) == [2]
+    refute eventually(fn -> objectives(ctx.id) != [2] end, 500)
   end
 
   test "twenty kills achieve the contract, and handed in it is completed", ctx do
