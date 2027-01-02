@@ -3653,6 +3653,19 @@ Within each area the most gameplay-relevant entries come first.
   places (the Field Medic's Kit 18811 of 112) gives nothing, and 112 keeps its area unlock. Where:
   `challenge.ex` `given_by/1`, `given/4`; `Zone.Instance` `challenge_given/3`. Status: derived (client
   tables); that the use also starts the challenge is designed. No recording of these units in use was found.
+- **A Collect challenge whose units are offered only while it is locked or active unlocks on the first use of one**
+  (2027-01-01, GitHub #982). The Beer Can 30048 of Radiant Contraband (443, Wilderrun) has both conditions in its
+  `prerequisiteIdAnimState` (74 ChallengeLocked NotEqual, or 69 ChallengeRequirement Equal), by which the client offers a
+  unit for use. Entering Fort Vigilance unlocked 443, so the cans could not be used until the challenge was started from
+  the log. The same holds for 23 Collect challenges with a placed unit and no flag 0x04 (they start on their first counted
+  use): 65, 68, 80, 117, 315, 328, 429, 438, 443, 446, 453, 465,
+  531, 554, 576, 676, 687, 1000, 1001, 1033, 1047, 1083, 1084. The first use now unlocks the challenge, starts it and
+  counts; the area no longer unlocks it, so it is not in the log before that. Once unlocked it starts from the log, for the
+  client then offers its units only in a run. Records from before, unlocked by the area and never completed or failed,
+  are removed once by a migration, as for #3490. Where: `challenge.ex` `unlocked_by_use?/1`, `event/5`; tests
+  `first_use_unlock_test.exs`, `challenges_first_use_migration_test.exs`. Status: derived (client tables); a retail recording
+  of Pilfering Pearls (328) shows it come up at 1/6 on the first use: reference. General challenges
+  with such units (Green Thumb 185, Capital Trash 710 and others) still unlock by their area.
 - **An Ability challenge's cast aimed at one unit counts only on a unit its reward pane names**
   (2026-12-25, GitHub #3490). The EMP pistol's spell (29225, Spell4TargetMechanics `targetType` 1) can be
   cast at any foe, and the challenge asks for turrets (pane 6321, the Crimson Intrusion Turret 22137). A
