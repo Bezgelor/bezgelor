@@ -109,6 +109,48 @@ defmodule BezgelorWorld.Progress.EngineTest do
       assert Enum.any?(effects, &match?({:save_titles, [%{title_id: 159}]}, &1))
     end
 
+    test "every rare of Deradune ticks its row, and the fourteenth completes the achievement (#3253)" do
+      # 3437 I Like it Rare: Deradune. The rows of Arianna's Sentry (50894) and Arianna's Assassin
+      # (50895) name the creature in objectIdAlt too.
+      ids = for r <- BezgelorData.Store.get_achievement_checklists(3437), do: r.objectId
+      assert length(ids) == 14
+      assert 50_894 in ids and 50_895 in ids
+
+      for id <- ids do
+        {state, _} = handle(state(faction: @dominion), {:kill, id, 0})
+
+        assert %{data0: bits, completed_at: nil} = state.achievements.rows[3437],
+               "killing #{id} ticked nothing"
+
+        assert bits != 0
+      end
+
+      state =
+        Enum.reduce(ids, state(faction: @dominion), fn id, s ->
+          elem(handle(s, {:kill, id, 0}), 0)
+        end)
+
+      assert Achievements.completed?(state.achievements, 3437)
+    end
+
+    test "each of Algoroc's eleven rares ticks its row; the achievement comes with the last one (#3253)" do
+      ids = for r <- BezgelorData.Store.get_achievement_checklists(3534), do: r.objectId
+      assert length(ids) == 11
+      {ten, [last]} = Enum.split(ids, 10)
+
+      state = Enum.reduce(ten, state(), fn id, s -> elem(handle(s, {:kill, id, 0}), 0) end)
+      refute Achievements.completed?(state.achievements, 3534)
+
+      assert {10, 11} =
+               Achievements.progress_of(
+                 state.achievements.rows[3534],
+                 BezgelorData.AchievementIndex.definition(3534)
+               )
+
+      {state, _} = handle(state, {:kill, last, 0})
+      assert Achievements.completed?(state.achievements, 3534)
+    end
+
     test "a kill counter advances by one per kill and completes at its value" do
       # 2034 Genetic Superiority: TargetGroup 3564, 5 kills
       creature = target_group_member(3564)
