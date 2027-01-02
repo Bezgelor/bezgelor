@@ -4122,6 +4122,12 @@
      "source": "NexusForever PrerequisiteType.ScheduledEvent (named only, no check)"
     },
     {
+     "address": "0x14049ef00",
+     "kind": "client-decompile",
+     "note": "looks `value` up in the set of ids that message 0x036F fills (bit 0) and empties (bit 1); comparison 1 asks for it, 2 for its absence",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_14049ef00, handler 0x1403ec896"
+    },
+    {
      "kind": "data-correlation",
      "note": "17 conditions; comparisons {1: 10, 2: 7}",
      "source": "Prerequisite.tbl"
@@ -4129,19 +4135,19 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "high",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 18"
+      "the client's function 0x14049ef00 looks value up in the set that message 0x036F fills and empties"
      ],
-     "statement": "The condition tests what the failure text names ('You cannot do that at this time'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The condition asks whether the scheduled event `value` runs (comparison 1) or does not (comparison 2); what started the other events is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You cannot do that at this time'.",
+   "meaning": "Scheduled event `value` runs (comparison 1) or does not (2): the set of running ids is the one the server's ServerScheduledEvent (0x036F) fills and empties.",
    "name": "ScheduledEvent",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Find in captures or recordings what started the other events (37 is the Bloodfeast, 112 to 114 Shiphand skies, 324 an Arcterra blizzard).",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "established",
    "tests": []
   },
   "180": {

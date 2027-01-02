@@ -1,5 +1,5 @@
 {
- "_comment": "Items a kill drops that no table names. Each entry is a designed value (docs/design/designed-values.md, \"Creature item drops\"), and the item drops only while the player holds none. The Humanoid Skull (6200): the creatures an archived Jabbithole NPC page saw dropping it; `chance` is the page's recorded share of drops (not a per-kill rate), used as the chance per kill, and `basis` names the page and its snapshot. The Animal Skull (6167): the animals of Deradune by their Creature2 family, a guess.",
+ "_comment": "Items a kill drops that no table names: a creature the Jabbithole archive (its pages, or Datacube) saw dropping the item. Each entry is a designed value (docs/design/designed-values.md, \"Creature item drops\"): `chance` is the item's recorded share of the creature's drops (not a per-kill rate), used as the chance per kill. `basis` names the source.",
  "drops": [
   {
    "item_id": 6200,
@@ -60,289 +60,639 @@
   {
    "item_id": 6167,
    "creature_id": 9570,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Gnarlfoot Climber: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.48,
+   "provenance": "reference",
+   "basis": "Datacube creature 2999 (Gnarlfoot Climber, the Jabbithole archive): item 6167 is 6520 of its 13577 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9573,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Gnarlfoot Slasher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.555,
+   "provenance": "reference",
+   "basis": "Datacube creature 3780 (Gnarlfoot Slasher, the Jabbithole archive): item 6167 is 2532 of its 4564 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 9578,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Zomclaw Buzzard: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
-  },
-  {
-   "item_id": 6167,
-   "creature_id": 9579,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Zomclaw Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 9574,
+   "chance": 0.81,
+   "provenance": "reference",
+   "basis": "Datacube creature 2990 (Gnarlfoot Pest, the Jabbithole archive): item 6167 is 94 of its 116 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9591,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Slasher: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.336,
+   "provenance": "reference",
+   "basis": "Datacube creature 3557 (Whitepaw Slasher, the Jabbithole archive): item 6167 is 1283 of its 3817 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9592,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Pouncer: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.344,
+   "provenance": "reference",
+   "basis": "Datacube creature 3498 (Whitepaw Pouncer, the Jabbithole archive): item 6167 is 2226 of its 6474 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9593,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Prowler: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.428,
+   "provenance": "reference",
+   "basis": "Datacube creature 3529 (Whitepaw Prowler, the Jabbithole archive): item 6167 is 1125 of its 2630 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9596,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Stalker: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.494,
+   "provenance": "reference",
+   "basis": "Datacube creature 3546 (Whitepaw Stalker, the Jabbithole archive): item 6167 is 1571 of its 3181 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9603,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Ungala Shocker: an animal of Deradune (Creature2 family 187); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.363,
+   "provenance": "reference",
+   "basis": "Datacube creature 3556 (Ungala Shocker, the Jabbithole archive): item 6167 is 4086 of its 11266 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9606,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coastal Tusker: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.358,
+   "provenance": "reference",
+   "basis": "Datacube creature 3563 (Coastal Tusker, the Jabbithole archive): item 6167 is 1547 of its 4320 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9608,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coastal Hookjaw: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.565,
+   "provenance": "reference",
+   "basis": "Datacube creature 15703 (Coastal Hookjaw, the Jabbithole archive): item 6167 is 121 of its 214 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9609,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coastal Hunter: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.424,
+   "provenance": "reference",
+   "basis": "Datacube creature 2974 (Coastal Hunter, the Jabbithole archive): item 6167 is 73 of its 172 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9610,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Stonetusk Charger: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.372,
+   "provenance": "reference",
+   "basis": "Datacube creature 4677 (Stonetusk Charger, the Jabbithole archive): item 6167 is 794 of its 2134 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9613,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swifthart Elder: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.413,
+   "provenance": "reference",
+   "basis": "Datacube creature 3553 (Swifthart Elder, the Jabbithole archive): item 6167 is 696 of its 1687 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9614,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swifthart Calf: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.518,
+   "provenance": "reference",
+   "basis": "Datacube creature 3543 (Swifthart Calf, the Jabbithole archive): item 6167 is 1313 of its 2537 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9615,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swifthart Stag: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.42,
+   "provenance": "reference",
+   "basis": "Datacube creature 3491 (Swifthart Stag, the Jabbithole archive): item 6167 is 1369 of its 3262 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9616,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coarsehair Bellower: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.494,
+   "provenance": "reference",
+   "basis": "Datacube creature 3551 (Coarsehair Bellower, the Jabbithole archive): item 6167 is 348 of its 704 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9619,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coarsehair Wanderer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.516,
+   "provenance": "reference",
+   "basis": "Datacube creature 3532 (Coarsehair Wanderer, the Jabbithole archive): item 6167 is 393 of its 761 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9620,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coarsehair Bull: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.441,
+   "provenance": "reference",
+   "basis": "Datacube creature 3492 (Coarsehair Bull, the Jabbithole archive): item 6167 is 621 of its 1407 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9751,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Kivuli: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.367,
+   "provenance": "reference",
+   "basis": "Datacube creature 3500 (Kivuli, the Jabbithole archive): item 6167 is 501 of its 1365 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 9752,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Kifo: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.524,
+   "provenance": "reference",
+   "basis": "Datacube creature 3488 (Kifo, the Jabbithole archive): item 6167 is 541 of its 1033 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 10106,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Ook: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
-  },
-  {
-   "item_id": 6167,
-   "creature_id": 10356,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Mursu: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 15600,
+   "chance": 0.364,
+   "provenance": "reference",
+   "basis": "Datacube creature 3537 (Stonetusk Trampler, the Jabbithole archive): item 6167 is 1985 of its 5446 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 23319,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Gnarlfoot Screecher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.557,
+   "provenance": "reference",
+   "basis": "Datacube creature 2960 (Gnarlfoot Screecher, the Jabbithole archive): item 6167 is 1199 of its 2152 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 23416,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swifthart Grazer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.538,
+   "provenance": "reference",
+   "basis": "Datacube creature 3531 (Swifthart Grazer, the Jabbithole archive): item 6167 is 845 of its 1571 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 23469,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Zomclaw Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 23427,
+   "chance": 0.513,
+   "provenance": "reference",
+   "basis": "Datacube creature 2745 (Tracking Beast, the Jabbithole archive): item 6167 is 1421 of its 2772 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 24147,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swiftwood Elder: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 28163,
+   "chance": 0.357,
+   "provenance": "reference",
+   "basis": "Datacube creature 2984 (Airdropped Malverine, the Jabbithole archive): item 6167 is 375 of its 1049 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 24148,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swiftwood Calf: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 28479,
+   "chance": 0.28,
+   "provenance": "reference",
+   "basis": "Datacube creature 1455 (Airdropped Ravenok, the Jabbithole archive): item 6167 is 424 of its 1516 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 24149,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swiftwood Stag: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 28480,
+   "chance": 0.28,
+   "provenance": "reference",
+   "basis": "Datacube creature 1455 (Airdropped Ravenok, the Jabbithole archive): item 6167 is 424 of its 1516 recorded drops"
   },
   {
    "item_id": 6167,
-   "creature_id": 24150,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Swiftwood Grazer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "creature_id": 28518,
+   "chance": 0.366,
+   "provenance": "reference",
+   "basis": "Datacube creature 3003 (Airdropped Girrok, the Jabbithole archive): item 6167 is 525 of its 1436 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 29441,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Coarsehair Buck: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
-  },
-  {
-   "item_id": 6167,
-   "creature_id": 50859,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Wrath of Niwha: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.462,
+   "provenance": "reference",
+   "basis": "Datacube creature 3481 (Coarsehair Buck, the Jabbithole archive): item 6167 is 285 of its 617 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 51811,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Feralplain Climber: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.5,
+   "provenance": "reference",
+   "basis": "Datacube creature 4639 (Feralplain Climber, the Jabbithole archive): item 6167 is 501 of its 1002 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 51812,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Feralplain Slasher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
-  },
-  {
-   "item_id": 6167,
-   "creature_id": 51813,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Feralplain Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.571,
+   "provenance": "reference",
+   "basis": "Datacube creature 4642 (Feralplain Slasher, the Jabbithole archive): item 6167 is 125 of its 219 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61478,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Fierce Ungala Shocker: an animal of Deradune (Creature2 family 187); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.313,
+   "provenance": "reference",
+   "basis": "Datacube creature 3527 (Fierce Ungala Shocker, the Jabbithole archive): item 6167 is 2726 of its 8717 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61480,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Pride Guard: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.314,
+   "provenance": "reference",
+   "basis": "Datacube creature 3524 (Whitepaw Pride Guard, the Jabbithole archive): item 6167 is 1105 of its 3523 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61490,
+   "chance": 0.246,
+   "provenance": "reference",
+   "basis": "Datacube creature 2739 (Stonetusk Behemoth, the Jabbithole archive): item 6167 is 859 of its 3491 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61492,
+   "chance": 0.268,
+   "provenance": "reference",
+   "basis": "Datacube creature 9249 (Irontusk, the Jabbithole archive): item 6167 is 164 of its 612 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61494,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Gnarlfoot Brute: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.349,
+   "provenance": "reference",
+   "basis": "Datacube creature 2973 (Gnarlfoot Brute, the Jabbithole archive): item 6167 is 1139 of its 3260 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61503,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Whitepaw Predator: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.229,
+   "provenance": "reference",
+   "basis": "Datacube creature 3711 (Whitepaw Predator, the Jabbithole archive): item 6167 is 704 of its 3076 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61504,
+   "chance": 0.251,
+   "provenance": "reference",
+   "basis": "Datacube creature 3574 (Krempaw, the Jabbithole archive): item 6167 is 118 of its 470 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61531,
+   "chance": 0.304,
+   "provenance": "reference",
+   "basis": "Datacube creature 2733 (Stonetusk Flattener, the Jabbithole archive): item 6167 is 1940 of its 6384 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61580,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Stonetusk Earthshaker: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.336,
+   "provenance": "reference",
+   "basis": "Datacube creature 6161 (Stonetusk Earthshaker, the Jabbithole archive): item 6167 is 504 of its 1502 recorded drops"
   },
   {
    "item_id": 6167,
    "creature_id": 61581,
-   "chance": 0.43,
-   "provenance": "guess",
-   "basis": "Stonetusk Veteran: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+   "chance": 0.261,
+   "provenance": "reference",
+   "basis": "Datacube creature 6433 (Stonetusk Veteran, the Jabbithole archive): item 6167 is 573 of its 2197 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61659,
+   "chance": 0.81,
+   "provenance": "reference",
+   "basis": "Datacube creature 2990 (Gnarlfoot Pest, the Jabbithole archive): item 6167 is 94 of its 116 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61660,
+   "chance": 0.344,
+   "provenance": "reference",
+   "basis": "Datacube creature 3498 (Whitepaw Pouncer, the Jabbithole archive): item 6167 is 2226 of its 6474 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61663,
+   "chance": 0.363,
+   "provenance": "reference",
+   "basis": "Datacube creature 3556 (Ungala Shocker, the Jabbithole archive): item 6167 is 4086 of its 11266 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61664,
+   "chance": 0.358,
+   "provenance": "reference",
+   "basis": "Datacube creature 3563 (Coastal Tusker, the Jabbithole archive): item 6167 is 1547 of its 4320 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61665,
+   "chance": 0.518,
+   "provenance": "reference",
+   "basis": "Datacube creature 3543 (Swifthart Calf, the Jabbithole archive): item 6167 is 1313 of its 2537 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61666,
+   "chance": 0.441,
+   "provenance": "reference",
+   "basis": "Datacube creature 3492 (Coarsehair Bull, the Jabbithole archive): item 6167 is 621 of its 1407 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61670,
+   "chance": 0.364,
+   "provenance": "reference",
+   "basis": "Datacube creature 3537 (Stonetusk Trampler, the Jabbithole archive): item 6167 is 1985 of its 5446 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61672,
+   "chance": 0.557,
+   "provenance": "reference",
+   "basis": "Datacube creature 2960 (Gnarlfoot Screecher, the Jabbithole archive): item 6167 is 1199 of its 2152 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61673,
+   "chance": 0.538,
+   "provenance": "reference",
+   "basis": "Datacube creature 3531 (Swifthart Grazer, the Jabbithole archive): item 6167 is 845 of its 1571 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61677,
+   "chance": 0.357,
+   "provenance": "reference",
+   "basis": "Datacube creature 2984 (Airdropped Malverine, the Jabbithole archive): item 6167 is 375 of its 1049 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61678,
+   "chance": 0.28,
+   "provenance": "reference",
+   "basis": "Datacube creature 1455 (Airdropped Ravenok, the Jabbithole archive): item 6167 is 424 of its 1516 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61679,
+   "chance": 0.28,
+   "provenance": "reference",
+   "basis": "Datacube creature 1455 (Airdropped Ravenok, the Jabbithole archive): item 6167 is 424 of its 1516 recorded drops"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61680,
+   "chance": 0.366,
+   "provenance": "reference",
+   "basis": "Datacube creature 3003 (Airdropped Girrok, the Jabbithole archive): item 6167 is 525 of its 1436 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9597,
+   "chance": 0.612,
+   "provenance": "reference",
+   "basis": "Datacube creature 3568 (Deadwind Sleeper, the Jabbithole archive): item 6200 is 454 of its 742 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9598,
+   "chance": 0.584,
+   "provenance": "reference",
+   "basis": "Datacube creature 2985 (Deadwind Lunatic, the Jabbithole archive): item 6200 is 2091 of its 3578 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9599,
+   "chance": 0.531,
+   "provenance": "reference",
+   "basis": "Datacube creature 3012 (Deadwind Maniac, the Jabbithole archive): item 6200 is 2881 of its 5425 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9626,
+   "chance": 0.551,
+   "provenance": "reference",
+   "basis": "Datacube creature 3507 (Jagged Rock Miner, the Jabbithole archive): item 6200 is 1940 of its 3520 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9633,
+   "chance": 0.55,
+   "provenance": "reference",
+   "basis": "Datacube creature 2726 (Savannah Poacher, the Jabbithole archive): item 6200 is 4691 of its 8523 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9634,
+   "chance": 0.454,
+   "provenance": "reference",
+   "basis": "Datacube creature 2731 (Savannah Marksman, the Jabbithole archive): item 6200 is 3321 of its 7317 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9800,
+   "chance": 0.255,
+   "provenance": "reference",
+   "basis": "Datacube creature 2967 (Tamolo, the Jabbithole archive): item 6200 is 607 of its 2382 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 10529,
+   "chance": 0.463,
+   "provenance": "reference",
+   "basis": "Datacube creature 2976 (Deadwind Witchdoctor, the Jabbithole archive): item 6200 is 1812 of its 3917 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 15756,
+   "chance": 0.533,
+   "provenance": "reference",
+   "basis": "Datacube creature 2738 (Savannah Tracker, the Jabbithole archive): item 6200 is 1487 of its 2791 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 22810,
+   "chance": 1.0,
+   "provenance": "reference",
+   "basis": "Datacube creature 9063 (Moodie Protector, the Jabbithole archive): item 6200 is 246 of its 246 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 22821,
+   "chance": 0.81,
+   "provenance": "reference",
+   "basis": "Datacube creature 3497 (Jagged Rock Mechanic, the Jabbithole archive): item 6200 is 162 of its 200 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23407,
+   "chance": 0.551,
+   "provenance": "reference",
+   "basis": "Datacube creature 3507 (Jagged Rock Miner, the Jabbithole archive): item 6200 is 1940 of its 3520 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23408,
+   "chance": 0.551,
+   "provenance": "reference",
+   "basis": "Datacube creature 3507 (Jagged Rock Miner, the Jabbithole archive): item 6200 is 1940 of its 3520 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23489,
+   "chance": 0.881,
+   "provenance": "reference",
+   "basis": "Datacube creature 3513 (Exile Pilot, the Jabbithole archive): item 6200 is 260 of its 295 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23588,
+   "chance": 0.394,
+   "provenance": "reference",
+   "basis": "Datacube creature 10760 (Savannah Skinner, the Jabbithole archive): item 6200 is 198 of its 502 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23589,
+   "chance": 0.363,
+   "provenance": "reference",
+   "basis": "Datacube creature 7580 (Savannah Gunner, the Jabbithole archive): item 6200 is 251 of its 692 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23605,
+   "chance": 0.529,
+   "provenance": "reference",
+   "basis": "Datacube creature 4430 (Shadeleaf Windtalker, the Jabbithole archive): item 6200 is 297 of its 561 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23606,
+   "chance": 0.645,
+   "provenance": "reference",
+   "basis": "Datacube creature 4484 (Shadeleaf Windchaser, the Jabbithole archive): item 6200 is 371 of its 575 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23918,
+   "chance": 0.508,
+   "provenance": "reference",
+   "basis": "Datacube creature 3516 (Jagged Rock Brawler, the Jabbithole archive): item 6200 is 3640 of its 7167 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23920,
+   "chance": 0.417,
+   "provenance": "reference",
+   "basis": "Datacube creature 3480 (Jagged Rock Swordsman, the Jabbithole archive): item 6200 is 1637 of its 3921 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23921,
+   "chance": 0.485,
+   "provenance": "reference",
+   "basis": "Datacube creature 3501 (Jagged Rock Gunner, the Jabbithole archive): item 6200 is 282 of its 582 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23923,
+   "chance": 0.378,
+   "provenance": "reference",
+   "basis": "Datacube creature 3525 (Jagged Rock Enforcer, the Jabbithole archive): item 6200 is 1935 of its 5121 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23925,
+   "chance": 0.391,
+   "provenance": "reference",
+   "basis": "Datacube creature 3520 (Jagged Rock Longshot, the Jabbithole archive): item 6200 is 606 of its 1550 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23926,
+   "chance": 0.508,
+   "provenance": "reference",
+   "basis": "Datacube creature 3516 (Jagged Rock Brawler, the Jabbithole archive): item 6200 is 3640 of its 7167 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23927,
+   "chance": 0.52,
+   "provenance": "reference",
+   "basis": "Datacube creature 3519 (Jagged Rock Slasher, the Jabbithole archive): item 6200 is 567 of its 1091 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23931,
+   "chance": 0.551,
+   "provenance": "reference",
+   "basis": "Datacube creature 3507 (Jagged Rock Miner, the Jabbithole archive): item 6200 is 1940 of its 3520 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 29451,
+   "chance": 0.499,
+   "provenance": "reference",
+   "basis": "Datacube creature 3522 (Jagged Rock Grenadier, the Jabbithole archive): item 6200 is 621 of its 1244 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 29639,
+   "chance": 0.363,
+   "provenance": "reference",
+   "basis": "Datacube creature 7580 (Savannah Gunner, the Jabbithole archive): item 6200 is 251 of its 692 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 38393,
+   "chance": 1.0,
+   "provenance": "reference",
+   "basis": "Datacube creature 9063 (Moodie Protector, the Jabbithole archive): item 6200 is 246 of its 246 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61486,
+   "chance": 0.349,
+   "provenance": "reference",
+   "basis": "Datacube creature 3530 (Deadwind Doomcaller, the Jabbithole archive): item 6200 is 536 of its 1536 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61529,
+   "chance": 0.393,
+   "provenance": "reference",
+   "basis": "Datacube creature 3515 (Jagged Rock Officer, the Jabbithole archive): item 6200 is 398 of its 1014 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61532,
+   "chance": 0.408,
+   "provenance": "reference",
+   "basis": "Datacube creature 3751 (Savannah Sniper, the Jabbithole archive): item 6200 is 388 of its 950 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61661,
+   "chance": 0.584,
+   "provenance": "reference",
+   "basis": "Datacube creature 2985 (Deadwind Lunatic, the Jabbithole archive): item 6200 is 2091 of its 3578 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61662,
+   "chance": 0.531,
+   "provenance": "reference",
+   "basis": "Datacube creature 3012 (Deadwind Maniac, the Jabbithole archive): item 6200 is 2881 of its 5425 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61669,
+   "chance": 0.463,
+   "provenance": "reference",
+   "basis": "Datacube creature 2976 (Deadwind Witchdoctor, the Jabbithole archive): item 6200 is 1812 of its 3917 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61675,
+   "chance": 0.529,
+   "provenance": "reference",
+   "basis": "Datacube creature 4430 (Shadeleaf Windtalker, the Jabbithole archive): item 6200 is 297 of its 561 recorded drops"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61676,
+   "chance": 0.645,
+   "provenance": "reference",
+   "basis": "Datacube creature 4484 (Shadeleaf Windchaser, the Jabbithole archive): item 6200 is 371 of its 575 recorded drops"
   }
  ]
 }

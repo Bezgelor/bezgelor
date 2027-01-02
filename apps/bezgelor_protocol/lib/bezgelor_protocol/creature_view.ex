@@ -248,6 +248,20 @@ defmodule BezgelorProtocol.CreatureView do
 
     effects = lasting_effects_packets(creature_state)
 
+    # A unit a script has marked in use (`{:keep_in_use, who, true}`).
+    in_use =
+      if Map.get(creature_state, :unit_in_use) == true do
+        {:ok, writer} =
+          BezgelorProtocol.Packets.World.ServerUnitInUse.write(
+            %BezgelorProtocol.Packets.World.ServerUnitInUse{unit_id: create.guid, in_use: true},
+            PacketWriter.new()
+          )
+
+        [{:server_unit_in_use, PacketWriter.to_binary(writer)}]
+      else
+        []
+      end
+
     # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
     held_stand =
       case Map.get(creature_state, :held_stand) do
@@ -295,7 +309,7 @@ defmodule BezgelorProtocol.CreatureView do
             rest_pose ++
             node_pose ++
             movement ++
-            weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state) ++ fight
+            weapons_out ++ held_stand ++ held_casts ++ in_use ++ standing_aura_packets(creature_state) ++ fight
     ]
   end
 
@@ -392,8 +406,16 @@ defmodule BezgelorProtocol.CreatureView do
     if ai.state == :dead or look(creature_state) != nil or
          (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
        do: [],
-       else: visual_effects_packet(entity.guid, creature_id)
+       else: effects_packet(entity.guid, lasting_effects(creature_state))
   end
+
+  @doc """
+  The VisualEffect ids that last on a unit: those a script gave it (`:lasting_effects`, the skulls on a pike of the
+  Bloodfire Blood Ritual), else those its creature is created with (`BezgelorData.CreatureVisualEffects`).
+  """
+  @spec lasting_effects(map()) :: [non_neg_integer()]
+  def lasting_effects(%{lasting_effects: ids}) when is_list(ids), do: ids
+  def lasting_effects(%{entity: entity}), do: BezgelorData.CreatureVisualEffects.get(Map.get(entity, :creature_id))
 
   @doc """
   The display a unit shows in place of its own while an aura with a `look` lasts on it (a timed Disguise row on a unit a
@@ -879,34 +901,36 @@ defmodule BezgelorProtocol.CreatureView do
   sent right after its create.
   """
   @spec visual_effects_packet(non_neg_integer(), non_neg_integer() | nil) :: [{atom(), binary()}]
-  def visual_effects_packet(guid, creature_id) do
-    case BezgelorData.CreatureVisualEffects.get(creature_id) do
-      [] ->
-        []
+  def visual_effects_packet(guid, creature_id),
+    do: effects_packet(guid, BezgelorData.CreatureVisualEffects.get(creature_id))
 
-      ids ->
-        effects =
-          for id <- ids,
-              do: %{effect_id: visual_effect_handle(guid, id), unit_id: guid, visual_effect_id: id}
+  @doc "The VisualEffects `ids` that last on the unit from now on (ServerSpellVisualListAdd), `[]` for none."
+  @spec effects_packet(non_neg_integer(), [non_neg_integer()]) :: [{atom(), binary()}]
+  def effects_packet(_guid, []), do: []
 
-        packet = %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: effects}
-        {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualListAdd.write(packet, PacketWriter.new())
-        [{:server_spell_visual_list_add, PacketWriter.to_binary(writer)}]
-    end
+  def effects_packet(guid, ids) do
+    effects =
+      for id <- ids,
+          do: %{effect_id: visual_effect_handle(guid, id), unit_id: guid, visual_effect_id: id}
+
+    packet = %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: effects}
+    {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualListAdd.write(packet, PacketWriter.new())
+    [{:server_spell_visual_list_add, PacketWriter.to_binary(writer)}]
   end
 
   @doc "The same effects taken off again (ServerSpellVisualEffectRemoveList), `[]` when it has none."
   @spec visual_effects_remove_packet(non_neg_integer(), non_neg_integer() | nil) :: [{atom(), binary()}]
-  def visual_effects_remove_packet(guid, creature_id) do
-    case BezgelorData.CreatureVisualEffects.get(creature_id) do
-      [] ->
-        []
+  def visual_effects_remove_packet(guid, creature_id),
+    do: effects_remove_packet(guid, BezgelorData.CreatureVisualEffects.get(creature_id))
 
-      ids ->
-        packet = %BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList{effect_ids: for(id <- ids, do: visual_effect_handle(guid, id))}
-        {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList.write(packet, PacketWriter.new())
-        [{:server_spell_visual_effect_remove_list, PacketWriter.to_binary(writer)}]
-    end
+  @doc "The VisualEffects `ids` of `effects_packet/2` taken off the unit, `[]` for none."
+  @spec effects_remove_packet(non_neg_integer(), [non_neg_integer()]) :: [{atom(), binary()}]
+  def effects_remove_packet(_guid, []), do: []
+
+  def effects_remove_packet(guid, ids) do
+    packet = %BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList{effect_ids: for(id <- ids, do: visual_effect_handle(guid, id))}
+    {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList.write(packet, PacketWriter.new())
+    [{:server_spell_visual_effect_remove_list, PacketWriter.to_binary(writer)}]
   end
 
   # The handle is the same for the same unit and effect, so it can be named again later.

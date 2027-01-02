@@ -1403,27 +1403,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           do:
             {o.data, min(drop_count(creature_id), o.count - Enum.at(quest.objectives, index, 0))}
 
-    Enum.uniq(collect ++ starter_drops(info, creature_id, before || log(info)) ++ item_drops(info, creature_id))
+    Enum.uniq(collect ++ starter_drops(info, creature_id, before || log(info)) ++ item_drops(creature_id))
   end
 
-  # The items a creature drops that no table names (`BezgelorData.Store.creature_item_drops/1`): the
-  # Humanoid Skull the pikes of the Bloodfire Blood Ritual ask for, from the Deadwind and Shadeleaf
-  # humanoids that an archived page saw dropping it, and the Animal Skull they take as well, from the
-  # animals of Deradune (a guess). A kill rolls the entry's chance and
-  # gives one, only while the player holds none (a designed value, docs/design/designed-values.md,
-  # "Creature item drops").
-  defp item_drops(info, creature_id) do
-    case BezgelorData.Store.creature_item_drops(creature_id) do
-      [] ->
-        []
-
-      drops ->
-        for {:ok, held} <- [held_items(info)],
-            %{item_id: item_id, chance: chance} <- drops,
-            not MapSet.member?(held, item_id),
-            :rand.uniform() < chance,
-            do: {item_id, 1}
-    end
+  # The items a creature drops that no table names (`BezgelorData.Store.creature_item_drops/1`): the skulls
+  # the pikes of the Bloodfire Blood Ritual ask for, from the creatures of Deradune the archives saw dropping
+  # them. A kill rolls the recorded share as its chance and gives one, however many the player holds: each
+  # of them placed on a pike is used up (docs/design/designed-values.md, "Creature item drops").
+  defp item_drops(creature_id) do
+    for %{item_id: item_id, chance: chance} <- BezgelorData.Store.creature_item_drops(creature_id),
+        :rand.uniform() < chance,
+        do: {item_id, 1}
   end
 
   # The starter items of the quests creature `creature_id` drops (one of each).

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     `Inventory.ItemDelete(id, count)`. At a turn-in, what the bags do not hold of a crafting
     material is taken from the supply satchel (an abandon takes nothing from the satchel)
     * `:hand_in_item` - the items a work order asked for: all `count` from the bags, or the turn-in is
-      undone (they may leave the bags while it runs)
+      undone (they may leave the bags while it runs); also what a zone script takes
     * `:return_item` - a starter item an abandoned quest gives back (`Quest.StarterItems`): given
       only when the player doesn't hold it, mailed when the bags are full, so it is never lost
     * `:supply_item` - a quest-gated item nothing else supplies, given on accept

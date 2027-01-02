@@ -1044,6 +1044,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :scurried,
     :pose,
     :held_stand,
+    :lasting_effects,
+    :unit_in_use,
     :still,
     :door_open,
     :platform,

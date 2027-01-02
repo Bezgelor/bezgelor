@@ -68,6 +68,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
       {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
+      {"lasting_effects", plain, Map.put(plain, :lasting_effects, [5_555])},
+      {"unit_in_use", plain, Map.put(plain, :unit_in_use, true)},
       {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
       # (a captive of the Globellum once freed, `BezgelorProtocol.StandingSpells`)

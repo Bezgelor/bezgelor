@@ -2326,6 +2326,31 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # The VisualEffects that last on a unit, in place of those its creature is created with: who sees it is told what went
+  # and what came, and who comes into view later is sent the list (`CreatureView.lasting_effects/1`).
+  defp apply_action(state, key, {:keep_visual_effects, who, ids}, _e) when is_list(ids) do
+    guids = units(state, key, who)
+
+    for guid <- guids, %{} = c <- [creature(state, guid)] do
+      shown = CreatureView.lasting_effects(c)
+
+      packets =
+        CreatureView.effects_remove_packet(guid, shown -- ids) ++ CreatureView.effects_packet(guid, ids -- shown)
+
+      for pid <- CreatureViewers.viewers(guid), {opcode, data} <- packets, do: Connection.send_packet(pid, opcode, data)
+    end
+
+    update_creatures(state, guids, &Map.put(&1, :lasting_effects, ids))
+  end
+
+  # A unit the client offers no use of for now (ServerUnitInUse: no highlight, mark or key), also for who comes into view
+  # later.
+  defp apply_action(state, key, {:keep_in_use, who, in_use?}, _e) when is_boolean(in_use?) do
+    guids = units(state, key, who)
+    for guid <- guids, do: to_viewers(guid, %World.ServerUnitInUse{unit_id: guid, in_use: in_use?})
+    update_creatures(state, guids, &Map.put(&1, :unit_in_use, in_use?))
+  end
+
   # (`ServerEntityCreate`'s SetScale: a client that has the unit gets each growth from the spell itself)
   defp apply_action(state, key, {:keep_scale, who, scale}, _e) do
     update_creatures(state, units(state, key, who), fn c ->
@@ -2511,11 +2536,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:take_item, player, item_id, count}, effect),
     do:
-      Enum.reduce(
-        units(state, key, player),
-        state,
-        &effect.(&2, {:reward, &1, [{:take_item, item_id, count}]})
-      )
+      Enum.reduce(units(state, key, player), state, fn guid, state ->
+        state = effect.(state, {:reward, guid, [{:hand_in_item, item_id, count}]})
+        # A quest may count the item (objective 15658 the animal skulls of the Bloodfire Blood Ritual).
+        GenServer.cast(self(), {:quest_event, guid, {:items_changed, [item_id]}})
+        state
+      end)
 
   # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
   # tells the client the new balance; the Wishing Well's riches: `BezgelorWorld.Scripts.Housing.WishingWell`).
@@ -2988,6 +3014,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         else: state
     end)
   end
+
+  # One step of a scripted counter (`{:scripted_step, id}`): the skulls of "Headhunter".
+  defp apply_action(state, key, {:award_step, who, achievement_id}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:progress, &1, {:scripted_step, achievement_id}}))
+
+  # Reputation with a faction, as a spell's row gives it (`BezgelorWorld.Progress`).
+  defp apply_action(state, key, {:give_reputation, who, faction_id, amount}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:progress, &1, {:reputation_gain, faction_id, amount, :script}}))
 
   # What a residence keeps for a plug's script (`Zone.HousingPlugs.keep/3`).
   defp apply_action(state, _key, {:residence_keeps, name, value}, _e) when is_binary(name),
