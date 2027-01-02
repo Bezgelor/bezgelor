@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       0, 1, 2; Levian Bay's flares 0 to 11);
     * some carry an index from the data: those keep it, and the spawns without one (a
       designed spawn) take the lowest bits that no other unit of any objective they serve
-      holds.
+      holds. So does a captured 255, "none", of an activation mission: one of the five Warbot Guards (52579) of
+      "DEMOLITION: Warbots Need Gigawatts" (3146, five needed) has it, and using that one first set the bit of
+      another, which the client then drew done and offered no more.
 
   A public event objective that counts one bit per unit (types 4 and 18, `BezgelorWorld.PublicEvent.credit/6`) has the
   same need where the capture numbers none of its units: the 17 Voreth Cage Doors (31496) of the Assault on Kel
@@ -115,12 +117,14 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       # The spawns to number: every unit of an objective that the data numbers not at all,
       # and the units without an index of the others.
       unnumbered =
-        for {_objective_id, positions} <- objectives, reduce: MapSet.new() do
+        for {objective_id, positions} <- objectives, reduce: MapSet.new() do
           acc ->
             uncaptured? = Enum.all?(positions, &(index_of(by_pos[&1]) in [0, nil]))
 
+            none? = &missing?(objective_id, index_of(by_pos[&1]))
+
             positions
-            |> Enum.filter(&((uncaptured? or index_of(by_pos[&1]) == nil) and not keeps?.(&1)))
+            |> Enum.filter(&((uncaptured? or none?.(&1)) and not keeps?.(&1)))
             |> MapSet.new()
             |> MapSet.union(acc)
         end
@@ -222,6 +226,10 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   end
 
   defp index_of(d), do: Map.get(d, :quest_checklist_idx)
+
+  # A captured "none" on a unit that a path mission counts by its bit is no index either.
+  defp missing?({:path, _mission}, index), do: index in [nil, @none]
+  defp missing?(_objective_id, index), do: index == nil
 
   defp maybe_put(d, nil), do: d
   defp maybe_put(d, idx), do: Map.put(d, :quest_checklist_idx, idx)
