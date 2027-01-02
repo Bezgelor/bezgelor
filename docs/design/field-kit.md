@@ -322,7 +322,7 @@ client's UI scripts and our reference (`docs/community/lua-api/`):
 
 | Way in | Evidence | Verdict |
 |---|---|---|
-| The quest's right-click menu: `QuestTracker:ShowQuestRightClick(queQuest)` builds the menu `QuestTrackerRightClick` afresh each time (a right-click on a quest row, `OnQuestHintArrow`, or its gear button) and keeps it in `wndQuestRightClick` | QuestTracker.lua `ShowQuestRightClick`; `Apollo.GetAddon("QuestTracker")` returns the instance, whose methods are looked up on its class, so one can be wrapped on the instance | **Used.** One method with a stable argument, called through `self:`; our rows go above the menu's own buttons, which move down by their height, and the menu grows by exactly that (below them, the Abandon row's Yes / No popout, `AbandonConfirmWindow`, opened over our rows and its Yes opened the Field Kit: bez-5c1r). Nothing of Carbine's is redirected. |
+| The quest's right-click menu: `QuestTracker:ShowQuestRightClick(queQuest)` builds the menu `QuestTrackerRightClick` afresh each time (a right-click on a quest row, `OnQuestHintArrow`, or its gear button) and keeps it in `wndQuestRightClick` | QuestTracker.lua `ShowQuestRightClick`; `Apollo.GetAddon("QuestTracker")` returns the instance, whose methods are looked up on its class, so one can be wrapped on the instance | **Used.** One method with a stable argument, called through `self:`; our rows go above the menu's own buttons, which move down by their height, and the menu grows by exactly that (below them, the Abandon row's Yes / No popout, `AbandonConfirmWindow`, opened over our rows and its Yes opened the Field Kit: bez-5c1r). Then the whole menu moves up as far as it takes to keep that popout on the screen, and in from the sides (`TrackerKeepOnScreen`): the tracker places its menu at the pointer without a look at the edge, and our rows pushed Yes below it (#4980). Nothing of Carbine's is redirected. |
 | The objective tracker's add-on sections: `ObjectiveTracker_RequestParent`, `ObjectiveTrackerLoaded(wndForm)`, `ObjectiveTracker_NewAddOn` / `_UpdateAddOn` with `strAddon`, `strIcon`, `strDefaultSort`, `bNoBtn`, `bShow`, `strText`; sections sorted by their window's `GetData()` | `docs/community/lua-api/events/O.md` (ObjectiveTracker_NewAddOn), `addons/ObjectiveTracker.md`; used by ContractTracker, PublicEventTracker, ChallengeTracker, PathTracker, Navpoints and QuestTracker itself | **Used** for the known issues of the tracked quests, a section of its own shown only when there are any. It is the supported way, but adds a section, not entries on a quest's row. |
 | An event the tracker raises when it draws a quest or objective | QuestTracker fires only `ObjectiveTracker_*`, `ZoneMap_OpenMapToQuest`, `GenericEvent_QuestLink`, `ShowQuestLog`, `Tutorial_ShowCallout` | None exists. |
 | Objectives' own menu | `OnQuestObjectiveHintArrow` ignores the mouse button; objective rows (`QuestObjectiveItem`) have no menu | None: each unfinished step gets a "Why?" entry in its quest's menu instead, and the Quests page has per-step buttons. |
@@ -561,7 +561,7 @@ page's own explanation stays where it was, the line under its title (`QuestsHint
   bits, a power of two and holding each frame; every tooltip `TooltipType="OnCursor"`, also those
   the Lua sets; and, with `lua5.1` and `luac5.1` installed (skipped otherwise, with a notice), `addons/test/field_kit_test.lua`: the add-on's logic
   against stand-ins for the client (the Quests page, the hooks against stand-ins of QuestTracker and
-  ContextMenuPlayer, the retest queue, the link's start and join, the title logo shown while
+  ContextMenuPlayer, the tracker's menu and its Abandon question inside the screen at several sizes, the retest queue, the link's start and join, the title logo shown while
   `IsSpriteLoaded` is still false, errors caught, shown, sent or kept). The stand-ins are as strict as
   the client where it matters: `FindChild` finds only what `FieldKit.xml` gives a window (else nil);
   the channel is a userdata whose `SendMessage` gives 0 while it is not ready or for text that fails
@@ -629,13 +629,15 @@ The title logo, tooltips, the quest tracker, why, known issues and fixes to chec
     Quests, Report a bug. (The left and right tab ends use the stock left/right art; note if the
     middle art looks wrong at either end.)
 14. **The tracker menu.** Track Reporting for Duty (3480), add it with `/c quest add 3480`. Right-click
-    it in the quest tracker: under the game's own entries there are *Why? (this quest)* (or *Why
+    it in the quest tracker: above the game's own entries there are *Why? (this quest)* (or *Why
     isn't this working?* if it fits), *Report a problem* and *Why? <step>* for each unfinished step,
     in the same font, height and column as the game's own entries; the menu is exactly tall enough
     for them, the last one fully visible, and no text runs past the menu's edges; hovering an entry
     shows its whole text. Each opens the Field Kit: why on the Quests page, the bug report straight at your words
     with the quest and step on the review page. The game's own entries (Hide, Abandon, Share)
-    still work.
+    still work. Move the tracker so that the quest is at the bottom of the screen, then to the left edge, and
+    once more at another interface scale: the menu opens inside the screen, and *Abandon* shows its question with
+    *Yes* in reach, which abandons the quest.
 15. **Why, step by step.** On the Quests page, right-click the quest: a menu like the tracker's opens
     at the pointer with the same entries (*Why? (this quest)*, *Report a problem*, *Why? <step>*),
     also before the Field Kit is connected; Esc or a click elsewhere closes it. Click the quest: each step says what it counts, how
