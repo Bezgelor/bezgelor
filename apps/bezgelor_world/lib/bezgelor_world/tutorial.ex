@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Tutorial do
       from movement, `BezgelorWorld.Zone.PassThrough`) gives its Primal Power
       buff; "accept the quest from the guide" is done by coming within the
       client's dialog range (6 units) of the guide, whom the client can't
-      talk to then; the Eldan Defense Construct
+      talk to then, or by going on past her into the first area of the quest
+      she gives; the Eldan Defense Construct
       appears when the player reaches its platform; the sim-mines credit the
       objective whose data the table has wrong.
     * **Departure**: a Departures Terminal, once the briefing is done, takes
@@ -536,20 +537,40 @@ defmodule BezgelorWorld.Tutorial do
   Face of the Enemy or later), she has no activate spell, and a SucceedCSI
   objective gives a unit nothing to use, so a right-click on her sends nothing
   (`BezgelorWorld.Quest.ClientActivation`).
+
+  A player who runs past the guide into the first marked area of The Face of the Enemy has the step done too: that
+  quest would not count what they fight there, and the lane's other guide stands at its far end (#5057).
   """
   @spec guide(map(), map(), [map()], quests()) :: [tuple()]
   def guide(spec, player, units, quests) do
     f = side(spec, player)
 
     with true <- state(quests, f.quests.meet_guide) == @accepted,
-         %{creature_id: id} <-
-           Enum.find(units, &(&1.creature_id in f.guide and distance(player.position, &1.position) <= @talk_range)) do
+         id when is_integer(id) <- met_guide(f, player, units) || passed_guide(f, player) do
       [
-        {:log, :info, "[Tutorial] #{player.name} reached the guide #{id}"},
+        {:log, :info, "[Tutorial] #{player.name} reached the guide #{id}, or went on past her"},
         {:quest_objective, player.guid, @succeed_csi, id, 1}
       ]
     else
       _ -> []
+    end
+  end
+
+  defp met_guide(f, player, units) do
+    Enum.find_value(units, fn unit ->
+      if unit.creature_id in f.guide and distance(player.position, unit.position) <= @talk_range,
+        do: unit.creature_id
+    end)
+  end
+
+  # The guide the step names, once the player is in the area of the combat quest's first objective.
+  defp passed_guide(f, player) do
+    with {:ok, %{objectives: [%{locations: [id | _]} | _]}} <- Info.get(f.quests.combat),
+         {:ok, area} <- BezgelorData.Store.get_world_location(id),
+         true <- distance(player.position, {area.position0, area.position1, area.position2}) <= area.radius do
+      hd(f.guide)
+    else
+      _ -> nil
     end
   end
 
