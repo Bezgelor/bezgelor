@@ -6708,6 +6708,19 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   unit do to a player. Where: `BezgelorWorld.Scripts.DustDevils`; checked by
   `test/bezgelor_world/scripts/dust_devils_test.exs`. Status: designed.
 
+- **The spotlights of Limelight burn who stays in them** (Creature2 39102, "Department Spotlight - Laser Sentry", four in
+  Department YYZ of the Fist of Azrion and four in the Widowmaker's, quests 7689 and 8103, GitHub #4386). The client's
+  tables: Spell4 41267 "Q7689 Q8103 - Sentry Laser Fire" casts for 1.5 s, covers 8 m (TelegraphDamage 2444), knocks down for
+  3 s and takes 30% of the target's health and 350 more from a player who has not hacked all three boards of 7689
+  (prerequisite 22122); its DespawnUnit row takes the caster away 2 s later. That row is on the caster, and no gun stands in
+  either room in the captures, so the light itself casts. Ours: a light sees a living player within those 8 m who is not on the
+  loading screen, of either side; it stands still and turns red from then on, as the lights of Crimson Isle do in a
+  recording (the same model); it comes back after the respawn time of its rank; a player whose three boards are hacked is
+  neither looked for nor hurt, also an Exile with 8103, which the prerequisite does not name. One hacked board does not put
+  out the light round it: the prerequisite asks for the whole step. Where: `Scripts.LimelightSpotlights`; checked by
+  `test/bezgelor_world/scripts/limelight_spotlights_test.exs`. Status: reference (the spell and its numbers), derived (who
+  casts it), designed (who is seen, the red light, the return, the Exiles' share).
+
 - **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
   meter refills at the surface (`Zone.Breath`, `BezgelorCore.Breath`; research:
   `docs/research/2026-12-14-breath-under-water.md`). The client fixes the shape
