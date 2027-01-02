@@ -246,6 +246,9 @@ defmodule BezgelorPortalWeb.Router do
       live "/duels", DuelsLive, :index
       live "/bots", BotsLive, :index
 
+      # Keys for programs that read this server's data
+      live "/api-keys", ApiKeysLive, :index
+
       # Guilds: list, roster, bank, logs, GM actions
       live "/guilds", GuildsLive, :index
       live "/guilds/:id", GuildDetailLive, :show

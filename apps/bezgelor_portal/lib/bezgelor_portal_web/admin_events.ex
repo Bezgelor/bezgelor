@@ -51,6 +51,13 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "log_out" => "bots.manage",
       "revoke" => "bots.manage"
     },
+    Admin.ApiKeysLive => %{
+      "check" => :open,
+      "hide_key" => :open,
+      "make" => "api_keys.manage",
+      "replace" => "api_keys.manage",
+      "revoke" => "api_keys.manage"
+    },
     Admin.CharacterDetailLive => %{
       "change_tab" => :open,
       "show_level_modal" => :open,

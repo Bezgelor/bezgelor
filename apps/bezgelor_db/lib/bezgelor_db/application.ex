@@ -22,7 +22,9 @@ defmodule BezgelorDb.Application do
       # What characters wear, in memory
       BezgelorDb.WornCache,
       # The bots' names, in memory: every name sent to a client is looked up there
-      BezgelorDb.BotNames
+      BezgelorDb.BotNames,
+      # The API keys that work, in memory: requests are checked there
+      BezgelorDb.ApiKeys
     ]
 
     # Per-character write-behind, after the Repo: it stops first and writes what is queued.
