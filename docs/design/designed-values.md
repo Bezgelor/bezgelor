@@ -6899,6 +6899,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+- **What counts as a CC Break** (2026-12-31), for Bust Out, Quick Dodge, Breakaway and Bust and Move ("Performing a CC
+  Break ...", proc trigger 153): the cast of a class CC break (Spell4Group 623), with or without a crowd control to
+  break, and the dive that ends a knockdown (Spell4 28770 to 28773, GameFormula 477 to 480, whose one row is a
+  CCStateBreak of Knockdown). Basis: 23 Quick Dodge procs (60728) in the retail logs. 14 came in the same millisecond as
+  Calm's shield heal, 5 of them on a Medic with no crowd control. 5 came as a Knockdown ended, with no Calm, 988 to
+  2331 ms after it had landed: all past the 900 ms before which the client offers no dive (GameFormula 614). How long the
+  same spells held others does not show that these ended early: others lasted 1.5 to 2.7 s, but one Nightmare Ripple held a
+  Stalker 913 ms, and the Warrior's Charge among the 5 lasted 1533 ms, longer than its usual 0.5 s. 4 show neither. A
+  Knockdown that ran its 0.5 s gave none. The logs hold no casts, so that the 5 were dives is derived; that the other
+  three AMPs follow is derived from the shared trigger. Also counted (2027-01-01): a spell the
+  player presses that breaks a crowd control on the player by a CCStateBreak row of its own (Urgency and Phase Shift from
+  Tier 4, Projected Spirit's Tier 8, the Soldier's Clear the Lines, the Panic Button and Break Free gadgets). The group
+  alone cannot be the condition, since the dives are not in it. So three things are counted: the group, the dives, and a
+  pressed spell with a row that breaks crowd control. Void Slip's exit (58429) counts because retail's group lists it; it
+  has no break row. Retail may have left the spells outside the group out on purpose, and no source decides it. For
+  counting them: Phase Shift's tooltip reads "Break free from all CC effects" (506208), word for word Shockwave's, which
+  is in the group; no recording has one of these with an AMP. Ours: only a press counts, once a cast, so a proc that breaks
+  a state does not (the Steadfast rune does on every dash, which would give Breakaway's Dash Token back every time).
+  Not counted, for want of evidence either way: Extricate's break on allies, breaking out of a stun by keys, and
+  destroying a tether's anchor. Before, a dive counted for none of the four.
+  With Breakaway every dive now gives its Dash Token back: its row (93823) allows 1,000 times in 5 s, and the server
+  reads that number as the allowed count. Where: `zone/instance.ex` `cast_procs/3`, `zone/mobility.ex`
+  `knockdown_dive?/1`, `spell/procs.ex` `breaks_own_cc?/1`. Status: derived, designed (only a press counts).
+
 ## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
 
 - **The SuperMall is the live event `supermall`, off by default.** Its world (3094) and public event 679 belong to it; Winterfest keeps the cities, the holiday dailies and the bags. Provenance derived, basis `designed_live_events.json`. No calendar rule switches it on; it is on by `LIVE_EVENTS`, a GM's `/c holiday supermall on`, or a calendar rule added later. Opening it later is a data edit and a restart, or the GM command live.
