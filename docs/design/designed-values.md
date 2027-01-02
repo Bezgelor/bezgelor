@@ -3770,6 +3770,19 @@ Within each area the most gameplay-relevant entries come first.
   ServerSpellGo with its duration and kept as an aura that goes when the
   shield is used up. Where: `spell/support_effects.ex`, `zone/instance.ex`
   `{:consume_absorb, ...}`. Status: designed.
+- **An Engineer's bots and an Esper's Geist are in a cluster with their owner** (2026-12-31). A unit frame that draws the
+  units of the player's cluster (Lua `Unit:GetClusterUnits()`) shows them under the player, with their health. The server
+  creates such a pet (`hurtable?/1`) with its owner's guid as cluster id, and the own unit of an Engineer or an Esper with
+  the same id on their own client. The stock frame (`TargetFrame.lua`) has the code to draw a cluster, but collects its
+  units only where its option `bDrawClusters` is not true, which is the focus frame alone; so the stock player frame does
+  not show them, and frames of other add-ons do. Basis: the client's create of a unit, which joins it to the cluster
+  named by the 32-bit value of the type 1 "UnknownC8" structure (0x140457e93, 0x14045ad90; keyed with the unit's
+  faction2); in the client, `GetClusterUnits()` of the Engineer returned both bots with their health. Which units retail
+  put in a cluster is not known: no capture was found. Side effects: a unit in a cluster takes another death animation
+  (0x14046e667: 1547 for 165 in the usual pose), which is why the other classes have none; others who target one of an
+  Engineer's two bots may see the other bot under it. Known gap: in a match the player has its team's faction and the bots
+  are made with that, while the player's cluster keeps the faction of the map entry, so the bots are missing from it where
+  the two differ. Where: `zone/pets.ex` `summon/3`, `BezgelorProtocol.MapEntry.cluster_id/1`. Status: designed.
 - **Engineer bots attack with their own pet spells:** a bot has no
   Creature2ModelInfo, so no model auto-attack; the summoning spell's bot name
   ("Pet Summon - Artillery Bot - ...") finds "Engineer - Pet - Artillery Bot -

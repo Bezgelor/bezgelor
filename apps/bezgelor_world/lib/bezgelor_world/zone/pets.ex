@@ -61,6 +61,11 @@ defmodule BezgelorWorld.Zone.Pets do
       hidden, then ServerPetDespawned, then slot 1; a replaced bot's bars are hidden and shown
       again. Designed: with one of two bots gone only its slot is hidden and slot 1 names the
       other; the next bot takes the free slot; a third has no Dismiss bar.
+    * **Pet frames** (designed): a unit frame that draws the units of the player's cluster (Lua
+      Unit:GetClusterUnits) shows the pets in it, with their health. A pet that can be hurt (`hurtable?/1`) is
+      created in its owner's cluster (`:cluster_id`, the owner's guid), as is an Engineer's or an Esper's own unit on
+      their own client (`MapEntry.cluster_id/1`). The client keys a cluster by that id and the unit's faction2, so
+      both must be the same. (The stock player frame has code for clusters, but its `bDrawClusters` option skips it.)
     * **Orders** (the bots only), from the bars' buttons and `Pet_SetStance`:
         * A pet command button (shortcut type 11: ClientPetCommand; type 12: ClientPetBarCommand)
           sends the bar's slot and the button's index; the command is the button's object in
@@ -291,6 +296,9 @@ defmodule BezgelorWorld.Zone.Pets do
         if bot?(pet),
           do: Map.put(pet, :dismiss_slot, Enum.find(@dismiss_slots, &(bar_unit(info, &1) == nil))),
           else: pet
+
+      # In its owner's cluster, for the unit frames that draw one (the moduledoc's "Pet frames").
+      pet = if hurtable?(pet), do: Map.put(pet, :cluster_id, owner), else: pet
 
       # It arrives facing its owner's way.
       rotation = {yaw(entity), 0.0, 0.0}

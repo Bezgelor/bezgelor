@@ -282,6 +282,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             # UnknownC8 type 1's 18-bit value, which the client keeps at unit+0x140 and matches
             # against TargetGroups of type 9 (0: the structure is of type 0; BezgelorData.UnitNameGroups)
             unit_name_id: 0,
+            # UnknownC8 type 1's 32-bit value: units created with the same value and the same faction2 are one
+            # cluster to the client (Lua Unit:GetClusterUnits); 0: none
+            cluster_id: 0,
             # Mount entity model fields (type = 7): UnitVehicle id, owner unit id
             # and passengers (%{seat_type, seat_position, unit_id})
             unit_vehicle_id: 0,
@@ -358,6 +361,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           quest_checklist_idx: non_neg_integer(),
           active_prop_id: non_neg_integer(),
           unit_name_id: non_neg_integer(),
+          cluster_id: non_neg_integer(),
           # Common fields
           create_flags: non_neg_integer(),
           stats: [stat()],
@@ -424,10 +428,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # WorldPlacement: type 1 (ActivePropId 64 bits, SocketId 14 bits) for a unit bound to a
       # prop of the client's own world, else type 0 and a false bool
       |> write_world_placement(packet)
-      # UnknownC8: type 1 (a 32-bit value, kept at unit+0x138, and an 18-bit one, kept at unit+0x140)
-      # where the packet has a unit name id (`from_creature/1`: BezgelorData.UnitNameGroups.name_id/1),
-      # else type 0 and a false bool
-      |> write_unknown_c8(packet.unit_name_id)
+      # UnknownC8: type 1 (the cluster id, kept with the faction at unit+0x138, and an 18-bit value, kept at
+      # unit+0x140) where the packet has a cluster id or a unit name id (`from_creature/1`:
+      # BezgelorData.UnitNameGroups.name_id/1), else type 0 and a false bool
+      |> write_unknown_c8(packet.cluster_id, packet.unit_name_id)
       # MiniMapMarker (14 bits)
       |> PacketWriter.write_bits(0, 14)
       # DisplayInfo (17 bits); one the client does not have would stop its game for an error report
@@ -446,14 +450,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # bits (0x140080e80) and stores the second at unit+0x140 (0x140456960), where a type 9 TargetGroup
   # is matched (0x1403b4960). The first stays 0: it is the value type 15 objectives match at
   # unit+0x138, and a non-zero one also registers the unit under it (0x14045ad90).
-  defp write_unknown_c8(writer, id) when is_integer(id) and id > 0 do
+  defp write_unknown_c8(writer, cluster_id, name_id) when cluster_id > 0 or name_id > 0 do
     writer
     |> PacketWriter.write_bits(1, 2)
-    |> PacketWriter.write_bits(0, 32)
-    |> PacketWriter.write_bits(id, 18)
+    |> PacketWriter.write_bits(cluster_id, 32)
+    |> PacketWriter.write_bits(name_id, 18)
   end
 
-  defp write_unknown_c8(writer, _id) do
+  defp write_unknown_c8(writer, _cluster_id, _name_id) do
     writer
     |> PacketWriter.write_bits(0, 2)
     |> PacketWriter.write_bits(0, 1)
@@ -948,6 +952,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       class: character.class || 1,
       sex: character.sex || 0,
       group_id: 0,
+      cluster_id: Map.get(spawn, :cluster_id, 0),
       bones: bones,
       title: Map.get(character, :title) || 0,
       guild_name: guild_name,
@@ -1420,6 +1425,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       active_prop_id: spawn_def[:active_prop_id] || 0,
       socket_id: spawn_def[:socket_id] || 0,
       unit_name_id: BezgelorData.UnitNameGroups.name_id(creature_id),
+      # (a bot or a Geist is in its owner's cluster, BezgelorWorld.Zone.Pets)
+      cluster_id: get_in(spawn_def, [:pet, :cluster_id]) || 0,
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
       create_flags: creature_create_flags(spawn_def) + stealth_flag(creature_id),
