@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Loot.Roller do
       (`Loot.boss_items/1`) gives as many pieces as its tier does, and when that
       is none, one with the realm gear multiplier as its chance, from that list
       by the recorded counts. A boss of a veteran dungeon gives none: each player
-      has an item of the dungeon's own instead (`own/3`);
+      has an item of the dungeon's own instead (`own/3`). A boss of a veteran adventure gives none: the adventure's
+      own come from its stages (`stage/4`), and in Bay of Betrayal from its fights;
     * **housing decor**, in the recorded proportion to gear: of the open world's list,
       and of a boss's own (`BezgelorWorld.Loot.DecorFinds`);
     * **path resources**: the Settler hub resource items (PathSettlerHub
@@ -38,7 +39,7 @@ defmodule BezgelorWorld.Loot.Roller do
   Quest items aren't rolled here: `BezgelorWorld.Zone.PlayerQuests.quest_drops/2`.
   """
 
-  alias BezgelorData.{DungeonLoot, Loot, ScaledItems}
+  alias BezgelorData.{AdventureLoot, DungeonLoot, Loot, ScaledItems}
   alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
 
   # The lowest quality of the gear pool (Good).
@@ -63,6 +64,8 @@ defmodule BezgelorWorld.Loot.Roller do
             | :decor
             | :fabkit
             | :personal
+            | :stage
+            | :medal
         }
 
   @doc """
@@ -125,6 +128,37 @@ defmodule BezgelorWorld.Loot.Roller do
     else
       _ -> []
     end
+  end
+
+  @doc """
+  The gear a won stage of the veteran adventure in `world` gives its group, to be shared by its loot rules: as many pieces as
+  a group's boss (two, and as often as not a third), of the adventure's own items (`BezgelorData.AdventureLoot`).
+  """
+  @spec stage(term(), [Loot.looter()], map(), (-> float())) :: [drop()]
+  def stage(world, looters, config, rand) do
+    tier = Config.tier(config, :group_boss)
+    gm = config |> Map.get(:multipliers, %{}) |> Map.get(:gear, 1.0)
+    adventure_items(world, length(qualities(tier, gm, rand)), looters, rand, :stage)
+  end
+
+  @doc """
+  The gear a finished veteran adventure gives its group for the medal (0 none, 1 bronze, 2 silver, 3 gold), beside
+  `stage/4`'s and shared alike: one piece for each step.
+  """
+  @spec adventure_medal(term(), 0..3, [Loot.looter()], (-> float())) :: [drop()]
+  def adventure_medal(world, medal, looters, rand) when medal in 0..3, do: adventure_items(world, medal, looters, rand, :medal)
+
+  # For each piece one of the looters (those who can roll) is drawn, then one item that they can equip, each as likely. So
+  # somebody can always wear a piece, and an item can come twice.
+  defp adventure_items(world, pieces, looters, rand, source) do
+    looters = Enum.reject(looters, &is_nil/1)
+
+    for _ <- List.duplicate(nil, pieces),
+        looters != [],
+        items = AdventureLoot.items_for(world, pick(looters, rand)),
+        items != [],
+        item = pick(items, rand),
+        do: item_drop(%{id: item.id, q: item.quality_id}, 1, source)
   end
 
   # -- credits ----------------------------------------------------------------------
@@ -240,8 +274,29 @@ defmodule BezgelorWorld.Loot.Roller do
   defp gear(%Profile{dungeon: world}, _config, _tier, _m, _classes, _rand) when world != nil,
     do: []
 
+  # A fight of a veteran adventure: none, or as many pieces as its tier rolls, of the adventure's own.
+  defp gear(%Profile{adventure: world} = profile, _config, tier, m, classes, rand) when world != nil do
+    if AdventureLoot.from_fight?(world, profile.creature_id),
+      do: adventure_items(world, length(qualities(tier, Map.get(m, :gear, 1.0), rand)), classes, rand, :gear),
+      else: []
+  end
+
   defp gear(profile, config, tier, m, classes, rand) do
     gm = Map.get(m, :gear, 1.0)
+    pieces = qualities(tier, gm, rand)
+    list = Loot.boss_items(profile.creature_id)
+    # (a boss with a list of its own: when the tier gives no piece, one with the realm gear multiplier as its chance; the
+    # quality stands for a looter who can use none of the list)
+    pieces = if pieces == [] and list != [] and chance?(gm, rand), do: [3], else: pieces
+
+    for quality <- pieces,
+        item = piece(list, profile, quality, config, classes, rand),
+        item != nil,
+        do: item_drop(item, 1, :gear)
+  end
+
+  # The pieces of gear a tier gives, by their quality: those rolled, then the guaranteed ones.
+  defp qualities(tier, gm, rand) do
     rolls = Map.get(tier, :gear_rolls, 0)
     bands = Map.get(tier, :gear, [])
 
@@ -255,16 +310,7 @@ defmodule BezgelorWorld.Loot.Roller do
       for _ <- List.duplicate(nil, Map.get(tier, :gear_guaranteed, 0)),
           do: weighted(Map.get(tier, :gear_weights, []), rand)
 
-    list = Loot.boss_items(profile.creature_id)
-    pieces = Enum.reject(rolled ++ guaranteed, &is_nil/1)
-    # (a boss with a list of its own: when the tier gives no piece, one with the realm gear multiplier as its chance; the
-    # quality stands for a looter who can use none of the list)
-    pieces = if pieces == [] and list != [] and chance?(gm, rand), do: [3], else: pieces
-
-    for quality <- pieces,
-        item = piece(list, profile, quality, config, classes, rand),
-        item != nil,
-        do: item_drop(item, 1, :gear)
+    Enum.reject(rolled ++ guaranteed, &is_nil/1)
   end
 
   @doc """

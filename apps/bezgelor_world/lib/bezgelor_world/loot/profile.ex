@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Loot.Profile do
   (`BezgelorWorld.Loot.Config`) and whether the first attacker tags it. `place` is
   where it is killed (`BezgelorWorld.Loot.Place`), which caps its gear's item level. `dungeon` is the
   world of the dungeon whose own items it gives each player in place of world gear
-  (`BezgelorData.DungeonLoot`), nil for every other creature.
+  (`BezgelorData.DungeonLoot`), nil for every other creature. `adventure` is the
+  world of the veteran adventure it is a fight of (`Place.adventure_fight/3`), nil for every other creature.
 
   ## Difficulty rows
 
@@ -45,7 +46,8 @@ defmodule BezgelorWorld.Loot.Profile do
             body: nil,
             hard_tag: false,
             place: :world,
-            dungeon: nil
+            dungeon: nil,
+            adventure: nil
 
   @type t :: %__MODULE__{}
 

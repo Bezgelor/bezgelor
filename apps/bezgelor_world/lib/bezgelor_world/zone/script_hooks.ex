@@ -2499,6 +2499,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # `{:adventure_gear, who, stage}`: the players won a stage of the adventure that is no public event; nothing on normal
+  # difficulty (`Zone.Loot.stage_won/3`; the control points of `BezgelorWorld.Scripts.WarOfTheWilds`).
+  defp apply_action(state, key, {:adventure_gear, who, stage}, _e) do
+    if BezgelorWorld.Loot.Place.veteran_adventure(state.zone_id, get_in(state, [:zone_data, :instance])),
+      do: BezgelorWorld.Zone.Loot.stage_won(state, stage, units(state, key, who)),
+      else: state
+  end
+
   # `{:give_item, player, item_id, count}`: into the player's bags, as a GiveItemToPlayer effect would
   # (the dig of a proximity hazard: `BezgelorWorld.Scripts.ProximityDig`).
   defp apply_action(state, key, {:give_item, player, item_id, count}, effect),

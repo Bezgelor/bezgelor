@@ -1147,6 +1147,8 @@ Pounder), Protostar (Hackerbot, Hammerbots), Thermock police and citizens
   Achievements: under 60 minutes, no team deaths, take down each major gang, win
   each minor gang; titles "Don" (veteran gold), "The Street Rat" (reference, [ACH]).
   Achievement category 82 (derived).
+- On the server a round or the finale won on veteran gives the group two or three of the adventure's own items,
+  the medal one to three more, and bosses give no gear (`docs/design/designed-values.md`, "Loot").
 
 ## Implementation status (2026-10-13)
 

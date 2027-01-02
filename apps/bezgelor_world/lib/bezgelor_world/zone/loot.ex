@@ -334,11 +334,13 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp placed(%Profile{creature_id: id} = profile, state) do
     world = Map.get(state, :zone_id)
+    instance = get_in(state, [:zone_data, :instance])
 
     %{
       profile
-      | place: Place.of_kill(world, get_in(state, [:zone_data, :instance]), profile),
-        dungeon: if(DungeonLoot.boss?(world, id), do: world)
+      | place: Place.of_kill(world, instance, profile),
+        dungeon: if(DungeonLoot.boss?(world, id), do: world),
+        adventure: Place.adventure_fight(world, instance, profile)
     }
   end
 
@@ -547,6 +549,59 @@ defmodule BezgelorWorld.Zone.Loot do
     else
       _ -> false
     end
+  end
+
+  @doc """
+  The players `guids` won a stage of a veteran adventure: its gear (`Roller.stage/4`) drops once for their group, which shares
+  it by its loot rules. It lies beside the player who has the most of the others near. Of players in several parties the
+  largest one gets it. `stage` is its public event, or a name when it is none (`{:adventure_gear, who, stage}` of a script).
+  """
+  @spec stage_won(map(), non_neg_integer() | String.t(), [non_neg_integer()]) :: map()
+  def stage_won(state, stage, guids),
+    do: adventure_gear(state, guids, "Stage #{stage}", &Roller.stage(state.zone_id, &1, &2, Seed.rand({:stage, stage})))
+
+  @doc "The players `guids` finished a veteran adventure with `medal` (0 to 3): its gear drops as a stage's does (`stage_won/3`)."
+  @spec adventure_medal(map(), [non_neg_integer()], 0..3) :: map()
+  def adventure_medal(state, guids, medal) do
+    rand = Seed.rand({:adventure_medal, state.zone_id})
+    adventure_gear(state, guids, "Medal #{medal}", fn looters, _config -> Roller.adventure_medal(state.zone_id, medal, looters, rand) end)
+  end
+
+  # `roll` gives the drops for the looters, with the config.
+  defp adventure_gear(state, guids, name, roll) do
+    config = Config.get()
+
+    with [_ | _] = present <- standing(state, guids),
+         source = beside(present, config),
+         [_ | _] = parties <- parties(state, %{hard_tag: false}, nil, Enum.map(present, & &1.guid), source.position, config) do
+      party = Enum.max_by(parties, &length(&1.members))
+      drops = roll.(for(guid <- party.members, do: looter(state, guid)), config)
+      profile = %{tier: :adventure, creature_id: 0, name: name, level: 50}
+      place_drops(state, party, drops, source, config, profile)
+    else
+      _ -> state
+    end
+  rescue
+    error ->
+      Logger.warning("[Loot] The loot of #{name} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
+      state
+  end
+
+  # Those of the players who are here, the living ones when there are any.
+  defp standing(state, guids) do
+    here = for guid <- Enum.sort(guids), is_map_key(state.player_info, guid), %Entity{} = e <- [state.entities[guid]], do: e
+
+    case Enum.filter(here, &((&1.health || 0) > 0)) do
+      [] -> here
+      living -> living
+    end
+  end
+
+  # Where the gear lies, and the unit it comes from: a player, since the client is told a unit it has.
+  defp beside(present, config) do
+    near = fn a -> Enum.count(present, &(distance(&1.position, a.position) <= config.group_range)) end
+    player = Enum.max_by(present, near)
+    %{guid: player.guid, creature_id: 0, position: player.position}
   end
 
   @doc """

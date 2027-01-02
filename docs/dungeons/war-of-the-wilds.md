@@ -467,6 +467,9 @@ Skeech army grows with captured totems (reference, [AW]).
   kills and 13/13 totems plus 1 or 2 optionals ([OC]).
 - "+1 epic drop for Gold Rank" (reference, https://forum.lowyat.net/topic/3279102).
   Achievement category 88 (derived).
+- On the server a veteran group gets two or three of the adventure's own items the first time it holds 3, 7 and 11 control
+  points, as a recording shows (https://www.youtube.com/watch?v=EzGrs6XBaJQ), and one to three for the medal; bosses give no gear
+  (`docs/design/designed-values.md`, "Loot").
 
 ## What the client's own HUD and spells add (derived, 2026-10-13)
 
@@ -500,7 +503,7 @@ Built to **Level 2** (`docs/research/2026-10-13-war-of-the-wilds.md`; client tes
 | The five champions (ten classes, two skins): kits, healing, roaming, Request Assistance, respawn | 2 | the heals and the roaming are scripted guesses; several class spells are not built (#315) |
 | The three shrine bosses, the Chieftain (Dark Energy by level), the Giant Totems and the Queen | 2 | boss mechanics beyond the ability lists (#316) |
 | The strategy objectives (events 175 / 176), Request Assistance (165), the medals (5228-5230) | 2 | the order and timing are a union of two sources; the carriers are a guess (#314) |
-| Loot (group boss tier on the bosses) | 1 | no adventure reward table exists in the client (#217, #317) |
+| Loot (group boss tier on the bosses; veteran gear for 3, 7 and 11 control points and the medal) | 1 | no adventure reward table exists in the client (#217, #317) |
 | Veteran | 2 | health from the archived veteran pages; the Exile-named champions use the Dominion-named pages for what was not archived |
 
 Not built (labelled in the data, filed): the rookie challenge (5185), achievements (category 88), the "+1 epic drop for Gold" reward, the hub, the ending

@@ -7534,7 +7534,7 @@ table or NF data has drop rates) and **to tune**.
   `build_gear`; `Loot.Config` `gear_level_band`, `gear_widen`. Status:
   derived (pool) / designed (band).
 - **The highest item level of that gear depends on the place**: 54 from ordinary creatures, in the open world and in
-  instances alike, and from events, challenges and discoveries; 70 from an adventure's bosses, with the rival teams and
+  instances alike, and from events, challenges and discoveries; 70 from a normal adventure's bosses, with the rival teams and
   the three group minibosses of Bay of Betrayal; 80 from a dungeon's; no limit in raids and at Prime levels. An expedition's bosses and
   the world bosses without a list of their own count as ordinary creatures, and so do the champions of War of the Wilds.
   The archive's pages of Metal Maw, Kraggar, Grendelus, King Honeygrave, Metal Maw Prime and Zoetic name gear of the boss's
@@ -7545,7 +7545,7 @@ table or NF data has drop rates) and **to tune**.
   list's highest item level. A quality with no piece so low gives one of the next below (legendary begins at 56). Characters keep what they have. Basis: on the archived
   Jabbithole pages of 5,275 creatures the pool's level 50 pieces are recorded only at 50 (green), 52 (blue) and 54
   (purple), but for one green piece of 56 on one page (`redmoon-brute-2`); what dropped above came from the bosses' own lists, 68 and 70 in adventures, 78 and 80 in dungeons, 96 to
-  120 in raids. Those lists are not in the server yet; until then the bosses draw from the pool up to the same level.
+  120 in raids. Only the veteran adventures' lists are in the server (the next entry); until then the other bosses draw from the pool up to the same level.
   The archive shows no drop of a Prime level. Three ordinary kinds of The Defile and Blighthaven (Collegium
   Researcher, Collegium Analyst, Nursery Defender) are recorded with seven pieces of 68 and 78 that carry an imbuement;
   each of them keeps its own (`Loot.Place.recorded/1`). The Apprentice Researcher is recorded with three (41078, 41207,
@@ -7632,6 +7632,48 @@ table or NF data has drop rates) and **to tune**.
   `CreatureCombat.shared_fight?/2`. Status: reference (80, the
   accessories' dungeon, the bosses the recordings show), derived (the item sources), designed (the other bosses, equal
   chances, 80 at every Prime level, who took part).
+- **A won stage of a veteran adventure gives the group two items of the adventure's own, and as often as not a third; its
+  bosses give no gear** (2026-12-30, issue 3782). The group shares them by its loot rules. Money, junk, materials, signs
+  and decor stay with the bosses; normal difficulty, ordinary creatures and The Hycrest Insurrection (no such items were
+  found for it) stay as they were.
+  - *From stages, not from bosses.* Jabbithole's archive, read through [Datacube](https://datacube.nexus), has 22,266
+    drops of these items in the four older adventures. All but 102 are of an invisible unit of the adventure ("Invisible
+    Loot Unit"); the 102 are three items of the Siege's two Warbots. The other bosses looked up have signs, cloth and junk
+    there, or nothing. The patch notes of 16 July 2014 name "reward points" in adventures that give their items when completed.
+    That these are the ends of the stages is our reading: in the Malgrave Trail and Crimelords the units stood where stages
+    end, in the Siege mostly at the base; in War of the Wilds they are spread over the map, as its control points are.
+  - *What a stage is.* The Siege's five rounds, the Malgrave Trail's five destinations, Crimelords' six rounds and its
+    finale; not introductions, votes, road events, camps or the missions between rounds. Bay of
+    Betrayal pays once, for the victory: its unit stood in Calidor's room.
+  - *War of the Wilds pays when the group first holds 3, 7 and 11 control points*, and nothing for the victory. A recording
+    of a veteran gold run (https://www.youtube.com/watch?v=EzGrs6XBaJQ) shows a roll for one of its items the moment the
+    count becomes 3 (3:08), 7 (13:52) and 11 (24:21), the Caretaker speaking each time. At the end one more of its items is
+    rolled for; whether it was the victory's or the medal's cannot be seen, and we take it for the medal's. It is one run, of
+    before the 2015 change. That a control point lost and retaken pays nothing more is ours.
+  - *Bay of Betrayal's fights.* Creatures and the rival teams are recorded with its items too. The rival teams and the group
+    minibosses keep the chance of gear they had, and it is now one of these; Calidor's are the victory's. The adventure
+    has no normal version and gives them however it was entered.
+  - *How many.* The notes give "at least 2" on normal difficulty; no number was found for veteran. Ours is what an
+    adventure's boss gave until now. The recording shows one item each time, with the older items.
+  - *Which items.* 299, all blue: 240 of item level 68 and 70 in the four older adventures, 59 of 70 in Bay of Betrayal. They
+    are unbroken runs of Item2 ids. 216 are recorded in their adventure; the other 83 lie in the same runs, and we give
+    them to it. The older versions of 2014, some purple, are left out: the update of 3 February 2015 changed the rewards.
+    The Malgrave Trail has no sword, so a Warrior gets other gear there.
+  - *Who gets which.* For each piece one of the group's members near it is drawn, then one item that their class can equip,
+    each as likely. The classes of a kind of gear are read from the gear pool above.
+  - *Each member's open-world item* for a stage (a chance by their medal tier) is gone: the group has the adventure's own.
+    What is no stage still gives it.
+
+  Where: `BezgelorData.AdventureLoot`, `Loot.Roller.stage/4`, `Loot.Place.adventure_fight/3`, `Zone.Loot.stage_won/3`. Status: reference
+  (which items, that bosses give none, War of the Wilds' three numbers), designed (the other stages, two or three, equal chances, the 83).
+- **The medal of a veteran adventure gives the group more of the adventure's own items: one for bronze, two for silver, three
+  for gold** (2026-12-30, issue 3782), beside the last stage's and drawn as those are. It takes the place of each member's
+  open-world item, which silver gave one time in four and gold always; money and experience stay. Basis: the patch notes
+  of 16 July 2014 give no, one, two and three more rolls on the list of the whole instance. They speak of dungeons and
+  adventures together, though their "final boss" fits a dungeon better; an article on the change says the same of gold
+  (https://mein-mmo.de/en/wildstar-thinks-olympic-gold-is-not-everything,12716), read from a search result only. Where:
+  `Loot.Roller.adventure_medal/4`, `Zone.Loot.adventure_medal/3`, `PublicEvent.Rewards.adventure_medal?/3`. Status:
+  reference (the numbers), designed (that they hold for a veteran adventure).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many

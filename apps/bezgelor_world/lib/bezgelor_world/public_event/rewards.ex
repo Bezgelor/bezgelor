@@ -24,9 +24,9 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   KillCreature = 2 and Quest = 3 are).
   """
 
-  alias BezgelorData.{ExpeditionLoot, Store}
+  alias BezgelorData.{AdventureLoot, ExpeditionLoot, Store}
   alias BezgelorWorld.Instances.Rules
-  alias BezgelorWorld.Loot.PrimeCopy
+  alias BezgelorWorld.Loot.{Place, PrimeCopy}
 
   @exp_reason_public_event 17
   @credits 1
@@ -152,6 +152,29 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   end
 
   def expedition_item(_kind, _tier, _world_id, _instance, _looter, _rand), do: []
+
+  @doc """
+  Is the public event a stage of a veteran adventure (`instance` is the zone's), whose group gets the adventure's own gear
+  when it is won (`BezgelorWorld.Zone.Loot.stage_won/3`)?
+  """
+  @spec adventure_stage?(non_neg_integer(), non_neg_integer(), map() | nil) :: boolean()
+  def adventure_stage?(event_id, world_id, instance),
+    do: AdventureLoot.stage?(world_id, event_id) and Place.veteran_adventure(world_id, instance) != nil
+
+  @doc """
+  Is the public event a veteran adventure itself, whose group gets the adventure's own gear for the medal
+  (`BezgelorWorld.Zone.Loot.adventure_medal/3`)?
+  """
+  @spec adventure_medal?(non_neg_integer(), non_neg_integer(), map() | nil) :: boolean()
+  def adventure_medal?(event_id, world_id, instance),
+    do: AdventureLoot.main?(world_id, event_id) and Place.veteran_adventure(world_id, instance) != nil
+
+  @doc """
+  Does the group get gear of the adventure's own for this event, in place of `loot/6` for each member?
+  """
+  @spec adventure_gear?(non_neg_integer(), non_neg_integer(), map() | nil) :: boolean()
+  def adventure_gear?(event_id, world_id, instance),
+    do: adventure_stage?(event_id, world_id, instance) or adventure_medal?(event_id, world_id, instance)
 
   defp actions(difficulty_id, level) do
     {xp, credits} = quest_like(difficulty_id, level)

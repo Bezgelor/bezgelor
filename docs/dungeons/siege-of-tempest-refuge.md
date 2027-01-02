@@ -829,6 +829,8 @@ generator on arrival). Creature ids are in the table below (tag "Galeras Adventu
   rolls (reference via search snippet,
   https://mein-mmo.de/en/wildstar-thinks-olympic-gold-is-not-everything,12716).
   Achievement category 85 (derived).
+- On the server a round won on veteran gives the group two or three of the adventure's own items,
+  the medal one to three more, and bosses give no gear (`docs/design/designed-values.md`, "Loot").
 
 ## Implementation status (2026-10-13)
 
@@ -850,7 +852,7 @@ order of their ids: four waves (two of them 30 s "Avoid" windows in most divisio
 | The 26 bosses with the kits of their archived pages and the client's spells | 2 | cadences and thresholds are guesses; position switch, tether and overcharge not built (#296) |
 | Trash (22 attacker kits, helpers, mines) | 2 | cadences are guesses |
 | Medals | 2 | gold above 90 percent (veteran 95), silver while the first generator stands, bronze: three held objectives (guess that 5231-5233 are the medals) |
-| Loot (group boss tier) | 1 | no dungeon tables exist in the client; Catalog data is #217 |
+| Loot (group boss tier; veteran gear from stages) | 1 | no dungeon tables exist in the client; Catalog data is #217 |
 | Veteran | 2 | health from the archived veteran pages; the Dominion units have no veteran rows |
 
 Not built (labelled in the data, filed): the position switch of Face in the Crowd, the Shadow Mine's tether, the Overcharge boost, no resurrection during boss

@@ -371,6 +371,9 @@ Gear on par with low-end veteran dungeon gear, unique to the adventure; gold ear
 high-end gadgets (reference, [DD]). Medal thresholds not found. Achievement
 category 330 (derived).
 
+On the server Calidor's defeat gives the group two or three of the adventure's own items and the medal one to three more;
+the rival teams and group minibosses can drop one (`docs/design/designed-values.md`, "Loot").
+
 ## Open questions
 
 1. Entrance position (the way in from Star-Comm Basin has no capture, #309); the rival-team AI and the race timing beyond the table's 45 s and 240 s.

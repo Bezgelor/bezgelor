@@ -1019,6 +1019,8 @@ Ambush packs: Blisterbone Pariah, Meatfiend, Junker, Runt, Raider, Skinner, Frea
   https://wildstar.fandom.com/wiki/Category:The_Malgrave_Trail_achievements).
   Reloaded: caravan 10% faster, armed members stronger, Settler bonus doubled
   (reference, [RL]). Achievement category 79 (derived).
+- On the server a destination won on veteran gives the group two or three of the adventure's own items,
+  the medal one to three more, and bosses give no gear (`docs/design/designed-values.md`, "Loot").
 
 ## Implementation status (2026-10-13)
 
@@ -1051,7 +1053,7 @@ The easy route of the guide is a path of this graph.
 | Gurk and Murk, Elemental Horror, Blisterbone Dreglord, Ob'mar, Skywing Stormmother, Sunfeather Eviscerator | 2 | cadences and thresholds are guesses; the Horror's shared health and spin attack are not built (#283) |
 | Trash (62 kits from the archived ability lists; 20 packs of ambient fauna) | 2 | cadences are guesses |
 | Medals | 2 | bronze 1 member, silver 20, gold all 30 as three held objectives (guess that 5222-5224 are the medals) |
-| Loot (group boss tier) | 1 | no dungeon tables exist in the client; Catalog data is #217 |
+| Loot (group boss tier; veteran gear from stages) | 1 | no dungeon tables exist in the client; Catalog data is #217 |
 | Veteran | 2 | health from the archived veteran pages; one Creature2 row serves both difficulties (#283) |
 
 Not built (labelled in the data, filed): the Abandoned Mine, the Dusthaven stills, the Sandyhive hellfire flowers, veteran food poisoning, the

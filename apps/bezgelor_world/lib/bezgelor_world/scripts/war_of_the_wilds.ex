@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
        line's shrine is taken).
     4. **Strategy objectives** (events 175 / 176): when the group has captured 10 and 15 control points (5 and 10 on veteran) or ten minutes have passed, one of seven
        timed objectives appears, never twice (`.Strategy`). Two of them make gold.
+       The first time the group holds 3, 7 and 11 control points, a veteran group gets gear (`BezgelorData.AdventureLoot.held/1`).
     5. The group wins when the Giant Moodie Totem falls (bar 1659 / objective 408) and loses when the Giant Skeech Totem does (1658). Medals: bronze for completing, silver
        for 5 champion kills more than the team's deaths, all 13 control points and one optional, gold two.
 
@@ -39,7 +40,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   alias BezgelorWorld.Script.{Context, Encounter, HeldHazards, PlaceHealth}
   alias BezgelorWorld.Scripts.AdventureChain
   alias BezgelorWorld.Scripts.WarOfTheWilds.{Army, Control, Strategy}
-  alias BezgelorData.Instances
+  alias BezgelorData.{AdventureLoot, Instances}
 
   @world 1393
   @tick_ms 2_000
@@ -126,6 +127,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
       promo: 0,
       captures: 0,
       neutral_captures: 0,
+      rewarded: [],
       strategy: %{done: 0, used: [], running: false, current: nil, since: 0, objective: nil, event: nil, target: nil},
       optionals: 0,
       assist: nil,
@@ -562,7 +564,15 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
     Logger.info("[Dungeon] War of the Wilds: #{who} took control point #{idx} (#{s.captures} captures, #{Control.held(owners(s), :skeech)} held)", zone_id: @world)
     mechanic("captured", "control point #{idx}")
     {more, s} = after_change(s, ctx)
-    {acts ++ guard ++ more, s}
+    {gear, s} = reward_points(s)
+    {acts ++ guard ++ more ++ gear, s}
+  end
+
+  # The gear for holding so many control points, each number once in a run: one lost and retaken pays nothing more.
+  defp reward_points(s) do
+    held = Control.held(owners(s), :skeech)
+    due = for n <- AdventureLoot.held(@world), held >= n, n not in s.rewarded, do: n
+    {for(n <- due, do: {:adventure_gear, :players, "#{n} control points"}), %{s | rewarded: due ++ s.rewarded}}
   end
 
   defp spawn_guards_skeech(s, idx, ctx) do
