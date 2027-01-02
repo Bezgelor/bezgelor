@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ClientItemUse
+  alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Handler.ItemUseHandler
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -349,7 +350,12 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
       })
       |> Repo.insert()
 
-    assert [:server_generic_error, :server_spell_cast_result] = use_item(state, 402, 6)
+    # Prerequisite 36153 has a failure text in the client's table: the chat says it (#4466).
+    assert {:reply_multi_world_encrypted,
+            [{:server_generic_error, _}, {:server_spell_cast_result, _}, {:server_chat, line}], _} =
+             ItemUseHandler.handle(use_packet(402, 6), state)
+
+    assert Wire.chat_text(line) == "This item can only be used once."
     assert %{quantity: 1} = Inventory.get_item(character.id, unlock.id)
     refute_receive {:sent, :server_spell_start, _}, 200
   end
