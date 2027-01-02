@@ -292,6 +292,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  defp difficulty(creature_id) do
+    case Store.get(:creatures, creature_id) do
+      {:ok, creature} -> Map.get(creature, :difficulty_id) || 0
+      _ -> 0
+    end
+  end
+
   # Two Creature2 rows that read the same name ("Wrathbone" for 67944 and 71226): the form of a
   # creature at another difficulty or tier. Without a resolvable name they are not the same.
   defp same_name?(a, b) do
@@ -2118,8 +2125,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       # its other forms (Wrathbone 67944 and his Veteran 71226, TargetGroup 12310, objective 18742 of
       # "Academy Award"): a member of the group that carries the same name as `data` counts. A member with
       # another name (Tekli in 13952, a Cage Override Console in 15316) is a different unit and does not.
-      {:kill, t} when t in [@kill_creature, @kill_creature2] ->
+      {:kill, @kill_creature} ->
         data == creature_id or (data != 0 and in_group?.(tg) and same_name?(data, creature_id))
+
+      # KillCreature2 has one row, "Kill 20 enemies of Prime difficulty or higher" (Prime Executioner 9940, data 6):
+      # `data` is a Creature2Difficulty, and the client marks every unit whose own is that or more (1.7.8.16042
+      # 0x140550c50, which asks 0x14045ba40). 6 is a solo Prime; 7 to 24 are all ranks of the group sizes, a group
+      # Fodder too (#222).
+      {:kill, @kill_creature2} ->
+        data != 0 and difficulty(creature_id) >= data
 
       # data can also be a FactionIdGroup (6577 "Unfortunate Force": 3513 = faction 1018).
       {:kill, t} when t in [@kill_target_group, @kill_target_groups] ->
