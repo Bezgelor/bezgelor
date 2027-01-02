@@ -18344,8 +18344,11 @@ messages; everything below is ours.
   on the target; Spell4 31469 (Q5697's scanbot) uses the same caster visual. The client's tables
   name no scan spell for the player's own scanbot (PathScientistScanBotProfile has no spell
   column; Lua's PlayerPathScientistScanStart is deprecated), so the spell, the 3 m spot and the
-  timing are ours. The scan's time and outcome do not depend on it. Where: `path/scientist.ex`
-  (`scan_visual_spell/0`, `scan_spot/2`, `scan_reach/1`), `zone/path_hooks.ex`
+  timing are ours. Since 2027-01-01 (#3521) the scan's time begins with the beam and not with the key, for every unit: the
+  flight to a unit 25 m away used up most of the 3.2 s. Basis: the recording of the ten bays above, where the scanbot flies
+  first and the beam and the bar begin together. A bot that does not get within scanAOERange in 5 s (designed) scans from
+  where it is. Where: `path/scientist.ex`
+  (`scan_visual_spell/0`, `scan_spot/2`, `scan_reach/1`, `flight_ms/0`), `zone/path_hooks.ex`
   (`maybe_start_beam/4`, `end_beam/4`), `zone/pets.ex` (`hold_spot/4`). Status: designed; the
   look needs a client check against retail footage.
 - **Experimentation:** opening the experiment unit sends a code of four
