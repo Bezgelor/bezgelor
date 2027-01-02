@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
   @moduledoc """
   What a quest has the player burn shows its fire (`BezgelorWorld.Quest.BurnedUnits`): the Dreg Tents of "Fire and
   Brimstone" (5609, GitHub #3959), the Cartel Slaver Shacks of "Fiery Vengeance" (4743, #1595), the Resistance Tents of
-  "Painfully Predictable" (5376) and the plague victims of "Ashes to Ashes" (5754).
+  "Painfully Predictable" (5376), the plague victims of "Ashes to Ashes" (5754) and the Surface Corruption of
+  "Encroaching Corruption" (7782, #4094).
   """
   use ExUnit.Case, async: true
 
@@ -16,7 +17,8 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
     {51, [17_398], 17_673, 1},
     {51, [17_399], 17_674, 1},
     {51, [23_342], 30_054, 3},
-    {22, [25_264, 25_265, 25_266, 25_267], 25_274, 8}
+    {22, [25_264, 25_265, 25_266, 25_267], 25_274, 8},
+    {22, [39_082], 59_168, 32}
   ]
 
   for {world, units, fire, count} <- @placed do
@@ -95,6 +97,19 @@ defmodule BezgelorWorld.Quest.BurnedUnitsTest do
     assert burning(25_274, quest(5754, :accepted, [2], 0b1010)) == [1, 3]
     # The victims go with the hand-in (their own gate, 8517), and so do their fires.
     assert burning(25_274, quest(5754, :completed, [4], 0b1111)) == []
+  end
+
+  test "the Surface Corruption of 7782 and its fire change places with the corruption's own bit" do
+    cleansing = fn count, bits -> %{quest(7782, :accepted, [1, count], 0) | checklist: %{1 => bits}} end
+
+    assert burning(59_168, nil) == []
+    assert burning(59_168, cleansing.(0, 0)) == []
+    assert burning(59_168, cleansing.(2, 0b0101)) == [0, 2]
+    assert burning(39_082, cleansing.(2, 0b0101)) == [1, 3]
+
+    # Achieved and handed in: the whole village burns.
+    assert burning(59_168, quest(7782, :achieved, [1, 8], 0)) == [0, 1, 2, 3]
+    assert burning(39_082, quest(7782, :completed, [1, 8], 0)) == []
   end
 
   test "what burns stays in the view of who burned it" do

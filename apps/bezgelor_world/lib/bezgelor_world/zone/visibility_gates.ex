@@ -65,8 +65,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   the quest sees the "Personal" copies in their place, which the steps have it destroy (52373, 52384, gate 22777; #1961).
 
   The fires on what a quest has the player burn (`BezgelorWorld.Quest.BurnedUnits`) are read per unit too, each with the
-  index of the unit it stands on. The Resistance Tents' (30054, 5376) and the plague victims' (25274, 5754) have client
-  gates on that bit. The Dreg Tents' (24415, "Fire and Brimstone" 5609) has 8463, 5609 accepted, achieved or completed,
+  index of the unit it stands on. The Resistance Tents' (30054, 5376), the plague victims' (25274, 5754) and the Surface
+  Corruption's (59168, 7782) have client gates on that bit. The Dreg Tents' (24415, "Fire and Brimstone" 5609) has 8463, 5609 accepted, achieved or completed,
   which would light every tent as the quest is taken; in three recordings of the live servers a tent does not burn until
   the player burns it, and in one of them tents the player never touched start to burn as the quest is achieved
   (https://www.youtube.com/watch?v=4UHJH34Y1OU&t=1686). Prerequisite 12141, which no client table names, says that: the
@@ -699,8 +699,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   ]
 
   # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
-  # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
-  @fire_gates [30_054, 25_274]
+  # Resistance Tents' (30054, 10684), the plague victims' (25274, 8521) and the Surface Corruption's (59168, 28972).
+  @fire_gates [30_054, 25_274, 59_168]
 
   # The Dreg Tents' fire (24415) is read per unit under 12141 (see the moduledoc). Its own 8463 still applies through
   # `index/1`: an abandoned 5609 stays in the log as Mentioned with its bits, and 8463 puts the fires out.
