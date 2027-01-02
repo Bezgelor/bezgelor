@@ -8,7 +8,7 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
   - Account info display
   - Character list
   - Password reset
-  - Ban/suspend/unban
+  - Ban/suspend/unban; the player is told of a ban or suspension by email
   - Role management
   - Two-factor authentication: status (backup codes left, lockout, trusted
     IPs for game login) and an audited reset (`users.reset_2fa`)
@@ -21,6 +21,8 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
   alias BezgelorDb.{Accounts, Authorization, Characters, TwoFactor}
   alias BezgelorPortal.GameData
   alias BezgelorPortalWeb.AdminEvents
+
+  require Logger
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -467,7 +469,7 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
       end
 
     case Accounts.create_suspension(user, reason, duration_days) do
-      {:ok, _suspension} ->
+      {:ok, suspension} ->
         # Log the action
         action = if duration_days, do: "user.suspend", else: "user.ban"
         Authorization.log_action(admin, action, "account", user.id, %{
@@ -478,6 +480,7 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
         {:noreply,
          socket
          |> put_flash(:info, "Account #{if duration_days, do: "suspended", else: "banned"} successfully")
+         |> mail_suspension(user, suspension)
          |> assign(
            active_suspension: Accounts.get_active_suspension(user),
            show_ban_modal: false,
@@ -681,6 +684,18 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
   defp reset_refusal(:account_banned), do: "the account is banned."
   defp reset_refusal(:account_suspended), do: "the account is suspended."
   defp reset_refusal(:email_not_verified), do: "the email address is not verified."
+
+  # The ban stands whether or not its email goes out; staff are told when it does not.
+  defp mail_suspension(socket, user, suspension) do
+    case BezgelorPortal.Notifier.deliver_account_suspended(user, suspension) do
+      {:ok, _} ->
+        socket
+
+      {:error, reason} ->
+        Logger.warning("suspension email failed: #{inspect(reason)}", account_id: user.id)
+        put_flash(socket, :error, "The email that tells the player could not be sent")
+    end
+  end
 
   defp send_password_reset(socket, admin, user) do
     case BezgelorPortal.Notifier.deliver_password_reset_email(user) do
