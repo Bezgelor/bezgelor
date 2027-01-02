@@ -3095,7 +3095,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Engineer bots attack with their own pet spells:** a bot has no
   Creature2ModelInfo, so no model auto-attack; the summoning spell's bot name
   ("Pet Summon - Artillery Bot - ...") finds "Engineer - Pet - Artillery Bot -
-  Auto Attack - Tier 1" (34521) or the Bruiser Bot's Crush (35503). Before,
+  Auto Attack - Tier N" (34521 at tier 1) or the Bruiser Bot's Crush (35503), N the
+  summon's tier (see "The Engineer's bots attack with their own tier's spell"). Before,
   Engineer bots never attacked. Where: `zone/pets.ex` `pet_attack/1`,
   `zone/creature_combat.ex` `profile/1` (`:pet_attack`). Status: designed (link).
 - **Spectral Swarm's Phantoms attack with "Esper - Spectral Swarm - Auto Attack #1 - Tier N"**
@@ -3128,6 +3129,18 @@ Within each area the most gameplay-relevant entries come first.
   attacks up to 12 times, not 10; that lifetime is the client's row and is kept. Where:
   `zone/pets.ex` `pet_attack/1`, `@attack_intervals`. Status: designed (link), interval derived
   from the tooltip; not checked in a client.
+- **The Engineer's bots attack with their own tier's spell, and the Repairbot restores its own tier's shield**
+  (2027-01-01). Every bot used the first tier's attack at every tier, so a bot at displayed tier 8 hit as hard as one
+  at tier 0: 0.1509 of the Assault Power where the Artillerybot's tooltip says 0.4597, 0.0851 of the Support Power for
+  the Bruiserbot's 0.1531. Basis: each tier's tooltip (texts 390229, 390382, 390920, 392827 and the eight more of each
+  bot) names the damage row of that tier's "Auto Attack - Tier N" (the Bruiserbot's of the "Crush - damage - Tier N"
+  it casts) and the Repairbot's the shield row of "Auto Heal - Tier N". WildStar Logs agree. They do not name the tier
+  (every spell of a name gets one id), but a bot's ability and its basic attack come from one tier and meet the same
+  armour. On 179 targets in 71 reports the Artillerybot's Barrage hit for more than its first tier's tooltip, so its
+  tier was higher: a Barrage hit was 0.84 of a basic one (median), where the tooltips give 0.83 at displayed tier 4
+  with the tier's own attack and 1.45 with the first's. The tiers add nothing else to these attacks: their rows differ
+  in the power's share alone. What displayed tiers 4 and 8 add hangs on the summon and the bot's ability. Where:
+  `zone/pets.ex` `pet_attack/1`, `pet_owner_heal/1`. Status: derived (names and tooltips).
 - **The Engineer's bots attack as often as their tooltips say** (#2911): the Artillerybot (34521) and the
   Diminisherbot (34429) every 2 s, the Bruiserbot (35503, one cast is its two hits) every 2 s, the
   Repairbot (49983) every 3 s, and with it the shield it restores. Before, the creatures' minimum

@@ -461,10 +461,11 @@ defmodule BezgelorWorld.Zone.Pets do
   descriptions); cached.
 
     * The Engineer's bots have no Creature2ModelInfo (so no model auto-attack),
-      but the tables have "Engineer - Pet - <Bot> - ... Auto Attack - Tier 1"
+      but the tables have "Engineer - Pet - <Bot> - ... Auto Attack - Tier N"
       spells (Artillery Bot 34521: 30 m, 0.5 s cast; Bruiser Bot 35503: 4 m
-      melee), matched by the bot's name in the summoning spell's description
-      ("Engineer - Pet Summon - Artillery Bot - Summon").
+      melee), matched by the bot's name and the tier in the summoning spell's
+      description ("Engineer - Pet Summon - Artillery Bot - Summon - Tier N"): the
+      summon's tooltip of each tier names that tier's damage row.
     * Spectral Swarm's Phantoms (Creature2 23207, 52772) share the Geist's model,
       whose attack is Shadow Peep's (4495: Moxie and Assault Power, which a pet
       has none of, so it hit for 0). "Esper - Spectral  Swarm- Summon Pet - Tier
@@ -495,12 +496,12 @@ defmodule BezgelorWorld.Zone.Pets do
     with {:ok, %{description: description}} when is_binary(description) <-
            BezgelorData.Store.get(:spells, summon_spell4_id) do
       cond do
-        match = Regex.run(~r/Pet Summon - (.+?) - /, description) ->
-          prefix = "Engineer - Pet - #{Enum.at(match, 1)} - "
+        match = Regex.run(~r/Pet Summon - (.+?) - (?:.* - )?Tier (\d+)$/, description) ->
+          [_, name, tier] = match
 
           find_attack(fn description, _spaced ->
-            String.starts_with?(description, prefix) and
-              String.ends_with?(description, "Auto Attack - Tier 1")
+            String.starts_with?(description, "Engineer - Pet - #{name} - ") and
+              String.ends_with?(description, "Auto Attack - Tier #{tier}")
           end)
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
@@ -529,12 +530,14 @@ defmodule BezgelorWorld.Zone.Pets do
   # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
   # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
   # (49983, 390229) "every 3s".
+  #
+  # By the attack's Spell4Base, which all its tiers share.
   @attack_intervals %{
-    41_906 => 1_000,
-    34_521 => 2_000,
-    34_429 => 2_000,
-    35_503 => 2_000,
-    49_983 => 3_000
+    26_101 => 1_000,
+    20_491 => 2_000,
+    20_399 => 2_000,
+    21_194 => 2_000,
+    32_801 => 3_000
   }
 
   # Spectral Swarm's Phantoms, by the Spell4Base of "Esper - Spectral Swarm - Auto Attack #1", every tier's:
@@ -550,7 +553,7 @@ defmodule BezgelorWorld.Zone.Pets do
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
   def attack_interval(attack),
-    do: if(keeps_beat?(attack), do: @phantom_attack_ms, else: Map.get(@attack_intervals, attack))
+    do: if(keeps_beat?(attack), do: @phantom_attack_ms, else: Map.get(@attack_intervals, AbilityPackets.spell4_base(attack)))
 
   @doc """
   Is the next of a pet's attacks with `attack` counted from when the last was due, not from the tick
@@ -610,7 +613,8 @@ defmodule BezgelorWorld.Zone.Pets do
 
   @doc """
   The spell an Engineer bot casts at its owner with each swing, or nil: the Repair Bot's "Auto Heal"
-  (70622, "Engineer - Pet - Repair Bot - Auto Heal - Tier 1", a HealShields row). Its summon's tooltip:
+  ("Engineer - Pet - Repair Bot - Auto Heal - Tier N", N the summon's tier, 70622 at tier 1, a HealShields row). Its
+  summon's tooltip:
   "Create a Repairbot that deals ... technology damage to 1 foe and restores ... shield to you every 3s"
   (Spell4 42810), the auto attack's 3 s. In the tables the auto attack (49983) proxies the Auto Heal to
   itself (row 179678, targetFlags 1), and that cast finds nobody to heal here (GitHub #2522), so the heal
@@ -635,8 +639,8 @@ defmodule BezgelorWorld.Zone.Pets do
   defp find_pet_owner_heal(summon_spell4_id) do
     with {:ok, %{description: description}} when is_binary(description) <-
            BezgelorData.Store.get(:spells, summon_spell4_id),
-         [_, name] <- Regex.run(~r/Pet Summon - (.+?) - /, description) do
-      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier 1"
+         [_, name, tier] <- Regex.run(~r/Pet Summon - (.+?) - (?:.* - )?Tier (\d+)$/, description) do
+      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier #{tier}"
       find_attack(fn description, _spaced -> description == wanted end)
     else
       _ -> nil
