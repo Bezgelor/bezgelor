@@ -452,6 +452,109 @@
   },
   {
    "world_id": 51,
+   "creature_id": 69759,
+   "entity_type": 10,
+   "position": [
+    4534.141,
+    -1098.699,
+    -4136.07
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 786,
+   "display_info": 30327,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7635,
+   "role": "scenery",
+   "basis": "The blue ring round the Beta Cage of 'Augmentation Case Study' (7635; GitHub #4361) until its step is found. No capture has it. Creature2 69759, whose visibility prerequisite 36856 is that step active; on the step's marker (WorldLocation2 29617), which the ring is drawn round in recordings of the retail quest (https://www.youtube.com/watch?v=a_QvfqBTmHo&t=126).",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 69760,
+   "entity_type": 10,
+   "position": [
+    4506.336,
+    -1096.644,
+    -4266.336
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 786,
+   "display_info": 30327,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7635,
+   "role": "scenery",
+   "basis": "The blue ring round the Gamma Cage of 'Augmentation Case Study' (7635; GitHub #4361) until its step is found. No capture has it. Creature2 69760, whose visibility prerequisite 36857 is that step active; on the step's marker (WorldLocation2 29618), which the ring is drawn round in recordings of the retail quest (https://www.youtube.com/watch?v=a_QvfqBTmHo&t=180).",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 69761,
+   "entity_type": 10,
+   "position": [
+    4710.172,
+    -1077.558,
+    -4297.156
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 786,
+   "display_info": 30327,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 7635,
+   "role": "scenery",
+   "basis": "The blue ring round the Delta Cage of 'Augmentation Case Study' (7635; GitHub #4361) until its step is found. No capture has it. Creature2 69761, whose visibility prerequisite 36858 is that step active; on the step's marker (WorldLocation2 29619), which the ring is drawn round in recordings of the retail quest (https://www.youtube.com/watch?v=vH7kxr_x9fI&t=1354).",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23552,
+   "entity_type": 0,
+   "position": [
+    4590.5,
+    -1109.604,
+    -4050.5
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 2849,
+   "display_info": 25033,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Rusty, Belle Walker's other scanbot, at her field lab (GitHub #4361). No capture has him. Where Jabbithole's users saw him (whole metres, cut; Datacube creature 7692); a recording of the live game has him on Belle's left and Bolt on her right, both turned to the player who comes up to her (https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=904).",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
    "creature_id": 57177,
    "entity_type": 0,
    "position": [

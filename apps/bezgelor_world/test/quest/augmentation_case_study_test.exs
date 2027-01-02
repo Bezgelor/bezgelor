@@ -1,42 +1,103 @@
 defmodule BezgelorWorld.Quest.AugmentationCaseStudyTest do
   @moduledoc """
-  Augmentation Case Study (7635, Exo-Site 14, Algoroc; GitHub #4361): Belle's Recording Consoles did their steps and Bolt, whom
-  they summon to the cage, never came. He comes now for the player who used the console, scans the prisoner, says his line and
-  is gone (`BezgelorWorld.Scripts.AugmentationCaseStudy`).
+  Augmentation Case Study (7635, Algoroc, GitHub #4361, report 4806): Belle's Recording Consoles did their steps, and Bolt,
+  whom they summon, never came.
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.AugmentationCaseStudy
+  alias BezgelorWorld.Spell.Unit
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests, VisibilityGates}
+
+  @moduletag timeout: 300_000
 
   @quest 7635
-  # The console of each cage: step index => {creature, its captured place, progress before it, progress after it}.
-  @consoles %{
-    1 => {37_594, {4532.4, -1099.6, -4126.3}, [1, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]},
-    3 => {37_596, {4500.5, -1097.5, -4258.0}, [1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 0, 0]},
-    5 => {37_598, {4699.9, -1078.4, -4295.1}, [1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]}
+  # console => {its step (index), Bolt, where the player stands}
+  @cages %{
+    37_594 => {1, 37_542, {4531.0, -1099.6, -4125.0}},
+    37_596 => {3, 37_543, {4499.0, -1097.5, -4257.0}},
+    37_598 => {5, 37_544, {4698.5, -1078.3, -4294.0}}
+  }
+  # The cages' middles, {x, z}.
+  @middles %{
+    37_594 => {4534.1, -4136.1},
+    37_596 => {4507.0, -4266.8},
+    37_598 => {4710.2, -4297.2}
   }
 
-  defp progress(id), do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]))[:objectives]
+  @script "AugmentationCaseStudy"
+  # The steps as the script orders them, ms after the bar's end: about 0.4 s before the recordings show the lines and the light.
+  # Delta's second :dark and the three :leave are ours (docs/design/designed-values.md).
+  @scene %{
+    37_594 => [
+      {400, :fly},
+      {1_600, :scan},
+      {2_600, {:line, 347_220}},
+      {9_400, :dark},
+      {9_700, :fly},
+      {14_300, :fly},
+      {20_150, {:line, 347_183}},
+      {20_200, :scan},
+      {25_800, :dark},
+      {28_800, :leave}
+    ],
+    37_596 => [
+      {400, :fly},
+      {3_700, {:line, 347_242}},
+      {4_200, :scan},
+      {9_400, {:line, 347_246}},
+      {15_200, :dark},
+      {15_500, :fly},
+      {17_100, :leave}
+    ],
+    37_598 => [
+      {300, :fly},
+      {700, {:line, 347_273}},
+      {1_100, :scan},
+      {6_900, {:line, 347_275}},
+      {12_000, :dark},
+      {12_300, :fly},
+      {18_100, {:line, 347_272}},
+      {18_400, :scan},
+      {23_900, :dark},
+      {26_900, :leave}
+    ]
+  }
 
-  # (Alizar with its own creatures: the consoles and the prisoners)
+  setup_all do
+    BezgelorWorld.Quest.Relations.warm()
+    :ok
+  end
+
   defp zone do
+    map =
+      for {AugmentationCaseStudy, args} <- Registry.lookup(:map, 51),
+          do: {:map, [51], AugmentationCaseStudy, args}
+
+    assert length(map) == 1
+
     start_zone(
       world_id: 51,
-      instance_id: 851_000 + System.unique_integer([:positive]),
-      scripts: [{:map, [51], AugmentationCaseStudy, nil}]
+      instance_id: 840_000 + System.unique_integer([:positive]),
+      scripts: map,
+      load_timeout: 240_000
     )
   end
 
-  defp at(zone, {x, y, z}, objectives) do
-    id = 77_635_000 + System.unique_integer([:positive])
-    MemoryStore.reset(id)
+  defp player(zone, console) do
+    {step, _bolt, at} = @cages[console]
+    id = 78_000 + System.unique_integer([:positive])
     on_exit(fn -> MemoryStore.reset(id) end)
+    objectives = for i <- 0..5, do: if(i < step, do: 1, else: 0)
 
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: 1,
-      flags: 2,
+      flags: 8,
       objectives: objectives,
       reset: nil
     })
@@ -44,94 +105,192 @@ defmodule BezgelorWorld.Quest.AugmentationCaseStudyTest do
     guid =
       enter(zone, connection(),
         id: id,
-        position: {x - 1.0, y, z},
-        character: [level: 15, faction_id: 167],
-        health: 100_000
+        position: at,
+        character: [level: 15, faction_id: 167, world_zone_id: 786]
       )
 
-    collect_packets(300)
-    {guid, id}
+    {id, guid}
   end
 
-  defp use_console(zone, guid, creature_id, place) do
-    assert [console] = creatures_of(zone, creature_id, place, 3.0)
-    Instance.activate_unit(zone, guid, console.entity.guid, :cast, 1)
+  defp steps(id), do: get_in(MemoryStore.dump(id), [:quests, @quest, :objectives])
+
+  defp summon(zone, guid, console) do
+    {_, _, at} = @cages[console]
+    [%{entity: %{guid: unit}} | _] = creatures_of(zone, console, at, 10.0)
+    Instance.activate_unit(zone, guid, unit, :cast, 1)
   end
 
-  for step <- [1, 3, 5] do
-    test "the console of step #{step} brings its Bolt, who scans the prisoner, speaks and goes" do
-      step = unquote(step)
-      {console, place, before, done} = @consoles[step]
-      cage = AugmentationCaseStudy.cages()[step]
-      zone = zone()
-      {guid, id} = at(zone, place, before)
+  defp bolts(zone, console) do
+    {_, bolt, at} = @cages[console]
+    creatures_of(zone, bolt, at, 60.0)
+  end
 
-      use_console(zone, guid, console, place)
-      assert eventually(fn -> progress(id) == done end, 8_000), inspect(progress(id))
+  # The scene's timers of `player` at `console`, as the script asked for them.
+  defp timers(zone, player, console),
+    do:
+      for(
+        {@script, {:timer, {:bolt, ^player, ^console, ms}, ms, step}} <- actions(zone),
+        do: {ms, step}
+      )
 
-      assert eventually(fn -> creatures_of(zone, cage.bolt, cage.at, 1.0) != [] end, 2_000)
-      assert [bolt] = creatures_of(zone, cage.bolt, cage.at, 1.0)
-      assert bolt.spawn_def.only_for == guid
+  defp kind({:fly, _, _}), do: :fly
+  defp kind(step), do: step
 
-      # He scans that cage's own prisoner.
-      assert [prisoner] = creatures_of(zone, cage.prisoner, cage.cage, 6.0)
-      seen = prisoner.entity.guid
-      assert eventually(fn -> scans(zone, seen) == 2 end, 8_000), inspect(actions(zone))
+  # The SetState values of a unit's ServerEntityCommands in `packets`. It is the first command (24), or the second behind a
+  # SetMode, which goes first for a unit that was tilted.
+  defp states(packets, guid) do
+    for {:server_entity_command, data} <- packets,
+        {:ok, ^guid, r} <- [PacketReader.read_uint32(PacketReader.new(data))],
+        {:ok, _time, r} = PacketReader.read_uint32(r),
+        {:ok, _flags_and_count, r} = PacketReader.read_bits(r, 7),
+        {first, r} = command(r),
+        {24, state} <- [first, r |> command() |> elem(0)],
+        do: state
+  end
 
-      line = cage.line
+  defp command(r) do
+    {:ok, type, r} = PacketReader.read_bits(r, 5)
+    {:ok, value, r} = PacketReader.read_uint32(r)
+    {{type, value}, r}
+  end
 
-      assert eventually(
-               fn -> Enum.any?(actions(zone), &match?({_, {:say, _, {:line, ^line}}}, &1)) end,
-               6_000
-             )
+  test "each console brings its Bolt, whose scene is the recordings', and its step is done" do
+    zone = zone()
+    hold_timers(zone, script(zone, @script).id, 0)
 
-      assert eventually(fn -> creatures_of(zone, cage.bolt, cage.at, 5.0) == [] end, 9_000)
-      assert script_errors(zone) == []
+    for {console, {step, _, _}} <- @cages do
+      {id, guid} = player(zone, console)
+      assert bolts(zone, console) == []
+      summon(zone, guid, console)
+      assert eventually(fn -> bolts(zone, console) != [] end, 5_000), "no Bolt at #{console}"
+      assert eventually(fn -> Enum.at(steps(id), step) == 1 end, 5_000)
+      assert PlayerQuests.kept_when_used?(console)
+      assert [bolt] = bolts(zone, console)
+      refute Unit.attackable?(Unit.from_creature(bolt))
+      assert Creatures.refusal(bolt) == :invulnerable
+
+      scene = timers(zone, guid, console)
+      assert for({ms, step} <- scene, do: {ms, kind(step)}) == @scene[console]
+
+      # A second press while he is there brings no other.
+      trigger(zone, @script, :on_activate, [%{guid: guid}, %{creature_id: console}, :activate])
+      assert [_] = bolts(zone, console)
+      assert timers(zone, guid, console) == scene
+
+      for {ms, step} <- scene do
+        packets_so_far(zone, guid)
+        before = length(actions(zone))
+        trigger(zone, @script, :on_timer, [{:bolt, guid, console, ms}, step])
+        done = for {@script, action} <- Enum.drop(actions(zone), before), do: action
+
+        case kind(step) do
+          # At the heights given: Move (2) without the ground bit (0x100), with which the client can lower him towards the terrain.
+          :fly ->
+            assert [2 | _] = states(packets_so_far(zone, guid), bolt.entity.guid)
+            # He is there before he scans.
+            assert [{:pose, _, samples, :off_ground}] = done
+
+            next_scan =
+              Enum.find_value(scene, fn {at, step} -> if step == :scan and at > ms, do: at end)
+
+            assert ms + elem(List.last(samples), 0) < (next_scan || :never)
+
+          :scan ->
+            assert [{:face, _, {x, _, z}}, {:keep_stand_state, _, 4}] = done
+            {middle_x, middle_z} = @middles[console]
+            assert_in_delta x, middle_x, 1.0
+            assert_in_delta z, middle_z, 1.0
+
+          :dark ->
+            assert [{:keep_stand_state, _, 3}] = done
+
+          {:line, text} ->
+            assert [{:say, _, {:line, ^text}}] = done
+
+          :leave ->
+            assert eventually(fn -> bolts(zone, console) == [] end, 3_000)
+        end
+      end
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "two players at one cage have a Bolt each, and who leaves takes theirs along" do
+    zone = zone()
+    console = 37_594
+    {_id, one} = player(zone, console)
+    {_id, two} = player(zone, console)
+    summon(zone, one, console)
+    assert eventually(fn -> length(bolts(zone, console)) == 1 end, 5_000)
+    summon(zone, two, console)
+    assert eventually(fn -> length(bolts(zone, console)) == 2 end, 5_000)
+
+    mine = fn player ->
+      for %{spawn_def: %{only_for: ^player}} = bolt <- bolts(zone, console), do: bolt.entity.guid
+    end
+
+    assert [bolt] = mine.(one)
+    assert [other] = mine.(two)
+
+    running = fn player ->
+      for {:bolt, ^player, _, _} = name <- script(zone, @script).timers, do: name
+    end
+
+    assert running.(one) != []
+
+    Instance.leave(zone, one)
+    assert eventually(fn -> mine.(one) == [] end, 3_000)
+    assert mine.(two) == [other]
+    assert bolt != other
+    # No step of the scene that ended runs on, and the other's does.
+    assert running.(one) == []
+    assert running.(two) != []
+    assert script_errors(zone) == []
+  end
+
+  test "a ring shows round the cage the player looks for, and no other" do
+    log = fn done ->
+      QuestLog.new([%{id: @quest, state: 1, flags: 8, objectives: done, reset: nil}])
+    end
+
+    shown = fn log ->
+      for ring <- [69_759, 69_760, 69_761],
+          VisibilityGates.shown?(VisibilityGates.gate(ring), log),
+          do: ring
+    end
+
+    assert shown.(QuestLog.new([])) == []
+    assert shown.(log.([0, 0, 0, 0, 0, 0])) == [69_759]
+    assert shown.(log.([1, 0, 0, 0, 0, 0])) == []
+    assert shown.(log.([1, 1, 0, 0, 0, 0])) == [69_760]
+    assert shown.(log.([1, 1, 1, 1, 0, 0])) == [69_761]
+    assert shown.(log.([1, 1, 1, 1, 1, 1])) == []
+
+    # Each round its own cage, at the height of its marker (the floor is a prop of the map over the terrain).
+    for {ring, console} <- %{69_759 => 37_594, 69_760 => 37_596, 69_761 => 37_598} do
+      {x, z} = @middles[console]
+
+      assert [%{position: [at_x, _, at_z], keep_height: true}] =
+               for(s <- DesignedSpawns.for_world(51), s.creature_id == ring, do: s)
+
+      assert_in_delta at_x, x, 1.0
+      assert_in_delta at_z, z, 1.0
     end
   end
 
-  test "each of two players has a Bolt of their own, and one who leaves takes theirs along" do
-    {console, place, before, done} = @consoles[1]
-    cage = AugmentationCaseStudy.cages()[1]
-    zone = zone()
-    {first, first_id} = at(zone, place, before)
-    {second, second_id} = at(zone, place, before)
-
-    use_console(zone, first, console, place)
-    use_console(zone, second, console, place)
-
-    assert eventually(fn -> progress(first_id) == done and progress(second_id) == done end, 9_000)
-
-    owners = fn ->
-      for(b <- creatures_of(zone, cage.bolt, cage.at, 1.0), do: b.spawn_def.only_for)
-      |> Enum.sort()
+  test "Bolt and Rusty stand on either side of Belle at her field lab, turned as she is" do
+    at = fn creature ->
+      for %{position: [x, _, _], rotation: [yaw, _, _]} = s <- DesignedSpawns.for_world(51),
+          s.creature_id == creature,
+          do: {x, yaw}
     end
 
-    assert eventually(fn -> owners.() == Enum.sort([first, second]) end, 2_000),
-           inspect(owners.())
-
-    Instance.remove_entity(zone, first)
-    assert eventually(fn -> owners.() == [second] end, 3_000), inspect(owners.())
-  end
-
-  test "the consoles' own spell does the steps, not the script" do
-    for objective <- [13_909, 13_910, 13_911],
-        do: refute(BezgelorWorld.Script.Registry.owned_objective?(objective))
-  end
-
-  test "a step that is not a console's brings nobody" do
-    {_console, place, _before, _done} = @consoles[1]
-    zone = zone()
-    {_guid, _id} = at(zone, place, [1, 0, 0, 0, 0, 0])
-
-    for {_step, cage} <- AugmentationCaseStudy.cages(),
-        do: assert(creatures_of(zone, cage.bolt, cage.at, 5.0) == [])
-  end
-
-  defp scans(zone, prisoner) do
-    Enum.count(actions(zone), fn
-      {_, {:cast, _, 45_403, ^prisoner}} -> true
-      _ -> false
-    end)
+    assert [{bolt, bolt_yaw}] = at.(23_551)
+    assert [{belle, belle_yaw}] = at.(18_029)
+    assert [{rusty, rusty_yaw}] = at.(23_552)
+    assert bolt < belle - 1.0 and belle + 1.0 < rusty
+    # All three turned to who comes up to them.
+    for yaw <- [bolt_yaw, belle_yaw, rusty_yaw], do: assert_in_delta(yaw, :math.pi(), 0.01)
   end
 end

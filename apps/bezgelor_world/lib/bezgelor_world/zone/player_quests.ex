@@ -60,6 +60,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.QuestRefusal
+  alias BezgelorWorld.Zone.LateSteps
   alias BezgelorWorld.Zone.PendingSaves
   alias BezgelorWorld.Zone.Stored
 
@@ -1281,6 +1282,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     match? = fn quest_id, o ->
       ObjectiveRules.matches?(o, event, groups) and imbuement_worn?(info, quest_id) and
         not (kind == :activate and KillDrops.use_leaves?(o, creature_id)) and
+        not (kind == :activate and LateSteps.pending?(info, quest_id, o.id, unit_key)) and
         not StepPlaces.elsewhere?(o.id, unit_key) and
         TempleCircuit.counts?(o, log(info).quests[quest_id], creature_id, checklist_bit)
     end
@@ -2300,7 +2302,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   #   * Accepted: CollectItem objectives count the items already in the bags,
   #     and CompleteQuest objectives for quests already completed are done.
   #   * Completed: CompleteQuest (24) objectives naming it progress.
+  #   * Neither Accepted nor Achieved: the steps of a cast that still wait for it go (`LateSteps.drop/2`).
   defp state_changed(info, quest_id, state) do
+    open? = state in [QuestLog.state(:accepted), QuestLog.state(:achieved)]
+    info = if open?, do: info, else: LateSteps.drop(info, quest_id)
+
     cond do
       state == QuestLog.state(:accepted) ->
         emit(info, :quest_accepted, %{quest_id: quest_id})
@@ -3339,8 +3345,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
   # Mutagenic Deconstructor of "Symptoms May Include" (7754); the Eldan Control Panel, the Eldan Switch, the Eldan Circuit and the
-  # Caretaker of "Closing the Circuit" (4825); the controllers and the energizer of "The Sunken Temple" (6794).
-  @kept_when_used [24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593, 31_416, 31_518, 31_558]
+  # Caretaker of "Closing the Circuit" (4825); the controllers and the energizer of "The Sunken Temple" (6794); Belle's Recording
+  # Consoles of "Augmentation Case Study" (7635), which still stand at their cages in two recordings of the quest.
+  @kept_when_used [24_931, 24_934, 37_594, 37_596, 37_598, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593, 31_416, 31_518, 31_558]
 
   @doc """
   Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of

@@ -27039,7 +27039,7 @@
     -4051.051
    ],
    "rotation": [
-    0.0,
+    3.141593,
     0.0,
     0.0
    ],
@@ -27051,7 +27051,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4987,
    "role": "giver",
-   "basis": "quest 4987 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 27298), after quest 4989",
+   "basis": "quest 4987 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 27298), after quest 4989; corrected by hand: a recording of the live game (youtube yRHgZK6BuXQ, 15:04) has Belle Walker turned to who comes up to her, as her two scanbots are",
    "provenance": "derived"
   },
   {
@@ -37133,12 +37133,12 @@
    "creature_id": 23551,
    "entity_type": 0,
    "position": [
-    4590.568,
-    -1109.602,
-    -4050.881
+    4585.5,
+    -1109.604,
+    -4049.5
    ],
    "rotation": [
-    0.0,
+    3.141593,
     0.0,
     0.0
    ],
@@ -37150,8 +37150,8 @@
    "respawn_time_ms": 0,
    "quest_id": 7635,
    "role": "giver",
-   "basis": "quest 7635 giver at the receiver location of the quest it follows, 4989 (WorldLocation2 13276)",
-   "provenance": "derived"
+   "basis": "quest 7635 giver at the receiver location of the quest it follows, 4989 (WorldLocation2 13276); corrected by hand: where Jabbithole's users saw him (whole metres, cut; Datacube creature 7647), on Belle Walker's other side from Rusty; a recording of the live game (youtube yRHgZK6BuXQ, 15:04) shows the three so, turned to who comes up to them",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

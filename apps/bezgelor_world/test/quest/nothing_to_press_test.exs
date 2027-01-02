@@ -4,12 +4,8 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
   the step is an ActivateEntity (type 5), which the client's "Interact" does not cover (it reads ActivateEntity2,
   type 9). The client sent nothing for them, so the steps could not be done.
 
-  Two are people to come up to (`ObjectiveRules.approach_unit?/1`, the listed steps):
-
-    * "Meet Agent Lazilo by the docks" (The Black Hoods 5070, QuestObjective 7460, Agent Lazilo 19924; GitHub
-      #2466);
-    * "Listen to the priests recite the Litany of Korol" (Trial of Devotion 6342, 15974, the Vigilant Priests
-      49414 and 49415).
+  One is a person to come up to (`ObjectiveRules.approach_unit?/1`, the listed steps): "Meet Agent Lazilo by the docks"
+  (The Black Hoods 5070, QuestObjective 7460, Agent Lazilo 19924; GitHub #2466).
 
   Four are done with a spell of the client that no table grants (`ZoneAbilities`, `@designed`):
 
@@ -29,7 +25,7 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.DesignedSpawns
-  alias BezgelorWorld.Quest.{Abilities, MemoryStore, ObjectiveRules, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
 
   @accepted 1
   @achieved 2
@@ -42,11 +38,6 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
   @lazilo_at {4531.357, -946.841, -630.253}
   # The marker of the step after it, "Meet Agent Zero on the hill" (8846, WorldLocation2 15284).
   @hill {4517.221, -880.464, -891.866}
-
-  @trial_of_devotion 6342
-  # creature_spawns.json, world 22.
-  @visello {49_414, {1264.748, -723.71, -1907.282}}
-  @servilia {49_415, {1275.591, -723.71, -1914.839}}
 
   @bomb_marker 24_343
   @plant_bomb 30_716
@@ -146,36 +137,6 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
 
       assert eventually(fn -> quest(id, @black_hoods)[:state] == @achieved end, 5_000),
              inspect(quest(id, @black_hoods))
-
-      assert script_errors(zone) == []
-    end
-  end
-
-  describe "Trial of Devotion (6342)" do
-    test "the litany is heard beside the priest of either statue, once the player has meditated" do
-      zone = start_zone(world_id: 22, instance_id: 860_000 + System.unique_integer([:positive]))
-
-      for {priest, at} <- [@visello, @servilia] do
-        assert [_] = creatures_of(zone, priest, at, 1.0)
-        assert is_float(ObjectiveRules.approach_radius(priest))
-
-        for {before, heard} <- [{[0, 0], [0, 0]}, {[1, 0], [1, 1]}] do
-          id = hold(@trial_of_devotion, before)
-
-          guid =
-            enter(zone, connection(),
-              id: id,
-              position: near(at, 30.0),
-              character: [level: 35, faction_id: 166],
-              health: 100_000
-            )
-
-          walk(zone, guid, near(at, 30.0), near(at, 1.5))
-
-          assert objectives(id, @trial_of_devotion) == heard,
-                 "priest #{priest} from #{inspect(before)}"
-        end
-      end
 
       assert script_errors(zone) == []
     end

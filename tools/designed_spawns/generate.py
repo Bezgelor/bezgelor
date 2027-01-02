@@ -531,6 +531,14 @@ CORRECTED_PLACES = {
     # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
     (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
     (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),
+    # "Augmentation Case Study" (7635; GitHub #4361): the rules stood Bolt where Rusty belongs (`designed_scenery.json`).
+    (51, 23551, 7635): ((4585.5, -1109.604, -4049.5),
+                        "where Jabbithole's users saw him (whole metres, cut; Datacube creature 7647), on Belle Walker's other side "
+                        "from Rusty; a recording of the live game (youtube yRHgZK6BuXQ, 15:04) shows the three so, turned to who "
+                        "comes up to them", 3.141593, 'reference'),
+    (51, 18029, 4987): ((4587.529, -1109.604, -4051.051),
+                        "a recording of the live game (youtube yRHgZK6BuXQ, 15:04) has Belle Walker turned to who comes up to her, "
+                        "as her two scanbots are", 3.141593),
     # "Pell Interrogation" (5500; GitHub #3443): its giver is the lit cage at the XAS Forward Camp, and Armin's later copy
     # takes it in. Each stands where the capture has the earlier copy, which it replaces (`Zone.VisibilityGates`).
     (51, 16838, 5500): ((5623.734, -1013.283, -2456.895),

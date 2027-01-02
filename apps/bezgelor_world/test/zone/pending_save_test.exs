@@ -790,6 +790,34 @@ defmodule BezgelorWorld.Zone.PendingSaveTest do
       assert stored(c, @again).times == 1
     end
 
+    test "a step due during the save is counted though the player leaves right after it" do
+      # A step a spell does at its row's own time (`Zone.LateSteps`): step 1 of 7635.
+      zone = {world, instance} = zone([@again_npc])
+      c = RealCommits.player(level: 14)
+      achieved(c, @again)
+      late = %{id: 7635, state: 1, flags: 0, objectives: [1, 0, 0, 0, 0, 0], reset: nil}
+      :ok = DbStore.save_quest(c.id, late)
+      :ok = WriteBehind.flush(c.id)
+      guid = enter_world(zone, c)
+      pid = GenServer.whereis(Instance.via_tuple(world, instance))
+      ref = make_ref()
+      step = %{quest: 7635, index: 1, amount: 1, unit: nil, key: nil, bit: nil}
+
+      :sys.replace_state(pid, fn state ->
+        update_in(state.player_info[guid], &BezgelorWorld.Zone.LateSteps.put(&1, ref, step))
+      end)
+
+      RealCommits.slow("quest_history", @slow)
+      hand_in(zone, guid, @again)
+      leaving = Task.async(fn -> Instance.leave(zone, guid) end)
+      # (The leave is asked for first, and waits for the save.)
+      assert eventually(fn -> match?([_ | _], :sys.get_state(pid).saving[guid][:held]) end, @not_held)
+      send(pid, {:late_step, guid, ref})
+      assert {:ok, _entity} = Task.await(leaving, 10_000)
+      WriteBehind.flush(c.id)
+      assert Enum.find(DbStore.load(c.id), &(&1.id == 7635)).objectives |> Enum.at(1) == 1
+    end
+
     test "the connection is lost and the player logs in somewhere else: that zone does not wait, and has the quest done" do
       zone = zone([@duty_npc])
       other = zone([@duty_npc])

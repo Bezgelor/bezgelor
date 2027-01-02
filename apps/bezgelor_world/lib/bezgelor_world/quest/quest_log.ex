@@ -53,7 +53,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Scripts.{BlackHoods, NotOnMyWatch, OnToSylvanGlade}
+  alias BezgelorWorld.Scripts.{BlackHoods, LitanyOfKorol, NotOnMyWatch, OnToSylvanGlade}
 
   alias BezgelorWorld.Quest.{
     Communicator,
@@ -162,6 +162,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     quests =
       for %{id: id} = quest <- quests, {:ok, info} <- [Info.get(id)], into: %{} do
         count = length(info.objectives)
+        quest = LitanyOfKorol.mend(quest)
 
         saved =
           quest
