@@ -49,11 +49,11 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     {:ok, id: id, zone: zone}
   end
 
-  defp holds(id, objectives),
+  defp holds(id, objectives, state \\ 1),
     do:
       MemoryStore.save_quest(id, %{
         id: @quest,
-        state: 1,
+        state: state,
         flags: 2,
         objectives: objectives,
         reset: nil
@@ -176,6 +176,8 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     assert log.([1, 0, 0, 0, 3, 0]) == [1, 0, 0, 0, 3, 0]
   end
 
+  # (A hazard would take the player back, who is no probe here.)
+  @tag hazards: []
   test "the nine uses fill it, one bit each, and the way back is the last step", %{
     zone: zone,
     id: id
@@ -227,6 +229,19 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     Context.has_aura?(%Context{z: state}, guid, SunkenTemple.probe_spell())
   end
 
+  defp disabled?(zone, guid) do
+    {world, instance} = zone
+    Context.has_aura?(%Context{z: :sys.get_state(Instance.via_tuple(world, instance))}, guid, SunkenTemple.hit_spell())
+  end
+
+  defp flush do
+    receive do
+      {:sent, _, _, _} -> flush()
+    after
+      0 -> :ok
+    end
+  end
+
   defp press_button(zone, guid),
     do: Instance.cast_spell(zone, guid, %{spell4_id: 38_190, target_id: guid, client_cast_id: 9})
 
@@ -257,12 +272,101 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     assert script_errors(zone) == []
   end
 
-  test "a snoglug does nothing to a player who is no probe", %{zone: zone, id: id} do
-    holds(id, [1, 1, 1, 1, 9, 0])
+  # jI__2rhHVUw at 2:24:02.8, 2:26:35.6 and 2:27:49.5: sparks and a grey action bar at the hit, the first dimming 0.6 to 0.8 s
+  # later.
+  @tag hazards: []
+  test "a hit disables the player, and the way back begins 0.7 s later", %{zone: zone, id: id} do
+    guid = probe(zone, id)
+    flush()
+    hit_at = System.monotonic_time(:millisecond)
+    :ok = trigger(zone, "SunkenTemple", :on_signal, [:probe_destroyed, {guid, :hazard}])
+    assert_receive {:sent, :server_entity_cc_state_set, _, _}, 3_000
+    assert disabled?(zone, guid)
+    # A second hit meanwhile changes nothing, nor does another way back.
+    :ok = trigger(zone, "SunkenTemple", :on_signal, [:probe_destroyed, {guid, :hazard}])
+    :ok = trigger(zone, "SunkenTemple", :on_timer, [{:return, guid}, nil])
+
+    place = assert_teleport(@console)
+    took = System.monotonic_time(:millisecond) - hit_at
+    # (0.7 s, and the 1.0 s of the fade)
+    assert took >= 1_700
+    Instance.player_relocated(zone, guid, place, nil)
+    refute_received {:sent, :server_entity_cc_state_set, _, _}
+
+    # The state ends by itself, and the client is told.
+    assert_receive {:sent, :server_entity_cc_state_remove, _, _}, 2_500
+    refute disabled?(zone, guid)
+    refute_receive {:teleport_to, _}, 1_500
+    assert script_errors(zone) == []
+  end
+
+  @tag hazards: []
+  test "who leaves the zone disabled comes back without the state", %{zone: zone, id: id} do
+    guid = probe(zone, id)
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+    # (At once: a look at the zone in between may take longer than the hit does.)
+    :ok = trigger(zone, "SunkenTemple", :on_signal, [:probe_destroyed, {guid, :hazard}])
+    {:ok, _} = Instance.leave(zone, guid)
+    # (By the script's actions: the packets of the way in may come late, as each is read by the client's parser first.)
+    ways = fn -> Enum.count(actions(zone), &match?({_, {:fade, _}}, &1)) end
+    before = ways.()
+
+    guid = arrive(zone, id, @terminal_at)
+    refute disabled?(zone, guid)
+    # Nothing is left of the way back: no black follows, and the terminal takes them in as before.
+    Process.sleep(2_000)
+    assert ways.() == before
+    use_terminal(zone, guid, 3)
+    assert_teleport(@generator)
+    assert GenServer.whereis(Instance.via_tuple(world, instance)) == pid
+    assert script_errors(zone) == []
+  end
+
+  # An aura that began in front of a client was sent to it as well, and drew a second circle.
+  test "the aura of a snoglug in view is not sent", %{zone: zone, id: id} do
+    [%{entity: %{guid: snoglug}} | _] = creatures_of(zone, 31_682, @room, 60.0)
+    conn = connection()
+    at = [id: id, position: @terminal_at, character: [level: 10, faction_id: 166], health: 10_000]
+    enter(zone, conn, at)
+    BezgelorWorld.CombatCase.view(snoglug, conn)
+    assert eventually(fn -> aura_on?(zone, snoglug) end, 3_000)
+
+    of_aura =
+      for {:server_spell_start, data} <- collect_packets(300),
+          %{spell4_id: 46_183} = start <- [BezgelorProtocol.ServerMessages.decode(:server_spell_start, data)],
+          do: start
+
+    assert of_aura == []
+  end
+
+  test "who sees a snoglug is shown its circle with it", %{zone: zone} do
+    [creature | _] = creatures_of(zone, 31_682, @room, 60.0)
+    packets = BezgelorProtocol.CreatureView.packets_for(creature)
+    assert [_] = for({:server_spell_start, _} <- packets, do: :start)
+    assert [_] = for({:server_spell_go, _} <- packets, do: :go)
+  end
+
+  # jI__2rhHVUw at 2:26:36: the quest has failed, the player runs into a snoglug as himself and is back at the console.
+  test "a snoglug takes a player who is no probe back too, once and without the warning", %{zone: zone, id: id} do
+    holds(id, [0, 0, 0, 0, 0, 0], 4)
     [%{entity: snoglug} | _] = creatures_of(zone, 31_682, @room, 60.0)
-    arrive(zone, id, snoglug.position)
+    # (The hit's timer runs, the landing's and that of its guard do not: the test lands them, and the guard stays.)
+    hold_timers(zone, script(zone, "SunkenTemple").id)
+    guid = arrive(zone, id, snoglug.position)
+    # (A snoglug walks on while it gets its aura: the player steps to where it is then.)
     assert eventually(fn -> aura_on?(zone, snoglug.guid) end, 3_000)
-    refute_receive {:sent, :server_story_panel_custom_show, _, _}, 1_500
+    Instance.player_relocated(zone, guid, Instance.get_creature(zone, snoglug.guid).entity.position, nil)
+    assert_receive {:sent, :server_cinematic_white_out, _, _}, 3_000
+    :ok = trigger(zone, "SunkenTemple", :on_timer, [{:land, guid}, {@console, false}])
+    place = assert_teleport(@console)
+    # The connection takes a while: the player is still in the snoglug's reach for the zone.
+    :ok = trigger(zone, "SunkenTemple", :on_signal, [:probe_destroyed, {guid, :hazard}])
+    refute_receive {:sent, :server_cinematic_white_out, _, _}, 2_000
+    refute_received {:teleport_to, _}
+    Instance.player_relocated(zone, guid, place, nil)
+    refute_received {:sent, :server_story_panel_custom_show, _, _}
+    assert script_errors(zone) == []
   end
 
   test "a snoglug has its aura only with a player near, and again after a fight took it", %{
@@ -312,7 +416,7 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     end
 
     assert look.(:evade) == [again]
-    assert look.(:idle) == [{:cast, :self, 46_183, :self}, again]
+    assert look.(:idle) == [{:cast, :self, 46_183, :self, [unsent: true]}, again]
   end
 
   defp aura_on?({world, instance}, creature) do
@@ -466,10 +570,167 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     assert eventually(fn -> not probe?(zone, guid) end, SunkenTemple.retry_ms() + 2_000)
   end
 
-  test "an abandoned quest stops its clock", %{zone: zone, id: id} do
+  @tag hazards: []
+  test "an abandoned quest stops its clock, and the player is back at the console as themselves", %{zone: zone, id: id} do
     guid = probe(zone, id)
     Instance.quest_abandon(zone, guid, @quest)
     assert_action(zone, {:cancel_timer, {:clock, ^guid}})
+    assert_teleport(@console)
+    refute probe?(zone, guid)
+  end
+
+  describe "after a failure (GitHub #4499)" do
+    @challenge 532
+    @consoles 34_191
+
+    # The challenge starts at a use of one of its consoles, and runs.
+    defp start_challenge(zone, guid) do
+      assert :ok = activity(zone, {:challenge, guid, :unlock, @challenge, 1})
+      assert :ok = activity(zone, {:challenge, guid, :activate, @challenge, 1})
+      assert %{count: 0} = challenge(zone, guid)
+    end
+
+    defp challenge({world, instance}, guid),
+      do: Context.challenge(%Context{z: :sys.get_state(Instance.via_tuple(world, instance))}, guid, @challenge)
+
+    test "the terminal takes nobody whose quest has failed, also with the challenge running", %{zone: zone, id: id} do
+      holds(id, [0, 0, 0, 0, 0, 0], 4)
+      guid = arrive(zone, id, @terminal_at)
+      start_challenge(zone, guid)
+      assert :ok = activity(zone, {:challenge, guid, :advance, @challenge, 1})
+      use_terminal(zone, guid, 1)
+      refute_receive {:teleport_to, _}, 5_000
+    end
+
+    # As recorded (jI__2rhHVUw at 2:25:45): the clock ran out in the black.
+    @tag hazards: []
+    test "whose clock runs out in the fade lands as themselves and stays for a while", %{zone: zone, id: id} do
+      holds(id, [1, 0, 0, 0, 0, 0])
+      guid = arrive(zone, id, @terminal_at)
+      script = script(zone, "SunkenTemple").id
+      hold_timers(zone, script, 500)
+      use_terminal(zone, guid, 1)
+      assert_receive {:sent, :server_cinematic_white_out, _, _}, 5_000
+      :ok = trigger(zone, "SunkenTemple", :on_timer, [{:clock, guid}, nil])
+      release_timers(zone, script)
+      :ok = trigger(zone, "SunkenTemple", :on_timer, [{:land, guid}, {@generator, false}])
+      place = assert_teleport(@generator)
+      stay = SunkenTemple.stay_ms()
+      assert_action(zone, {:timer, {:return, ^guid}, ^stay})
+      Instance.player_relocated(zone, guid, place, nil)
+      Instance.zone_entered(zone, guid, 2562)
+      refute_receive {:teleport_to, _}, SunkenTemple.retry_ms() + 3_000
+      refute probe?(zone, guid)
+
+      # Not while the challenge runs, but once it is won.
+      start_challenge(zone, guid)
+      :ok = trigger(zone, "SunkenTemple", :on_timer, [{:return, guid}, nil])
+      refute_receive {:teleport_to, _}, 1_500
+      assert :ok = activity(zone, {:challenge, guid, :advance, @challenge, 4})
+      assert_teleport(@console)
+      assert script_errors(zone) == []
+    end
+
+    @tag hazards: []
+    test "who logs in in the room with the failed quest is back at the console in the end", %{zone: zone, id: id} do
+      holds(id, [0, 0, 0, 0, 0, 0], 4)
+      guid = arrive(zone, id, {-2503.0, -859.3, -2868.0})
+      Instance.zone_entered(zone, guid, 2562)
+      stay = SunkenTemple.stay_ms()
+      assert_action(zone, {:timer, {:return, ^guid}, ^stay})
+      :ok = trigger(zone, "SunkenTemple", :on_timer, [{:return, guid}, nil])
+      assert_teleport(@console)
+    end
+
+    @tag hazards: []
+    test "who takes the failed quest again in the room is back at the console at once", %{zone: zone, id: id} do
+      holds(id, [0, 0, 0, 0, 0, 0], 4)
+      guid = arrive(zone, id, {-2503.0, -859.3, -2868.0})
+      Instance.zone_entered(zone, guid, 2562)
+      stay = SunkenTemple.stay_ms()
+      assert_action(zone, {:timer, {:return, ^guid}, ^stay})
+      Instance.quest_accept(zone, guid, @quest)
+      assert_teleport(@console)
+      assert [0 | _] = objectives(id)
+    end
+
+    @tag hazards: []
+    test "a wrong controller takes a player who is no probe back too, without the warning", %{zone: zone, id: id} do
+      holds(id, [0, 0, 0, 0, 0, 0], 4)
+      [%{entity: wrong}] = creatures_of(zone, 31_557, {-2508.1, -862.0, -2844.2}, 1.0)
+      guid = arrive(zone, id, wrong.position)
+      Instance.activate_unit(zone, guid, wrong.guid, :cast, 2)
+      assert_teleport(@console)
+      refute_receive {:sent, :server_story_panel_custom_show, _, _}, 1_000
+    end
+
+    @tag hazards: []
+    test "the use of a console that completes the challenge starts no other", %{zone: zone, id: id} do
+      holds(id, [0, 0, 0, 0, 0, 0], 4)
+      assert [%{entity: console} | _] = creatures_of(zone, @consoles, @room, 70.0)
+      guid = arrive(zone, id, console.position)
+      start_challenge(zone, guid)
+      assert :ok = activity(zone, {:challenge, guid, :advance, @challenge, 3})
+      Instance.activate_unit(zone, guid, console.guid, :cast, 2)
+      assert eventually(fn -> challenge(zone, guid) == nil end, 6_000)
+      refute Enum.any?(actions(zone), &match?({_, {:challenge, _, :start, _}}, &1))
+    end
+
+    @tag hazards: []
+    test "the challenge starts at the first use of a console, which does not count, and runs 1:00", %{zone: zone, id: id} do
+      holds(id, [1, 0, 0, 0, 0, 0])
+      guid = arrive(zone, id, @terminal_at)
+      # (A challenge starts on the way into a place only for a player whose zone is known.)
+      Instance.zone_entered(zone, guid, 402)
+      assert :ok = activity(zone, {:challenge, guid, :unlock, @challenge, 1})
+      Process.sleep(1_200)
+      use_terminal(zone, guid, 1)
+      Instance.player_relocated(zone, guid, assert_teleport(@generator), nil)
+      Process.sleep(2_500)
+      assert challenge(zone, guid) == nil
+
+      assert [%{entity: console} | _] = creatures_of(zone, @consoles, @room, 70.0)
+      Instance.player_moved(zone, guid, console.position, nil)
+      Instance.activate_unit(zone, guid, console.guid, :cast, 2)
+      assert eventually(fn -> match?(%{count: 0}, challenge(zone, guid)) end, 4_000)
+      assert_in_delta challenge(zone, guid).ends_at - System.system_time(:millisecond), 60_000, 5_000
+
+      debug = fn cast ->
+        Instance.activate_unit(zone, guid, console.guid, :cast, cast)
+        assert eventually(fn -> match?(%{count: 1}, challenge(zone, guid)) end, 6_000)
+      end
+
+      debug.(3)
+      # A debugged console stays in view, and counts once in a run.
+      refute MapSet.member?(Instance.hidden_units(zone, guid), console.guid)
+      Instance.activate_unit(zone, guid, console.guid, :cast, 4)
+      Process.sleep(3_500)
+      assert %{count: 1} = challenge(zone, guid)
+
+      # It counts again in the next run when this one ends without a medal, and not when it has one.
+      assert :ok = activity(zone, {:challenge, guid, :abandon, @challenge, 1})
+      assert :ok = activity(zone, {:challenge, guid, :activate, @challenge, 1})
+      assert %{count: 0} = challenge(zone, guid)
+      debug.(5)
+      assert script_errors(zone) == []
+    end
+
+    # The client offers the terminal then (its condition 33467).
+    test "with the quest done the terminal leads to the challenge as the probe, until that is on cooldown", %{zone: zone, id: id} do
+      holds(id, [1, 1, 1, 1, 9, 1], 3)
+      guid = arrive(zone, id, @terminal_at)
+      use_terminal(zone, guid, 1)
+      Instance.player_relocated(zone, guid, assert_teleport(@generator), nil)
+      assert eventually(fn -> probe?(zone, guid) end, 3_000)
+
+      start_challenge(zone, guid)
+      assert :ok = activity(zone, {:challenge, guid, :advance, @challenge, 4})
+      press_button(zone, guid)
+      Instance.player_relocated(zone, guid, assert_teleport(@console), nil)
+      Process.sleep(SunkenTemple.return_ms())
+      use_terminal(zone, guid, 2)
+      refute_receive {:teleport_to, _}, 5_000
+    end
   end
 
   defp use_terminal(zone, guid, cast) do
@@ -514,6 +775,12 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
     assert eventually(fn -> Enum.at(objectives(id), 4) == 1 end, 7_000)
 
     :ok = trigger(zone, "SunkenTemple", :on_timer, [{:clock, guid}, nil])
+    assert eventually(fn -> not probe?(zone, guid) end, 3_000)
+    # The player may stay for the challenge, and is taken back in the end.
+    stay = SunkenTemple.stay_ms()
+    assert_action(zone, {:timer, {:return, ^guid}, ^stay})
+    refute_receive {:teleport_to, _}, SunkenTemple.return_ms() + 1_500
+    :ok = trigger(zone, "SunkenTemple", :on_timer, [{:return, guid}, nil])
     Instance.player_relocated(zone, guid, assert_teleport(@console), nil)
     Instance.quest_accept(zone, guid, @quest)
 
@@ -526,6 +793,7 @@ defmodule BezgelorWorld.Quest.SunkenTempleCircuitTest do
 
     use_terminal(zone, guid, 3)
     Instance.player_relocated(zone, guid, assert_teleport(@generator), nil)
+    assert eventually(fn -> probe?(zone, guid) end, 3_000)
     Instance.player_moved(zone, guid, {-2478.0, -860.0, -2873.0}, nil)
     Instance.activate_unit(zone, guid, piece.guid, :cast, 4)
 

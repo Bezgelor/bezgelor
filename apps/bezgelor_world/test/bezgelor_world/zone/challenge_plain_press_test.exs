@@ -20,10 +20,10 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     {:ok, zone: zone, beacon: beacon}
   end
 
-  defp join(zone, position, start? \\ true) do
+  defp join(zone, position, start? \\ true, id \\ nil) do
     guid =
       enter(zone, connection(),
-        id: 78_000 + System.unique_integer([:positive]),
+        id: id || 78_000 + System.unique_integer([:positive]),
         position: position,
         character: [level: 12, faction_id: 166]
       )
@@ -88,6 +88,42 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     Instance.player_moved(zone, guid, beacon.entity.position, nil)
     _ = Instance.info(zone)
     assert count(zone, guid) == 1
+  end
+
+  # (GitHub #4499; the consoles of Temple Consolation Prize in a recording: `PlayerChallenges.give_units_back/4`.)
+  test "a beacon used in a run that ends without a medal is back for the next, one of a run with a medal is not", %{
+    zone: zone,
+    beacon: beacon
+  } do
+    guid = join(zone, beside(beacon))
+    use_beacon = fn -> Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0) end
+    hidden? = fn -> MapSet.member?(Instance.hidden_units(zone, guid), beacon.entity.guid) end
+    use_beacon.()
+    assert eventually(hidden?, 2_000)
+
+    assert activity(zone, {:challenge, guid, :abandon, @record_time, 1}) == :ok
+    assert eventually(fn -> not hidden?.() end, 2_000), "the beacon did not come back"
+    assert activity(zone, {:challenge, guid, :activate, @record_time, 1}) == :ok
+    use_beacon.()
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1
+
+    assert activity(zone, {:challenge, guid, :advance, @record_time, 50}) == :ok
+    assert count(zone, guid) == nil
+    Process.sleep(500)
+    assert hidden?.()
+  end
+
+  test "who leaves the zone in a run finds its beacon again in the next one", %{zone: zone, beacon: beacon} do
+    id = 78_000 + System.unique_integer([:positive])
+
+    for _ <- 1..2 do
+      guid = join(zone, beside(beacon), true, id)
+      Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+      _ = Instance.info(zone)
+      assert count(zone, guid) == 1
+      assert {:ok, _} = Instance.leave(zone, guid)
+    end
   end
 
   # The retail recording (FlamingGnats, 2018-10-19, 19:50-19:51): the first beacon pressed brings up

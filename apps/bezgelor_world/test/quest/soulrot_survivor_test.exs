@@ -81,6 +81,15 @@ defmodule BezgelorWorld.Quest.SoulrotSurvivorTest do
     refute Keyword.has_key?(view_packets(ctx), :server_spell_start)
   end
 
+  # The client keeps the circle of a cast until it is told of its end: it stayed round the body.
+  test "the circle ends for who saw it when its unit is killed", ctx do
+    player = player(ctx, 9.0)
+    cast = StandingAuras.cast_id(ctx.canister)
+    Instance.damage_creature(ctx.zone, ctx.canister, player, 1_000_000)
+    packets = collect_packets_for(500)
+    assert Enum.any?(packets, &match?({:server_spell_finish, <<^cast::little-32, _::bits>>}, &1))
+  end
+
   test "the mist hurts who stands in it, every 500 ms", ctx do
     player = player(ctx, 7.0)
     full = health(ctx, player)

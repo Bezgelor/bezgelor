@@ -3152,7 +3152,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # Go is a new execution on the client, which starts the spell's visuals on the caster again, and a Botherbot's Smashy,
   # held on every 250 ms, restarted four times a second (guess: that this is what kept its spin from showing as it ran;
   # Scripts.ProtogamesAcademy.Botherbot). An execution that strikes someone still sends its Go, for its hits.
-  # A laid field's later ticks send none at all: the spell each casts at the units in it has its own.
+  # A laid field's later ticks send none at all: the spell each casts at the units in it has its own. Nor does an `unsent` cast.
+  defp go_packet(%{unsent: true}, _hit, _go), do: []
   defp go_packet(%{laid_field: true, went: true}, _hit, _go), do: []
   defp go_packet(%{quiet_repeats: true, went: true}, [], _go), do: []
   defp go_packet(_cast, _hit, go), do: [{:to_all, :server_spell_go, go}]
@@ -6509,6 +6510,9 @@ defmodule BezgelorWorld.Spell.Caster do
       # there (telegraphDamageFlags 0x4000); the telegraphs still select its targets (a script's: a Bomb-O-Tron's
       # Explosion, which players run towards, not away from).
       draw_telegraphs: Map.get(request, :draw_telegraphs, true),
+      # true: no client is sent its ServerSpellStart and ServerSpellGo, as they know the spell on its unit already (a
+      # script's: the aura of a unit of `BezgelorData.StandingAuras`). Its effects run all the same.
+      unsent: Map.get(request, :unsent, false) == true,
       # Its telegraphs measure only the ground they cover, not height (a script's: a Flame Wave, an unit that does
       # not follow the floor, burns whoever its script found on the ground under it, dips included).
       flat: Map.get(request, :flat, false),
@@ -6682,7 +6686,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # (the aura already lies round its unit: nothing turns and nothing starts)
     begins =
-      if cast.aura_tick,
+      if cast.aura_tick or cast.unsent,
         do: [],
         else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, {start_positions, shown_telegraphs}, start_packet)
 

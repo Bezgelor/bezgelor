@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
   alias BezgelorProtocol.Teleport
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Quest.{DesignedAreas, Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.{SunkenTemple, WaterTempleDoor}
   alias BezgelorWorld.{Teleporters, Why}
   alias BezgelorWorld.Zone.{Instance, TeleporterHooks}
@@ -475,14 +476,13 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert script_errors(zone) == []
     end
 
-    test "the timed way back waits while a player who debugs the temple consoles runs the challenge", %{id: id} do
+    test "the timed way back waits while the player runs the challenge", %{id: id} do
       seed(id, [1, 1, 0, 0, 0, 0])
       zone = temple()
       guid = visit(zone, id, @terminal_at)
       assert activity(zone, {:challenge, guid, :unlock, @challenge, 1}) == :ok
       assert activity(zone, {:challenge, guid, :activate, @challenge, 1}) == :ok
 
-      # The generator is powered: the challenge alone opens the way.
       use_terminal(zone, guid)
       arrive(zone, guid, assert_teleport(@probe_generator), @circuit_room)
       refute_receive {:teleport_to, _}, @return_ms + 1_000
@@ -594,8 +594,8 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert script_errors(zone) == []
     end
 
-    test "the terminal moves nobody whose generator is powered", %{id: id} do
-      seed(id, [1, 1, 0, 0, 0, 0])
+    test "the terminal moves nobody without the quest", %{id: id} do
+      MemoryStore.reset(id)
       zone = temple()
       guid = visit(zone, id, @terminal_at)
       use_terminal(zone, guid)
@@ -611,7 +611,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
 
       {:ok, console} = Teleport.world_location(@console)
 
-      assert {[{:stop_casting, 7}, {:remove_aura, 7, _}, {:teleport, 7, %{loading_screen: false} = to}, {:fade_end, 7}], _} =
+      assert {[{:stop_casting, 7}, {:remove_aura, 7, _}, {:teleport, 7, %{loading_screen: false} = to}, {:fade_end, 7}, {:timer, {:arrived, 7}, _}], _} =
                SunkenTemple.on_timer({:land, 7}, {@console, false}, in_room)
 
       assert to.position == console.position
@@ -627,6 +627,18 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       assert SunkenTemple.retry_ms() == @retry_ms
     end
 
+    # The zone has the player at the terminal until their connection has moved them.
+    test "whose clock runs out as they land loses the look, and their way back is due" do
+      ctx = context(7, @terminal_at)
+      look = %{{SunkenTemple.probe_spell(), 7} => %{spell4_id: SunkenTemple.probe_spell()}}
+      ctx = put_in(ctx.z.player_info[7][:auras], look)
+      assert Context.has_aura?(ctx, 7, SunkenTemple.probe_spell())
+      stay = SunkenTemple.stay_ms()
+
+      assert {[{:cancel_timer, {:clock, 7}}, {:remove_aura, 7, _}, {:timer, {:return, 7}, ^stay}], _} =
+               SunkenTemple.on_quest_state_change(%{guid: 7}, @quest, 4, 1, ctx)
+    end
+
     defp context(guid, position, health \\ 100) do
       entity = %BezgelorCore.Entity{
         guid: guid,
@@ -640,7 +652,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
       }
 
       %BezgelorWorld.Script.Context{
-        state: %{clocks: MapSet.new(), travelling: MapSet.new()},
+        state: %{clocks: MapSet.new(), travelling: MapSet.new(), arriving: MapSet.new()},
         z: %{player_info: %{guid => %{character: %{id: 1}}}, entities: %{guid => entity}}
       }
     end

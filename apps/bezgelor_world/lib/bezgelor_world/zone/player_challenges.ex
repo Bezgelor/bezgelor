@@ -131,6 +131,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       # A race ends when its racer leaves the zone, and no race runs yet in this one: its spell comes off.
       left = for spell <- Challenge.race_spells(), do: {:race_spell, spell, false}
       login = {:send, Challenge.login_packet(s, now())}
+      # (The runs the player left the world with are over.)
+      used = for {{:challenge, id}, _, _} <- Map.get(Map.get(state, :event_units, %{}), guid, []), do: id
+      state = give_units_back(state, guid, used, s)
       state = apply_out(state, guid, [login | left], effect)
 
       case Map.get(character, :world_zone_id) do
@@ -646,13 +649,43 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         state
 
       p ->
+        ran = p.challenges.active
         {p, out} = fun.(p, now())
         {p, out} = sync_ability_shortcuts(p, out)
         {p, out} = sync_race_spells(p, out)
         state = put_players(state, Map.put(players(state), guid, settle(state, guid, p)))
-        apply_out(state, guid, out, effect)
+        over = for {id, _run} <- ran, not is_map_key(p.challenges.active, id), do: id
+
+        state
+        |> give_units_back(guid, over, p.challenges)
+        |> apply_out(guid, out, effect)
     end
   end
+
+  # The units a run of `ids` used count again for the next one when it ended without a medal (failed or given up): it can
+  # start again at once, and the units would stay used for their respawn time (`Zone.Instance`, `event_units`; 5 minutes for
+  # a console of Temple Consolation Prize, whose run is one). In a recording of it the console debugged in the failed run is
+  # debugged again 115 s later (youtube.com/watch?v=jI__2rhHVUw at 2:24:36 and 2:26:31). One with a medal is on cooldown.
+  defp give_units_back(state, _guid, [], _challenges), do: state
+
+  defp give_units_back(state, guid, ids, challenges) do
+    units = Map.get(state, :event_units, %{})
+    records = Map.get(units, guid, [])
+    won = Challenge.unit_view(challenges, now()).challenges_on_cooldown
+
+    case Enum.reject(records, &back?(&1, ids, won)) do
+      ^records ->
+        state
+
+      kept ->
+        # What was taken out of the player's view comes back into it.
+        send(self(), {:recheck_hidden, guid})
+        Map.put(state, :event_units, Map.put(units, guid, kept))
+    end
+  end
+
+  defp back?({{:challenge, id}, _key, _expires_at}, ids, won), do: id in ids and id not in won
+  defp back?(_objective, _ids, _won), do: false
 
   # An Ability challenge gives the player the spell it counts while it runs, and takes it back when
   # it ends (completed, failed or abandoned): ServerQuestSpellShortcut, reason 4, source the

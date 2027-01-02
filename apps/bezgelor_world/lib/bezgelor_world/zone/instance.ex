@@ -16802,7 +16802,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # `ActivityHooks.crediting/4` gives them) per player guid in `state.event_units` until the unit's
   # next life (`unit_key/3`: its respawn period after the use, or a new incarnation); a player who
   # comes back under their other guid finds them renamed (`Zone.ReturningPlayer`), so leaving and
-  # coming back keeps them. Such a unit is then spent for
+  # coming back keeps them (a challenge's until its run ends without a medal:
+  # `Zone.PlayerChallenges.give_units_back/4`). Such a unit is then spent for
   # the player (`unit_done?/4`) and an activation takes it out of their view.
   # A unit that counts once for the whole group (`PublicEvents.once_for_group/3`: a Crew Log of Evil from the Ether)
   # is kept under `:group` too, which every player's records hold.

@@ -102,7 +102,8 @@ defmodule BezgelorWorld.Script.Actions do
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
-      a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
+      a Bomb-O-Tron's Explosion) and `unsent: true` (the clients are not told of it, as they are shown the spell with the
+      unit, `BezgelorData.StandingAuras`; its effects run) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
       the script applies the effect itself, the System Daemons' System Restore; with `visual_target: true` its Go
       names its target, without which the client draws no beam to it and no impact on it: Trench Battlefield's
       turrets) and `keep_aura_open: true` (an

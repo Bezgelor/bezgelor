@@ -1664,6 +1664,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(34_191)",
+     "ids": [34191],
+     "issue": "#4499",
+     "reason": "The consoles of Temple Consolation Prize (challenge 532) stay in view once debugged and turn green, as a recording shows; the client draws them by the run's units and the cooldown."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "kept_when_used?(20_427)",
      "ids": [20427],
      "issue": "#3996",
