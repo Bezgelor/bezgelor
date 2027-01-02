@@ -1121,6 +1121,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  @doc "A player's Taunt landed on creature `guid`: its scripts' `on_taunted`."
+  def creature_taunted(state, guid, player, effect),
+    do: creature_hook(state, guid, :on_taunted, [player], effect)
+
+  @doc "A player's support action gave creature `guid` extra threat: its scripts' `on_threat_gained`."
+  def creature_threatened(state, guid, player, amount, effect),
+    do: creature_hook(state, guid, :on_threat_gained, [player, amount], effect)
+
+  defp creature_hook(state, guid, hook, args, effect) do
+    scripts(state)
+    |> Scripts.creature_keys(guid)
+    |> Enum.reduce(state, &fire(&2, &1, hook, args, effect))
+  end
+
   @doc "Is a spell script bound to `spell4_id` loaded in this zone?"
   def spell_scripted?(state, spell4_id) do
     s = scripts(state)

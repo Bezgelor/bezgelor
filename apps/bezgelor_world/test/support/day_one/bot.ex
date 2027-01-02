@@ -76,7 +76,10 @@ defmodule BezgelorWorld.DayOne.Bot do
   # EnterZone objective never moved.
   # 16: "Sylvan Test of Spirit" (7023) is played with the vind's own bar (`dig_for_the_totem/2`): Dig is not on the quest
   # tracker any more, and its two visible steps are done by the third dig alone.
-  @revision 16
+  # 17: Support Training: Tanking as the room now asks: a Holo-Assailant is taunted (Atomic Surge, Hyper Wave, Razor
+  # Storm, kept on a tank's bar from level 6), a Tenacious one is hit until it turns, and each is killed after its
+  # credit, since it credits once a life; classes with no Taunt skip the quest.
+  @revision 17
 
   @doc "The bot's revision (see the comment above `@revision`)."
   def revision, do: @revision
@@ -4248,13 +4251,16 @@ defmodule BezgelorWorld.DayOne.Bot do
   @healer_classes [3, 4, 7]
   # The Combat Training Room's teleporter of each room (`@training_teleporters`): Tanking
   # 4819 (Exile) and 4820 (Dominion), Healing 4821 and 4822.
-  # Training dummies: the Holo-Assailants hit and the M.A.C. healed, not defeated.
+  # Training dummies: M.A.C. healed, the Holo-Assailants taunted, the Tenacious ones (immune to Taunts) hit.
   @healing_dummies [70_966, 70_967]
+  @taunt_dummies [70_968, 70_975]
+  # Classes that learn a Taunt by the quests' level (Warrior 1, Engineer 2, Stalker 5: all at 6).
+  @tank_classes [1, 2, 5]
 
   defp support_training_feasible?(quest_id, ctx) do
     case Knowledge.support_room(quest_id) do
       nil -> true
-      tanking when tanking in [4819, 4820] -> true
+      tanking when tanking in [4819, 4820] -> ctx.class in @tank_classes
       healing when healing in [4821, 4822] -> ctx.class in @healer_classes
       _ -> false
     end
@@ -4339,9 +4345,8 @@ defmodule BezgelorWorld.DayOne.Bot do
       else: fight(s, c, until)
   end
 
-  # Support Training: the healing dummies are healed to full; the taunt dummies are engaged with the
-  # class's abilities (a hit or threat is a taunt), and re-engaged 2.5 s after the last hit if the
-  # objective did not move (revision 7). A dummy is never pressed: no F.
+  # Support Training: the healing dummies are healed to full; the Holo-Assailants are taunted or threatened
+  # (`engage_dummy/5`). A dummy is never pressed: no F.
   defp support_loop(s, quest, objective, index, ids, needed, budget) do
     cond do
       progress_of(s, quest.id, index) >= needed ->
@@ -4369,18 +4374,43 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  # Hit or threaten a taunt dummy until the objective moves; if it did not, wait 2.5 s and try
-  # again (the server counts the taunt on a fresh engagement).
+  # A Holo-Assailant is taunted, a Tenacious one hit until it turns on the bot; the objective moves. Then it is
+  # killed: it credits once a life. A Taunt that did not land in time (no resource for it) is left to the fight,
+  # whose rotation has it too.
   defp engage_dummy(s, quest, index, c, progress) do
     until = fn s -> progress_of(s, quest.id, index) > progress end
-    s = if alive?(c), do: fight(s, c, until), else: s
+
+    s =
+      if c.entity.creature_id in @taunt_dummies,
+        do: Clock.within(:combat, fn -> taunt_target(s, c, until) end),
+        else: s
+
+    s = if until.(s), do: s, else: fight(s, c, until)
 
     if until.(s) do
-      s
+      case creature(s, c.entity.guid) do
+        nil -> s
+        turned -> if alive?(turned), do: fight(s, turned), else: s
+      end
     else
       {s, _} = pump(s, 2_500)
       s
     end
+  end
+
+  @taunt_ms 15_000
+  defp taunt_target(s, c, until) do
+    taunts =
+      for base <- s.las,
+          taunt_ability?(base),
+          i = Enum.find_index(s.abilities, &(&1 == base)),
+          i != nil,
+          do: i
+
+    s = approach(s, c)
+    s = send_msg(s, :client_entity_select, Wire.entity_select(c.entity.guid))
+    s = face_target(s, c.entity.position)
+    press_loop(s, c.entity.guid, taunts, now_ms() + @taunt_ms, 0, until)
   end
 
   defp heal_to_full(s, c) do
@@ -4419,12 +4449,13 @@ defmodule BezgelorWorld.DayOne.Bot do
           blocker(s, :no_heal, detail: "no healing ability in the action set #{inspect(s.las)}"),
         else: s
 
-    heal_loop(s, guid, heals, now_ms() + 60_000, 0, until)
+    press_loop(s, guid, heals, now_ms() + 60_000, 0, until)
   end
 
-  defp heal_loop(s, _guid, [], _deadline, _n, _until), do: s
+  # Presses the abilities in turn at the unit until `until`, death or the deadline.
+  defp press_loop(s, _guid, [], _deadline, _n, _until), do: s
 
-  defp heal_loop(s, guid, heals, deadline, n, until) do
+  defp press_loop(s, guid, abilities, deadline, n, until) do
     cond do
       now_ms() > deadline ->
         s
@@ -4437,7 +4468,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
       true ->
         now = now_ms()
-        ready = Enum.filter(heals, &(Map.get(s.ready_at, &1, now) <= now))
+        ready = Enum.filter(abilities, &(Map.get(s.ready_at, &1, now) <= now))
         busy? = is_integer(s.busy_until) and now < s.busy_until
 
         s =
@@ -4446,7 +4477,7 @@ defmodule BezgelorWorld.DayOne.Bot do
             else: cast(s, Enum.at(ready, rem(n, length(ready))), guid)
 
         {s, _} = pump(s, 400)
-        heal_loop(s, guid, heals, deadline, n + 1, until)
+        press_loop(s, guid, abilities, deadline, n + 1, until)
     end
   end
 
@@ -5288,7 +5319,12 @@ defmodule BezgelorWorld.DayOne.Bot do
           # CCStateSet: its state (dataBits00; absent in the table when it is 0, Stun).
           4 ->
             cc = Map.get(ef, :dataBits00) || 0
-            acc ++ [4 | if(BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: [{:cc, cc}], else: [])]
+
+            cond do
+              BezgelorWorld.Spell.InterruptArmor.interrupt?(cc) -> acc ++ [4, {:cc, cc}]
+              cc == 13 -> acc ++ [4, :taunt]
+              true -> acc ++ [4]
+            end
 
           type ->
             acc ++ [type]
@@ -6043,7 +6079,7 @@ defmodule BezgelorWorld.DayOne.Bot do
         do: Enum.filter(known, &heal_ability?/1),
         else: []
 
-    las = Enum.take(Enum.uniq(heals ++ current ++ known), open)
+    las = (heals ++ current ++ known) |> Enum.uniq() |> Enum.take(open) |> with_taunt(known, s)
     tiers = spend_tiers(las, level, Map.take(s.tiers, las))
     amps = choose_amps(s, level)
     new_amps = amps -- s.amps
@@ -6100,6 +6136,26 @@ defmodule BezgelorWorld.DayOne.Bot do
             detail: "no ServerActionSet after ClientRequestActionSetChanges"
           )
       end
+    end
+  end
+
+  # A tank's bar keeps a Taunt, in the last slot when none is among the abilities taken (revision 17).
+  defp with_taunt([_ | _] = las, known, %{config: %{class: class}}) when class in @tank_classes do
+    case Enum.find(known, &taunt_ability?/1) do
+      nil ->
+        las
+
+      taunt ->
+        if Enum.any?(las, &taunt_ability?/1), do: las, else: List.replace_at(las, -1, taunt)
+    end
+  end
+
+  defp with_taunt(las, _known, _s), do: las
+
+  defp taunt_ability?(base) do
+    case BezgelorData.Store.get_spell4_for_tier(base, 1) do
+      {:ok, spell4} -> :taunt in effect_types(spell4.id, 0)
+      _ -> false
     end
   end
 

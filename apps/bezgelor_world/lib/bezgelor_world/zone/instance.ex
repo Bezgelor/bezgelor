@@ -9324,7 +9324,10 @@ defmodule BezgelorWorld.Zone.Instance do
     with true <- Map.has_key?(state.player_info, caster),
          %{auras: %{^id => _}} <- Creatures.get(state.zone_creatures, target, now()) do
       source = %{spell4_id: aura.spell4_id, root_spell4_id: aura.spell4_id}
-      fire_player_procs(state, caster, :taunt_landed, target, source: source)
+
+      state
+      |> fire_player_procs(caster, :taunt_landed, target, source: source)
+      |> ScriptHooks.creature_taunted(target, caster, &script_effect/2)
     else
       _ -> state
     end
@@ -10067,7 +10070,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp aura_action(state, _guid, {:threat, creature, attacker, {:add, amount}}) do
     attacker = Pets.owner(state, attacker) || attacker
 
-    %{
+    state = %{
       state
       | zone_creatures:
           Creatures.update(state.zone_creatures, creature, fn c ->
@@ -10081,6 +10084,10 @@ defmodule BezgelorWorld.Zone.Instance do
             end
           end)
     }
+
+    if amount > 0 and Map.has_key?(state.player_info, attacker),
+      do: ScriptHooks.creature_threatened(state, creature, attacker, amount, &script_effect/2),
+      else: state
   end
 
   # Threat handed over by a ThreatTransfer aura: its caster goes onto the list
