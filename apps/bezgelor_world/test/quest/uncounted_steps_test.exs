@@ -262,16 +262,17 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
       10_055,
       10_056,
       10_092,
-      10_093
+      10_093,
+      # Priming the Pillar: the Soulfrost Focus, and the event it starts brings the Soulfrost Phantasm
+      10_413,
+      10_424
     ],
     step_not_counted: [
-      # A Scroll Too Far, The Flow of Power, Priming the Pillar
+      # A Scroll Too Far, The Flow of Power
       10_031,
       10_412,
-      10_413,
       10_422,
       10_423,
-      10_424,
       # The Secret of Shiverskull Tower to The Vault of the Archon
       10_433,
       10_434,
@@ -354,13 +355,13 @@ defmodule BezgelorWorld.Quest.UncountedStepsTest do
     end
 
     test "who holds one keeps it and can give it up" do
-      # A call delivers these four, so abandoning one puts it back to Mentioned (state 5, `QuestLog.abandon/2`); the
+      # A call delivers these two, so abandoning one puts it back to Mentioned (state 5, `QuestLog.abandon/2`); the
       # others leave the log altogether.
-      by_call = [10_413, 10_424, 10_433, 10_440]
+      by_call = [10_433, 10_440]
 
       held = @arcterra.step_not_counted
-      assert length(held) == 21
-      assert length(Enum.uniq(held)) == 21
+      assert length(held) == 19
+      assert length(Enum.uniq(held)) == 19
       assert by_call -- held == []
 
       assert Enum.sort(for q <- held, Communicator.delivered?(q), do: q) == Enum.sort(by_call)

@@ -102,16 +102,16 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
           do: assert(Communicator.call_zone(call) == nil, "call #{call.id} for quest #{id}")
     end
 
-    # Refused by `Quest.UncountedSteps`: its Soulfrost Phantasm (71284) stands nowhere in Arcterra.
-    test "7872 for Priming the Pillar: the answer is refused, and the player is told in chat and by /c why" do
-      {quest, before} = {10_413, 10_412}
-      assert [%{id: 7872} = call] = Communicator.delivering(quest)
+    # Refused by `Quest.UncountedSteps`: the console of its first step (72286) stands nowhere in Arcterra.
+    test "7945 for The Secret of Shiverskull Tower: the answer is refused, and the player is told in chat and by /c why" do
+      quest = 10_433
+      assert [%{id: 7945} = call] = Communicator.delivering(quest)
       assert Communicator.call_zone(call) == nil
 
       info = %{
         # (far above any database character's id: the call saves the quest's state under it)
-        character: %{id: 7_000_413, level: 50, race: 1, class: 1, faction_id: 167},
-        quests: QuestLog.new([held(before, 3)])
+        character: %{id: 7_000_433, level: 50, race: 1, class: 1, faction_id: 167},
+        quests: QuestLog.new([])
       }
 
       # The client shows the call and says so: the quest is Mentioned, a missed call in its log.
@@ -124,10 +124,29 @@ defmodule BezgelorWorld.Quest.UnservedDailiesTest do
       assert [{:player, :server_chat, _}] = out
 
       snap = WhyFixtures.snap(%{level: 50, log: info.quests})
-      assert {:ok, [%{text: "it is not offered yet" <> _}]} = Why.Quest.blockers(quest, snap)
+      assert {:ok, reasons} = Why.Quest.blockers(quest, snap)
+      assert Enum.any?(reasons, &(&1.text =~ "it is not offered yet"))
 
       assert Why.QuestRefusal.text(:accept, :step_not_counted, quest, snap) ==
                "This quest is not offered yet: one of its steps cannot be done on this server."
+    end
+
+    test "7872 for Priming the Pillar: who answers has the quest" do
+      {quest, before} = {10_413, 10_412}
+      assert [%{id: 7872} = call] = Communicator.delivering(quest)
+      assert Communicator.call_zone(call) == nil
+
+      info = %{
+        character: %{id: 7_000_413, level: 50, race: 1, class: 1, faction_id: 167},
+        quests: QuestLog.new([held(before, 3)])
+      }
+
+      {info, _} = PlayerQuests.communicator_action(info, quest, true)
+
+      {info, _out} =
+        PlayerQuests.accept(info, quest, PlayerQuests.no_item(), %{visible_creatures: []})
+
+      assert QuestLog.quest_state(info.quests, quest) == QuestLog.state(:accepted)
     end
 
     test "7632 for Clues in the Ice: who answers has the quest" do

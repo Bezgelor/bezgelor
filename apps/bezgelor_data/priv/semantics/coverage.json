@@ -3686,12 +3686,12 @@
       "unhandled": 60
     },
     "no_definition": {
-      "events": 332,
-      "handled": 489,
+      "events": 330,
+      "handled": 480,
       "no_event": 0,
-      "rows": 1867,
+      "rows": 1853,
       "scripted": 17,
-      "unhandled": 1361
+      "unhandled": 1356
     },
     "no_event_row": {
       "events": 16,
@@ -3702,12 +3702,12 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 79,
-      "handled": 220,
+      "events": 81,
+      "handled": 231,
       "no_event": 0,
-      "rows": 349,
+      "rows": 363,
       "scripted": 45,
-      "unhandled": 84
+      "unhandled": 87
     }
   },
   "public_event_objectives": {
@@ -4030,14 +4030,14 @@
     "20": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 45,
+      "handled": 47,
       "no_event": 1,
       "routes": {
-        "event_unit": 45
+        "event_unit": 47
       },
       "rows": 350,
       "scripted": 2,
-      "unhandled_count": 302,
+      "unhandled_count": 300,
       "unhandled_sample": [
         50,
         63,
