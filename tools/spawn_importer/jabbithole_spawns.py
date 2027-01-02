@@ -130,7 +130,7 @@ units per captured spawn there):
      name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
      rule over the sightings of all of them together gives the places, and a recording how many stand on one.
      `share_places` leaves out the others and puts a spawn that stays on its spot, for units that came to stand in each
-     other.
+     other. People who go along with players are in it too: they were seen all along the way.
 
   12. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
       Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
@@ -1286,6 +1286,23 @@ SHARED_PLACES = {
         # the halls above the lab
         (33987, -28649.0, -29407.0), (33987, -28688.0, -29431.0), (33987, -28656.0, -29479.0),
         (33987, -28671.0, -29515.0), (33987, -28654.0, -29444.0)],
+    # The two squads of Arcanus Base on Farside: Exile Millburn 27367, Smallgrove 27368 and Harlock 27369; Dominion Vita
+    # 29318, Fifield 29319 and Paxton 29320. They went along with players, so the archive has them all the way down
+    # the Ravenous Ravine and through Derelict Silo E23: 160 spawns of six people. Each stays where the client's quests need it,
+    # on a sighting. No step and no hand-in of theirs is inside the silo.
+    (1421, (27367, 27368, 27369, 29318, 29319, 29320)): [
+        # Arcanus Base: the talks of "Meet the Team" (6149 at WorldLocation2 21016, 6453 at 22619) and the hand-in of
+        # "Secondhand Research" (6152 at 36733, 6456 at 36736)
+        (27367, 4006.0, -6416.0), (27368, 3997.0, -6411.0), (27369, 4009.0, -6404.0),
+        (29318, 3878.0, -6446.0), (29319, 3872.0, -6444.0), (29320, 3876.0, -6438.0),
+        # the camp outside the silo: the hand-in of "Life Signs Detected" (6151 and 6455 in 21155), after which
+        # Smallgrove and Vita give "Secondhand Research"
+        (27367, 4481.0, -7215.0), (27368, 4481.0, -7217.0), (29318, 4478.0, -7187.0), (29319, 4481.0, -7182.0),
+        # the way into the ravine: Paxton gives "A Preemptive Strike" (6458) in 21152. Harlock, who gives 6154, was
+        # not seen there: his place is in designed_spawns.json
+        (29320, 4401.0, -6676.0),
+        # the control room: the steps that find Harlock (9932 of 6159 at 22646) and Paxton (9971 of 6463 at 35768)
+        (27369, 3966.0, -6528.0), (29320, 3937.0, -6529.0)],
 }
 SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot of SHARED_PLACES
 

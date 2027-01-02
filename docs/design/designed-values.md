@@ -16307,6 +16307,16 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   (`tools/idle_wander`). Status: reference (the places, who stands in the middle room), derived (how many stand on
   one), guess (which kind has which place, who walks in the other rooms, and the facing, 0, as for every sighted unit without
   a prop).
+- **The two squads of Arcanus Base stand where their quests need them** (Farside; 2027-01-01, GitHub #4414): Millburn
+  (27367), Smallgrove (27368) and Harlock (27369) for the Exiles, Vita (29318), Fifield (29319) and Paxton (29320) for the
+  Dominion. They went along with players, so the archive saw them all the way down the Ravenous Ravine and through Derelict
+  Silo E23, and the import had 160 spawns of them. Thirteen stay (`SHARED_PLACES`, step 11 of
+  `tools/spawn_importer/jabbithole_spawns.py`), each on a sighting: all six at the base (the talks of 6149 and 6453); four at
+  the camp outside the silo (the hand-in of 6151 and 6455, and the givers of 6152 and 6456); Paxton on the way into the ravine
+  (giver of 6458; Harlock, giver of 6154, is a designed spawn there); Harlock and Paxton in the control room (the finding
+  steps of 6159 and 6463). No step and no hand-in of theirs is inside the silo. Basis: the client's quest tables. Status:
+  derived (the places), ours (which of several sightings at a place stays, and that they wait there instead of going along
+  with the player).
 - **42 robots and one Augmentor KEL stand in the Kinetic Enhancement Lab** (Northern Wastes; 2026-12-28, "Eldan
   Eradication", 7077 and 7078, and "Extra Investigations", 7100 and 7101): 17 KE-42 Guardian (33986), 15 KE-19 Watcher
   (50043) and 10 KE-73 Enhancer (33987), where the import had 35, 20 and 13, for the reason of the entry above: each of
