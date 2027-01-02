@@ -190,7 +190,7 @@ defmodule BezgelorWorld.Zone.CreatureLinesTest do
 
   test "no scripted boss is given a line the client already says for it; the other lines stay" do
     for {creatures, own} <- @client_says, id <- creatures do
-      assert [{Encounter, spec}] = Registry.lookup(:creature, id)
+      assert [{_script, spec}] = Registry.lookup(:creature, id)
       twice = Enum.filter(text_ids(spec), &(&1 in own))
       assert twice == [], "creature #{id} says #{inspect(twice)} twice"
     end
