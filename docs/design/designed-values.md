@@ -23238,9 +23238,13 @@ environment in `config/runtime.exs`.
   designed.
 - **60 requests per 15 minutes per visitor's address; 20 codes per 15 minutes per account; 20 wrong client
   passwords per 15 minutes per address, and no limit on right ones.** Why: a household shares an address; each
-  code is an entry in the staff audit log, and nobody signs in to one site that often; all of the site's exchanges come from its
+  code is an entry in the staff audit log, and nobody signs in to other sites that often; all of a site's exchanges come from its
   one server, so a limit on them would shut everyone out. Where: `BezgelorPortal.RateLimiter`. Status:
   designed, to tune.
+- **Every registered site gets the same subject for an account.** Why: the provider has said so from the start
+  (`subject_types_supported: public`), and an account on the first site keeps its identity whatever is registered
+  later. A subject per site would hide from two sites that an account is the same one. Where:
+  `BezgelorDb.Oidc.subject/1`. Status: designed.
 
 ## Economy
 

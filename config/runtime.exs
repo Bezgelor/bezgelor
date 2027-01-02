@@ -63,11 +63,15 @@ case config_env() != :test &&
     :ok
 end
 
-# OIDC_*: signing in to one other site with a Bezgelor account (BezgelorPortal.Oidc,
+# OIDC_*: signing in to other sites with a Bezgelor account (BezgelorPortal.Oidc,
 # docs/design/openid-provider.md says how to make the values). The issuer is this website's address
 # without a final slash, the redirect address is the other site's, the secret is stored as its
 # SHA-256, and the key is an RSA private key (PEM, in Base64 on one line). All unset: the endpoints
 # are 404. Some without the others stop the server at start. Nothing here prints a value.
+#
+# These name the first site. OIDC_CLIENT_<number>_ID, _NAME, _REDIRECT_URI and _SECRET_SHA256 name a further
+# one under the same issuer and key, all four or none, with any number. OIDC_CLIENT_DISABLED=true (the first
+# site) and OIDC_CLIENT_<number>_DISABLED=true turn one site off and leave its settings in place.
 oidc =
   for {name, key} <- [
         {"OIDC_ISSUER", :issuer},
@@ -82,13 +86,63 @@ oidc =
       value != "",
       do: {key, value}
 
+oidc_disabled? = fn name ->
+  case String.downcase(String.trim(System.get_env(name, ""))) do
+    value when value in ["true", "1", "on", "yes"] -> true
+    value when value in ["", "false", "0", "off", "no"] -> false
+    _ -> raise "#{name} is not true or false"
+  end
+end
+
+oidc_numbers =
+  if config_env() == :test,
+    do: [],
+    else:
+      for(
+        {name, value} <- System.get_env(),
+        String.trim(value) != "",
+        [_, number] <- [Regex.run(~r/\AOIDC_CLIENT_(\d+)_/, name)],
+        do: number
+      )
+      |> Enum.uniq()
+      |> Enum.sort_by(&String.to_integer/1)
+
+oidc_clients =
+  for number <- oidc_numbers do
+    site =
+      for {name, key} <- [
+            {"ID", :client_id},
+            {"NAME", :client_name},
+            {"REDIRECT_URI", :redirect_uri},
+            {"SECRET_SHA256", :client_secret_sha256}
+          ] do
+        case String.trim(System.get_env("OIDC_CLIENT_#{number}_#{name}", "")) do
+          "" ->
+            raise "OIDC_CLIENT_#{number}_ID, _NAME, _REDIRECT_URI and _SECRET_SHA256 are set together or not at all"
+
+          value ->
+            {key, value}
+        end
+      end
+
+    [{:disabled, oidc_disabled?.("OIDC_CLIENT_#{number}_DISABLED")} | site]
+  end
+
+if oidc_clients != [] and oidc == [],
+  do: raise("OIDC_CLIENT_<number>_* name a further site: set OIDC_ISSUER and the other OIDC_* first")
+
 case length(oidc) do
   0 ->
     :ok
 
   6 ->
     if String.ends_with?(oidc[:issuer], "/"), do: raise("OIDC_ISSUER ends with a slash")
-    config :bezgelor_portal, :oidc_provider, oidc
+    ids = [oidc[:client_id] | Enum.map(oidc_clients, & &1[:client_id])]
+    if ids != Enum.uniq(ids), do: raise("two sites in OIDC_* have the same client id")
+
+    config :bezgelor_portal,
+           :oidc_provider,
+           oidc ++ [client_disabled: oidc_disabled?.("OIDC_CLIENT_DISABLED"), clients: oidc_clients]
 
   _ ->
     raise "OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_NAME, OIDC_REDIRECT_URI, " <>

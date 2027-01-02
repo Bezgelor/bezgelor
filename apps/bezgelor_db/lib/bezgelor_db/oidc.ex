@@ -1,13 +1,14 @@
 defmodule BezgelorDb.Oidc do
   @moduledoc """
   What the website stores as an OpenID Connect provider (docs/design/openid-provider.md): the
-  account's subject, and the authorisation codes that have not been used yet.
+  account's subject, its player's yes to each site, and the authorisation codes that have not been
+  used yet.
   """
 
   import Ecto.Query
 
   alias BezgelorDb.Repo
-  alias BezgelorDb.Schema.{OidcCode, OidcSubject}
+  alias BezgelorDb.Schema.{OidcCode, OidcConsent, OidcSubject}
 
   # How long a code can be exchanged, in seconds.
   @code_seconds 60
@@ -18,7 +19,7 @@ defmodule BezgelorDb.Oidc do
 
   @doc """
   The account's subject: 24 random bytes in URL-safe Base64, made the first time it is asked
-  for and the same ever after.
+  for and the same ever after, on every site.
   """
   @spec subject(integer()) :: String.t()
   def subject(account_id) when is_integer(account_id) do
@@ -39,19 +40,36 @@ defmodule BezgelorDb.Oidc do
     end
   end
 
-  @doc "Record that the account's player agreed to give the site `client_id` the data of `scope`."
+  @doc """
+  Record that the account's player agreed to give the site `client_id` the data of `scope`. What they
+  agreed to for another site stays.
+  """
   @spec consent(integer(), String.t(), String.t()) :: :ok
   def consent(account_id, client_id, scope) when is_integer(account_id) do
     _ = subject(account_id)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    {1, _} =
-      Repo.update_all(from(s in OidcSubject, where: s.account_id == ^account_id),
-        set: [
-          consented_at: DateTime.utc_now() |> DateTime.truncate(:second),
-          consent_client_id: client_id,
-          consent_scope: scope
-        ]
-      )
+    Repo.insert!(
+      %OidcConsent{
+        account_id: account_id,
+        client_id: client_id,
+        scope: scope,
+        consented_at: now
+      },
+      on_conflict: {:replace, [:scope, :consented_at]},
+      conflict_target: [:account_id, :client_id]
+    )
+
+    # A release from before `oidc_consents` knows only these columns, with room for one site: the
+    # first one keeps them.
+    Repo.update_all(
+      from(s in OidcSubject,
+        where:
+          s.account_id == ^account_id and
+            (is_nil(s.consent_client_id) or s.consent_client_id == ^client_id)
+      ),
+      set: [consented_at: now, consent_client_id: client_id, consent_scope: scope]
+    )
 
     :ok
   end
@@ -59,15 +77,22 @@ defmodule BezgelorDb.Oidc do
   @doc "Whether the account's player agreed to give this site at least the data of `scope`."
   @spec consented?(integer(), String.t(), String.t()) :: boolean()
   def consented?(account_id, client_id, scope) when is_integer(account_id) do
-    agreed =
-      Repo.one(
-        from(s in OidcSubject,
-          where: s.account_id == ^account_id and s.consent_client_id == ^client_id,
-          select: s.consent_scope
-        )
+    # Also where a release from before `oidc_consents` wrote it, which may still be running.
+    older =
+      from(s in OidcSubject,
+        where:
+          s.account_id == ^account_id and s.consent_client_id == ^client_id and
+            not is_nil(s.consent_scope),
+        select: s.consent_scope
       )
 
-    agreed != nil and String.split(scope) -- String.split(agreed) == []
+    from(c in OidcConsent,
+      where: c.account_id == ^account_id and c.client_id == ^client_id,
+      select: c.scope,
+      union_all: ^older
+    )
+    |> Repo.all()
+    |> Enum.any?(fn agreed -> String.split(scope) -- String.split(agreed) == [] end)
   end
 
   @doc """

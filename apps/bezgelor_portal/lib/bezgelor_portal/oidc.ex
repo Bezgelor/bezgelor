@@ -1,14 +1,17 @@
 defmodule BezgelorPortal.Oidc do
   @moduledoc """
-  The website as an OpenID Connect provider for one registered site
+  The website as an OpenID Connect provider for the sites registered with it
   (docs/design/openid-provider.md): its settings, its signing key, the two public documents and
   the ID token. `BezgelorPortalWeb.OidcController` answers the requests, `BezgelorDb.Oidc` stores
-  the codes and the subjects.
+  the codes, the subjects and the players' answers.
 
-  Configured by `config :bezgelor_portal, :oidc_provider` (`issuer`, `client_id`,
-  `client_name`, `redirect_uri`, `client_secret_sha256`, `signing_key`), set from the `OIDC_*` variables in `config/runtime.exs`.
-  Without all of them, or with a key that cannot be read, `provider/0` is `:error` and every
-  endpoint answers 404.
+  Configured by `config :bezgelor_portal, :oidc_provider`, set from the `OIDC_*` variables in
+  `config/runtime.exs`: `issuer` and `signing_key`, the first site's `client_id`, `client_name`,
+  `redirect_uri`, `client_secret_sha256` and `client_disabled`, and in `clients` a list with the
+  further sites (the same names, and `disabled`).
+
+  A site that is disabled, or whose settings cannot be used, does not exist here; the others go on.
+  Without an issuer, a readable key and one site, `provider/0` is `:error` and every endpoint answers 404.
 
   Signing is RS256 with Erlang's `:public_key`: OpenID Connect requires every provider to have it.
   """
@@ -18,27 +21,20 @@ defmodule BezgelorPortal.Oidc do
   @token_seconds 300
   @min_key_bits 2048
   @scopes ["openid", "email"]
-  @settings [
-    :issuer,
-    :client_id,
-    :client_name,
-    :redirect_uri,
-    :client_secret_sha256,
-    :signing_key
-  ]
+
+  defmodule Client do
+    @moduledoc "A registered site."
+    @derive {Inspect, only: [:id, :name, :redirect_uri]}
+    @enforce_keys [:id, :name, :redirect_uri, :secret_hash]
+    defstruct @enforce_keys
+
+    @type t :: %__MODULE__{}
+  end
 
   defmodule Provider do
     @moduledoc "The provider's settings with the signing key read."
-    @derive {Inspect, only: [:issuer, :client_id, :client_name, :redirect_uri]}
-    @enforce_keys [
-      :issuer,
-      :client_id,
-      :client_name,
-      :redirect_uri,
-      :client_secret_hash,
-      :key,
-      :jwk
-    ]
+    @derive {Inspect, only: [:issuer, :clients]}
+    @enforce_keys [:issuer, :clients, :key, :jwk]
     defstruct @enforce_keys
 
     @type t :: %__MODULE__{}
@@ -49,22 +45,50 @@ defmodule BezgelorPortal.Oidc do
   def provider do
     config = Application.get_env(:bezgelor_portal, :oidc_provider, [])
 
-    values = Enum.map(@settings, &config[&1])
+    with true <- safe_address?(config[:issuer]),
+         {:ok, key} <- read_key(config[:signing_key]),
+         [_ | _] = clients <- for({_, {:ok, client}} <- enabled(config), do: client) do
+      {:ok, %Provider{issuer: config[:issuer], clients: clients, key: key, jwk: jwk(key)}}
+    else
+      _ -> :error
+    end
+  end
 
-    with true <- Enum.all?(values, &present?/1),
-         [issuer, client_id, client_name, redirect_uri, secret_hash, key] = values,
-         true <- safe_address?(issuer) and safe_address?(redirect_uri),
-         {:ok, <<_::256>> = hash} <- Base.decode16(secret_hash, case: :mixed),
-         {:ok, key} <- read_key(key) do
+  @doc "The registered site with this client id. A disabled one is not there."
+  @spec client(Provider.t(), term()) :: {:ok, Client.t()} | :error
+  def client(%Provider{clients: clients}, client_id) do
+    case Enum.find(clients, &(&1.id == client_id)) do
+      nil -> :error
+      client -> {:ok, client}
+    end
+  end
+
+  # The sites that are not disabled, each with its number among all of them, read.
+  defp enabled(config) do
+    first = [
+      client_id: config[:client_id],
+      client_name: config[:client_name],
+      redirect_uri: config[:redirect_uri],
+      client_secret_sha256: config[:client_secret_sha256],
+      disabled: config[:client_disabled]
+    ]
+
+    for {site, number} <- Enum.with_index([first | Keyword.get(config, :clients, [])], 1),
+        site[:disabled] != true,
+        do: {number, read_client(site)}
+  end
+
+  defp read_client(site) do
+    with true <- present?(site[:client_id]) and present?(site[:client_name]),
+         true <- safe_address?(site[:redirect_uri]),
+         true <- present?(site[:client_secret_sha256]),
+         {:ok, <<_::256>> = hash} <- Base.decode16(site[:client_secret_sha256], case: :mixed) do
       {:ok,
-       %Provider{
-         issuer: issuer,
-         client_id: client_id,
-         client_name: client_name,
-         redirect_uri: redirect_uri,
-         client_secret_hash: hash,
-         key: key,
-         jwk: jwk(key)
+       %Client{
+         id: site[:client_id],
+         name: site[:client_name],
+         redirect_uri: site[:redirect_uri],
+         secret_hash: hash
        }}
     else
       _ -> :error
@@ -74,27 +98,41 @@ defmodule BezgelorPortal.Oidc do
   @doc "Say at start when there are settings that do not work, without any of their values."
   @spec log_unusable() :: :ok
   def log_unusable do
-    if Application.get_env(:bezgelor_portal, :oidc_provider, []) != [] and provider() == :error do
+    sites = :bezgelor_portal |> Application.get_env(:oidc_provider, []) |> enabled_sites()
+
+    if sites != [] and provider() == :error do
       Logger.error(
         "[OIDC] the provider is off: OIDC_ISSUER or OIDC_REDIRECT_URI is not an https address, or " <>
           "OIDC_CLIENT_SECRET_SHA256 or OIDC_SIGNING_KEY cannot be used " <>
           "(docs/design/openid-provider.md, Setup)"
       )
+    else
+      for {number, :error} <- sites do
+        Logger.error(
+          "[OIDC] registered site number #{number} is off: its redirect address is not an https " <>
+            "address, or its secret's hash cannot be used (docs/design/openid-provider.md, Setup)"
+        )
+      end
     end
 
     :ok
   end
 
+  defp enabled_sites([]), do: []
+  defp enabled_sites(config), do: enabled(config)
+
   defp present?(value), do: is_binary(value) and value != ""
 
   # Codes and tokens travel over HTTPS only, except to a site on this computer.
-  defp safe_address?(address) do
+  defp safe_address?(address) when is_binary(address) do
     case URI.parse(address) do
       %URI{scheme: "https", host: host} when host not in [nil, ""] -> true
       %URI{scheme: "http", host: host} -> host in ["localhost", "127.0.0.1", "::1"]
       _ -> false
     end
   end
+
+  defp safe_address?(_), do: false
 
   # An RSA private key of at least 2048 bits in PEM, or that PEM in Base64 on one line (an
   # environment file holds one line per setting).
@@ -110,12 +148,14 @@ defmodule BezgelorPortal.Oidc do
     _ -> :error
   end
 
-  defp read_key(encoded) do
+  defp read_key(encoded) when is_binary(encoded) do
     case Base.decode64(encoded, ignore: :whitespace) do
       {:ok, "-----BEGIN" <> _ = pem} -> read_key(pem)
       _ -> :error
     end
   end
+
+  defp read_key(_), do: :error
 
   # The public half as a JSON Web Key. Its id is the key's RFC 7638 thumbprint, so another key has
   # another id.
@@ -177,14 +217,19 @@ defmodule BezgelorPortal.Oidc do
 
   def verifier_matches?(_, _), do: false
 
-  @doc "Whether these are the registered site's id and secret."
-  @spec client?(Provider.t(), String.t(), String.t()) :: boolean()
-  def client?(%Provider{} = provider, client_id, secret) do
-    # Both are always compared.
-    secret? =
-      Plug.Crypto.secure_compare(:crypto.hash(:sha256, secret), provider.client_secret_hash)
+  @doc "The registered site whose id and secret these are. One site's secret does not count for another."
+  @spec authenticate(Provider.t(), String.t(), String.t()) :: {:ok, Client.t()} | :error
+  def authenticate(%Provider{} = provider, client_id, secret) do
+    found = client(provider, client_id)
 
-    client_id == provider.client_id and secret?
+    # A secret is always compared, so the time does not say whether the site is there.
+    hash =
+      case found do
+        {:ok, client} -> client.secret_hash
+        :error -> <<0::256>>
+      end
+
+    if Plug.Crypto.secure_compare(:crypto.hash(:sha256, secret), hash), do: found, else: :error
   end
 
   @doc "How long an ID token is valid, in seconds."
@@ -192,17 +237,23 @@ defmodule BezgelorPortal.Oidc do
   def token_seconds, do: @token_seconds
 
   @doc """
-  The signed ID token for an account: nothing but its subject and, with the scope `email`, its
-  address. There is no name in it: an account has no public one.
+  The signed ID token for an account, for one site: nothing but its subject and, with the scope
+  `email`, its address. There is no name in it: an account has no public one.
   """
-  @spec id_token(Provider.t(), BezgelorDb.Schema.Account.t(), String.t(), String.t(), String.t()) ::
+  @spec id_token(
+          Provider.t(),
+          Client.t(),
+          BezgelorDb.Schema.Account.t(),
+          String.t(),
+          String.t(),
           String.t()
-  def id_token(%Provider{} = provider, account, subject, nonce, scope) do
+        ) :: String.t()
+  def id_token(%Provider{} = provider, %Client{} = client, account, subject, nonce, scope) do
     now = System.system_time(:second)
 
     claims = %{
       "iss" => provider.issuer,
-      "aud" => provider.client_id,
+      "aud" => client.id,
       "sub" => subject,
       "iat" => now,
       "exp" => now + @token_seconds,

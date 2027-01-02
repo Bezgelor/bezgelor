@@ -1,6 +1,6 @@
 defmodule BezgelorPortalWeb.OidcHTML do
   @moduledoc """
-  The pages of OidcController: the question before the first sign-in to the other site, the one for an
+  The pages of OidcController: the question before the first sign-in to another site, the one for an
   address that nobody has confirmed, and the one shown when a visitor cannot be sent back to it.
   """
   use BezgelorPortalWeb, :html

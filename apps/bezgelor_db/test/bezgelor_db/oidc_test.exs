@@ -4,7 +4,12 @@ defmodule BezgelorDb.OidcTest do
   @moduletag no_client_data: :database
 
   alias BezgelorDb.{Oidc, Repo}
-  alias BezgelorDb.Schema.{OidcCode, OidcSubject}
+  alias BezgelorDb.Schema.{OidcCode, OidcConsent, OidcSubject}
+
+  @migration Path.expand(
+               "../../priv/repo/migrations/20261231140000_create_oidc_consents.exs",
+               __DIR__
+             )
 
   defp code_binding,
     do: %{
@@ -51,6 +56,64 @@ defmodule BezgelorDb.OidcTest do
 
     :ok = Oidc.consent(account.id, "site", "openid email")
     assert Oidc.consented?(account.id, "site", "openid")
+  end
+
+  test "a yes to one site leaves another's alone, and goes with the account" do
+    account = create_account()
+    :ok = Oidc.consent(account.id, "site", "openid email")
+    :ok = Oidc.consent(account.id, "other", "openid")
+
+    assert Oidc.consented?(account.id, "site", "openid email")
+    assert Oidc.consented?(account.id, "other", "openid")
+    refute Oidc.consented?(account.id, "other", "openid email")
+    refute Oidc.consented?(create_account().id, "site", "openid")
+
+    Repo.delete!(account)
+    assert Repo.all(OidcConsent) == []
+  end
+
+  test "the migration copies the answers given before, once, and leaves the subjects alone" do
+    {agreed, never, gone} = {create_account(), create_account(), create_account()}
+    for account <- [agreed, never, gone], do: Oidc.subject(account.id)
+    for account <- [agreed, gone], do: older_yes(account, "site", "openid email")
+    Repo.delete!(gone)
+    subjects = Repo.all(OidcSubject)
+
+    Repo.query!(copy_sql())
+    Repo.query!(copy_sql())
+
+    assert [%{client_id: "site", scope: "openid email"} = row] = Repo.all(OidcConsent)
+    assert row.account_id == agreed.id
+    assert row.consented_at == ~U[2026-12-20 10:00:00Z]
+    assert Repo.all(OidcSubject) == subjects
+  end
+
+  test "a yes that an older release writes after the copy counts" do
+    account = create_account()
+    Oidc.subject(account.id)
+    older_yes(account, "site", "openid")
+    :ok = Oidc.consent(account.id, "other", "openid email")
+
+    assert Oidc.consented?(account.id, "site", "openid")
+    refute Oidc.consented?(account.id, "site", "openid email")
+  end
+
+  # As the release before `oidc_consents` records it.
+  defp older_yes(account, client_id, scope) do
+    OidcSubject
+    |> Repo.get_by!(account_id: account.id)
+    |> Ecto.Changeset.change(
+      consented_at: ~U[2026-12-20 10:00:00Z],
+      consent_client_id: client_id,
+      consent_scope: scope
+    )
+    |> Repo.update!()
+  end
+
+  defp copy_sql do
+    mod = BezgelorDb.Repo.Migrations.CreateOidcConsents
+    unless Code.ensure_loaded?(mod), do: Code.require_file(@migration)
+    mod.copy_sql()
   end
 
   test "a code is taken once" do

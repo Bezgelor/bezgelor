@@ -1,9 +1,12 @@
 defmodule BezgelorDb.Schema.OidcSubject do
   @moduledoc """
-  The opaque, random name an account has on a site that signs people in with Bezgelor
+  The opaque, random name an account has on the sites that sign people in with Bezgelor
   (`BezgelorDb.Oidc.subject/1`). It never changes. The row stays when its account is deleted,
-  with no account on it, so the value is never given to anyone else. It also holds the player's yes to
-  handing their data over (`BezgelorDb.Oidc.consent/3`): when, to which site and for which scopes.
+  with no account on it, so the value is never given to anyone else.
+
+  The `consent_*` fields have room for one site's yes and are from before
+  `BezgelorDb.Schema.OidcConsent`, which has a row per site. They are still read and written
+  (`BezgelorDb.Oidc.consent/3`), so a release from before it can run beside this one.
   """
   use Ecto.Schema
 
