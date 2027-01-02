@@ -18243,6 +18243,411 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3537.1,
+    -844.25,
+    -2300.2
+   ],
+   "rotation": [
+    0.4,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 28656,
+   "outfit_info": 9593,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3531.1,
+    -844.25,
+    -2299.7
+   ],
+   "rotation": [
+    2.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 28655,
+   "outfit_info": 9592,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3556.0,
+    -844.25,
+    -2244.1
+   ],
+   "rotation": [
+    -1.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29268,
+   "outfit_info": 9591,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3550.0,
+    -844.25,
+    -2243.6
+   ],
+   "rotation": [
+    2.8,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29280,
+   "outfit_info": 9038,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3554.2,
+    -844.25,
+    -2263.4
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29269,
+   "outfit_info": 9593,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3548.2,
+    -844.25,
+    -2262.9
+   ],
+   "rotation": [
+    -2.4,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29281,
+   "outfit_info": 9592,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3593.6,
+    -844.25,
+    -2268.2
+   ],
+   "rotation": [
+    1.7,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29276,
+   "outfit_info": 9591,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3587.6,
+    -844.25,
+    -2267.7
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29279,
+   "outfit_info": 9038,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3524.0,
+    -844.25,
+    -2189.4
+   ],
+   "rotation": [
+    -1.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29267,
+   "outfit_info": 9593,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3518.0,
+    -844.25,
+    -2188.9
+   ],
+   "rotation": [
+    0.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29278,
+   "outfit_info": 9592,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3564.2,
+    -844.25,
+    -2167.6
+   ],
+   "rotation": [
+    2.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29270,
+   "outfit_info": 9591,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3558.2,
+    -844.25,
+    -2167.1
+   ],
+   "rotation": [
+    -2.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 30100,
+   "outfit_info": 9038,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3593.4,
+    -844.25,
+    -2182.3
+   ],
+   "rotation": [
+    1.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29271,
+   "outfit_info": 9593,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44925,
+   "entity_type": 0,
+   "position": [
+    3587.4,
+    -844.25,
+    -2181.8
+   ],
+   "rotation": [
+    -0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 30101,
+   "outfit_info": 9592,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44925 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 44924,
+   "entity_type": 0,
+   "position": [
+    3547.3,
+    -844.25,
+    -2215.7
+   ],
+   "rotation": [
+    3.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1805,
+   "display_info": 29272,
+   "outfit_info": 9591,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "stand_state": 9,
+   "basis": "A Ravenous Corpse of District Falls (GitHub #4424): what the Exile achievement 'District Cleaner' (2804, TargetGroup 6169, 15 uses) has a player burn. Creature2 44924 is named for public event 221 in the client's table; no capture places it. The place is a guess: 3 m beside a unit the captures have in the lower street, on the terrain's height. Guess: that it lies (StandState 9), its facing, which look of its display group it has, its level, and the 300 s until it is back, as the Ravenous' there",
+   "provenance": "guess"
   }
  ]
 }
