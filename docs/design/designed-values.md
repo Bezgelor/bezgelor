@@ -16253,6 +16253,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   their facing (of 285 captured mines of the same model a third face exactly half round and the rest every way). Status:
   reference (the places), derived (that they stood at once, the heights), guess (the facing of a unit without a prop,
   and the level where several floors lie over one another).
+- **The Iridescent Crystals of the Northern Wastes stand on the ground** (Creature2 34077; 2027-01-01, GitHub #2458).
+  "ANALYSIS: Crystal Healing" (7086 Exile, 7092 Dominion) wants seven scans of them. Seven of the 21 places the sightings
+  give lay 1.5 to 6.6 m under the terrain of the client's map, with no cave there, so nobody could see or target those.
+  They are on the nearest spot where a player can stand, 0.7 to 4.1 m away seen from above, and two that were half a metre
+  in the ground are on it: step 11 of `tools/spawn_importer/jabbithole_spawns.py` (`SHARED_PLACES`). Why the archive has
+  them that low is not known. Status: reference (that a crystal stood there), derived (the height), guess (the exact spot
+  of the seven).
 - **19 Shards of Aggregor stand in Aggregor's Gulch** (Crimson Badlands, Creature2 36138; 2026-12-28, GitHub #3892).
   "Boulders to Pebbles" (7572 Exile, 7573 Dominion) wants 22 Dusty Chips from them, and none stood anywhere: the client
   writes the name with its plural ("Shard of Aggregor{p:Shards of Aggregor}"), the archive's extract compared whole names,
