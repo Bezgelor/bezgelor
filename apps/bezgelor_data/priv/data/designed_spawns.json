@@ -46668,6 +46668,1106 @@
   },
   {
    "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2772.124,
+    -941.104,
+    2222.639
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (18 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2803.727,
+    -938.44,
+    2167.777
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (13 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2807.599,
+    -934.889,
+    2286.628
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (15 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2809.647,
+    -934.963,
+    2250.927
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (10 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2831.081,
+    -936.406,
+    2207.346
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (5 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2854.391,
+    -930.667,
+    2149.233
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (8 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2864.518,
+    -926.428,
+    2241.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (2 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2871.321,
+    -922.279,
+    2287.191
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (7 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2875.717,
+    -926.015,
+    2107.67
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (16 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2884.232,
+    -921.063,
+    2342.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (20 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2893.881,
+    -927.128,
+    2173.351
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (3 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2907.251,
+    -925.249,
+    2227.734
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (1 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2918.602,
+    -916.725,
+    2309.005
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (12 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2922.081,
+    -919.835,
+    2259.63
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (4 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2928.711,
+    -925.741,
+    2135.007
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (11 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2953.066,
+    -917.438,
+    2197.922
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (6 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2967.205,
+    -914.697,
+    2245.966
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (9 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2975.953,
+    -919.924,
+    2132.214
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (19 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2977.567,
+    -915.822,
+    2291.58
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (17 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42208,
+   "entity_type": 10,
+   "position": [
+    2991.173,
+    -911.384,
+    2195.519
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 22433,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 8437,
+   "role": "scenery",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (14 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2773.624,
+    -940.917,
+    2222.639
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (18 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2805.227,
+    -938.375,
+    2167.777
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (13 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2809.099,
+    -934.446,
+    2286.628
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (15 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2811.147,
+    -934.732,
+    2250.927
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (10 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2832.581,
+    -936.182,
+    2207.346
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (5 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2855.891,
+    -930.573,
+    2149.233
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (8 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2866.018,
+    -926.685,
+    2241.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (2 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2872.821,
+    -921.998,
+    2287.191
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (7 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2877.217,
+    -925.862,
+    2107.67
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (16 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2885.732,
+    -920.781,
+    2342.15
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (20 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2895.381,
+    -927.047,
+    2173.351
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (3 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2908.751,
+    -924.874,
+    2227.734
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (1 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2920.102,
+    -916.687,
+    2309.005
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (12 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2923.581,
+    -920.191,
+    2259.63
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (4 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2930.211,
+    -925.357,
+    2135.007
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (11 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2954.566,
+    -917.375,
+    2197.922
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (6 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2968.705,
+    -914.366,
+    2245.966
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (9 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2977.453,
+    -919.733,
+    2132.214
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (19 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2979.067,
+    -915.849,
+    2291.58
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (17 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42209,
+   "entity_type": 8,
+   "position": [
+    2992.673,
+    -911.196,
+    2195.519
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 951,
+   "display_info": 26131,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 35,
+   "respawn_time_ms": 60000,
+   "quest_id": 8437,
+   "role": "activate",
+   "basis": "objective 15050, WorldLocation2 33058: the places in the hive are ours (14 of 20): guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42252,
+   "entity_type": 8,
+   "position": [
+    3123.989,
+    -956.856,
+    1942.683
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2321,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8438,
+   "role": "activate",
+   "basis": "objective 15091, WorldLocation2 34792: a point of the quest's cavern, nobody saw where the fragments lay: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42252,
+   "entity_type": 8,
+   "position": [
+    3137.485,
+    -956.38,
+    1988.69
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2320,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8438,
+   "role": "activate",
+   "basis": "objective 15091, WorldLocation2 34312: a point of the quest's cavern, nobody saw where the fragments lay: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42252,
+   "entity_type": 8,
+   "position": [
+    3218.367,
+    -956.882,
+    1834.921
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3030,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8438,
+   "role": "activate",
+   "basis": "objective 15091, WorldLocation2 33987: a point of the quest's cavern, nobody saw where the fragments lay: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 42252,
+   "entity_type": 8,
+   "position": [
+    3280.046,
+    -956.22,
+    2022.54
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8438,
+   "role": "activate",
+   "basis": "objective 15091, WorldLocation2 33986: a point of the quest's cavern, nobody saw where the fragments lay: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "creature_id": 42261,
    "entity_type": 10,
    "position": [
