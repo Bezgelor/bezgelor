@@ -24056,6 +24056,17 @@ and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all fo
 - `A Ravenous that fights nobody and stands within 5 m of a citizen takes 2 % of the citizen's health a second, all of them together 10 % at most` — a creature's AI fights players only; the values of a protect escort's attackers (`Escorts.attacker_maul/0`), the reach that of the creatures' own attack spells (2605, 5649) — `Scripts.RavenousRescue:@share, @share_cap, @reach` — guess
 - `A Ravenous Rescue without its gates: "Fortify the gates" (814) and the three optional gate objectives (1524-1526) are left out` — the captures have the three Gate Controls (32416, `creature_spawns.json` rows 2259 to 2261) but neither the gates (32474, 32417) nor the Wooden Planks (32666, 33682) that players repair and defend — `public_event_definitions.json` 221, `omit` — designed
 
+## Leaderboards
+
+- **The Leaderboards window shows empty boards.** No arena or battleground
+  ratings and no prime dungeon or expedition times are kept for it, so each
+  request is answered with the board asked for, made now, with no rows
+  (`Handler.LeaderboardHandler`, issue #1973). The hour a board stays good is the
+  client's: it adds 3,600 s to the time in the answer (0x1404d3820), shows
+  "Next update in ..." until then and asks again afterwards. A time of 0 counts as
+  stale and would leave the loading screen up. Status: designed, until there are
+  ratings and times to list.
+
 ## Challenges
 
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
