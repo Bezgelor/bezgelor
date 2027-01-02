@@ -7498,6 +7498,13 @@ table or NF data has drop rates) and **to tune**.
   with none use two-word generic junk of their body type; humanoids use
   insignia/keepsakes/fetishes/papers. Where: `Loot.Config` `junk_band_below`,
   `junk_band_above`; `Loot.Roller.junk_pool/2`. Status: designed.
+- **Junk stacks** (2026-12-22, report 3257): no junk pool holds an item with an Item2 `maxStackCount` of 1, except
+  the Rowsdower Head (15452), which two archived Jabbithole pages list as a rowsdower's drop. It leaves out 29 of the
+  950 junk items, all white, of power level 1 or 2 and of the generic type 180 (the Skeech Eyeball 479, the Skug Skull
+  477, ...). None of the 29 is on any archived creature page, while 171 of the families' other junk items are; those
+  stack to 100. The level 6 skeech of Fragment Zero drew three of their five junk items from the 29, one bag slot a
+  piece: about 44 slots a run where 17 hold the same number of pieces (a count over the instance's creatures with the
+  chances above). The chances are unchanged. Where: generator `build_families`. Status: derived (Item2, the pages).
 - **Family of a creature = its model's asset folder** (Creature2ModelInfo
   `Art\Creature\<Family>\...`; NPC/character models are "humanoid"; props drop
   nothing); a junk item belongs to the longest family name it contains, the

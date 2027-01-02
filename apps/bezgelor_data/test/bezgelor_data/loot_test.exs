@@ -60,6 +60,28 @@ defmodule BezgelorData.LootTest do
     assert Loot.signs() |> Enum.map(& &1.id) |> Enum.sort() == Enum.to_list(78_089..78_095)
   end
 
+  # Report 3257: the Skeech Eyeball and its like (29 white items of power level 1 and 2) take a bag slot a piece.
+  # The Rowsdower Head (15452) does too, but archived retail pages list it as a drop.
+  test "every junk item stacks but the Rowsdower Head" do
+    family = for {_key, f} <- Loot.families(), j <- f.junk, do: j
+
+    generic =
+      Enum.flat_map(
+        ~w(beast bird bug elemental humanoid mechanical plant strain),
+        &Loot.generic_junk/1
+      )
+
+    assert length(family) > 400 and length(generic) > 100
+
+    single =
+      for j <- family ++ generic,
+          {:ok, item} = BezgelorData.get_item(j.id),
+          item.max_stack_count <= 1,
+          do: j.id
+
+    assert single == [15_452]
+  end
+
   test "world-drop gear covers every class at every level band and quality 3-5" do
     for q <- 3..5, level <- [5, 10, 20, 30, 40, 50], class <- @classes do
       # the roller's band, widened once (Config gear_level_band 3, gear_widen 3)
