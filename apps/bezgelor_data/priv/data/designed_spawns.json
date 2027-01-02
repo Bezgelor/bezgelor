@@ -25329,9 +25329,9 @@
    "creature_id": 18936,
    "entity_type": 0,
    "position": [
-    4721.741,
-    -838.051,
-    -2659.387
+    4809.755,
+    -842.8932,
+    -2629.607
    ],
    "rotation": [
     0.0,
@@ -25346,8 +25346,8 @@
    "respawn_time_ms": 0,
    "quest_id": 4762,
    "role": "giver",
-   "basis": "quest 4762 giver at the first objective marker (WorldLocation2 12990)",
-   "provenance": "derived"
+   "basis": "quest 4762 giver at the first objective marker (WorldLocation2 12990); corrected by hand: where the capture has it, between two captured guards (19442) of the Dominion outpost",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

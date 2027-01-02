@@ -540,6 +540,10 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "This Little Land of Mines" (4762; GitHub #890): the capture has the Crate of Antitank Mines as a Platform unit, which the
+    # server does not create, so the rule for givers stood it on the first mine's marker, 93 m off.
+    (51, 18936, 4762): ((4809.755, -842.8932, -2629.607),
+                        "where the capture has it, between two captured guards (19442) of the Dominion outpost", 'reference'),
     # "Spy Hunter" (5075; GitHub #3741): Agent Zero waits on the hill, on the marker of the step that sends the player to him (8846, "The
     # Black Hoods" 5070), where a recording has him (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=681s). The rule for givers stood
     # him on the first marker of what he asks for, 73 m off and 36 m lower.
