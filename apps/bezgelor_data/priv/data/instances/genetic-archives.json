@@ -71,6 +71,19 @@
   },
   {
    "kind": "exit_portal",
+   "creature_id": 59200,
+   "instance_portal_id": 132,
+   "world_id": 1462,
+   "position": [
+    -463.5,
+    -95.54,
+    246.2
+   ],
+   "basis": "Creature2 59200 \"Genetic Archives Access Panel - Zone Out (From Entrance)\" (InstancePortal 132, type 3: an exit; derived), the twin of the entrance 59199 in Western Grimvault; that it is at the entrance is its own description, 6 m behind the start is a guess (no spawn exists)",
+   "provenance": "guess"
+  },
+  {
+   "kind": "exit_portal",
    "creature_id": 54969,
    "instance_portal_id": 106,
    "world_id": 1462,
@@ -1291,6 +1304,25 @@
    "faction1": 1209,
    "faction2": 1209,
    "basis": "Event room objective 2455 anchor (derived); units on a ring around it (guess)",
+   "provenance": "guess"
+  },
+  {
+   "id": "ga-exit-start",
+   "creature_id": {
+    "normal": 59200
+   },
+   "name": "Genetic Archives Access Panel",
+   "position": [
+    -463.5,
+    -95.54,
+    246.2
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "entity_type": 14,
+   "faction1": 219,
+   "faction2": 219,
+   "basis": "Creature2 59200 \"Genetic Archives Access Panel - Zone Out (From Entrance)\" (InstancePortal 132, type 3: an exit; derived), the twin of the entrance 59199 in Western Grimvault; that it is at the entrance is its own description, 6 m behind the start is a guess (no spawn exists). So that a group can leave before the first pull",
    "provenance": "guess"
   }
  ],

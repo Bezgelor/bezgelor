@@ -346,6 +346,28 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert none == [], "no way out from the start: #{inspect(none)}"
   end
 
+  # Both raids had a way out only where their last boss dies.
+  test "who has just arrived in the Datascape or the Genetic Archives has an exit in reach" do
+    for {world_id, creature_id} <- [{1333, 30_345}, {1462, 59_200}] do
+      instance = BezgelorData.Instances.for_world(world_id)
+      exit = Enum.find(standing_exits(instance), &(&1["creature_id"] == creature_id))
+      assert exit, "#{label(instance)} has no exit by its start"
+
+      # (the start of the Datascape is high over the platform players drop onto: they stand at the exit's height)
+      {_, y, _} = at = vec(exit["position"])
+      {x, _, z} = BezgelorData.Instances.start(instance).position
+      zone = raid_zone(world_id)
+      _player = player_in(zone, {x, y, z})
+
+      assert eventually(fn -> creatures_of(zone, creature_id, at, 1.0) != [] end, 3_000),
+             "#{label(instance)}: no unit #{creature_id} before the first pull: #{inspect(script_errors(zone), limit: 3)}"
+
+      assert BezgelorWorld.Interaction.within_reach?({x, y, z}, at)
+      assert PortalPads.clickable_portal?(creature_id)
+      assert {:ok, %{direction: :exit}} = Instances.portal(creature_id)
+    end
+  end
+
   # An instance with no standing exit must say which way out it has: a map script's (the tests at the bottom
   # drive each), or, where the client and the captures name none, its own data says so (the Crimelords of
   # Whitevale: "no standing exit; /c leave"), or the Protogames Academy's Exit Panel of the saucer.
@@ -564,7 +586,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   defp script_exit(world_id) do
     i = BezgelorData.Instances.for_world(world_id)
     assert i, "no instance on world #{world_id}"
-    assert [exit] = exits(i), "#{label(i)} names #{length(exits(i))} exits, not one"
+    owned = Enum.filter(exits(i), &script_owned?/1)
+    assert [exit] = owned, "#{label(i)} gives its script #{length(owned)} exits, not one"
     assert exit["creature_id"] == Map.fetch!(@script_driven, world_id)
     exit
   end

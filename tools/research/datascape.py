@@ -591,6 +591,12 @@ VORTICES = {'alpha': (-14307.55, -551.83, 17876.13), 'beta': (-4052.0, -578.0, 1
 OCULUS = (618.0, -196.0, -174.0)
 
 
+# The client's own exit beside the start.
+EXIT_START = (0.0, -227.27, 6.0)
+EXIT_START_BASIS = ('Creature2 30345 "e155 - Exit Activator - Datascape" '
+                    '(InstancePortal 130, type 3: an exit; derived), the twin of the entrance 59189 in Western Grimvault; on the teleporter platform players drop onto, 6 m from its middle (guess: no spawn exists)')
+
+
 def main():
     doc = json.load(open(DOC_PATH))
     doc['generated_by'] = 'tools/research/gen_raid.py (research), tools/research/datascape.py (Levels 1-2)'
@@ -634,6 +640,7 @@ def main():
                   '(Spell4 75090, Teleport effect); the same floor (y -227) as the System Daemons anchor 23393 (derived). That the raid starts here and not at WorldLocation2 19279 (the zone origin) is a guess.'},
         portal,
         *housing,
+        {'kind': 'exit_portal', 'creature_id': 30345, 'instance_portal_id': 130, 'world_id': 1333, 'position': list(EXIT_START), 'source': 'guess', 'basis': EXIT_START_BASIS},
         {'kind': 'exit_portal', 'creature_id': 65316, 'world_id': 1333, 'position': list(OCULUS[:1]) + [OCULUS[1], OCULUS[2] + 18.0], 'source': 'guess',
          'basis': 'Creature2 65316 "Leave the Datascape" (internal "PE157 - w1333 - Leave the Datascape - Portal", derived); spawned by the map script when Avatus dies, beside the Oculus memory core 24071 (guess: no spawn exists)'},
     ]
@@ -645,6 +652,8 @@ def main():
     doc['vortices'] = {k: {'position': list(p), 'source': 'derived', 'basis': 'WorldLocation2 of the zone Elemental Vortex ' + k.title() + ' (objectives 395/396/397 anchors 23398-23400)'} for k, p in VORTICES.items()}
 
     # -- spawns ------------------------------------------------------------------------------
+    exit_start = {'id': 'ds-exit-start', 'creature_id': {'normal': 30345}, 'name': 'Eldan Teleport Activator', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
+                  'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}
     spawns = []
     by_id = {s['id']: s for s in doc['spawns']}
     daemons_basis = ('the pillar line N1 (133.2, -225.9, -207.7) to S1 (133.2, -225.9, -141.0) of RaidCore SystemDaemons.lua (reference): the Daemons stand 66.7 m apart, '
@@ -695,7 +704,7 @@ def main():
         for i, (cid, pos) in enumerate(zip(ids, ring(centre, len(ids), 4.0))):
             spawns.append({'id': '%s-%d' % (pid, i + 1), 'creature_id': {'normal': cid}, 'position': list(pos), 'yaw': 0, 'pack': pid, 'role': 'trash',
                            'faction1': 1209, 'faction2': 1209, 'source': 'guess', 'basis': basis + '; places on a 4 m ring around a point near the anchors (guess)'})
-    doc['spawns'] = spawns
+    doc['spawns'] = spawns + [exit_start]
 
     # -- encounters ---------------------------------------------------------------------------
     hd = h(30495)
@@ -791,7 +800,7 @@ def main():
 
     # -- public event 157 -------------------------------------------------------------------------
     write_event(doc)
-    print('datascape.json: %d spawns, %d encounters, %d units, %d trash; event 157 written' % (len(spawns), len(doc['encounters']), len(units), len(doc['trash'])))
+    print('datascape.json: %d spawns, %d encounters, %d units, %d trash; event 157 written' % (len(doc['spawns']), len(doc['encounters']), len(units), len(doc['trash'])))
 
 
 def write_event(doc):
