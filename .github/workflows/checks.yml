@@ -3,6 +3,8 @@
 # Runs for every pull request, for pushes to main and release/<version>, and for the release candidate and
 # release tags (v1.2.2-rc.1, v1.2.2).
 #
+# The test job is skipped for a pull request that changes only documents no test reads (the changes job below).
+#
 # For a pull request GitHub takes this file from its trial merge of the branch into the base. The jobs check out
 # that same merge, so the steps and the code always fit together, also when the branch is older than a step here.
 #
@@ -40,7 +42,58 @@ env:
   CHECKS_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
+  # Whether the test job can be skipped: every changed file is a document that no app and no test reads (docs/
+  # without docs/community and docs/players, and the .md files of the top folder), added or modified, not removed
+  # or renamed (a link test may name it). Compared are the whole pull request and, after a push, the files changed
+  # since its newest commit with a passed test job. Any error here leaves the output empty: the tests run.
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Reads "status<TAB>path" lines; true when there is at least one and all are such documents.
+          docs_only() {
+            awk -F'\t' '
+              { n++ }
+              ($1 == "added" || $1 == "modified") && $2 !~ /^docs\/(community|players)\// && ($2 ~ /^docs\// || $2 ~ /^[^\/]+\.md$/) { ok++ }
+              END { exit !(n > 0 && n == ok) }'
+          }
+          skip() { echo "The tests are skipped: $1"; echo "docs_only=true" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          # (the API lists at most 3000 files of a pull request and 300 of a comparison)
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.status, .filename] | @tsv')
+          if [ "$(wc -l <<<"$files")" -lt 3000 ] && docs_only <<<"$files"; then
+            skip "the pull request changes only documents."
+          fi
+
+          # Newest first; the first range with anything else in it ends the search.
+          for sha in $(gh api --paginate "repos/$REPO/pulls/$PR/commits?per_page=100" --jq '.[].sha' | tac); do
+            [ "$sha" = "$HEAD_SHA" ] && continue
+            files=$(gh api "repos/$REPO/compare/$sha...$HEAD_SHA" --jq '.files[] | [.status, .filename] | @tsv')
+            if [ "$(wc -l <<<"$files")" -ge 300 ] || ! docs_only <<<"$files"; then break; fi
+            passed=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=test" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success")] | length')
+            if [ "$passed" -gt 0 ]; then skip "only documents changed since $sha, whose tests passed."; fi
+          done
+          echo "The tests run."
+
   test:
+    needs: changes
+    # (also when the changes job failed, or was skipped: a push to main, a release branch or a tag)
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
