@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.DreadphageOhmna do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 159
   @cores %{2157 => {2792.5, -446.7, -199.3}, 2158 => {2879.5, -447.4, -112.0}, 2159 => {2792.8, -447.0, -28.4}, 2160 => {2707.2, -447.4, -111.3}}
@@ -54,9 +54,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.DreadphageOhmna do
   @eat_range 8.0
   @eat_heal_pct 2.0
   @tentacle_every 20_000
-  # Adds' health (designed with the simulator: the formula's Raid Prime values
-  # outlast a leech's drain and a submerge).
-  @add_health %{49_695 => 200_000, 54_609 => 200_000, 62_881 => 1_000_000, 49_503 => 150_000, 50_841 => 150_000, 50_842 => 150_000, 50_843 => 150_000, 50_844 => 150_000}
+  # Adds' health: the archived pages' (reference: the leech, the Maw), else the client's formula (derived: the tentacle's row
+  # gives it 7,000; the five mutations, within the range of their page).
+  @add_health %{49_695 => 524_108, 54_609 => 7_056, 62_881 => 6_001_722, 49_503 => 476_014, 50_841 => 171_409, 50_842 => 193_409, 50_843 => 343_409, 50_844 => 128_409}
 
   def cores, do: @cores
 
@@ -231,13 +231,13 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.DreadphageOhmna do
     end
   end
 
-  # A new add takes its designed health (once: an add already at it is left alone).
+  # A new add takes its health (once: an add already at it is left alone).
   def on_timer(:add_health, _data, ctx) do
     tags = [:mutations, :tentacles, :maws] ++ for(o <- Map.keys(@cores), do: {:leech, o})
 
     for tag <- tags, guid <- Context.spawned(ctx, tag), %{alive?: true, creature_id: id, max_health: m} <- [Context.creature(ctx, guid)],
-        h = @add_health[id], h != nil and m != h,
-        do: {:set_max_health, guid, h}
+        h = @add_health[id], h != nil, whole = PlaceHealth.of(ctx, h), m != whole,
+        do: {:set_max_health, guid, whole}
   end
 
   def on_timer(name, data, ctx), do: super(name, data, ctx)

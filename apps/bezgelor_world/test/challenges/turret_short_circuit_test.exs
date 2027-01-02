@@ -150,8 +150,13 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
       assert 112 in unlocked
       assert 494 in unlocked
 
-      assert length(unlocked) ==
-               length(Challenge.area_index() |> Map.values() |> List.flatten()) - 6
+      # (nor does one that its starter unlocks: `challenge_starter_test.exs`; nor Dancing with Data, which a map script
+      # gives: `Challenge.played_by_script?/1`)
+      areas = Challenge.area_index() |> Map.values() |> List.flatten() |> Enum.uniq()
+      by_unit = Map.values(@givers) ++ Enum.filter(areas, &Challenge.unlocked_by_starter?/1)
+      by_script = Enum.filter(areas, &Challenge.played_by_script?/1)
+      refute 536 in unlocked
+      assert Enum.sort(unlocked) == Enum.sort(areas -- Enum.uniq(by_unit ++ by_script))
     end
 
     test "start their challenge where they lie" do

@@ -22,10 +22,10 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
+  alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.UltimateProtogamesTest.Spawner
   alias BezgelorWorld.Scripts.UltimateProtogames, as: Dungeon
-  alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, Fuse, HutHut, SlimyFeast}
+  alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, Fuse, HutHut, Marauder, SlimyFeast}
 
   @bev 61_463
   @slimy 61_468
@@ -46,7 +46,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   defp script_of(e), do: get_in(e, ["script", "encounter"])
   defp labelled?(label), do: is_binary(label) and Regex.match?(~r/^(derived|reference|guess)/, label)
 
-  defp modules, do: [Boss, SlimyFeast, HutHut, Bubbles, Fuse]
+  defp modules, do: [Boss, SlimyFeast, HutHut, Bubbles, Fuse, Marauder]
 
   # -- the data ------------------------------------------------------------------------------------
 
@@ -138,19 +138,21 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert {:ok, _} = BezgelorData.Store.get_creature_full(ink["squirglings"])
     end
 
-    test "tuning: the archived Jabbithole health (level 50, Group) and the retail damage scale (#169), lower while the place is held" do
-      scale = HeldHazards.place(2980, "normal")
-
+    test "tuning: the archived Jabbithole health (level 50, Group) and the retail damage scale (#169)" do
       for {id, health} <- [
             {@bev, 2_538_856}, {@slimy, 2_500_014}, {@hut, 2_400_000}, {@master, 1_302_657}, {@warden, 830_314},
             {@mondo, 1_369_030}, {@bubbles, 1_430_014}, {@incinerator, 1_000_000}, {@ruffles, 3_420_014}, {@marauder, 62_700}
           ] do
-        assert %{"normal" => %{health: ^health, damage_scale: ^scale}} = spec_for(id).tuning, "creature #{id}"
+        assert %{"normal" => %{health: ^health, damage_scale: 1.0}} = spec_for(id).tuning, "creature #{id}"
       end
 
       for tank <- [62_542, 62_543, 62_546], do: assert(%{"normal" => %{health: 1_563_977}} = spec_for(tank).tuning)
 
-      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == scale)
+      # The waves and guards: the page where there is one, else the client's creature formula. What is only there to be broken keeps ours.
+      for {id, health} <- [{62_451, 398_594}, {62_472, 404_843}, {62_428, 771_409}, {61_691, 226_783}, {62_321, 583_113}, {62_267, 554_197}, {61_537, 4_000}, {62_549, 40_000}],
+          do: assert(%{"normal" => %{health: ^health}} = spec_for(id).tuning, "creature #{id}")
+
+      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == 1.0)
 
       # every boss has an enrage (soft)
       for id <- @bosses do
@@ -440,10 +442,24 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       spec = spec(@bev, abilities: [])
       {zone, _player, guid} = fight(@bev, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
       trigger(zone, script_name(zone, guid), :on_timer, [:enrage, nil])
-      enraged = 3.0 * HeldHazards.place(2980, "normal")
-      assert_action(zone, {:set_damage_scale, :self, ^enraged})
+      assert_action(zone, {:set_damage_scale, :self, 3.0})
       trigger(zone, script_name(zone, guid), :on_evade, [])
       assert state_of(zone, guid).armored == nil and armor_of(zone, guid) == -1
+    end
+
+    test "the enrage's damage scale ends with the fight: a wipe gives him the multipliers he was pulled with" do
+      {zone, _player, guid} = fight(@bev, spec(@bev, abilities: []), {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
+      # (damage dealt: physical, tech, magic; none of his own is 1.0)
+      multipliers = fn ->
+        own = Map.get(Instance.get_creature(zone, guid).entity, :properties) || %{}
+        Map.new([141, 142, 143], &{&1, own[&1] || 1.0})
+      end
+
+      before = multipliers.()
+      trigger(zone, script_name(zone, guid), :on_timer, [:enrage, nil])
+      assert multipliers.() != before
+      trigger(zone, script_name(zone, guid), :on_evade, [])
+      assert multipliers.() == before
     end
   end
 
@@ -750,6 +766,25 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       health_pct(zone, guid, player, 49)
       assert state_of(zone, guid).phase == 2
       assert eventually(fn -> 77_312 in casts_any(zone) and 77_267 in casts(zone) end, 4_000)
+    end
+  end
+
+  describe "the marauders" do
+    test "a marauder goes overboard at the damage of a kick, with most of its health left" do
+      for {id, health, kick} <- [{62_266, 195_415, 90_000}, {62_267, 554_197, 150_000}, {62_270, 195_415, 90_000}] do
+        assert %{module: Marauder} = module_spec(id)
+        spec = %{spec_for(id) | abilities: []}
+        assert spec.tuning["normal"].health == health and spec.extra["kick"]["damage"] == kick
+        zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [id], Marauder, spec}])
+        player = join(zone, position: {4.0, 0.0, 0.0})
+        Instance.scripts(zone, {:signal_maps, :spawn, {id, {0.0, 0.0, 0.0}, 50}})
+        assert eventually(fn -> match?([%{entity: %{max_health: ^health}}], creatures_of(zone, id, {0.0, 0.0, 0.0}, 20.0)) end, 3_000), "its original health"
+        [%{entity: %{guid: guid}}] = creatures_of(zone, id, {0.0, 0.0, 0.0}, 20.0)
+        assert {:ok, :damaged, _} = damage(zone, guid, player, kick - 1)
+        refute eventually(fn -> Instance.get_creature(zone, guid).ai.state == :dead end, 300), "not yet"
+        assert {:ok, :damaged, _} = damage(zone, guid, player, 1)
+        assert eventually(fn -> Instance.get_creature(zone, guid).ai.state == :dead end, 3_000), "overboard"
+      end
     end
   end
 
@@ -1193,6 +1228,29 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       for id <- [2922, 2923, 2954, 2955, 2956], do: assert(status_of(zone, id) == :succeeded, "kick challenge #{id}")
       for id <- [2953, 2957], do: assert(lost?(zone, id), "unbuilt #{id}")
       assert status_of(zone, 2952) == :succeeded, "no marauder outlived 25 s"
+    end
+
+    test "H.M.S. Phineas: a marauder that goes overboard at its kick damage is one of the hundred, and both who hit it are credited" do
+      Bezgelor.Events.TestHelpers.subscribe([:combat_kill])
+      zone = dungeon_zone(["hms_phineas", "petting_zoo", "squirgnasium"], [62_266])
+      {centre, ids} = {{-28_987.19, -895.82, -6_882.52}, [7_101, 7_102]}
+      [first, second] = for id <- ids, do: join(zone, id: id, position: {0.0, 0.0, 0.0})
+      room(zone, 0)
+      timer(zone, {:wave, 0, 0})
+      assert eventually(fn -> live_of(zone, 62_266, centre, 60.0) != [] end, 3_000), "the first wave of marauders"
+      [%{entity: %{guid: guid}} | _] = live_of(zone, 62_266, centre, 60.0)
+
+      assert {:ok, :damaged, _} = damage(zone, guid, first, 45_000)
+      assert {:ok, :damaged, _} = damage(zone, guid, second, 44_999)
+      refute_receive {:event, :combat_kill, _}, 300
+      assert run_state(zone).room.kills == 0 and count_of(zone, 2700) == 0
+
+      assert {:ok, :damaged, _} = damage(zone, guid, second, 1)
+      assert_receive {:event, :combat_kill, %{creature_id: 62_266, participant_character_ids: credited}}, 3_000
+      assert Enum.sort(credited) == ids
+      assert eventually(fn -> count_of(zone, 2700) == 1 end, 3_000), "it counts as a kick"
+      assert run_state(zone).room.kills == 1, "once"
+      refute_receive {:event, :combat_kill, _}, 300
     end
 
     test "H.M.S. Phineas: a marauder of a wave still alive 25 s after the wave arrived loses Accelerated Eradication" do

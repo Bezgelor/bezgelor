@@ -129,12 +129,14 @@ defmodule BezgelorWorld.Ability.Loadout do
          :ok <- usable_spec(state, ctx, spec),
          {:ok, amps} <- add_amps(set.amps, request.amps, state, ctx),
          known = known_for_amps(ctx, amps(state), amps),
-         {:ok, slots} <- slots(request.actions, ctx, known, set.slots[@gadget_slot]),
+         {:ok, slots} <- slots(request.actions, ctx, known),
          {:ok, tiers} <- tiers(set, slots, request.tiers, state, ctx) do
       new_set = %{set | slots: slots, tiers: tiers, amps: amps}
 
       changes = %{
-        tiers: tier_changes(set.tiers, tiers),
+        # (A tier the set still held for a path ability goes without a word: its tier has not changed.)
+        tiers:
+          Enum.reject(tier_changes(set.tiers, tiers), fn {base, _, _} -> path_base?(ctx, base) end),
         amps_added: amps -- set.amps,
         placed: Map.values(slots) -- Map.values(set.slots),
         removed: Map.values(set.slots) -- Map.values(slots)
@@ -166,7 +168,7 @@ defmodule BezgelorWorld.Ability.Loadout do
     ungated ++ AbilityPackets.amp_granted(character, proposed)
   end
 
-  defp slots(actions, ctx, known, saved_gadget) do
+  defp slots(actions, ctx, known) do
     if length(actions) > @las_slots and Enum.any?(Enum.drop(actions, @las_slots), &(&1 != 0)) do
       {:error, :invalid_action_set_size}
     else
@@ -179,7 +181,7 @@ defmodule BezgelorWorld.Ability.Loadout do
 
         {base, slot}, {:ok, slots} ->
           with true <- Abilities.slot_unlocked?(slot, ctx.level),
-               :ok <- slot_spell(slot, base, ctx, known, saved_gadget),
+               :ok <- slot_spell(slot, base, ctx, known),
                true <- base not in Map.values(slots) || {:error, :duplicate_spell} do
             {:cont, {:ok, Map.put(slots, slot, base)}}
           else
@@ -191,21 +193,27 @@ defmodule BezgelorWorld.Ability.Loadout do
     end
   end
 
-  # Gadget clicks use the equipped item's activation spell, not the learned book.
-  defp slot_spell(@gadget_slot, base, ctx, _known, saved_gadget) do
+  # Gadget clicks use the equipped item's activation spell, not the learned book. The stock editor copies the
+  # slot from the bar when it opens, so what it sends there is the gadget worn then: one taken off or changed
+  # since is left out, whatever it was. Only an ability of the character's own has no place there.
+  defp slot_spell(@gadget_slot, base, ctx, known) do
     lookup = Map.get(ctx, :gadget_base, fn -> {:ok, nil} end)
 
     with {:ok, equipped} <- lookup.() do
       cond do
-        base == equipped -> :ok
-        # The stock editor copies the hidden Gadget value from the saved set.
-        base == saved_gadget -> :omit
-        true -> {:error, :bad_spell_in_action_set}
+        base == equipped ->
+          :ok
+
+        base in known or base in Map.get(ctx, :path_bases, []) ->
+          {:error, :bad_spell_in_action_set}
+
+        true ->
+          :omit
       end
     end
   end
 
-  defp slot_spell(@path_slot, base, ctx, known, _saved_gadget) do
+  defp slot_spell(@path_slot, base, ctx, known) do
     path_bases = Map.get(ctx, :path_bases, [])
     inactive_base? = Map.get(ctx, :inactive_path_base?, fn _base -> false end)
 
@@ -217,7 +225,7 @@ defmodule BezgelorWorld.Ability.Loadout do
     end
   end
 
-  defp slot_spell(_slot, base, ctx, known, _saved_gadget) do
+  defp slot_spell(_slot, base, ctx, known) do
     cond do
       base not in known -> {:error, :unknown_spell_id}
       base in Map.get(ctx, :path_bases, []) -> {:error, :bad_spell_in_action_set}
@@ -225,19 +233,40 @@ defmodule BezgelorWorld.Ability.Loadout do
     end
   end
 
+  # A path ability's tier comes from the path level, not from the set or its tier points: a set keeps none, and
+  # the ones the client names, for the active path's or (after a path change) another's, are passed over.
+  defp path_base?(ctx, base) do
+    inactive_base? = Map.get(ctx, :inactive_path_base?, fn _base -> false end)
+    base in Map.get(ctx, :path_bases, []) or inactive_base?.(base)
+  end
+
   defp tiers(set, slots, requested, state, ctx) do
     placed = Map.values(slots)
-    kept = Map.filter(set.tiers, fn {base, _} -> base in placed end)
+    kept = Map.filter(set.tiers, fn {base, _} -> base in placed and not path_base?(ctx, base) end)
 
     result =
       Enum.reduce_while(requested, {:ok, kept}, fn {base, tier}, {:ok, tiers} ->
         cond do
-          base not in placed and tier == 1 -> {:cont, {:ok, tiers}}
-          base not in placed -> {:halt, {:error, :bad_spell_in_action_set}}
-          tier < 1 or tier > Abilities.max_tier(base) -> {:halt, {:error, :bad_spell_in_action_set}}
-          Abilities.tier_level(tier) > ctx.level -> {:halt, {:error, :spell_action_set_prereq_false}}
-          tier == 1 -> {:cont, {:ok, Map.delete(tiers, base)}}
-          true -> {:cont, {:ok, Map.put(tiers, base, tier)}}
+          path_base?(ctx, base) ->
+            {:cont, {:ok, tiers}}
+
+          base not in placed and tier == 1 ->
+            {:cont, {:ok, tiers}}
+
+          base not in placed ->
+            {:halt, {:error, :bad_spell_in_action_set}}
+
+          tier < 1 or tier > Abilities.max_tier(base) ->
+            {:halt, {:error, :bad_spell_in_action_set}}
+
+          Abilities.tier_level(tier) > ctx.level ->
+            {:halt, {:error, :spell_action_set_prereq_false}}
+
+          tier == 1 ->
+            {:cont, {:ok, Map.delete(tiers, base)}}
+
+          true ->
+            {:cont, {:ok, Map.put(tiers, base, tier)}}
         end
       end)
 

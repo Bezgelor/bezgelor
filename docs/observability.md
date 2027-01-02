@@ -58,7 +58,11 @@ line, formatted by `BezgelorCore.LogFormatter.JSON`:
 
 `feature` is the leading `[Tag]` of the message; every other key is logger
 metadata. `LOG_LEVEL=debug|info|notice|warning|error` sets the primary level in
-production (default `info`, `config/prod.exs`). To switch by hand:
+production (default `info`, `config/prod.exs`). At `debug` the line of a crash also
+prints the state of the process, and a website page's state can hold what was typed
+into its form, a password too: set it for a short time, and treat such a log as secret.
+
+To write JSON without the environment variable:
 
 ```elixir
 config :logger, :default_formatter,

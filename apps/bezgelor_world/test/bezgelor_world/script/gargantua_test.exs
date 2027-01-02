@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.GargantuaTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{Gargantua, Scorchwing, WorldBoss}
 
   @boss 56_829
@@ -31,8 +31,8 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert boss.encounter.auto_attack == [82_914, 82_915]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_967, 82_950, 82_939, 82_980, 82_916]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert Enum.all?([boss.encounter | boss.encounter.abilities], &(&1[:provenance] in ["guess", "derived", "reference", nil]))
     assert [{Gargantua, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
@@ -273,7 +273,7 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     fire(zone, guid, {:ability, index_of(boss, 82_916)})
     assert eventually(fn -> list(creatures_of(zone, @vein, boss.position, 100.0)) end, 2_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
     assert eventually(fn -> creatures_of(zone, @vein, boss.position, 100.0) == [] and creatures_of(zone, @barrier, boss.position, 100.0) == [] end, 3_000)
   end
 

@@ -155,8 +155,14 @@ defmodule BezgelorWorld.Scripts.CrimsonIsleSentryLightsTest do
     assert stand_state_sent?(light, @red, 2_000), "the light did not turn red"
     assert shown_as(zone, light) == @red, "who comes later is shown a white light"
 
-    fall(zone, light)
+    # Calling the timer by hand leaves the real shell in flight and the patrol paused across
+    # the forced respawn. Let the mortar finish this shot before bringing the light back.
+    timers = fn -> Enum.find(script_list(zone), &(&1.owner == light)).timers end
+    assert :shell in timers.()
+    assert eventually(fn -> cast?(zone, @blast) end, 12_000), "no shell came down"
     assert eventually(fn -> gone?(zone, light) end, 3_000), "the light stayed"
+    refute :shell in timers.()
+    refute :gone in timers.()
 
     # Whoever stands where it was is not spotted by a light that is not there.
     before = Enum.count(actions(zone), &match?({_, {:cast, _, @shot, _, _}}, &1))

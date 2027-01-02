@@ -173,15 +173,27 @@ defmodule BezgelorWorld.Script.WorldBossScheduleTest do
     assert_in_delta set_to(zone, boss, :natural_spawn), left(arrives_at), @minute
   end
 
-  test "a reset fight does not start the week again" do
+  test "a lost fight does not start the week again" do
     {world, boss} = {world(), boss()}
     save(world, boss, in_ms(-6 * @day), in_ms(1 * @day))
-    zone = start(world, boss)
+    [{module, encounter}] = Registry.lookup(:creature, boss.creature_id)
+    zone = start(world, boss, [{:creature, [boss.creature_id], module, encounter}])
     guid = standing(zone, boss).guid
-    signal(zone, boss, :boss_reset)
-    assert phase(zone, boss) == :arriving
-    assert eventually(fn -> phase(zone, boss) == :active end, 5_000)
-    assert guid
+    {x, y, z} = boss.position
+
+    player =
+      enter(zone, connection(),
+        id: @character,
+        position: {x + 6.0, y, z},
+        login: false,
+        health: 50_000_000,
+        character: [level: 50]
+      )
+
+    {:ok, :damaged, _} = damage(zone, guid, player, 1)
+    {:ok, _} = Instance.leave(zone, player)
+    assert home_again(zone, guid, boss.position)
+    assert phase(zone, boss) == :active
     assert_in_delta set_to(zone, boss, :week), 1 * @day, @minute
     assert_in_delta left(saved(world, boss).leaves_at), 1 * @day, @minute
   end

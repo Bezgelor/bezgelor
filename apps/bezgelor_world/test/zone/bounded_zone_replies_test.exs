@@ -58,15 +58,15 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     all = Instance.creatures_in_range(@zone, {0.0, 0.0, 0.0}, 100_000.0, true)
     # (A unit on a route of the client's table may be a ship that never stands still: those are looked at apart.)
     {routed, others} = Enum.split_with(all, & &1.ai.patrol_spline)
-    walker = others |> Enum.filter(&(length(&1.ai.patrol_waypoints) > 1)) |> Enum.max_by(&:erts_debug.flat_size/1)
-    # The world's longest patrols are routes of the client's table now, so the heaviest that is left walks its own round
-    # over and over: as many waypoints as the longest had.
-    guid = walker.entity.guid
-    rounds = ceil(1_500 / length(walker.ai.patrol_waypoints))
+    # Which creature walks from point to point is the world's data and changes with it (all of this world's patrols are
+    # routes of the client's table now), so the test makes its own: the heaviest of the creatures that stand still, away
+    # from the player of these tests, gets a round of its own, as many waypoints as the world's longest patrol had.
+    standing = Enum.filter(others, &(stands?(&1) and far?(&1.entity.position, @here)))
+    guid = Enum.max_by(standing, &{:erts_debug.flat_size(&1), &1.entity.guid}).entity.guid
 
     :ok =
       Instance.update_creature(@zone, guid, fn c ->
-        %{c | ai: %{c.ai | patrol_waypoints: c.ai.patrol_waypoints |> List.duplicate(rounds) |> Enum.concat()}}
+        %{c | ai: %{c.ai | patrol_enabled: true, wander_enabled: false, patrol_waypoints: long_round(c.entity.position)}}
       end)
 
     {:ok, all: all, heaviest: Instance.get_creature(@zone, guid), routed: routed}
@@ -447,6 +447,21 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         CreatureManager.view_diff(@zone, position, 200.0, 220.0, MapSet.new(), MapSet.new(), nil)
       end)
     end
+  end
+
+  # A creature that has its place and stays there.
+  defp stands?(%{ai: ai, spawn_def: spawn_def}),
+    do: ai.state == :idle and ai.patrol_waypoints == [] and (spawn_def[:entity_type] || 0) == 0
+
+  # Farther off than a player's view reaches.
+  defp far?({x, _, z}, {px, _, pz}), do: (x - px) * (x - px) + (z - pz) * (z - pz) > 1_000_000.0
+
+  # 1,500 waypoints round `{x, y, z}`, with a pause at each corner.
+  defp long_round({x, y, z}) do
+    [{x + 5.0, y, z}, {x + 5.0, y, z + 5.0}, {x, y, z + 5.0}, {x, y, z}]
+    |> Enum.map(&%{position: &1, pause_ms: 1_000})
+    |> Stream.cycle()
+    |> Enum.take(1_500)
   end
 
   # The packets carry the entity clock (`BezgelorCore.EntityClock`, milliseconds): both within one.

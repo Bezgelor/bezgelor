@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
       is activated by a player once; six of them unlock the Quarantine Door (66047, derived, a door entity
       closed until then); activating the door opens it (the client's cast, Spell4 75561, is 2 s: instant here).
     * **The Operants**: three units of Creature2 50472 (data spawns) and the controller 50979, which the map script
-      leaves be. The map script advances 2683 when the **third** Operant dies (the event's kill credit counts each
-      unit), then finishes the event.
+      leaves be. The map script advances 2683 when an Operant dies and **none** is left standing (the event's kill
+      credit counts each unit), then finishes the event. One that died before a wipe stays dead and needs no second
+      death.
     * **Hard mode** (reference: patch 05/05/2015, 06/23/2015): the Organic Incinerator panel (65932) in the middle
       of the room, activated before the pull, puts Disintegration Resistant Coating on the Operants (health x 1.6,
       damage x 1.2: the Operants' module) and earns Evolutionary Revolutions if they die with it on. The
@@ -103,7 +104,6 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
        started_at: now(ctx),
        engaged: false,
        engaged_at: nil,
-       dead: MapSet.new(),
        panels: MapSet.new(),
        door_open: cleared?,
        done: cleared?,
@@ -155,7 +155,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
     {[], %{s | engaged: true, engaged_at: s.engaged_at || now(ctx)}}
   end
 
-  defp signal("boss_reset", _data, ctx), do: {[], %{state(ctx) | engaged: false, engaged_at: nil, dead: MapSet.new()}}
+  defp signal("boss_reset", _data, ctx), do: {[], %{state(ctx) | engaged: false, engaged_at: nil}}
 
   defp signal("challenge_failed", data, ctx), do: fail(ctx, get(data, :objective), get(data, :why))
 
@@ -180,11 +180,10 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
 
   def on_unit_death(%{type: :creature, creature_id: @operant, guid: guid}, _killer, ctx) do
     s = state(ctx)
-    dead = MapSet.put(s.dead, guid)
-    s = %{s | dead: dead}
-    Logger.info("[Raid] an Operant is down: #{MapSet.size(dead)}/3", zone_id: @world)
+    standing = for o <- Context.standing(ctx, [@operant]), o.guid != guid, do: o.guid
+    Logger.info("[Raid] an Operant is down, #{length(standing)} still stand", zone_id: @world)
 
-    if MapSet.size(dead) >= 3, do: finish(%{ctx | state: s}), else: {[], s}
+    if standing == [], do: finish(ctx), else: {[], s}
   end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok

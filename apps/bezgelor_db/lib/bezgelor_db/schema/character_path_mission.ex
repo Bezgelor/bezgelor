@@ -3,7 +3,9 @@ defmodule BezgelorDb.Schema.CharacterPathMission do
   A path mission the character has unlocked (PathMission.tbl id), with the
   progress the client is sent (ServerPathMissionUpdate): completed, objective
   completion flags (a count or a checklist bitmask, by mission type) and state
-  flags (bit 0: started; bit 30: a started scavenger hunt).
+  flags (bit 0: started; bit 30: a started scavenger hunt). The state flags are
+  a bigint and the client is sent the low 32 bits: a Settler hub's mission keeps
+  the player's three avenues above them, ten bits each from bit 32.
   """
 
   use Ecto.Schema

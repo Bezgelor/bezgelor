@@ -70,7 +70,8 @@ defmodule BezgelorDb.Schema.CharacterChallenge do
   @moduledoc """
   A character's record of one challenge (`BezgelorWorld.Zone.PlayerChallenges`):
   when it was unlocked, completions and failures, the best and last tier
-  (tiers achieved, 0-3), challenge reward points earned and the cooldown.
+  (tiers achieved, 0-3), challenge reward points earned, the cooldown and when the
+  character first gave a run of it up.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -86,6 +87,7 @@ defmodule BezgelorDb.Schema.CharacterChallenge do
     field :reward_points, :integer, default: 0
     field :last_completed_at, :utc_datetime_usec
     field :cooldown_until, :utc_datetime_usec
+    field :dismissed_at, :utc_datetime_usec
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -93,7 +95,7 @@ defmodule BezgelorDb.Schema.CharacterChallenge do
   @type t :: %__MODULE__{}
 
   @fields ~w(character_id challenge_id unlocked_at completion_count failure_count best_tier last_tier
-             reward_points last_completed_at cooldown_until)a
+             reward_points last_completed_at cooldown_until dismissed_at)a
 
   def changeset(c, attrs) do
     c

@@ -34,16 +34,22 @@ defmodule BezgelorWorld.Path.Settler do
       while it stands (`SettlerStructures.cast_by_use?/2`); an effect whose
       row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
-      contribution (contributionValue + perTierBonusContributionValue x tier),
-      and a civil service task whose place is within #{15} units of the depot;
+      contribution (contributionValue + perTierBonusContributionValue x tier)
+      as far as its avenue has room for it (`fill_avenue/4`), and a civil
+      service task whose place is within #{15} units of the depot;
     * BuildResult codes: 0 built, 1 refused (not enough resources, no such
       tier, unknown group).
-    * projects: activating a project resource creature adds one stack (up to
-      maxStackCount) and casts its carry spell; turning in at the project's
-      depot builder credits the mission with the stacks and the zone's project
-      with them, `count` stacks building it (ServerPathSettlerInfrastructureUpdated
-      percent; Built at 100%).
+    * projects: using the builder starts one (the client offers most resource
+      units only while it is not Inactive); using a resource unit adds one stack
+      (up to maxStackCount) and casts its carry spell; using the builder again
+      takes the stacks, credits the mission and the zone's project with them,
+      and `count` stacks build it. It stands for `maxTime`, then it can be
+      started again; until then the builder takes no stacks from a player whose
+      own mission is done (they keep them). A resource no unit of the zone gives gets #{6} in a ring of
+      #{30} units around the builder.
   """
+
+  import Bitwise
 
   alias BezgelorData.Paths, as: PathData
 
@@ -259,6 +265,87 @@ defmodule BezgelorWorld.Path.Settler do
         do: {item, count}
   end
 
+  # ---------------------------------------------------------------------------
+  # A hub's three avenues: the bars of the Expansion mission window
+
+  # Each avenue takes ten bits of the hub mission's saved state flags, above the 32 the client is sent.
+  # The highest maximum in the table is 256.
+  @avenue_bits 10
+  @avenue_mask bsl(1, @avenue_bits) - 1
+  @avenue_shift 32
+  # By settlerAvenueTypeEnum (the client's SettlerAvenue_Economy 0, _Security 1, _QualityOfLife 2).
+  @avenue_maxima [:maxAvenueEconomy, :maxAvenueSecurity, :maxAvenueQualityOfLife]
+
+  @typedoc "Contribution points in a hub's avenues: economy, security, quality of life."
+  @type avenues :: {non_neg_integer(), non_neg_integer(), non_neg_integer()}
+
+  @doc "What fills each avenue of a hub (PathSettlerHub maxAvenue*); 0: the window draws no bar for it."
+  @spec avenue_maxima(map()) :: avenues()
+  def avenue_maxima(hub), do: @avenue_maxima |> Enum.map(&Map.get(hub, &1, 0)) |> List.to_tuple()
+
+  @doc """
+  The hub mission's saved state flags after a contribution of `n` to `avenue` (the improvement group's
+  settlerAvenueTypeEnum), and what the mission counts of it: the avenue grows up to the hub's maximum and
+  never falls, and points past a full one count for nothing. An avenue the hub gives no maximum has no
+  bar to fill, so the mission counts all of it: the 13 hubs with no bars, and hub 180, whose only
+  improvement is of such an avenue. Designed (docs/design/designed-values.md, "Settler avenue bars").
+  """
+  @spec fill_avenue(non_neg_integer(), map(), non_neg_integer(), non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()}
+  def fill_avenue(state_flags, hub, avenue, n) when avenue in 0..2 do
+    case elem(avenue_maxima(hub), avenue) do
+      0 ->
+        {state_flags, n}
+
+      maximum ->
+        shift = @avenue_shift + avenue * @avenue_bits
+        was = state_flags |> bsr(shift) |> band(@avenue_mask)
+        now = (was + n) |> min(maximum) |> max(was)
+        {bxor(state_flags, bsl(bxor(was, now), shift)), now - was}
+    end
+  end
+
+  def fill_avenue(state_flags, _hub, _avenue, n), do: {state_flags, n}
+
+  # As the client's window names them (LocalizedText 133416 to 133418).
+  @avenue_names {"Economy", "Security", "Quality of Life"}
+
+  @doc """
+  The chat line for a build of `n` points that adds nothing to the hub mission with this `progress`, as its
+  avenue is full; nil for one that adds something. The words are ours.
+  """
+  @spec full_avenue_line(map(), map(), non_neg_integer(), non_neg_integer()) :: String.t() | nil
+  def full_avenue_line(%{state_flags: flags}, hub, avenue, n) do
+    case fill_avenue(flags, hub, avenue, n) do
+      {_flags, 0} ->
+        "The #{elem(@avenue_names, avenue)} bar of this Expansion is full: this build adds nothing to your mission."
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  The avenues of a hub as its Expansion mission's window shows them to this player: what the player's own
+  builds have put in each, and every one full once the mission is done. Designed
+  (docs/design/designed-values.md, "Settler avenue bars").
+  """
+  @spec avenues(map(), map()) :: avenues()
+  def avenues(%{completed: true}, hub), do: avenue_maxima(hub)
+
+  def avenues(%{state_flags: flags}, hub) do
+    maxima = avenue_maxima(hub)
+
+    List.to_tuple(
+      for avenue <- 0..2 do
+        flags
+        |> bsr(@avenue_shift + avenue * @avenue_bits)
+        |> band(@avenue_mask)
+        |> min(elem(maxima, avenue))
+      end
+    )
+  end
+
   @doc "Contribution a build of `tier` makes to the hub mission."
   def contribution(group, tier),
     do:
@@ -331,7 +418,10 @@ defmodule BezgelorWorld.Path.Settler do
     end
   end
 
-  @doc "A project's row and its resource creatures `[{index, creature_id, spell, max_stack}]`."
+  @doc """
+  A project's row (PathSettlerInfrastructure), its builder, the stacks that build it and its resources
+  `[{slot, creature_ids, spell, max_stack}]`: using one of the creatures gives a stack.
+  """
   def project(%{objectId: id}) do
     case PathData.row(:infrastructure, id) do
       nil ->
@@ -339,14 +429,52 @@ defmodule BezgelorWorld.Path.Settler do
 
       row ->
         resources =
-          for i <- 0..2,
-              creature = Map.get(row, :"creature2IdResource0#{i}", 0),
-              creature > 0,
+          for {i, creatures} <- Enum.sort(PathData.project_resources(id)),
               do:
-                {i, creature, Map.get(row, :"spell4IdResource0#{i}", 0),
+                {i, creatures, Map.get(row, :"spell4IdResource0#{i}", 0),
                  max(Map.get(row, :"maxStackCountResource0#{i}", 1), 1)}
 
         %{row: row, resources: resources, depot: row.creature2IdDepot, count: max(row.count, 1)}
     end
   end
+
+  @typedoc "A project under way in a zone: `done` stacks delivered, and once built, when it ends."
+  @type project_progress :: %{done: non_neg_integer(), until: integer() | nil}
+
+  @doc """
+  A builder was used with `delivered` stacks: the project starts (nil: it was not under way), grows by
+  them, and stands for its row's `maxTime` once it has `count`. A standing one takes no more.
+  """
+  @spec deliver(project_progress() | nil, map(), non_neg_integer(), integer()) ::
+          project_progress()
+  def deliver(nil, project, delivered, now),
+    do: deliver(%{done: 0, until: nil}, project, delivered, now)
+
+  def deliver(%{until: nil} = progress, project, delivered, now) do
+    done = min(progress.done + delivered, project.count)
+    %{done: done, until: if(done >= project.count, do: now + project.row.maxTime)}
+  end
+
+  def deliver(standing, _project, _delivered, _now), do: standing
+
+  @doc """
+  Does the builder take a player's parts? Not when they would count for nothing: the project stands and the
+  player's own mission is done. They keep them for when the project can be started again.
+  """
+  @spec takes_parts?(project_progress() | nil, %{completed: boolean()}) :: boolean()
+  def takes_parts?(%{until: until}, %{completed: true}) when is_integer(until), do: false
+  def takes_parts?(_progress, _mission), do: true
+
+  @doc """
+  What the client shows of a project, `{state, percent}` (0 to 100, WildStar64.exe 0x1406f033a): Inactive 0;
+  Building 1, the share delivered; Built 2, the share of its time that is left.
+  """
+  @spec project_status(project_progress() | nil, map(), integer()) :: {0..2, float()}
+  def project_status(nil, _project, _now), do: {0, 0.0}
+
+  def project_status(%{until: nil, done: done}, project, _now),
+    do: {1, 100.0 * done / project.count}
+
+  def project_status(%{until: until}, project, now),
+    do: {2, 100.0 * max(until - now, 0) / max(project.row.maxTime, 1)}
 end

@@ -7,12 +7,14 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
     1. the item at the packet's location (any container the player may reach)
        and its ItemSpecial (`BezgelorData.Store.get_item_special/1`, Item2's
        itemSpecialId00); an item or special that isn't there, a special that
-       casts nothing on use, or an item with nothing left is answered with a
-       refused cast (ServerSpellCastResult, "spell unknown", carrying the client's
-       CastingId so it drops the cast it made);
+       casts nothing on use, an item with nothing left, or one in the bank while
+       the bank is closed is answered with a refused cast (ServerSpellCastResult,
+       "spell unknown", carrying the client's CastingId so it drops the cast it made);
     2. the special's prerequisite (`BezgelorWorld.Spell.Prerequisite`), checked in
        the player's zone; not met is NexusForever's GenericError UnlockItemFailed
-       plus the refused cast;
+       plus the refused cast. An item for a pet flair, a title, a recipe, a mount or a
+       vanity pet the character has is answered the same,
+       with a line in the chat that says why (`BezgelorWorld.ItemUse.Known`), and stays in the bag;
     3. the Spell4IdOnActivate is cast through the zone's normal cast path
        (`Zone.Instance.use_item/5`) at the packet's target. A cast the caster refuses
        (still on cooldown, global cooldown, costs) is answered by the caster with
@@ -21,7 +23,8 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
     4. the item is used up (`BezgelorWorld.ItemUse`, NexusForever `Inventory.ItemUse`:
        a charge or one of the stack; an item with neither, a quest clicky, costs
        nothing) when the cast executes, not when it starts: a cast that is
-       cancelled or interrupted (the player moves) first costs nothing.
+       cancelled or interrupted (the player moves) first costs nothing. What gives
+       something to keep, in any step, is used up before the first one (`ItemUse.consume_first/2`).
 
   An item that starts a quest (Item2 `quest2IdActivation`; "Use to start quest" in its tooltip)
   has no special: the client builds the offer from its own tables (there is no quest-offer
@@ -37,11 +40,13 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
   alias BezgelorData.{AchievementTypes, Store}
   alias BezgelorDb.Achievements
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ClientItemUse, ServerGenericError, ServerSpellCastResult}
   alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.Inventory
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.ItemUse.Known
+  alias BezgelorWorld.Spell.{Caster, Summons}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
@@ -62,7 +67,10 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
                :ok <- check_usable(model, item) do
             cast(model, item, special, use, session)
           else
-            {:error, reason} when reason in [:no_special, :nothing_left] ->
+            # The last two are the bank's (`Bank.Access.check/2`). Without an answer the client
+            # would keep the cast it made.
+            {:error, reason}
+            when reason in [:no_special, :nothing_left, :player_busy, :item_not_valid_for_slot] ->
               {:error, cast_result(use, 0, :spell_unknown)}
 
             {:error, reason} ->
@@ -122,7 +130,8 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
     request = %{
       spell4_id: special.spell4IdOnActivate,
       tier: 1,
-      target_id: use.target_unit_id,
+      # (a personal station's row aims at the primary target, and its spell at its own caster: whatever the client names)
+      target_id: if(Summons.station?(special.spell4IdOnActivate), do: session[:entity_guid], else: use.target_unit_id),
       client_cast_id: use.casting_id,
       # The ground point (+0x6D10, 0x140399131): aims a ground-targeted spell.
       ground_position: use.position,
@@ -140,10 +149,12 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
 
     result =
       with {:ok, gate} <- completion_gate(prerequisite, item.item_id, special.spell4IdOnActivate),
-           false <- gate != nil and Achievements.completed_any?(session.character_id, gate.ids) do
+           false <- gate != nil and Achievements.completed_any?(session.character_id, gate.ids),
+           nil <- Known.refusal(session.character_id, special.spell4IdOnActivate) do
         request = put_in(request.item_use[:completion_gate], gate)
         ZoneInstance.use_item(zone, session[:entity_guid], request, prerequisite, %{})
       else
+        why when is_binary(why) -> {:known, why}
         _ -> :prerequisite
       end
 
@@ -156,6 +167,14 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
         {:error,
          [
            %ServerGenericError{error: @unlock_item_failed},
+           cast_result(use, special.spell4IdOnActivate, :spell_unknown)
+         ]}
+
+      {:known, why} ->
+        {:error,
+         [
+           %ServerGenericError{error: @unlock_item_failed},
+           ServerChat.system(why),
            cast_result(use, special.spell4IdOnActivate, :spell_unknown)
          ]}
 

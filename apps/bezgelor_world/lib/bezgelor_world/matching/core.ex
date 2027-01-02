@@ -136,15 +136,19 @@ defmodule BezgelorWorld.Matching.Core do
         {state,
          [{:send, req.player.cid, Messages.result(Result.code(code), 0)}] ++
            refusal_line(state, req, code) ++
+           way_in_lines(state, req) ++
            [{:log, :warning, "queue refused for #{req.player.name}: #{code}"}] ++ refusal_telemetry(req, code)}
 
       {:ok, maps} ->
-        if req.party? do
-          start_role_check(state, req, maps, now)
-        else
-          member = member(req.player, Roles.limit_to_class(req.roles, req.player.class), maps)
-          add_entry(state, entry_params(req, maps, [member]), now)
-        end
+        {state, effects} =
+          if req.party? do
+            start_role_check(state, req, maps, now)
+          else
+            member = member(req.player, Roles.limit_to_class(req.roles, req.player.class), maps)
+            add_entry(state, entry_params(req, maps, [member]), now)
+          end
+
+        {state, effects ++ way_in_lines(state, req)}
     end
   end
 
@@ -160,6 +164,15 @@ defmodule BezgelorWorld.Matching.Core do
   end
 
   defp refusal_line(_state, _req, _code), do: []
+
+  # The maps asked for by name that the finder does not open and that have another way in.
+  defp way_in_lines(state, %{kind: :maps} = req) do
+    for m <- asked_maps(state, req),
+        way_in = Data.way_in(m),
+        do: {:send, req.player.cid, Messages.not_in_finder(m.name, way_in)}
+  end
+
+  defp way_in_lines(_state, _req), do: []
 
   defp refusal_telemetry(req, code),
     do: [{:telemetry, [:bezgelor, :matching, :refused], %{count: 1}, %{match_type: req.match_type, reason: code, characters: [req.player.cid]}}]
@@ -238,7 +251,18 @@ defmodule BezgelorWorld.Matching.Core do
 
       maps == [] and req.kind == :random -> {:error, :unable_to_queue}
       maps == [] -> {:error, :invalid_game}
-      true -> {:ok, maps}
+      # (a game type names no maps: an arena is asked for that way)
+      (req[:game_type_id] || 0) != 0 -> {:ok, maps}
+      true -> {:ok, open(state, maps)}
+    end
+  end
+
+  # One who ticks several maps queues for those the server can run (a client lists the others as well). When it can run
+  # none of them the request is refused.
+  defp open(state, maps) do
+    case Enum.filter(maps, state.opts.available?) do
+      [] -> maps
+      open -> open
     end
   end
 
@@ -1043,7 +1067,8 @@ defmodule BezgelorWorld.Matching.Core do
   @doc """
   What a character's client is told on entering the world: the queue status
   (NexusForever `OnLogin: SendMatchingStatus`), the match it is in and any
-  penalty.
+  penalty, and a match that is ready and waits for its answer: that window
+  opened on another connection of the character, which gave it up.
   """
   def login(state, cid, now) do
     joined =
@@ -1054,6 +1079,38 @@ defmodule BezgelorWorld.Matching.Core do
 
     status = [{:send, cid, Messages.queue_status(:not_in_queue, queued_types(state, cid), joined)}]
     {state, mm} = BezgelorWorld.Matching.Match.member_online(state, cid, now)
-    {state, status ++ mm}
+    {state, status ++ ready_again(state, cid) ++ mm}
+  end
+
+  defp ready_again(state, cid) do
+    case proposal_of(state, cid) do
+      %{responses: %{^cid => nil}} = p ->
+        [
+          {:send, cid, ready_window(state, p, cid)},
+          {:send, cid,
+           Messages.queue_status(
+             :waiting_accept,
+             queued_types(state, cid),
+             Messages.none(),
+             p.match_type
+           )}
+        ]
+
+      _ ->
+        []
+    end
+  end
+
+  defp ready_window(state, %{kind: :backfill} = p, _cid),
+    do:
+      Messages.match_in_progress_ready(
+        p.match_type,
+        map_size(p.responses),
+        map_size(state.matches[p.match_id].members)
+      )
+
+  defp ready_window(_state, p, cid) do
+    {allies, enemies} = ally_counts(p.sides, cid, map_size(p.responses))
+    Messages.match_ready(p.match_type, allies, enemies)
   end
 end

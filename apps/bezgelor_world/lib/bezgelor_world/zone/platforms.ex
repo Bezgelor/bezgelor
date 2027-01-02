@@ -82,12 +82,18 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   Kept in the zone's state under `:platforms` (`%{guid => platform}`); the creature's state carries the same
   record under `:platform`.
+
+  ## Platforms a script moves
+
+  A Platform unit an instance document marks `carries` stands where it is until its map's script moves it
+  (`{:pose, who, samples, :still}`: the exanite pillars of "Power by Proxy"). It is no part of `:platforms`; a rider's
+  position is worked out from where the script's motion has it now (`carrier_to_world/3`).
   """
 
   alias BezgelorCore.{SpatialGrid, Spline}
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
-  alias BezgelorWorld.Zone.{Creatures, Lifts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Lifts}
 
   @platform 11
   # "Exanite Door - M3182 - Grimvault" (53573): a Platform unit that is a door.
@@ -531,6 +537,20 @@ defmodule BezgelorWorld.Zone.Platforms do
     {dx, dz} = {x - px, z - pz}
     {dx * cos - dz * sin, y - py, dx * sin + dz * cos}
   end
+
+  @doc "The unit `unit_id` when it is a platform its map's script moves (`carries`), or nil."
+  @spec carrier(map(), non_neg_integer()) :: map() | nil
+  def carrier(state, unit_id) do
+    case Map.get(state.zone_creatures.creatures, unit_id) do
+      %{spawn_def: %{carries: true, entity_type: @platform}} = creature -> creature
+      _ -> nil
+    end
+  end
+
+  @doc "A rider's position relative to a platform a script moves, as the zone's (`to_world/3`)."
+  @spec carrier_to_world(map(), integer(), vec()) :: vec()
+  def carrier_to_world(creature, now, relative),
+    do: from_platform(CreatureCombat.current_position(creature, now), yaw(creature), relative)
 
   defp from_platform({px, py, pz}, yaw, {rx, ry, rz}) do
     {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}

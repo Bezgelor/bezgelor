@@ -45,14 +45,14 @@ defmodule BezgelorWorld.Travel.LoanedVehicleRidesTest do
     assert_set_down(@ship, zone, guid, flight)
   end
 
-  test "Krag's Hoverbike drives to Raxen's Holdout" do
-    {zone, guid, flight} = board(@hoverbike)
-    assert_set_down(@hoverbike, zone, guid, flight)
+  # As the recordings have them (GitHub #4307): https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5, and
+  # https://www.youtube.com/watch?v=uueIsInCGe8, 12:32.6 to 13:03.7.
+  test "Krag's Hoverbike drives to Raxen's Holdout, under way at once, in 40 s" do
+    assert_recorded(@hoverbike, 40_700)
   end
 
-  test "Kezzia's Mount rides to Inception's Stand" do
-    {zone, guid, flight} = board(@mount)
-    assert_set_down(@mount, zone, guid, flight)
+  test "Kezzia's Mount rides to Inception's Stand, under way at once, in 31 s" do
+    assert_recorded(@mount, 31_100)
   end
 
   # The player with the quest just taken uses the vehicle: the client's ClientVehicleBoard, through its
@@ -93,6 +93,41 @@ defmodule BezgelorWorld.Travel.LoanedVehicleRidesTest do
     BezgelorWorld.TestHelpers.wait_until(fn -> objectives(id, quest) == [1] end)
     assert objectives(id, quest) == [1]
     {zone, guid, flight}
+  end
+
+  # No time on the pad, the spline at the recorded length, the vehicle in use and out of its rider's view where
+  # it was parked, and at the end gone at once, its rider dropping to the ground.
+  defp assert_recorded({_, creature_id, _, at, _, receiver} = ride, recorded_ms) do
+    {zone, guid, flight} = board(ride)
+    [%{entity: %{guid: parked}}] = creatures_of(zone, creature_id, at, 1.0)
+    collect_packets(200)
+    {_packets, state} = TaxiFlight.start(connection_state(zone, guid), flight)
+    assert [%{kind: :hold, ms: 0}, %{kind: :spline, ms: ms}] = state.session_data.taxi_flight.legs
+    assert_in_delta ms, recorded_ms, 1_000
+
+    {ops, in_use} = 300 |> collect_packets() |> ops_and_use()
+    assert :server_vehicle_passenger_add in ops
+    assert [{copy, 1}] = in_use
+    assert copy != parked
+    assert parked in Instance.hidden_units(zone, guid)
+
+    fly_on(state, 10)
+    {ops, _} = 400 |> collect_packets() |> ops_and_use()
+    assert :server_entity_destroy in ops
+
+    {x, ground, z} = flight.destination.position
+    assert {:ok, %{position: {^x, seat, ^z}}} = Instance.get_entity(zone, guid)
+    assert_in_delta seat - ground, 2.0, 0.01
+    {:ok, location} = Teleport.world_location(receiver)
+    assert distance(flight.destination.position, location.position) < 45.0
+  end
+
+  defp ops_and_use(packets) do
+    {Enum.map(packets, &elem(&1, 0)),
+     for(
+       {:server_unit_in_use, <<unit::little-32, used, _::bitstring>>} <- packets,
+       do: {unit, used}
+     )}
   end
 
   # Flies the route to its end: the rider stands at its destination, by the quest's receiver.

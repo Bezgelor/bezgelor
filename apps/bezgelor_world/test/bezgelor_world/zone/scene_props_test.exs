@@ -151,6 +151,54 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
     end
   end
 
+  describe "the Ikthian Abductor Ship of Abduction Junction (#2284)" do
+    @ship 26_136
+    @beam 26_137
+    @captive 26_138
+
+    defp whitevale(creature_id) do
+      {:ok, zone} = Store.get_creature_spawns(@galeras_world)
+
+      Enum.filter(
+        zone.creature_spawns,
+        &(&1.creature_id == creature_id and &1[:designed] != true)
+      )
+    end
+
+    test "is a scene prop; its beam and the employee in it are not" do
+      assert SceneProps.scene_prop?(@ship)
+      refute SceneProps.scene_prop?(@beam)
+      refute SceneProps.scene_prop?(@captive)
+    end
+
+    test "the ten captured ships cannot be attacked, never aggro and hang at their captured height" do
+      ships = whitevale(@ship)
+      assert length(ships) == 10
+
+      for s <- ships do
+        c = spawned(s)
+        refute Unit.attackable?(Unit.from_creature(c))
+
+        player = %{
+          alive?: true,
+          position: c.entity.position,
+          hit_radius: 0.5,
+          level: 26,
+          faction: 167
+        }
+
+        assert CreatureCombat.aggro_target(c, %{1 => player}, c.entity.position) == nil
+        {ids, {x, y, z}} = commands(payload(c, 0))
+        assert @set_state in ids
+        refute @set_state_default in ids
+        [cx, cy, cz] = s.position
+        assert_in_delta x, cx, 0.01
+        assert_in_delta y, cy, 0.01
+        assert_in_delta z, cz, 0.01
+      end
+    end
+  end
+
   describe "the Chua Datacenter's holographic Chua (#1578)" do
     # Creature2 13097 "Chua Datacenter Interface", one beside each of Disturbing Data's four
     # datacenters (Algoroc, world 51): a Chua figure with the object archetype 29 but the creation

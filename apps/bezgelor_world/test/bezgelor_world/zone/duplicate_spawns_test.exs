@@ -17,6 +17,11 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
     * 2320, Deradune's Owanee Basin: Subject A43K (26211) of "Lost Mammodin" (5911) stood 0.9 m from
       the map's own corpse prop of its model, which blocked the use; the unit is bound to the prop
       and moved onto it (`prop_bindings.json`).
+    * Witherdust Creeper (35312), the Witherdust Plains: eight packs of four recorded two or three times; the repeats are
+      retired (`designed_spawn_moves.json`).
+    * 3523 (#3027), Auroria's Bingberry Orchard: the Lowborn Citizens of "Quarantine" (5646), male
+      24501 and female 24503, captured on one spot four times: both are shown by prerequisite 23051,
+      scanned with spell 1817 and counted by TargetGroup 2641, so they are copies of one NPC too.
   """
   use ExUnit.Case, async: true
 
@@ -30,7 +35,8 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
 
   # The world's spawn definitions after the zone's load-time overlap check, as it spawns them.
   defp loaded(world_id) do
-    {kept, _dropped} = SpawnOverlap.reject_overlapping(defs(world_id), &Creatures.variant_key/1)
+    defs = defs(world_id)
+    {kept, _dropped} = SpawnOverlap.reject_overlapping(defs, Creatures.variant_lookup(defs))
     kept
   end
 
@@ -45,6 +51,19 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
 
   test "report 57: one Mystwing Shredder where the capture has it twice" do
     assert [_one] = near(defs(990), 27_876, {-714.0, -902.5, -2267.9}, 1.0)
+  end
+
+  # The capture numbers the packs of this kind through the map; a pack recorded two or three times has its numbers again.
+  test "the Witherdust Creepers stand in packs of four, each number once" do
+    creepers = Enum.filter(defs(1061), &(&1.creature_id == 35_312))
+    assert length(creepers) == 43
+    numbers = for %{quest_checklist_idx: n} <- creepers, n != 255, do: n
+    assert numbers == Enum.uniq(numbers)
+
+    for c <- creepers do
+      [x, y, z] = c.position
+      assert length(near(creepers, 35_312, {x, y, z}, 19.0)) in 3..4
+    end
   end
 
   describe "report 1614: The Caretaker of Exo-Lab A37" do
@@ -116,6 +135,101 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
     end
   end
 
+  describe "#3027: the Lowborn Citizens of Quarantine" do
+    @citizens [24_501, 24_503]
+    # objective 8369 "Use the Scanning AI to scan lowborn citizens"
+    @scans 4
+
+    test "each of the four doubled spots holds one citizen, and the quest has more than it asks for" do
+      citizens = Enum.filter(loaded(22), &(&1.creature_id in @citizens))
+
+      for spot <- [
+            {-2559.047, -908.7187, -1711.886},
+            {-2539.69, -907.879, -1722.833},
+            {-2288.245, -867.839, -2028.239},
+            {-2253.691, -872.3356, -2011.476}
+          ] do
+        here = Enum.flat_map(@citizens, &near(citizens, &1, spot, 0.05))
+        assert length(here) == 1, "#{inspect(spot)}: #{inspect(Enum.map(here, & &1.creature_id))}"
+      end
+
+      # 17 captured, four of them copies
+      assert length(citizens) == 13
+      assert length(citizens) >= @scans
+    end
+  end
+
+  test "the Captured Operatives of Soldier mission 1844 keep the numbered one of each pair" do
+    operatives = Enum.filter(loaded(51), &(&1.creature_id in [33_488, 33_489]))
+
+    for {spot, number} <- [
+          {{3418.95, -934.1577, -1639.424}, 13},
+          {{3452.769, -931.9023, -1646.845}, 14},
+          {{3536.11, -970.0594, -1711.734}, 10},
+          {{3409.392, -934.0537, -1615.626}, 11},
+          {{3424.582, -934.1058, -1643.556}, 12}
+        ] do
+      here = Enum.flat_map([33_488, 33_489], &near(operatives, &1, spot, 0.05))
+      assert Enum.map(here, & &1.quest_checklist_idx) == [number], inspect(spot)
+    end
+
+    # The mission counts by number: none of the captured numbers is lost.
+    captured = for d <- defs(51), d.creature_id in [33_488, 33_489], do: d.quest_checklist_idx
+    kept = for d <- operatives, do: d.quest_checklist_idx
+    assert Enum.sort(Enum.uniq(captured) -- [255]) == Enum.sort(Enum.uniq(kept) -- [255])
+  end
+
+  test "the Final Light Guards of a patrol stay, each with its own place in the formation" do
+    world = loaded(1061)
+
+    for point <- [{4111.695, -937.9661, -4435.058}, {4262.819, -945.7504, -4368.243}] do
+      units = Enum.flat_map([65_541, 65_542], &near(world, &1, point, 0.05))
+      assert length(units) == 2, inspect(point)
+
+      places = for u <- units, do: {u.spline_config.fx, u.spline_config.fz}
+      assert length(Enum.uniq(places)) == 2
+    end
+  end
+
+  # Nothing walks at its place in a formation yet (#2541): a second one would walk inside the first.
+  test "a patrol whose units have no part of their own shows one for each captured point" do
+    for {world, ids, point} <- [
+          # FCON Troopers
+          {1061, [65_549, 65_550, 65_552], {4001.1, -938.2, -4503.1}},
+          # Sylvan Glade Guards
+          {51, [34_274, 36_925], {2626.7, -935.4, -2574.0}}
+        ] do
+      defs = loaded(world)
+      units = Enum.flat_map(ids, &near(defs, &1, point, 0.5))
+      assert length(units) == 1, "#{inspect(ids)} at #{inspect(point)}"
+    end
+  end
+
+  test "both circuits of Elderoot Refuge stand, two numbered parts of one machine" do
+    circuits = Enum.filter(loaded(990), &(&1.creature_id in [34_412, 34_413]))
+    here = Enum.flat_map([34_412, 34_413], &near(circuits, &1, {-294.3, -911.7, -3174.2}, 0.5))
+    assert here |> Enum.map(& &1.quest_checklist_idx) |> Enum.sort() == [2, 3]
+  end
+
+  test "units of one name with another part each stay: tiers, quest states, factions, helpers" do
+    # Discoveries of tier 1 and 4: one spell, other loot
+    assert Creatures.variant_key(11_254) == nil
+    assert Creatures.variant_key(11_257) == nil
+
+    for {a, b} <- [
+          # Timed Explosive: the marker and the bomb placed on it (7898)
+          {39_841, 39_904},
+          # Eldan Test Subject: one for each faction
+          {34_147, 34_178},
+          # Medbay Door Control: broken and repaired
+          {71_283, 71_323},
+          # Sylvan Bulb: the bulb and its invisible helper (7022)
+          {33_207, 37_815}
+        ] do
+      assert Creatures.variant_key(a) != Creatures.variant_key(b), "#{a} and #{b}"
+    end
+  end
+
   test "report 2320: Subject A43K stands on the map's corpse prop, bound to it" do
     assert [a43k] = Enum.filter(defs(22), &(&1.creature_id == 26_211))
     assert a43k.active_prop_id == 1_593_676
@@ -145,6 +259,41 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
       ]
 
       assert {[_one], [_, _]} = SpawnOverlap.reject_overlapping(ds, &variant_of/1)
+    end
+
+    test "the copy with a checklist number stays when the other has none" do
+      plain = spawn_def(1, [0.0, 0.0, 0.0], %{quest_checklist_idx: 255})
+      numbered = spawn_def(2, [0.0, 0.0, 0.0], %{quest_checklist_idx: 11})
+
+      assert {[^numbered], [{^numbered, ^plain, _}]} =
+               SpawnOverlap.reject_overlapping([plain, numbered], &variant_of/1)
+    end
+
+    # Units with a part of their own (a gate, a spell) have more in their key than the name.
+    defp gated(creature_id) when creature_id in 1..3, do: {"Guard", 23_051, [], [], []}
+
+    test "two that the capture tells apart stay: another place in the formation, another number" do
+      walks = fn id, fx, number ->
+        spawn_def(id, [0.0, 0.0, 0.0], %{
+          quest_checklist_idx: number,
+          spline_config: %{spline_id: 9, mode: 2, speed: 3.0, fx: fx, fy: 0.0, fz: 0.0}
+        })
+      end
+
+      abreast = [walks.(1, 0.0, 0), walks.(2, 2.0, 0)]
+      assert {^abreast, []} = SpawnOverlap.reject_overlapping(abreast, &gated/1)
+      # (with the name alone, not until the places are applied: #2541)
+      assert {[_], [_]} = SpawnOverlap.reject_overlapping(abreast, &variant_of/1)
+
+      # One place on one path: they would walk inside each other, whatever their numbers.
+      [a, _] = same_place = [walks.(1, 2.0, 4), walks.(2, 2.0, 5)]
+      assert {[^a], [_]} = SpawnOverlap.reject_overlapping(same_place, &gated/1)
+
+      numbered = for n <- 1..2, do: spawn_def(n, [0.0, 0.0, 0.0], %{quest_checklist_idx: n})
+      assert {^numbered, []} = SpawnOverlap.reject_overlapping(numbered, &variant_of/1)
+
+      alike = for n <- 1..2, do: spawn_def(n, [0.0, 0.0, 0.0], %{quest_checklist_idx: 0})
+      assert {[_], [_]} = SpawnOverlap.reject_overlapping(alike, &variant_of/1)
     end
 
     test "copies 10 cm apart, a creature with no key, a designed spawn, or no lookup: all stay" do

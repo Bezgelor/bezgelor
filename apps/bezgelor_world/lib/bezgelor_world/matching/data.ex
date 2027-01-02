@@ -72,13 +72,25 @@ defmodule BezgelorWorld.Matching.Data do
   battlegrounds only).
   """
   @spec available?(map_info()) :: boolean()
-  def available?(%{match_type: mt, world_id: world_id}) do
-    # `"group_finder": false`: the map is entered another way (the SuperMall's city teleporters).
-    instance =
-      case Instances.for_world(world_id) do
-        %{"group_finder" => false} -> nil
-        instance -> instance
-      end
+  def available?(%{world_id: world_id} = map) do
+    # `"group_finder": false`: the map is entered another way (the SuperMall's city teleporters, and for now
+    # the Simulation Entrance of Crimelords of Whitevale in Wilderrun).
+    not match?(%{"group_finder" => false}, Instances.for_world(world_id)) and runs?(map)
+  end
+
+  @doc "Where a map that the group finder does not open is entered, in words for the player (`\"way_in\"` of its instance data), or nil."
+  @spec way_in(map_info()) :: String.t() | nil
+  def way_in(%{world_id: world_id}) do
+    case Instances.for_world(world_id) do
+      %{"group_finder" => false, "way_in" => way_in} -> way_in
+      _ -> nil
+    end
+  end
+
+  @doc "As `available?/1`, also for a map that the server runs and the finder does not open (it has another way in)."
+  @spec runs?(map_info()) :: boolean()
+  def runs?(%{match_type: mt, world_id: world_id}) do
+    instance = Instances.for_world(world_id)
 
     if Rules.pvp?(mt),
       # A battleground: its instance data has a start for each team and a PvP

@@ -22,6 +22,11 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
   @relic_node 26_369
   @pickaxe 12_631
   @pickaxe_spell 42_389
+  @tree 24_861
+  # The Harvesting Multi-Tool: its channel, and the pulses the channel casts at ore, wood and relics.
+  @multi_tool 81_893
+  @multi_spell 82_517
+  @multi_pulses %{18_563 => 82_522, 24_861 => 82_520, 26_369 => 82_526}
 
   setup do
     BezgelorDb.DataCase.checkout_sandbox(%{async: false})
@@ -40,6 +45,19 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
   defp equip_pickaxe(c) do
     {:ok, _} = Tradeskills.learn(%{id: c.id, name: c.name}, 13, 0)
     item = c.id |> BezgelorDb.Inventory.get_items(:bag) |> Enum.find(&(&1.item_id == @pickaxe))
+    {:ok, _} = BezgelorDb.Inventory.move_item(item, :equipped, 0, 6)
+  end
+
+  defp equip_multi_tool(c) do
+    {:ok, _} = Tradeskills.learn(%{id: c.id, name: c.name}, 13, 0)
+
+    {:ok, model} =
+      c.id
+      |> BezgelorWorld.Inventory.load()
+      |> BezgelorWorld.Inventory.create(@multi_tool, 1, :admin)
+
+    {:ok, _} = BezgelorWorld.Inventory.commit(model)
+    item = c.id |> BezgelorDb.Inventory.get_items(:bag) |> Enum.find(&(&1.item_id == @multi_tool))
     {:ok, _} = BezgelorDb.Inventory.move_item(item, :equipped, 0, 6)
   end
 
@@ -156,6 +174,26 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     refute Tools.node_pulse?(%{entity_type: 0, creature_id: @iron_node}, attacker(c), @pickaxe_spell)
   end
 
+  test "the Multi-Tool's channel casts the pulses, and each lands exactly on its node", %{
+    character: c
+  } do
+    assert %{spell4IdOnActivate: @multi_spell} = BezgelorData.Store.get_item_special(@multi_tool)
+
+    proxied =
+      for %{effectType: 26, dataBits00: id} <- BezgelorData.Store.get_spell4_effects(@multi_spell),
+          do: id
+
+    assert Enum.sort(proxied) == @multi_pulses |> Map.values() |> Enum.sort()
+
+    equip_multi_tool(c)
+
+    for {node, pulse} <- @multi_pulses,
+        do: assert(Tools.node_pulse?(node_view(node), attacker(c), pulse), "#{node}")
+
+    refute Tools.node_pulse?(node_view(@tree), attacker(c), 18_309)
+    refute Tools.node_pulse?(node_view(@iron_node), attacker(c), @pickaxe_spell)
+  end
+
   # The player in the zone with a node of `health` in front of it.
   defp stand_at_node(ctx, health) do
     c = ctx.character
@@ -214,6 +252,32 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
 
     BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node) == nil end, 10_000)
     assert System.monotonic_time(:millisecond) - started in 4_000..8_500
+  end
+
+  test "the Multi-Tool takes a quarter of the iron node's base health a pulse", ctx do
+    equip_multi_tool(ctx.character)
+    {guid, node} = stand_at_node(ctx, 10_000)
+    %{entity: n} = health(ctx, node)
+    pulse = Tools.base_health(%{creature_id: @iron_node, level: n.level}) * 0.25
+
+    Instance.cast_spell(ctx.zone, guid, %{
+      spell4_id: @multi_spell,
+      target_id: node,
+      client_cast_id: 1,
+      user_initiated: false
+    })
+
+    BezgelorWorld.TestHelpers.wait_until(
+      fn -> health(ctx, node).entity.health < 10_000 end,
+      5_000
+    )
+
+    # (rolled as the pickaxe's is, above; beside it a flat 1)
+    hi = round(pulse * 1.03)
+
+    assert (10_000 - health(ctx, node).entity.health) in trunc(pulse * 0.95)..(round(hi * 1.5) +
+                                                                                 round(hi * 0.5) +
+                                                                                 2)
   end
 
   test "a bigger node takes more pulses of the same size", ctx do

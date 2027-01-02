@@ -77,13 +77,13 @@
    "creature_id": 69013,
    "instance_portal_id": 185,
    "position": [
-    9859.7,
-    -766.0,
-    -5832.5
+    9861.5,
+    -760.24,
+    -5809.5
    ],
-   "yaw": -90.0,
-   "provenance": "guess",
-   "basis": "derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world; no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo's place at the ship (WorldLocation2 48683), at the spot where report 2162 stood, which is walkable ground. The world's map script (Scripts.Shiphand.exit_ship/1, the `shiphand.exit` block) puts it up when the mission's event has ended, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn",
+   "yaw": 180.0,
+   "provenance": "reference",
+   "basis": "reference: a retail run, https://www.youtube.com/watch?v=y4g3YVf3_Eo (0:45 to 1:03; also bHhX3veSBsM, 12:54 to 13:00): the ship hovers over the big rock south of the arrival from the start, and its ladder, which bears the exit icon, reaches the rock. The place is measured in four of its stills against the client's own props (within about 1 m) and set on the top of the rock (area prop 6768283), a gentle walk from the arrival. derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world, and its model is that ladder. The world's map script (Scripts.Shiphand.exit_ship/1, the `shiphand.exit` block) puts it up when the instance starts, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn",
    "spawned_by": "script"
   },
   {
@@ -4600,7 +4600,7 @@
  "notes": [
   "Fragment Zero is a shiphand (the 2015 Reloaded patch renamed shiphands expeditions). The matching map ids are 72 (normal), 79 (veteran) and 115 (Prime); the instance is entered through the group finder, the Transport to Fragment Zero doors of Deradune, Algoroc, Ellevar and Celestion, or !instance enter 3180.",
   "The retail spawn list does not survive; creatures stand on the client's anchors (objective anchors and the unreferenced WorldLocation2 rows between them), grouped by wing as the creature descriptions name the wings (Xenobyte = Incubation Complex, Gronyx = Biomatics Chamber, Pell = Life-Overseer's Creche). The trash, the Cargo Crates and the journals stand on retail sightings from the Jabbithole archive (its coordinates table, x, y, z in whole metres); which sighting each takes is a guess, the other positions are guesses or were measured in game.",
-  "Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer's Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008)."
+  "Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer's Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008)."
  ],
  "sources": [
   "http://web.archive.org/web/20150317182016/http://www.jabbithole.com/public-events/they-came-from-fragment-zero-680 (event page: objectives and NPCs)",
@@ -4686,7 +4686,7 @@
    "basis": "Creature2 67518 F-628 \"Fighter\"; archived page f-628-fighter-277",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/f-628-fighter-277 (health 415-10869, 50 Minion, last seen in Drop 4, snapshot 20150418). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
+    "basis": "http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/f-628-fighter-277 (health 415-10869, 50 Minion, last seen in Drop 4, snapshot 20150418). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s). Right Hook is on the pages of the level 6 creature and Frenzy on those of the veteran one (reference); the page of zone 277 mixes both levels",
     "encounter": {
      "leash_range": 40.0,
      "auto_attack": true,
@@ -4699,17 +4699,19 @@
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of f-628-fighter-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of f-628-fighter-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "veteran"
       },
       {
        "name": "Right Hook",
        "spell4_id": 55844,
-       "first_ms": 6500,
+       "first_ms": 3000,
        "every_ms": 11000,
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of f-628-fighter-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of f-628-fighter-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "normal"
       }
      ],
      "phases": [
@@ -4735,7 +4737,7 @@
    "basis": "Creature2 67519 Z-537 \"Berserker\"; archived page z-537-berserker-277",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/z-537-berserker-277 (health 518-13551, 50 Grunt, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
+    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/z-537-berserker-277 (health 518-13551, 50 Grunt, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s). Right Hook is on the pages of the level 6 creature and Frenzy on those of the veteran one (reference); the page of zone 277 mixes both levels",
     "encounter": {
      "leash_range": 40.0,
      "auto_attack": true,
@@ -4748,17 +4750,70 @@
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of z-537-berserker-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of z-537-berserker-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "veteran"
       },
       {
        "name": "Right Hook",
        "spell4_id": 55844,
-       "first_ms": 6500,
+       "first_ms": 3000,
        "every_ms": 11000,
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of z-537-berserker-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of z-537-berserker-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "normal"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "derived",
+       "basis": "one phase: trash"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "skeech_striker",
+   "name": "K-486 \"Striker\"",
+   "role": "trash",
+   "creature_id": {
+    "normal": 68883,
+    "veteran": 69687
+   },
+   "provenance": "derived",
+   "basis": "Creature2 68883 K-486 \"Striker\"; archived page k-486-striker-277",
+   "script": {
+    "provenance": "guess",
+    "basis": "http://web.archive.org/web/20210121/http://www.jabbithole.com/npcs/k-486-striker-277 (health 1075, 6 Challenger, last seen in Drop 5, snapshot 20210121). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s). Right Hook is the level 6 attack of its page (reference); the veteran row 69687 has no archived page: Frenzy there, as on the veteran pages of the F-628 Fighter, the Z-537 Berserker and the T-271 Trapper, which list no Right Hook (guess)",
+    "encounter": {
+     "leash_range": 40.0,
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Right Hook",
+       "spell4_id": 55844,
+       "first_ms": 3000,
+       "every_ms": 11000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of k-486-striker-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "normal"
+      },
+      {
+       "name": "Frenzy",
+       "spell4_id": 38918,
+       "first_ms": 3000,
+       "every_ms": 11000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the veteran pages of the Fighter, the Berserker and the Trapper (reference), not on a page of the Striker (guess); the order and the timing are ours (guess)",
+       "difficulty": "veteran"
       }
      ],
      "phases": [
@@ -4774,50 +4829,58 @@
   },
   {
    "id": "skeech_exploder",
-   "name": "K-486 \"Striker\"",
+   "name": "X-825 \"Exploder\"",
    "role": "trash",
    "creature_id": {
-    "normal": 68883,
-    "veteran": 69687
+    "veteran": 69794
    },
    "provenance": "derived",
-   "basis": "Creature2 68883 K-486 \"Striker\"; archived page x-825-exploder-277",
+   "basis": "Creature2 69794 X-825 \"Exploder\"; archived page x-825-exploder-277-veteran",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/x-825-exploder-277 (health 34821, 50 Challenger, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
+    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/x-825-exploder-277-veteran (health 34821, 50 Challenger, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
     "encounter": {
      "leash_range": 40.0,
      "auto_attack": true,
      "abilities": [
       {
-       "name": "Frenzy",
-       "spell4_id": 38918,
+       "name": "Konk",
+       "spell4_id": 54595,
        "first_ms": 3000,
        "every_ms": 14500,
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of x-825-exploder-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 54595 \"Konk\" ([SPELL](ct) Skeech Unarmed (Base - DPS) - Konk - SRE1 - Tier 1): cast 0.0 s, cooldown 0 s (derived); listed on the archived page of x-825-exploder-277-veteran (reference); the order and the timing are ours (guess)",
+       "phases": [
+        1
+       ]
       },
       {
-       "name": "Volatile Death",
-       "spell4_id": 79027,
+       "name": "Frenzy",
+       "spell4_id": 38918,
        "first_ms": 6500,
        "every_ms": 14500,
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 79027 \"Volatile Death\" (volatile death - fragment zero - twh - Tier 1): cast 3.0 s, cooldown 0 s (derived); listed on the archived page of x-825-exploder-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of x-825-exploder-277-veteran (reference); the order and the timing are ours (guess)",
+       "phases": [
+        1
+       ]
       },
       {
-       "name": "Konk",
-       "spell4_id": 54595,
-       "first_ms": 10000,
-       "every_ms": 14500,
-       "jitter_ms": 1500,
+       "name": "Volatile Death",
+       "spell4_id": 79027,
+       "first_ms": 0,
+       "every_ms": 10000,
+       "jitter_ms": 0,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 54595 \"Konk\" ([SPELL](ct) Skeech Unarmed (Base - DPS) - Konk - SRE1 - Tier 1): cast 0.0 s, cooldown 0 s (derived); listed on the archived page of x-825-exploder-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 79027 \"Volatile Death\" (volatile death - fragment zero - twh - Tier 1): cast 3.0 s, cooldown 0 s (derived); listed on the archived page of x-825-exploder-277-veteran (reference); the order and the timing are ours (guess); at 25 % health, again after 10 s when it was interrupted (guess)",
+       "phases": [
+        2
+       ]
       }
      ],
      "phases": [
@@ -4825,7 +4888,13 @@
        "id": 1,
        "health_below": 100,
        "provenance": "derived",
-       "basis": "one phase: trash"
+       "basis": "from the start"
+      },
+      {
+       "id": 2,
+       "health_below": 25,
+       "provenance": "guess",
+       "basis": "Volatile Death takes the Exploder with it (its DespawnUnit row, 3 s), so it is its last act: at 25 % health (guess)"
       }
      ]
     }
@@ -4843,7 +4912,7 @@
    "basis": "Creature2 68000 T-271 \"Trapper\"; archived page t-271-trapper-277",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/t-271-trapper-277 (health 415-10869, 50 Minion, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
+    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/t-271-trapper-277 (health 415-10869, 50 Minion, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s). Right Hook is on the pages of the level 6 creature and Frenzy on those of the veteran one (reference); the page of zone 277 mixes both levels",
     "encounter": {
      "leash_range": 40.0,
      "auto_attack": true,
@@ -4856,17 +4925,19 @@
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of t-271-trapper-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 38918 \"Frenzy\" ([TELEGRAPH](ct) Skeech Unarmed (Base - DPS) - Frenzy - Prog - Tier 1): cast 3.2 s, cooldown 6 s (derived); listed on the archived page of t-271-trapper-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "veteran"
       },
       {
        "name": "Right Hook",
        "spell4_id": 55844,
-       "first_ms": 6500,
+       "first_ms": 3000,
        "every_ms": 11000,
        "jitter_ms": 1500,
        "target": "target",
        "provenance": "guess",
-       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of t-271-trapper-277 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 55844 \"Right Hook\" ([TELEGRAPH](ct)(tut) Skeech Unarmed (Base - DPS)- Right Hook - CAE - T): cast 2.1 s, cooldown 0 s (derived); listed on the archived page of t-271-trapper-277 (reference); the order and the timing are ours (guess)",
+       "difficulty": "normal"
       }
      ],
      "phases": [
@@ -4899,14 +4970,24 @@
   "exit": {
    "creature": 69013,
    "at": [
-    9859.7,
-    -766.0,
-    -5832.5
+    9861.5,
+    -760.24,
+    -5809.5
    ],
-   "yaw": -90.0,
+   "yaw": 180.0,
+   "start": "load",
+   "ship": {
+    "creature": 69362,
+    "at": [
+     9863.1,
+     -760.1,
+     -5808.1
+    ],
+    "yaw": 132.5
+   },
    "switch": "fragment_zero_exit",
-   "provenance": "guess",
-   "basis": "The client's exit object of this world, Creature2 69013 on InstancePortal 185 (type 3, an exit), stands once the mission's event has ended, in success or failure (see the exit_portal entrance for the place). That it appears at the end and not from the start is a guess (the report: no exit appears when the expedition is complete); /c leave works at any time. Switch: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)"
+   "provenance": "reference",
+   "basis": "reference: https://www.youtube.com/watch?v=y4g3YVf3_Eo (0:45 to 1:03): the ship hovers beside the arrival from the start, with the ladder that is the way out (see the exit_portal entrance for the place and how it was measured). derived: Creature2 69013, the ladder (InstancePortal 185, type 3, an exit), and 69362, \"Fragment Zero Arrival/Departure - Smuggler Fighter\", the ship: display 22388, the model of the recording; the client's map has no ship. guess: how far the two are turned (the ship within about 5 degrees, the ladder about 15). Switch for the ladder: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)"
   },
   "phase_activates": {
    "4": [
@@ -5022,13 +5103,228 @@
     "every_ms": 25000,
     "aggro": false,
     "start": "load",
+    "stop": [
+     {
+      "event": 680,
+      "objective": 4416,
+      "status": "succeeded"
+     },
+     {
+      "event": 680,
+      "objective": 4686,
+      "status": "succeeded"
+     }
+    ],
+    "provenance": "guess",
+    "basis": "Objective 4416 asks for 20 (and 4584-4586 for 50, 100 and 200, 4686 for 250 experimental Skeech: derived): the surface keeps refilling while the hordes are the group's optional goal; a pack of three on one of six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess; the sites are the six busiest places where Jabbithole saw Space Skeech on the surface (the Jabbithole archive's coordinates table: retail sightings in whole metres, grouped into packs of 12 m, at least 30 m apart; a real sighting near each pack's middle, 0.5 m lower): the places derived, a pack refilling there a guess"
+   },
+   {
+    "id": "veteran_surface",
+    "difficulty": "veteran",
+    "creatures": [
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67519,
+      "veteran": 69631
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67520,
+      "veteran": 69632
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67519,
+      "veteran": 69631
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     }
+    ],
+    "sites": [
+     [
+      10006.0,
+      -778.5,
+      -6114.0
+     ],
+     [
+      9770.0,
+      -777.5,
+      -6087.0
+     ],
+     [
+      9906.0,
+      -783.0,
+      -6136.0
+     ],
+     [
+      9817.0,
+      -780.5,
+      -6088.0
+     ],
+     [
+      9980.0,
+      -781.5,
+      -6116.0
+     ],
+     [
+      9800.0,
+      -770.5,
+      -6227.0
+     ]
+    ],
+    "pack": 12,
+    "cap": 48,
+    "radius": 4.0,
+    "every_ms": 8000,
+    "aggro": false,
+    "start": {
+     "event": 680,
+     "objective": 4429,
+     "status": "active"
+    },
+    "stop": [
+     {
+      "event": 680,
+      "objective": 4686,
+      "status": "succeeded"
+     },
+     {
+      "event": 680,
+      "objective": 4420,
+      "status": "succeeded"
+     }
+    ],
+    "provenance": "guess",
+    "basis": "Objective 4686 asks for 250 on veteran (derived). A retail veteran run (https://www.youtube.com/watch?v=6F1Nx8l9xhU, two players) stands at 8 % at 5:36, when the group leaves the Incubation Complex, at 60 % at 9:00 and over 90 % at 11:20 in the Biomatics Chamber: about 36 kills a minute on the surface, in packs of ten to fifteen (reference). Twelve on one of six surface places every 8 s while fewer than 48 stand (so up to 59 at once), from the way out of the Incubation Complex until the group is in the Biomatics Chamber, is a guess that keeps up with that pace. The places are sightings of Skeech on the surface, the objective's own WorldLocation2 49485 among them, each at least 30 m from Captain Hugo's way, so that what is left standing does not notice the group he leads"
+   },
+   {
+    "id": "veteran_chamber",
+    "difficulty": "veteran",
+    "creatures": [
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67519,
+      "veteran": 69631
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67520,
+      "veteran": 69632
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     },
+     {
+      "normal": 67518,
+      "veteran": 69630
+     },
+     {
+      "normal": 67519,
+      "veteran": 69631
+     },
+     {
+      "normal": 67516,
+      "veteran": 69629
+     }
+    ],
+    "sites": [
+     [
+      10194.0,
+      -807.5,
+      -6114.0
+     ],
+     [
+      10284.0,
+      -825.0,
+      -6126.0
+     ],
+     [
+      10353.0,
+      -825.5,
+      -6127.0
+     ],
+     [
+      10243.0,
+      -824.5,
+      -6200.0
+     ],
+     [
+      10212.0,
+      -825.5,
+      -6257.0
+     ]
+    ],
+    "pack": 10,
+    "cap": 20,
+    "radius": 4.0,
+    "every_ms": 20000,
+    "aggro": false,
+    "start": {
+     "event": 680,
+     "objective": 4420,
+     "status": "active"
+    },
     "stop": {
      "event": 680,
-     "objective": 4416,
+     "objective": 4686,
      "status": "succeeded"
     },
     "provenance": "guess",
-    "basis": "Objective 4416 asks for 20 (and 4584-4586 for 50, 100 and 200, 4686 for 250 experimental Skeech: derived): the surface keeps refilling while the hordes are the group's optional goal; a pack of three on one of six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess; the sites are the six busiest places where Jabbithole saw Space Skeech on the surface (the Jabbithole archive's coordinates table: retail sightings in whole metres, grouped into packs of 12 m, at least 30 m apart; a real sighting near each pack's middle, 0.5 m lower): the places derived, a pack refilling there a guess"
+    "basis": "Objective 4686 asks for 250 on veteran (derived). A retail veteran run (https://www.youtube.com/watch?v=6F1Nx8l9xhU, two players) stands at 8 % at 5:36, when the group leaves the Incubation Complex, at 60 % at 9:00 and over 90 % at 11:20 in the Biomatics Chamber: about 36 kills a minute on the surface, in packs of ten to fifteen (reference). Ten on one of five places of the chamber every 20 s while fewer than twenty stand, until the objective is done, is a guess: the group can always finish the count"
    }
   ],
   "guide": {

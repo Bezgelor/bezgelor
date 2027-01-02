@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Path.MissionUnitsTest do
   @moduledoc """
-  The units a path mission needs stand in the world: as many as it counts (2450 excepted), and a beacon for each faction.
+  The units a path mission needs stand in the world: as many as it counts, and a beacon for each faction.
 
     * Report 3533 (#3057): "RESCUE OP: Buried Treasure Seekers" (2303) counts six Lopp Burrows and the capture has five.
       The same gap was in the cages of "Exotic Extraterrestrials" (1563, 1676), the Meteor Mashers of "Meteor
@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     worlds =
       Map.new(@worlds, fn world ->
         {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
-        {kept, _dropped} = SpawnOverlap.reject_overlapping(defs, &Creatures.variant_key/1)
+        {kept, _dropped} = SpawnOverlap.reject_overlapping(defs, Creatures.variant_lookup(defs))
         {world, Enum.group_by(kept, & &1.creature_id)}
       end)
 
@@ -104,9 +104,6 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     end
   end
 
-  # "DEMOLITION: Transistor Tamperin'": its target 48878 has no Creature2 row.
-  @no_units [2450]
-
   test "an activation mission has as many units as it counts", %{worlds: worlds} do
     short =
       for mission <- missions(),
@@ -124,7 +121,24 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
           units < Missions.needed(target),
           do: {mission.id, units, Missions.needed(target)}
 
-    assert Enum.sort(for {mission, _, _} <- short, do: mission) == @no_units, inspect(short)
+    assert short == []
+  end
+
+  # "DEMOLITION: Transistor Tampering" (2240) and "Transistor Tamperin'" (2450), Southern Grimvault: "Overload the
+  # Transistors". Their target group lists unit name ids, an Arkship Elevator's and a deleted creature's.
+  test "the Eldan Transistors around each cannon are the targets of its mission", %{
+    worlds: worlds
+  } do
+    for {mission, creatures} <- [
+          {2240, [41_700 | Enum.to_list(48_338..48_344)]},
+          {2450, Enum.to_list(48_546..48_553)}
+        ] do
+      {:activate, target} = Missions.driver(Paths.mission(mission))
+      assert Enum.sort(Paths.target_group_creatures(target.targetGroupId)) == creatures
+      assert length(placed(worlds, 1061, creatures)) == 8
+    end
+
+    assert placed(worlds, 1061, [48_760]) == []
   end
 
   test "the added cages and data panels stand in place of the map's own props", %{worlds: worlds} do

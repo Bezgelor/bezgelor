@@ -68,6 +68,30 @@ defmodule BezgelorWorld.Quest.WriteBehindStoreTest do
     assert %{state: 3, reset: ~U[2026-12-30 10:00:00Z]} = cid |> DbStore.load() |> Enum.find(&(&1.id == 9814))
   end
 
+  # Issue #3080: a Settler hub's mission keeps its avenues above the client's 32 bits, up to bit 61.
+  test "a path mission's state flags keep all 62 bits", %{cid: cid} do
+    flags = Bitwise.bsl(1, 62) - 1
+
+    :ok =
+      PathStore.save_mission(cid, %{
+        mission_id: 334,
+        completed: false,
+        objective_flags: 60,
+        state_flags: 1
+      })
+
+    :ok =
+      PathStore.save_mission(cid, %{
+        mission_id: 334,
+        completed: false,
+        objective_flags: 82,
+        state_flags: flags
+      })
+
+    assert %{missions: %{334 => %{objective_flags: 82, state_flags: ^flags}}} =
+             PathStore.load(cid, 1)
+  end
+
   test "inside a transaction a save is made at once, after the queued ones", %{cid: cid} do
     :ok = DbStore.save_quest(cid, %{id: 3480, state: 1, flags: 0, objectives: [1], reset: nil})
 

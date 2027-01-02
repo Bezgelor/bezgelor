@@ -286,9 +286,9 @@
    "creature_id": 49375,
    "name": "Golden Skull",
    "position": [
-    -1003.78,
-    3.11,
-    1120.21
+    -1007.02,
+    9.56,
+    1218.23
    ],
    "yaw": 0.0,
    "phase": 0,
@@ -502,14 +502,14 @@
    "creature_id": 48682,
    "name": "Door Lock",
    "position": [
-    -1010.42,
-    2.62,
-    1185.06
+    -1084.37,
+    5.93,
+    1139.51
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "guess",
-   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one on each of three of the five unreferenced Proving Ground anchors (38910-38914) is a guess",
+   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one at each of the two unreferenced anchors of the Generator Room (38977, 38980; zone 2618, a part of the Proving Ground; the map has a control panel at each) and at the one beside the gate out (38981, 4 m from it), in this order, is a guess (three anchors with neighboring ids, three locks)",
    "faction1": 219,
    "faction2": 219
   },
@@ -518,14 +518,14 @@
    "creature_id": 48683,
    "name": "Door Lock",
    "position": [
-    -1009.62,
-    2.62,
-    1189.67
+    -929.88,
+    6.02,
+    1139.44
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "guess",
-   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one on each of three of the five unreferenced Proving Ground anchors (38910-38914) is a guess",
+   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one at each of the two unreferenced anchors of the Generator Room (38977, 38980; zone 2618, a part of the Proving Ground; the map has a control panel at each) and at the one beside the gate out (38981, 4 m from it), in this order, is a guess (three anchors with neighboring ids, three locks)",
    "faction1": 219,
    "faction2": 219
   },
@@ -534,14 +534,14 @@
    "creature_id": 48684,
    "name": "Door Lock",
    "position": [
-    -1002.22,
-    2.54,
-    1189.57
+    -1003.78,
+    3.11,
+    1120.21
    ],
    "yaw": 0.0,
    "phase": 2,
    "provenance": "guess",
-   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one on each of three of the five unreferenced Proving Ground anchors (38910-38914) is a guess",
+   "basis": "Objective 1837 (3, TargetGroup 6831 = Creature2 48682 / 48683 / 48684 \"Door Lock\") (derived); one at each of the two unreferenced anchors of the Generator Room (38977, 38980; zone 2618, a part of the Proving Ground; the map has a control panel at each) and at the one beside the gate out (38981, 4 m from it), in this order, is a guess (three anchors with neighboring ids, three locks)",
    "faction1": 219,
    "faction2": 219
   },
@@ -560,9 +560,9 @@
    "yaw": -90.0,
    "phase": 3,
    "provenance": "guess",
-   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (faction 219, level 42: derived); in the Proving Ground is a guess",
-   "faction1": 219,
-   "faction2": 219
+   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (level 42: derived); in the Proving Ground is a guess. Designed: hostile (faction 218, as the mission's other foes; their rows have 219, which stands by until it is attacked), so that they come at the group as their step begins",
+   "faction1": 218,
+   "faction2": 218
   },
   {
    "id": "p3-2",
@@ -579,9 +579,9 @@
    "yaw": 150.0,
    "phase": 3,
    "provenance": "guess",
-   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (faction 219, level 42: derived); in the Proving Ground is a guess",
-   "faction1": 219,
-   "faction2": 219
+   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (level 42: derived); in the Proving Ground is a guess. Designed: hostile (faction 218, as the mission's other foes; their rows have 219, which stands by until it is attacked), so that they come at the group as their step begins",
+   "faction1": 218,
+   "faction2": 218
   },
   {
    "id": "p3-3",
@@ -598,9 +598,9 @@
    "yaw": 30.0,
    "phase": 3,
    "provenance": "guess",
-   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (faction 219, level 42: derived); in the Proving Ground is a guess",
-   "faction1": 219,
-   "faction2": 219
+   "basis": "Objective 1834 (3) (derived); Creature2 48516 The Handler / 48518 Chompers / 48519 Spud (level 42: derived); in the Proving Ground is a guess. Designed: hostile (faction 218, as the mission's other foes; their rows have 219, which stands by until it is attacked), so that they come at the group as their step begins",
+   "faction1": 218,
+   "faction2": 218
   },
   {
    "id": "p4-1",
@@ -2789,6 +2789,13 @@
   "teleports": {
    "1": 38910
   },
+  "phase_engages": {
+   "3": {
+    "at": 38925,
+    "range": 30.0
+   }
+  },
+  "phase_engages_basis": "Phase 3 (The Handler and his pets, step 1834): they go for the nearest player in the Proving Ground (WorldLocation2 38925, radius 30: derived) as the step begins. By its own notice a creature leaves a player four levels above it alone, and the mission is open to every level from 41, so without this they would stand by for most groups (designed)",
   "provenance": "guess",
   "basis": "The Suspicious Shuttle (x 537, z -506) and the Proving Ground (x -1007, z 1184) are far apart in the map (derived: WorldLocation2 38838 and 38910); the 2014-07-31 patch notes say \"Players are now teleported to the start of the gauntlet, instead being pushed there\" (reference: http://web.archive.org/web/20150325043451/http://dulfy.net/2014/07/31/wildstar-drop-2-sabotage-patch-notes): speaking to Pilot Taboro (1821) and then gathering in the shuttle's airlock (1818) takes the group to WorldLocation2 38910 (phase 1)"
  }

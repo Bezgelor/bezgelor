@@ -44,7 +44,8 @@ client tables and the retail captures do hold is both ends of each door:
     door marker stands on a captured pad (Exo-Lab 22 under Scarhide Camp, Crimson Isle; report 130).
   * Rule `map_pads` (derived): a direction lists an interior zone and then a marker for anyone elsewhere, and both that
     marker and the zone's exit marker stand on a teleport pad of the client's own map (`MAP_PADS`): the door and the
-    pad inside, though no text names a teleporter and no pad unit was captured (Derelict Silo E23, Farside; issue 3266).
+    pad inside, though no text names a teleporter and no pad unit was captured (Derelict Silo E23, Farside, issue 3266;
+    the two Command Centers of the Corrupted Installation, Southern Grimvault, issue 3170).
   * Rule `zone_chain` (derived): rule 1's door for the rooms of a facility named in `CHAIN_ZONES`: its directions give
     the way in room by room, though its quests name no teleporter and its exit markers have the default radius (the
     Nursery in Blighthaven, from its entrance to the Genesis Chamber; issue 3265).
@@ -114,6 +115,7 @@ ON_PAD = 2.0               # a marker this close sideways to its pad unit stands
 PAD_RISE = 8.0             # ... and at most this much above or below it (a pad's marker is about 4.7 up)
 MARKER_GAP = 6.0           # a unit further than this sideways from its marker is not under the marker's pad: land
                            # on the marker (BezgelorWorld.Teleporters puts a second trigger there for the same gap)
+PAIR_RANGE = 12.0          # a door marker's pair (the next id) this close to the zone's exit marker is the pad inside
 
 TELEPORTER_TEXT = re.compile(r'teleporter|teleport pad|teleport platform', re.I)
 # An Eldan lab: "Exo-Lab 79", "Exo-Site", and the labs named without the prefix ("Primal Kinesis Lab 9" of "The
@@ -150,13 +152,38 @@ CHAIN_ZONES = {
            'A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the '
            'north-east pad of the Divergence to the first level of the Phagelab, where the step "Enter the Phagelabs" is done'),
 }
-# Markers that stand on a teleport pad of the client's map (rule `map_pads`): WorldLocation2 -> the uid of the prop,
-# art/prop/constructed/floors/eldan/prp_floor_pod_teleport_002.m3. The marker is at the height of the pad's flat top, at
-# most 0.3 m from its middle. Read from the client's map files, which this tool does not open. Only pads that were
-# looked up are here: a marker that is missing may stand on one too.
+# Markers that stand on a teleport pad of the client's map (rule `map_pads`): WorldLocation2 -> the model and the uid of
+# the prop (art/prop/constructed/floors/eldan/). The marker is on the pad's top, at most 0.5 m from its middle; those of
+# the Corrupted Installation stand 3.0 to 3.7 m above the prop's own origin, on a teleport sign (prp_sign_pod_teleport_002)
+# each. Read from the client's map files, which this tool does not open. Only pads that were looked up are here: a
+# marker that is missing may stand on one too.
 MAP_PADS = {
-    21036: 1195363,    # Ravenous Ravine (Farside), outside Derelict Silo E23
-    21001: 1190383,    # inside the silo
+    21036: ('prp_floor_pod_teleport_002', 1195363),    # Ravenous Ravine (Farside), outside Derelict Silo E23
+    21001: ('prp_floor_pod_teleport_002', 1190383),    # inside the silo
+    # The Command Centers of the Corrupted Installation (Southern Grimvault), the Dominion's and the Exiles'
+    30434: ('prp_floors_eldan_strain_teleport_000', 2178773),
+    30451: ('prp_floors_eldan_strain_teleport_000', 700085165951),
+    32194: ('prp_floors_eldan_strain_teleport_000', 2210077),
+    32195: ('prp_floors_eldan_strain_teleport_000', 700085201809),
+    29846: ('prp_floor_pod_teleport_002', 2280372),          # Windfall Digsite (Auroria), outside the XT-9 Element Augment Complex
+    29847: ('prp_floor_pod_teleport_002', 1262722665399),    # inside the complex
+    38138: ('prp_floor_pod_teleport_002', 2738743),          # Celestion, down into the Arachnotorium
+    38139: ('prp_floor_pod_teleport_002', 2933379),          # inside the Arachnotorium
+    41291: ('prp_floor_pod_teleport_002', 3366433),           # Gilded Fields (Blighthaven), outside Exo-Lab Z42
+    41292: ('prp_floor_pod_teleport_002', 48661982838484),    # Lazarin's Laboratory, Exo-Lab Z42
+    41294: ('prp_floor_pod_teleport_002', 48511658983124),    # Lazarin's Laboratory, to the Ethereal Caverns
+    41301: ('prp_floor_pod_teleport_002', 7911333476963),     # the Ethereal Caverns
+    42410: ('prp_floor_pod_teleport_002', 3370820),           # Auric Gardens (Blighthaven), outside Exo-Lab Y23
+    42413: ('prp_floor_pod_teleport_002', 48661982838486),    # Mondo's Manufactory, Exo-Lab Y23
+    42416: ('prp_floor_pod_teleport_002', 48511658983126),    # Mondo's Manufactory, to the Empyreal Caverns
+    42421: ('prp_floor_pod_teleport_002', 7911333476965),     # the Empyreal Caverns
+}
+# Of those, the pads outside that are a captured unit of their own, which a player walks into (`objective_teleports.json`,
+# Zone.PortalPads): WorldLocation2 -> Creature2. The rule gives such a pair the way out only.
+MAP_PAD_UNITS = {
+    29846: 37753,    # the Eldan Dig Door, down into the XT-9 Element Augment Complex
+    41291: 54200,    # the Eldan Teleporter in the Gilded Fields, down into Exo-Lab Z42
+    42410: 54201,    # the Eldan Teleporter in the Auric Gardens, down into Exo-Lab Y23
 }
 # The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
 # each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
@@ -331,6 +358,22 @@ def main():
                   and abs(w['position1'] - y) <= ON_PAD]
         return wl[min(beside)[1]] if beside and min(beside)[0] <= ON_PAD else marker
 
+    # The client's pad markers come in pairs, one id apart and equally wide: the one after the door's is the pad inside.
+    # At seven labs (doors 18545, 18762, 19281, 19426, 19932, 25326, 25383) it stands within 0.6 units of the zone's exit
+    # marker, which is kept. The Main Augmentation Area of Exo-Lab A37 (WorldZone 1352, door 24941) exits at 20223 (4 m
+    # wide), 8.1 m sideways from the pad's middle (24942) and 3.4 m under its top, among the ooze at its edge: a player
+    # arrived inside the pad and had to jump out (#1504, report 1617). So an exit marker off its pad gives way to the pair.
+    def paired_marker(door_wl, interior, exit_wl):
+        """(the door marker's pair inside, the reason it is not the exit marker or None)."""
+        m = wl.get(door_wl['ID'] + 1)
+        if (m is None or m['ID'] == exit_wl['ID'] or m['worldId'] != exit_wl['worldId']
+                or interior not in ancestors(m['worldZoneId']) or abs(m['radius'] - door_wl['radius']) > 0.01
+                or not ON_PAD < math.dist(pos3(m), pos3(exit_wl)) <= PAIR_RANGE):
+            return exit_wl, None
+        return m, ('The pad inside is WorldLocation2 %d, the pair of the door\'s marker %d (the next id, as wide, zone %d); '
+                   'the exit marker is %.1f units from it, beside the pad.'
+                   % (m['ID'], door_wl['ID'], m['worldZoneId'], math.dist(pos3(exit_wl), pos3(m))))
+
     open_worlds = {z['world_id'] for z in spawns if z['world_id'] < 5000}
     pairs = {}    # key -> dict(outside, inside, ...)
 
@@ -418,20 +461,24 @@ def main():
     # them out: no text of the quests names a teleporter, the silo is not named a lab, and its exit marker 21001 has the
     # default radius. The rules that look for a pad unit find none: Farside has no captured ones. The client's map has
     # the pad at both markers (issue 3266). A recording of the live game shows both trips
-    # (https://www.youtube.com/watch?v=QSKr3BPWCbw, 0:23 and 26:16).
+    # (https://www.youtube.com/watch?v=QSKr3BPWCbw, 0:23 and 26:16). A door that no direction names for a player anywhere
+    # else may be one of a lab's rooms: then the directions count that name it for the zone around it.
     map_doors = collections.defaultdict(set)    # (exit wl, door wl, interior) -> directions
+    room_doors = collections.defaultdict(set)   # the same, of the directions that name the door for one zone
     for did in sorted(qd):
         es = entries(did)
         for a, b in zip(es, es[1:]):
             door_id = b['worldLocation2Id']
-            if not a['worldZoneId'] or b['worldZoneId'] or door_id not in MAP_PADS:
+            if not a['worldZoneId'] or door_id not in MAP_PADS:
                 continue
             interior = next((z for z in ancestors(a['worldZoneId']) if wz[z]['worldLocation2IdExit'] in MAP_PADS), None)
             if interior is None or interior in ancestors(wl[door_id]['worldZoneId']):
                 continue
             exit_id = wz[interior]['worldLocation2IdExit']
             if wl[exit_id]['worldId'] == wl[door_id]['worldId'] and exit_id != door_id:
-                map_doors[(exit_id, door_id, interior)].add(did)
+                (room_doors if b['worldZoneId'] else map_doors)[(exit_id, door_id, interior)].add(did)
+    for key, dids in room_doors.items():
+        map_doors.setdefault(key, dids)
     for (exit_id, door_id, interior), dids in sorted(map_doors.items()):
         pairs.setdefault((exit_id, door_id), {
             'rule': 'map_pads', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
@@ -681,6 +728,8 @@ def main():
         moved = None
         if wz.get(p['interior'], {}).get('worldLocation2IdExit') == zone_exit_id:
             exit_wl, moved = pad_inside(p['interior'], exit_wl)
+            if moved is None:
+                exit_wl, moved = paired_marker(door_wl, p['interior'], exit_wl)
         exit_id = exit_wl['ID']
         door_pos = [door_wl['position%d' % i] for i in range(3)]
         inner_pos = [exit_wl['position%d' % i] for i in range(3)]
@@ -721,8 +770,8 @@ def main():
                         ', '.join(str(d) for d in sorted(p['back_directions'])), p['from_zone'], p['interior'], exit_id,
                         snapped))
         if p['rule'] == 'map_pads':
-            basis += (' The client\'s map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop %d '
-                      'outside, prop %d inside (rule map_pads).' % (MAP_PADS[door_id], MAP_PADS[zone_exit_id]))
+            basis += (' The client\'s map has a teleport pad (%s) at both markers: prop %d outside, prop %d inside '
+                      '(rule map_pads).' % (MAP_PADS[door_id][0], MAP_PADS[door_id][1], MAP_PADS[zone_exit_id][1]))
         if p['rule'] == 'lab_in_zone':
             basis += (' The lab is a child zone of the zone its door stands in, which rule 1 leaves out; the door marker '
                       'stands on a captured pad (rule lab_in_zone).')
@@ -772,6 +821,12 @@ def main():
             records[-1]['closed_by'] = closed_by
         records.append({'id': base + ':out', 'name': '%s: out' % lab, 'rule': p['rule'], 'from': inside, 'to': outside,
                         'reverse': base + ':in', 'quests': quests_served, 'from_marker': exit_id, 'to_marker': door_id, 'provenance': 'derived', 'basis': basis})
+        if p['rule'] == 'map_pads' and door_id in MAP_PAD_UNITS:
+            cid = MAP_PAD_UNITS[door_id]
+            del records[-2]
+            records[-1]['reverse'] = None
+            records[-1]['one_way'] = ('the way in is the pad\'s own unit, Creature2 %d "%s" (objective_teleports.json)'
+                                      % (cid, c2[cid]['description'].strip()))
 
     # ---- rule 2: pad pairs by name --------------------------------------------------------
     index = collections.defaultdict(list)

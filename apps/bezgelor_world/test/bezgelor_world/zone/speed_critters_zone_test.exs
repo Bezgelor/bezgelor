@@ -86,6 +86,59 @@ defmodule BezgelorWorld.Zone.SpeedCrittersZoneTest do
     assert wait_until(fn -> has_aura?(zone, @trail) end, 3_000), "no Trailblazing aura"
   end
 
+  test "two Cloudblazing markers give an Explorer two stacks of run speed", %{zone: zone} do
+    state = wait_for_pads(zone)
+    [critter | _] = for pad <- state.speed_pads, pad.creature_id == @critter, do: pad
+    {x, y, z} = position(zone, critter.guid)
+
+    # (Two live units stand in for the markers, which aren't spawned in this zone.)
+    guids = for {guid, _} <- Enum.take(creatures(zone).creatures, 2), do: guid
+
+    markers =
+      for {guid, n} <- Enum.with_index(guids) do
+        %{
+          critter
+          | guid: guid,
+            creature_id: 60_274,
+            spell4_id: 70_728,
+            kind: "trailblazing",
+            moving: false,
+            despawn: false,
+            path: "explorer",
+            position: {x + 20.0 * n, y, z + 40.0},
+            cooldown_ms: 10_000
+        }
+      end
+
+    via = Instance.via_tuple(@world, 1)
+    :sys.replace_state(via, &BezgelorWorld.Zone.SpeedPads.install(&1, markers))
+    enter(zone, {x - 10.0, y, z + 40.0})
+
+    :sys.replace_state(via, fn s ->
+      update_in(s.player_info[@runner], fn info ->
+        Map.put(info, :path, Map.merge(Map.get(info, :path) || %{}, %{active: @explorer}))
+      end)
+    end)
+
+    Instance.player_moved(zone, @runner, {x + 10.0, y, z + 40.0}, {0.0, 0.0, 0.0})
+    assert wait_until(fn -> has_aura?(zone, 70_728) end, 3_000), "no Cloudblazing aura"
+    Instance.player_moved(zone, @runner, {x + 30.0, y, z + 40.0}, {0.0, 0.0, 0.0})
+
+    speed = fn ->
+      auras = Map.get(:sys.get_state(via).player_info[@runner], :auras) || %{}
+
+      for {_, %{spell4_id: 70_728, modifier: %{property: 100}} = aura} <- auras,
+          do: {Map.get(aura, :stacks, 1), aura}
+    end
+
+    assert wait_until(fn -> match?([{2, _}], speed.()) end, 3_000), inspect(speed.())
+    [{2, aura}] = speed.()
+
+    assert_in_delta BezgelorWorld.Spell.PropertyModifiers.apply(%{100 => 1.0}, [aura], 1)[100],
+                    1.4,
+                    1.0e-5
+  end
+
   defp connection do
     spawn_link(fn ->
       loop = fn loop ->
