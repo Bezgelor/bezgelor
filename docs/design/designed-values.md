@@ -5511,6 +5511,15 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   model 4575, drawn as the Caretaker too, are not changed (one, 23593, was captured 0.6 m over the power source 23485
   under it; whether retail drew it there is not known). Where: `zone/scene_props.ex`
   `mark/2`. Status: derived.
+- **A unit of one side that no cast can be aimed at does not start fights** (2027-01-01, issue 4525). Creature2 `flags` bit
+  0 makes the client refuse every cast at a unit whose target group does not name it (Spell4CastResult 89,
+  `BezgelorData.UnitFlags`). Of the spawned units friendly to one player faction, about 1,700 creatures have the bit:
+  citizens, vendors, trainers, quest givers, the wounded, and captives. With a fighting model such a unit attacked the
+  other side's players, who could not hit back: the Exile Captives (22581, 22875, 22877, 23377) of "Due Process"
+  (5386). It now holds its fire as the quest NPCs of the next entry do. Not changed: units of any other faction (many are
+  hazards), scripted units, a unit whose flags the server sends without the bit, and a guard of one side (issue
+  1015). Where: `zone/creature_combat.ex` `holds_fire?/1`, `test/bezgelor_world/zone/holds_fire_test.exs`.
+  Status: designed, from the client's own rule.
 - **Quest NPCs and guessed kill stand-ins do not start fights.** A service NPC
   (it gives or receives quests, or sells) and a designed spawn of role "kill"
   placed by a guess (its objective has no marker: beside the quest giver, or in
