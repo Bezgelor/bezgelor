@@ -11074,6 +11074,35 @@ first; everything after them is ours and gives way to any recording of the event
   - The Burning Grim Soldier (17678) of 4743 is not used: none leaves a shack in that recording.
   Where: `BezgelorWorld.Quest.BurnedUnits`, `Zone.Creatures`, `Zone.VisibilityGates`, `PlayerQuests.kept_when_used?/1`.
   Status: derived.
+- **The bombs on the Power Drills** (2027-01-01, GitHub #923, report 5075; Wield the Lightning, Exile 6169, Dominion 6501).
+  Each of the six drills (44567) has a bomb on the arm of its pod and a burnt look on its own spot, both with its checklist index.
+  - Which units, and who sees them: reference. The client's Creature2 has both for this quest: 54651 "Elect-Bomb" under
+    prerequisite 24629 (the unit's own bit in the first step set, the quest neither achieved nor completed) and 54665 "Drill
+    Smolder" under 24646 (the quest achieved or completed). A recording shows the bomb come to the arm of the drill the player
+    has planted (https://www.youtube.com/watch?v=vepsji3-5TI&t=1416) and the drill and its pod black with embers from the
+    detonation on (https://www.youtube.com/watch?v=vepsji3-5TI&t=1424). That the burnt look stays after the hand-in is from the
+    gate, not seen.
+  - Where: no capture has either unit. The bomb of one drill is seen on the arm of the map's pod (`prp_floor_pod_base_000`,
+    5.3 m from its middle and 6.5 m above its foot): reference. The other five are the same place of the same prop: derived.
+    The burnt look on the drill's own spot: derived, and in the client it covers what the recording shows.
+  - They stand in the code and not in `designed_spawns.json`, as the fires of `BurnedUnits` do: each has to have the index that the
+    zone gives its drill, and the gate, not a spawn rule, says who sees it. No quest counts them, and they cannot be used or
+    attacked.
+  - The detonation: in the recording both drills in view burst into flames 0.25 s after the cast bar of "Detonate" (43977) ends,
+    and lightning strikes them a second later (https://www.youtube.com/watch?v=vepsji3-5TI&t=1420). The spell has no look of
+    that kind, only a RavelSignal to retail's server script. Ours: the client's Spell4VisualGroup 8823, its four effects (21058 to
+    21061) sent for each drill. No table names the group; it lies between those of the spells 43968 (8822) and 43978 (8824),
+    and played on the drills it looks as in the recording. Designed: that the live game used this group, that all six drills play it
+    and not only the two in view, and that everybody within **155 m** of a drill sees it, also without the quest. The recording
+    shows one player alone. The group lifts its shock (21058) 10 m; ours stands at the drill.
+  - The drill's own look does not change, and a second player's bombs are their own: when the live game's drills were whole again
+    for others is not shown.
+  Where: `BezgelorWorld.Quest.RiggedDrills`, `Scripts.WieldTheLightning`, `Zone.Creatures`, `Zone.VisibilityGates`
+  (`@whole_gates`). Status: derived, the detonation designed.
+- **A quest given up goes back to Mentioned without its checklist bits** (2027-01-01). A quest that a communicator call
+  delivers stays in the log as Mentioned when it is given up, and kept the bits of the units used for it, which units with a
+  gate on their own bit went on showing (the bombs above). `QuestLog.abandon/2` now drops them, as `fail/2` does. Status:
+  designed.
 - **A unit whose visibility prerequisite needs a checklist bit clear goes once the bit is set**
   (2026-12-11, #1324): a Creature2 `prerequisiteIdVisibility` that needs checklist bits clear
   (type 94, NotEqual, through plain AND references), its other conditions being quest
@@ -11574,6 +11603,19 @@ first; everything after them is ours and gives way to any recording of the event
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
   cast?).
+- **Quest abilities for a step whose units are used up (2027-01-01, issue 923, report 5075).** "Detonate the elect-bombs on
+  Power Drills" (Wield the Lightning, Exile 6169 objective 15591, Dominion 6501 objective 15616) is an ActivateEntity with
+  no `data`, and its TargetGroup names the six Power Drills 44567 that the step before it has the player plant. A planted
+  drill is closed to the player (Creature2 `prerequisiteIdAnimState` 19348 asks for the drill's own checklist bit to be
+  clear), so nothing was left to do the step with. The rule (derived, `Quest.Abilities.units_used_up?/3`): such a step,
+  when every unit of its TargetGroup is closed by its own bit of an earlier step of the quest, and exactly one spell no item
+  casts has a QuestAdvanceObjective row for it, has that spell on the tracker. It reaches these two steps and no other:
+  Spell4 43977 "Detonate". That the live game had it there is reference
+  (https://www.youtube.com/watch?v=vepsji3-5TI&t=1416). The steps of the same shape with a unit to press or come up to, or
+  a place to go to, keep what does them (7924, 7999, 7652, 6619, 5920, 9686). Status: derived.
+  - The step is done 2 s after the cast ends, the `delayTime` of the spell's own row (43977 in `@advances_at_own_delay` of
+    `Spell.Caster`): reference, the recording has 2.3 s. The other 48 spells with a QuestAdvanceObjective row later than their
+    first row count the step with the execution, as before; whether they wait in the live game was not looked at.
 - **Quest abilities whose cast group holds the step's units (2026-12-22, issue 2486, reports 2978 and 3239).**
   `tools/quest_zone_abilities.py`'s eleventh rule (derived): a tooltip-bearing Spell4 granted by no table, with the
   quest's tag anywhere in its description, whose cast group holds every creature of the TargetGroup an
