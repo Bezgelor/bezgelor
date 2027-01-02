@@ -898,6 +898,20 @@ defmodule BezgelorWorld.Group.CoreTest do
       assert {:mentor_level, @a, nil} in out
     end
 
+    test "the mentor follows the mentee's new level, once" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+
+      # Nobody mentors Bob yet.
+      assert {_s, []} = Core.report(s, @b, %{s.players[@b] | level: 11})
+
+      {s, _} = Core.mentor(s, @a, group_id, @b)
+      assert {s, [{:mentor_level, @a, 11}]} = Core.report(s, @b, %{s.players[@b] | level: 11})
+      assert {s, []} = Core.report(s, @b, s.players[@b])
+      # The mentor's own level changes nothing.
+      assert {_s, []} = Core.report(s, @a, %{s.players[@a] | level: 31})
+    end
+
     test "the mentee logging out ends it" do
       s = mentoring_group()
       group_id = Core.group_of(s, @a)

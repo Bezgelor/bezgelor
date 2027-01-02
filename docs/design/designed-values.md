@@ -55,6 +55,7 @@ Within each area the most gameplay-relevant entries come first.
     (patch notes 2014-07-01, `docs/research/2026-10-13-shiphands.md`); that it is not a choice is our reading.
   * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
+  * The mentor follows the mentee's new level within the second (the group hears of a member's level once a second).
   * Mentoring lasts across distance and zones until cancelled, the group is left or a member logs out; the
     client's "too far apart" countdown (0x43A) is not sent. Mentoring in a rallied run gives the lower of the two.
   * The effective level lives in the zone's player info: leaving the instance, a relog or a world change ends a

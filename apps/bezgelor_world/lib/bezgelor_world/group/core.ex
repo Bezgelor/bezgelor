@@ -274,7 +274,8 @@ defmodule BezgelorWorld.Group.Core do
   @doc """
   The zone's view of a grouped player (every second): level, health, shield, world,
   position. Stats and position are marked dirty when they changed and sent by
-  `flush/1` (NexusForever CharacterDirtyStats / GroupDirtyPosition jobs).
+  `flush/1` (NexusForever CharacterDirtyStats / GroupDirtyPosition jobs). Who mentors the
+  player follows a new level at once.
   """
   def report(state, cid, snapshot) do
     case state.players[cid] do
@@ -297,7 +298,9 @@ defmodule BezgelorWorld.Group.Core do
           |> Map.update!(:dirty_stats, &(&1 or stats?))
           |> Map.update!(:dirty_position, &(&1 or moved?))
 
-        {put_in(state.players[cid], player), []}
+        before = mentee_level(state, cid)
+        state = put_in(state.players[cid], player)
+        {state, if(player[:level] != before, do: mentors_follow(state, cid), else: [])}
 
       _ ->
         {state, []}
@@ -901,6 +904,18 @@ defmodule BezgelorWorld.Group.Core do
     with %{mentee: mentee} when mentee != nil <- group.members[cid],
          level when is_integer(level) <- mentee_level(state, mentee) do
       [{:mentor_level, cid, level}]
+    else
+      _ -> []
+    end
+  end
+
+  # The level of `mentee` changed: their mentors play at the new one.
+  defp mentors_follow(state, mentee) do
+    with group_id when group_id != nil <- group_of(state, mentee),
+         %{} = group <- state.groups[group_id] do
+      for m <- sorted_members(group), m[:mentee] == mentee, online?(state, m.cid) do
+        {:mentor_level, m.cid, mentee_level(state, mentee)}
+      end
     else
       _ -> []
     end
