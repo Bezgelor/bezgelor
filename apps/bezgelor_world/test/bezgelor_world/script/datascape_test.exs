@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
 
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, Registry}
   alias BezgelorWorld.Scripts.Datascape, as: Raid
   alias BezgelorWorld.Spell.{Caster, TelegraphRows, Unit}
   alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat}
@@ -328,6 +328,12 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   defp join(zone, position, id \\ 7_701) do
     guid = enter(zone, connection(), position: position, id: id, character: [level: 50])
     :ok = Instance.update_entity(zone, guid, &%{&1 | health: @sturdy, max_health: @sturdy})
+    guid
+  end
+
+  # One who cannot deflect, where a test waits for one hit (`ScriptCase.enter/3`, `luck: false`).
+  defp luckless(zone, guid) do
+    :ok = Instance.update_entity(zone, guid, &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0}))
     guid
   end
 
@@ -1458,16 +1464,230 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  describe "Hydroflux with Pyrobane" do
+    @drenched 52_874
+    @engulfed 52_876
+    @frost_bomb 75_058
+    @fire_bomb 75_059
+    @entombed 74_326
+    @ice_tomb 64_790
+
+    # The two 20 m apart, whichever pairs the week has, each holding its place and its timers: the test fires what it looks
+    # at. The first two players are their tanks.
+    defp water_and_fire(offsets) do
+      ids = for key <- [:water, :fire], do: ElementalGuardian.id_of(key)
+
+      scripts =
+        for b <- Registry.all(), b.type == :creature and b.id in ids do
+          still = for a <- b.args.abilities, do: %{a | first_ms: 600_000, every_ms: 600_000}
+          {:creature, [b.id], b.module, %{b.args | auto_attack: false, abilities: still}}
+        end
+
+      zone =
+        start_zone(
+          instance: %{kind: :raid, owner: nil, difficulty: 1, defeated: []},
+          scripts: [{:map, :all, __MODULE__.Pair, nil} | scripts]
+        )
+
+      [water, fire] =
+        for {id, at} <- Enum.zip(ids, [{0.0, 0.0, 0.0}, {20.0, 0.0, 0.0}]) do
+          Instance.scripts(zone, {:signal_maps, :spawn, {id, at}})
+          unit(zone, id, at)
+        end
+
+      assert water && fire, "the pair did not come: #{inspect(script_errors(zone), limit: 3)}"
+
+      for guid <- [water, fire] do
+        :ok =
+          Instance.update_creature(zone, guid, fn c ->
+            Map.update(
+              c,
+              :script_flags,
+              %{stationary: true},
+              &Map.put(&1 || %{}, :stationary, true)
+            )
+          end)
+      end
+
+      players =
+        for {{x, z}, i} <- Enum.with_index(offsets),
+            do: luckless(zone, join(zone, {x, 0.0, z}, 7_701 + i))
+
+      [first, second | others] = players
+      join_fight(zone, water, [first, second | others])
+      join_fight(zone, fire, [second, first | others])
+
+      assert eventually(
+               fn -> sstate(zone, ElementalGuardian, water).phase == "with_fire" end,
+               2_000
+             )
+
+      assert eventually(
+               fn -> sstate(zone, ElementalGuardian, fire).phase == "with_water" end,
+               2_000
+             )
+
+      for guid <- [water, fire], do: hold_timers(zone, script_id(zone, ElementalGuardian, guid))
+      {zone, water, fire, players}
+    end
+
+    defp together(zone, water, name),
+      do: fire(zone, ElementalGuardian, water, :on_timer, [{:water_fire, name}, nil])
+
+    defp stacks(zone, guid, spell) do
+      z = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+      now = System.monotonic_time(:millisecond)
+      Context.stacks(Context.new(z, nil, nil, nil, nil, %{}, now), guid, spell)
+    end
+
+    defp bearers(zone, players, spell), do: Enum.filter(players, &(stacks(zone, &1, spell) > 0))
+
+    defp living?(zone, guid), do: elem(Instance.get_entity(zone, guid), 1).health > 0
+
+    # Eight players round the two, more than 3.5 m from each other and within 40 m of both.
+    defp eight, do: for(i <- 0..7, do: {-10.0 + 5.0 * i, 12.0})
+
+    test "four frost and four fire bombs, no tank among them; two who meet are rid of them, the others die; the tombs and bombs end with Pyrobane" do
+      {zone, water, fire, [tank, other_tank | raid] = players} =
+        water_and_fire([{-4.0, -4.0}, {24.0, -4.0} | eight()])
+
+      together(zone, water, :auras)
+
+      assert eventually(fn -> bearers(zone, players, @drenched) == players end, 2_000)
+      assert eventually(fn -> bearers(zone, players, @engulfed) == players end, 2_000)
+
+      together(zone, water, :bombs)
+      assert eventually(fn -> length(bearers(zone, players, @fire_bomb)) == 4 end, 2_000)
+      frost = bearers(zone, players, @frost_bomb)
+      fiery = bearers(zone, players, @fire_bomb)
+      assert Enum.sort(frost ++ fiery) == Enum.sort(raid)
+
+      # A Frost Bomb takes Engulfed off its bearer, a Fire Bomb Drenched.
+      assert eventually(fn -> bearers(zone, frost, @engulfed) == [] end, 2_000)
+      assert bearers(zone, frost, @drenched) == frost
+      assert eventually(fn -> bearers(zone, fiery, @drenched) == [] end, 2_000)
+      assert bearers(zone, fiery, @engulfed) == fiery
+
+      [one | frost_left] = frost
+      [two | fire_left] = fiery
+      {:ok, %{position: {x, y, z}}} = Instance.get_entity(zone, two)
+      :ok = Instance.update_entity(zone, one, &%{&1 | position: {x, y, z + 2.0}})
+      assert eventually(fn -> bearers(zone, [one], @frost_bomb) == [] end, 2_000)
+      assert eventually(fn -> bearers(zone, [two], @fire_bomb) == [] end, 1_000)
+      assert bearers(zone, frost_left, @frost_bomb) == frost_left
+
+      together(zone, water, :explode)
+
+      assert eventually(
+               fn -> not Enum.any?(frost_left ++ fire_left, &living?(zone, &1)) end,
+               3_000
+             )
+
+      for guid <- [one, two, tank, other_tank], do: assert(living?(zone, guid))
+
+      # With Pyrobane dead there are no more of them.
+      health = Instance.get_creature(zone, fire).entity.health
+      assert {:ok, :killed, _} = damage(zone, fire, tank, health + 1)
+      together(zone, water, :bombs)
+      together(zone, water, :tomb)
+      Process.sleep(500)
+      assert bearers(zone, [one, two], @frost_bomb) == []
+      assert bearers(zone, [one, two], @fire_bomb) == []
+      assert creatures_of(zone, @ice_tomb, {0.0, 0.0, 0.0}, 60.0) == []
+      assert script_errors(zone) == []
+    end
+
+    test "Drenched and Engulfed reach 60 m, and the fourteenth stack of one loses Heat Transfer" do
+      {zone, water, _fire, [near, _tank, far]} =
+        water_and_fire([{-4.0, -4.0}, {24.0, -4.0}, {-45.0, 0.0}])
+
+      lost = fn ->
+        for {_, {:signal, :map, :challenge_failed, %{objective: 2510}}} <- actions(zone), do: 1
+      end
+
+      for n <- 1..13 do
+        together(zone, water, :auras)
+        assert eventually(fn -> stacks(zone, near, @drenched) == n end, 2_000), "stack #{n}"
+      end
+
+      # 45 m from Hydroflux and 65 m from Pyrobane
+      assert stacks(zone, far, @drenched) == 13
+      assert stacks(zone, far, @engulfed) == 0
+      assert lost.() == []
+
+      together(zone, water, :auras)
+      assert eventually(fn -> stacks(zone, near, @drenched) == 14 end, 2_000)
+      together(zone, water, :auras)
+      assert eventually(fn -> lost.() == [1] end, 1_000), "Heat Transfer is not lost"
+      assert script_errors(zone) == []
+    end
+
+    test "an Ice Tomb holds the two farthest who are no tank until it is broken, and a hit of an Engulfed player melts a twentieth of it" do
+      {zone, water, _fire, [_tank, _other, close, left, right]} =
+        water_and_fire([{-4.0, -4.0}, {24.0, -4.0}, {10.0, 3.0}, {0.0, 26.0}, {5.0, -26.0}])
+
+      together(zone, water, :auras)
+      assert eventually(fn -> stacks(zone, close, @engulfed) == 1 end, 2_000)
+
+      together(zone, water, :tomb)
+
+      assert [%{entity: %{guid: tomb, max_health: most, position: {x, y, z}}}] =
+               eventually(
+                 fn ->
+                   with [] <- creatures_of(zone, @ice_tomb, {0.0, 0.0, 0.0}, 30.0), do: nil
+                 end,
+                 3_000
+               )
+
+      assert eventually(
+               fn -> Enum.all?([left, right], &(stacks(zone, &1, @entombed) == 1)) end,
+               2_000
+             )
+
+      assert stacks(zone, close, @entombed) == 0
+
+      [before_left, before_close] =
+        for g <- [left, close], do: elem(Instance.get_entity(zone, g), 1).health
+
+      # Two of its hits: what regenerates in between is less than the second.
+      Process.sleep(3_500)
+      assert elem(Instance.get_entity(zone, left), 1).health <= before_left - div(@sturdy, 20)
+      assert elem(Instance.get_entity(zone, close), 1).health >= before_close
+
+      Instance.player_moved(zone, close, {x, y, z + 2.0}, {0.0, 0.0, 0.0})
+      # (it does not deflect the one hit)
+      :ok = Instance.update_creature(zone, tomb, &put_in(&1.entity, Map.put(&1.entity, :properties, %{33 => 0.0, 101 => 0.0})))
+      Process.sleep(200)
+      # (a direct hit: spell group 333, which Engulfed's Proc row names)
+      cast(zone, close, @kick, tomb)
+
+      assert eventually(
+               fn -> Instance.get_creature(zone, tomb).entity.health <= most * 0.96 end,
+               3_000
+             ),
+             "the hit melted nothing: #{Instance.get_creature(zone, tomb).entity.health} of #{most}"
+
+      assert {:ok, :killed, _} = damage(zone, tomb, close, most)
+
+      assert eventually(
+               fn -> Enum.all?([left, right], &(stacks(zone, &1, @entombed) == 0)) end,
+               2_000
+             )
+
+      assert script_errors(zone) == []
+    end
+  end
+
   describe "the Frostbringer Warlock" do
     # A level 50 player's hit by 62557 is about 150,000 before armor; nothing else of hers comes near it.
     test "Exploding Ice is drawn for 5 s before it hits, and spares who stands within 7 m of its middle" do
       zone = raid_zone()
       {x, y, z} = {3463.38, -723.37, -3532.19}
-      near = join(zone, {x, y, z})
+      near = luckless(zone, join(zone, {x, y, z}))
       warlock = unit(zone, 31_674, {x, y, z}, 170.0)
       {wx, wy, wz} = Instance.get_creature(zone, warlock).entity.position
       Instance.player_moved(zone, near, {wx + 6.0, wy, wz}, {0.0, 0.0, 0.0})
-      far = join(zone, {wx + 36.0, wy, wz}, 7_702)
+      far = luckless(zone, join(zone, {wx + 36.0, wy, wz}, 7_702))
       hold_timers(zone, script_id(zone, Encounter, warlock))
       join_fight(zone, warlock, [near, far])
       assert eventually(fn -> sstate(zone, Encounter, warlock).phase == 1 end, 2_000)
