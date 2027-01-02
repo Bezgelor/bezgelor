@@ -1614,11 +1614,11 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "Exploding Ice is drawn for 5 s before it hits, and spares who stands within 7 m of its middle" do
       zone = raid_zone()
       {x, y, z} = {3463.38, -723.37, -3532.19}
-      near = join(zone, {x, y, z})
+      near = luckless(zone, join(zone, {x, y, z}))
       warlock = unit(zone, 31_674, {x, y, z}, 170.0)
       {wx, wy, wz} = Instance.get_creature(zone, warlock).entity.position
       Instance.player_moved(zone, near, {wx + 6.0, wy, wz}, {0.0, 0.0, 0.0})
-      far = join(zone, {wx + 36.0, wy, wz}, 7_702)
+      far = luckless(zone, join(zone, {wx + 36.0, wy, wz}, 7_702))
       hold_timers(zone, script_id(zone, Encounter, warlock))
       join_fight(zone, warlock, [near, far])
       assert eventually(fn -> sstate(zone, Encounter, warlock).phase == 1 end, 2_000)
