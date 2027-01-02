@@ -2202,6 +2202,16 @@
      ],
      "issue": "#3950",
      "reason": "The Charge Retractor (Spell4 40934, named \"q7927/8002 - charge retractor\") is granted by no table, and a recording has its button on the line of the climbing step and then of the cache's. The climbing step is an EnterArea, so no rule links the spell to it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@lets_go",
+     "ids": [
+      10345,
+      10349
+     ],
+     "issue": "#4213",
+     "reason": "Catch and Release (6674): a release lets go of one caught critter. No table links the count of the SpellSuccess step to the count of the catches; the spell only has a row for a player who holds none (prerequisite 11221, the hidden step 10350)."
     }
    ],
    "next_experiment": "Client test Q1 in the quest audit; read trigger volumes from the map files if they become available.",

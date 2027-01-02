@@ -3053,6 +3053,11 @@ defmodule BezgelorWorld.Zone.Instance do
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
         {:noreply, state}
 
+      # (a critter is released once: the next release needs another catch)
+      own_ability? and not in_hand?(info, spell4_id) ->
+        refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
+        {:noreply, state}
+
       not aimed? ->
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
         {:noreply, state}
@@ -13981,6 +13986,12 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         true
     end
+  end
+
+  # Does the player hold what the ability lets go (`Quest.Abilities.in_hand?/2`)?
+  defp in_hand?(info, spell4_id) do
+    log = Map.get(info, :quests) || QuestLog.new()
+    BezgelorWorld.Quest.Abilities.in_hand?(log, spell4_id)
   end
 
   # Where a player is, for a quest's form (Quest.StepForms.place/0): the world this zone is, the position

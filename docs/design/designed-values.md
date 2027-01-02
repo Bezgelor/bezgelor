@@ -8548,6 +8548,11 @@ first; everything after them is ours and gives way to any recording of the event
   mapping read from the client creature rows. Status: guess; the look and the timing are our design, not seen in a
   client.
 
+- **Catch and Release: one release for each catch** (2027-01-01, GitHub #4213). The release ability (Spell4 34448) is refused
+  while the quest (6674) counts as many releases as catches. Basis: the spell has a row of its own for a player who holds no
+  critter (signal 10860, prerequisite 11221: the quest's hidden step 10350 at 0). Ours: the two steps' counts are compared,
+  and the refusal is the cast result for an unmet prerequisite. Where: `Quest.Abilities.in_hand?/2`. Status: derived.
+
 - **A Loyal Subject's prison** (2026-12-13, report 1767: "The quest step completes, but the forcefield does not
   disengage"). The Eldan Prison that holds Scientist Bizi in Augment Facility X426 (Creature2 26934, shared with the
   Exile quest 5932) is drawn open by the client under its first animation priority that holds: UnderSpell(32297 "Q5932

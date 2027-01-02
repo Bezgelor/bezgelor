@@ -576,6 +576,26 @@ defmodule BezgelorWorld.Quest.Abilities do
     end
   end
 
+  # Catch and Release (6674): a release (step 1) lets go one of the critters caught (step 0). The spell's own row for a
+  # player who holds none, its signal 10860, has prerequisite 11221 on the quest's hidden step, which counts the catches.
+  @lets_go %{34_448 => {6674, 0, 1}}
+
+  @doc """
+  Whether the player still holds something for quest spell `spell4_id` to let go: a release of Catch and Release for
+  each critter caught. True for every other spell.
+  """
+  @spec in_hand?(QuestLog.t(), non_neg_integer()) :: boolean()
+  def in_hand?(log, spell4_id) do
+    case @lets_go do
+      %{^spell4_id => {quest_id, caught, released}} ->
+        QuestLog.objective_progress(log, quest_id, released) <
+          QuestLog.objective_progress(log, quest_id, caught)
+
+      _ ->
+        true
+    end
+  end
+
   @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::
           :spell | {:item, nonempty_list(pos_integer())} | nil
