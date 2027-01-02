@@ -5280,12 +5280,12 @@
         "location": 298,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 72,
+        "quest_script": 73,
         "redeem": 1,
         "reputation": 3,
         "ride": 11,
         "spell_effect": 100,
-        "undriven": 71
+        "undriven": 70
       },
       "rows": 1556,
       "unhandled_count": 480,

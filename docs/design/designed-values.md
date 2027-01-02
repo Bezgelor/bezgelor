@@ -8533,6 +8533,29 @@ first; everything after them is ours and gives way to any recording of the event
     (595836) names him. Status of these: guess.
   Where: `Scripts.FallenStars`, `Cinematic.FallenStars`, `CORRECTED_PLACES` and `PATROLS` of
   `tools/designed_spawns/generate.py`. Status: reference (what the recordings show), derived, guess (as listed).
+- **The Exiles of Nature's Uprising** (2027-01-01, #4974): what breaking a Bramble Trap (Creature2 27768) in Greenleaf Glade,
+  Everstar Grove, does ("Nature's Uprising", 6296) is read off two recordings of the retail quest: [June
+  2014](https://www.youtube.com/watch?v=Z11XAxB9Iks&t=110) (1:58 to 4:36) and [September
+  2016](https://www.youtube.com/watch?v=3JPwfmU23Bk&t=90) (1:38 to 3:45), eight traps in all. Before, the Exile lay crying on
+  the ground where the trap had been until the whole quest was achieved.
+  - From the recordings: the trap bursts, brambles flying in a cloud of smoke. The Exile stands up as it bursts, says a line
+    about 0.3 s later and runs off 2.9 to 3.1 s after the burst; one is still seen running after 6.3 s. The lines heard are
+    LocalizedText 249732, 243379 and 249747 from an Aurin, 249735 and 243380 from a Mordesh. After the fourth rescue, with
+    kills still open, the other traps stand empty: that is the hidden step 16132 done.
+  - From the client's tables: the Exiles (28111, 28112, 29070) are shown until the quest is achieved or step 16132 is done
+    (Creature2 visibility prerequisite 22004). They cry by the visual effects they are created with. `runLand` is 10.
+  - Derived: that burst is the death of the trap's unit, as the client draws it. The crying ends with the effects the Exile was
+    created with. Step 16132 is the wait until the freed are away, as "Wait as the Lopp head to safety" (12931) is in "Breaking
+    Free" (7002).
+  - Designed: that step 16132 is done, and the Exile gone, 7 s after the burst (the recordings only say that it is later than
+    3.8 s and sooner than 31 s for the step, later than 6.3 s for the Exile); the way, 40 m from each trap towards Lucy Lazarin
+    (45639), to whom the quest is handed in, over the client's map and round its props with 0.5 m of room (the recordings do not
+    show surely where they run to); that each line of a people is as likely; that the Exile is back with the trap, when the
+    use's own time is over (300 s, unchanged), or as the quest is dropped; that who leaves the zone and comes back finds the
+    traps they broke gone still, and has the 7 s again. All of it is the player's alone, as the use of the trap is. Who lies in
+    which trap is the capture's; the recordings have others in some.
+  Where: `Scripts.NaturesUprising`, `Script.Context.use_expires_in/3`. Status: reference (what the recordings and the tables
+  show), derived (the burst as a death, the end of the crying, what step 16132 is), guess (the designed values).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
