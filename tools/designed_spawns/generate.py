@@ -1183,6 +1183,11 @@ PLACED_ELSEWHERE_AT = {
 # the server does not run the event, and he stands for the Soldier mission that asks for him (3249). An hour is our choice.
 KILL_RESPAWN_MS = {52295: 120_000, 55019: 3_600_000}
 
+# How long the use of a unit holds, for one that never dies: the Hidden Explosives of "Bomb Threat" (8896; GitHub #5035). The
+# client has a line for a place searched twice (446836, "The bomb squad already removed the bomb that was here."), and after a
+# minute the same bomb counted again. Half an hour is ours, as for the devices of "Bug Sweep" (SIGHTED_HIDDEN_UNITS).
+USE_HOLDS_MS = {49672: 1_800_000}
+
 # People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
 # Stars" (9618, 9621), and the camps of the ooze quests (7964, 8044), where Furlo Gre and Vessa take the quest in,
 # and the later Lead Scientist Armin (16814), whose earlier copy is out of view of those who need him. A player of the other faction's quest sees them too, and can kill them.
@@ -4900,6 +4905,8 @@ def main():
         if e['creature_id'] in KILL_RESPAWN_MS and e['role'] == 'kill':
             e['respawn_time_ms'] = KILL_RESPAWN_MS[e['creature_id']]
             e['basis'] += '; back after %d s, a guess (designed-values.md)' % (e['respawn_time_ms'] // 1000)
+        if e['creature_id'] in USE_HOLDS_MS and e['role'] == 'activate':
+            e['respawn_time_ms'] = USE_HOLDS_MS[e['creature_id']]
 
     def set_patrols():
         for key, (spline, mode, speed, why) in sorted(PATROLS.items()):

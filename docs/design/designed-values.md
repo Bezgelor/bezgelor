@@ -10369,6 +10369,16 @@ first; everything after them is ours and gives way to any recording of the event
     refused, and a system line in the chat says "The scan finds nothing here: search near the middle of the marked area."
     (GitHub #1227; `ZoneAbilities.hint/1`). Ours: how the player learned where to look in the original is not known. Its tables have
     six spells named Bomb Location 1 to 6, so there were six places, which no table gives.
+    **The explosives are hidden until a scan finds them** (GitHub #5035). A
+    [recording of the live game](https://www.youtube.com/watch?v=ARysIPJ9RPw&t=805) (2015-03-09) shows nothing at the places
+    before the scan; as the scan ends the client's line "Explosives detected! Bomb Squad incoming." (446835) is on the
+    screen for some 5 s. So 49672 is in nobody's view (`Zone.VisibilityGates`), and the finder alone is shown a copy
+    (49899, the client's second Hidden Explosive with the same model, which the step does not count) for 12 s
+    (`Scripts.BombBeacon`). Status: reference (hidden before the scan, the line), designed (the copy, its 12 s, for the
+    finder alone: the recording does not show a bomb clearly). A found one counts again after half an hour, a minute
+    before: the client has the line "The bomb squad already removed the bomb that was here." (446836); the half hour is
+    ours. Not modelled: the Demolitions Expert who comes to the place in the recording, some 12 s after which the step
+    counts (ours counts as the scan ends), and the line of a scan that finds nothing (446847).
   Status: designed, client check pending.
 - **The CSP Disruptor of Spurious Logic** (2026-12-22, GitHub #1644): "Use the CSP Disruptor to learn which of the XAS
   Staff has the Exo-Lab Key" (4850, level 17, Galeras, QuestObjective 6845: ActivateEntity, count 1, TargetGroup 1775 =
