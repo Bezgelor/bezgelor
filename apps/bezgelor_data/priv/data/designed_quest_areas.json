@@ -237,6 +237,66 @@
    "basis": "Housing of the Future (Illium, level 14): 'Take the Protostar Tram' is optional, the twin of 17643. In a recording of Thayd's quest, 9160 (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. Illium's exhibit is laid out the same: WorldLocation2 45177 (radius 69), the marker of its displays (17921), has its edge 12 m inside from the Housing Specialist. The recording of Illium's quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 12:15) has a player who took the tram, so it does not show this."
   },
   {
+   "objective_id": 14085,
+   "quest_id": 7918,
+   "world_locations": [30515],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Geo-Analysis (Farside, Exile, level 29): 'Jump through the primal energy core' (EnterArea, data = TriggerVolume2 4467) has WorldLocation2 30515 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On a recording (2015, https://www.youtube.com/watch?v=swK4CKh8wYY&t=1080s) the client's arrow points straight down, so the player is inside that circle, from 18:00 to 18:06 with the step not done; it is done at 18:07.4, after the jump, over the core's disc. The radius of 5 m is that of the same pod elsewhere: the three Eldan power pods of Rerouting Power (5867), the same prop at the same scale, have markers of 4.7, 4.9 and 5.8 m. The height of 6 m is the highest double jump over a core measured in the client. Both are our choice: no measurement of the volume itself; see docs/design/designed-values.md, \"Primal energy cores\"."
+  },
+  {
+   "objective_id": 14126,
+   "quest_id": 7920,
+   "world_locations": [30516],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Bio-Analysis (Farside, Exile, level 29): 'Jump through the primal energy core' (EnterArea, data = TriggerVolume2 4468) has WorldLocation2 30516 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On a recording (2015, https://www.youtube.com/watch?v=swK4CKh8wYY&t=1860s) the player runs up the earth heap that covers the core's disc, without a jump, and the step is done at 31:04.9 on its upper part. Radius and height as for Geo-Analysis (14085)."
+  },
+  {
+   "objective_id": 14137,
+   "quest_id": 7921,
+   "world_locations": [31123],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Hydro-Analysis (Farside, Exile, level 29): 'Jump through the primal energy core' (EnterArea, data = TriggerVolume2 4654) has WorldLocation2 31123 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On a recording (2015, https://www.youtube.com/watch?v=4euUaA8luac&t=256s) the player jumps from the edge of the dais and the step is done at 4:18.9 over the core's disc. Radius and height as for Geo-Analysis (14085)."
+  },
+  {
+   "objective_id": 14471,
+   "quest_id": 7993,
+   "world_locations": [32050],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Terra-Injection (Farside, Dominion, level 29): 'Jump through the primal energy core' (EnterArea, data = TriggerVolume2 4734) has WorldLocation2 32050 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On two recordings (2018, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=1533s, and 2017, https://www.youtube.com/watch?v=WGG_5i44250&t=560s) the step is done as the player flies through the core: 1.1 s after the jump from the outer wall in the first. Radius and height as for Geo-Analysis (14085)."
+  },
+  {
+   "objective_id": 14477,
+   "quest_id": 7995,
+   "world_locations": [32051],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Vita-Injection (Farside, Dominion, level 29): 'Jump through the primal energy core' (EnterArea, data = TriggerVolume2 4735) has WorldLocation2 32051 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On a recording (2018, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=1712s) the step is done as the player flies through the core, 1.15 s after the jump from the outer wall. Radius and height as for Geo-Analysis (14085)."
+  },
+  {
+   "objective_id": 14480,
+   "quest_id": 7996,
+   "world_locations": [32052],
+   "radius": 5.0,
+   "height": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Aqua-Injection (Farside, Dominion, level 29): 'Expose yourself to the primal energy core' (short text: 'Jump through the Aqua-Injection Node's core'; EnterArea, data = TriggerVolume2 4736) has WorldLocation2 32052 in the middle of the core, with a radius of 10 m, and was done 12 m from it on foot. On a recording (2017, https://www.youtube.com/watch?v=WGG_5i44250&t=1179s) the step is done as the player flies through the core, 0.55 s after the jump from the dais. Radius and height as for Geo-Analysis (14085)."
+  },
+  {
    "objective_id": 13896,
    "quest_id": 7376,
    "world_locations": [32703],

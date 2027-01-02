@@ -142,6 +142,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
       # (13669, 13896: the arch of Exo-Lab XC42, #2598.)
+      # (14085, 14126, 14137, 14471, 14477, 14480: Farside's primal energy cores, smaller than their markers.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -158,6 +159,12 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  13_669,
                  13714,
                  13_896,
+                 14_085,
+                 14_126,
+                 14_137,
+                 14_471,
+                 14_477,
+                 14_480,
                  14634,
                  14979,
                  15016,

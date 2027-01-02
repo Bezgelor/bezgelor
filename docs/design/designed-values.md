@@ -7576,7 +7576,8 @@ first; everything after them is ours and gives way to any recording of the event
   (report 2249). It applies to the 14 EnterArea rows with such text: the three of Power Surge, 8083 (the
   Exo-Lab 14 teleporter, whose arrival is on that marker), 15200 (Cleansing Station, 1 m marker), 9202 to
   9204 (Eldan power pods, 4.7 to 5.8 m markers) and the six primal energy cores of 14085 to 14480 (10 m
-  markers, now 12 m). Where: `quest/objective_rules.ex` `marker_radius/2`. Status: designed.
+  markers), which have places of their own ("Primal energy cores", below). Where: `quest/objective_rules.ex`
+  `marker_radius/2`. Status: designed.
   An EnterArea whose marker is the exit location of a WorldZone (WorldZone `exitLocationId`) is done in that zone as
   well, on entering it or at the next move inside it, as a designed zone is. "Locate the Western Embertree"
   (Restoring the Balance 6677, objective 10387): marker 23810 at the tree's entrance is the exit of WorldZone 1641
@@ -7587,6 +7588,41 @@ first; everything after them is ours and gives way to any recording of the event
   each step's text names the zone or the way into it. Basis: the client's WorldZone table; the retail trigger
   volume is a server table. Where: `quest/info.ex` `put_exit_zones/1`, `quest/objective_rules.ex` `zone_area?/2`.
   Status: designed.
+- **Primal energy cores** (Farside; 2027-01-02): "Jump through the primal energy core", the second step of Geo-, Bio- and
+  Hydro-Analysis (7918, 7920, 7921, Exile; objectives 14085, 14126, 14137) and of Terra-, Vita- and Aqua-Injection (7993,
+  7995, 7996, Dominion; 14471, 14477, 14480).
+  *Where it is done:* within **5 m** of the core's marker and **6 m** above or below it. The markers reach 10 m, and with the
+  2 m of a step "through" something it was done on the floor in front of the dais. On a recording of the live game the player
+  stands inside the marker's circle for six seconds with the step not done, and it is done over the core's disc
+  (https://www.youtube.com/watch?v=swK4CKh8wYY&t=1080s). The place decides, not a jump: the same player runs up the earth heap
+  that covers the disc of Bio-Analysis and has it (the same recording, 31:04). Whether a walk onto the disc of a free core counted
+  is not known from a recording; here it does.
+  The 5 m: the three Eldan power pods of Rerouting Power (5867) are the same prop at the same scale, and their markers have
+  4.7, 4.9 and 5.8 m. The 6 m: the highest double jump over a core measured in the client. Checked by time, from the jump to the
+  step, over three flights of the client at each core (the recordings' times have the answer time of the live server in them,
+  ours do not):
+
+  | Core | From | Recording | 5 m / 6 m | 3.6 m / 6 m | 5 m / 3 m |
+  |---|---|---|---|---|---|
+  | Geo | the foot of the dais, standing, 8.3 to 9.3 m out | 1.10 s | 0.76 to 1.16 s | 0.96 to 1.40 s | 0.88 to 1.27 s |
+  | Terra | the outer wall, running, 11.5 to 13.2 m out | 1.10 s | 0.63 to 1.26 s | 0.76 to 1.52 s | 0.98 to 1.52 s |
+  | Vita | the outer wall, running, 12.4 to 13.9 m out | 1.15 s | 0.69 to 1.31 s | 0.83 to 1.50 s | 0.69 to 1.31 s |
+  | Aqua | the dais and the floor, running, 8.4 to 12.2 m out | 0.55 s | 0.36 to 0.80 s | 0.50 to 0.93 s | 0.90 to 1.19 s |
+
+  The times fit 5 m, and 3.6 m as well: a metre more of run-up is worth as much as the difference, so they do not settle the
+  radius. They speak against a height of 3 m (Aqua).
+  A client reports its place about every 135 ms in a run or a jump, 1.5 m apart, so nobody flies over the place between two
+  reports. Where: `designed_quest_areas.json`. Status: guess (the volume is a server table; a measurement would settle it).
+  *What it does to the player:* as the step is done the player casts the core's spell on themselves, once, as a pressed one
+  with its global cooldown: Earth's Defense (41305, Geo and Terra, 10 minutes), Tissue Regeneration (41306, Bio and Vita, 10
+  minutes) or Aggression Release (41308, Hydro and Aqua, 5 minutes). Basis: the descriptions of the three rows name the quests
+  ("q7918 / 7993 - earth analysis node side effects") and no table casts them; on recordings of five of the six quests the icon
+  comes with the step with a clock of 10 or 5 minutes, the action bar goes dark for the global cooldown, and the tooltip over
+  Bio's icon reads "Tissue Regeneration" (the same recording, 31:08).
+  Each spell has four higher tiers, and the recording of Geo-Analysis shows a second cast two seconds after the first with the
+  player still in the core (18:09). It was seen once, and neither what made it nor its tier is known, so it is left out: the
+  first tier, once. A player who comes back with the step done gets nothing, which no recording shows either way.
+  Where: `BezgelorWorld.Scripts.PrimalEnergyCores`. Status: derived (the spell and the moment), guess (once, the first tier).
 - **An ActivateEntity objective whose `data` names no unit is a place, like EnterArea's trigger volume, when it has
   no marker of its own: it is placed at its QuestDirection's first entry and done there** (bez-33ji, 2026-10-23). The
   test (`ObjectiveRules.volume_data?/1`): type 5, no TargetGroup, `data` neither a Creature2 nor a TargetGroup of
