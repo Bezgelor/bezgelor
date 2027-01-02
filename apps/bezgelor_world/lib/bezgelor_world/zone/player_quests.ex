@@ -2807,6 +2807,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       race: Map.get(character, :race),
       class: Map.get(character, :class),
       faction: Map.get(character, :faction_id),
+      height: height(unit),
       log: log,
       meets_prerequisite: &Prerequisite.met?(&1, unit)
     }
@@ -2824,6 +2825,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     Map.put(player, :deliverable?, deliverable?)
   end
+
+  defp height(%{position: {_x, y, _z}}), do: y
+  defp height(_unit), do: nil
 
   # The player for a designed call. The delivered quest's own Prerequisite row is not read: a
   # Mentioned quest is taken without it (`QuestLog.accept/3`), and the quest a call exists for may carry

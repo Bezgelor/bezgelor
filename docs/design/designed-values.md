@@ -11172,7 +11172,9 @@ first; everything after them is ours and gives way to any recording of the event
   it without a call: 66 rows, e.g. "Deadstar Annihilation" 3780's 2220) gets
   none. Row 2201 ("Freedom at Snowshadow" 5315, a quest without flag 0x400) has a zone
   of its own (`@call_zones`): the Junction Snowshadow Cave, designed. At most one server call rings per ClientZoneChange, and none within
-  10 s of the last (`:communicator_call_gap_ms`; a call plays 8 to 9.5 s); the
+  10 s of the last (`:communicator_call_gap_ms`; a call plays 8 to 9.5 s), and none to a player more than 150 m over or
+  under every place of its quest (2026-12-31, GitHub #4253: the client names the zone over a cave, so "The Warden" rang in
+  the Skittering Grotto, 290 m under its prison camp; the 150 m are ours); the
   rest ring at later ones of the stay: the client plays each call as it arrives and the
   Datachron shows only the latest (a row with a delay arrives last), so
   calls sent together hid each other (round 12: entering Algoroc rang 2220,

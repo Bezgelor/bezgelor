@@ -77,6 +77,31 @@ defmodule BezgelorWorld.Quest.ZonelessCallsTest do
     refute 2083 in calls(out)
   end
 
+  # GitHub #4253: the Skittering Grotto of Algoroc runs 290 m under the Noxbane Prison Camp of Galeras, and the client names
+  # the zone over it (Northwestern Galeras, 1011) for a player in there.
+  test "The Warden: no call in a cave deep under the quest's zone, and the call on the ground later" do
+    assert Communicator.call_zone(row(2084)) == 1011
+    warden = info(14, @exile, 1)
+
+    {warden, out} =
+      PlayerQuests.zone_entered(warden, 51, 1011, %{
+        unit: %{position: {4902.1, -1169.8, -3884.3}},
+        now: 0
+      })
+
+    refute 2084 in calls(out)
+
+    # The calls of the zone ring one at a time, at later entries.
+    {rung, _warden} =
+      Enum.flat_map_reduce(1..12, warden, fn i, warden ->
+        at = %{unit: %{position: {4684.8, -881.8, -3079.8}}, now: i * 20_000}
+        {warden, out} = PlayerQuests.zone_entered(warden, 51, 1011, at)
+        {calls(out), warden}
+      end)
+
+    assert 2084 in rung
+  end
+
   test "Algoroc: one call per zone entry, Yeti Extermination's first, and no call for a quest its giver offers" do
     # Round 12 (build 05c43df6): entering Algoroc rang 2220 (Deadstar Annihilation, delay 1), 2083
     # (Yeti Extermination), 2089 and 2088 at once; the delayed 2220 arrived last and was the one call
