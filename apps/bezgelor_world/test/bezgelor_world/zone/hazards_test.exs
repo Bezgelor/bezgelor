@@ -308,9 +308,11 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     @burrow 54_551
 
     test "the client's rows: an endless Burrow, which the strike takes off" do
-      assert [%{id: row, durationTime: 0}] =
+      assert [%{id: row} = burrow] =
                Enum.filter(BezgelorData.Store.get_spell4_effects(@burrow), &(&1.effectType == 0x11))
 
+      # (a column that is 0 can be left out of the extracted tables)
+      assert Map.get(burrow, :durationTime, 0) == 0
       assert StandingSpells.of(@tendril) == {@burrow, row}
       strike = BezgelorData.Store.get_spell4_effects(Hazards.all()[@tendril].spell)
       assert Enum.any?(strike, &(&1.effectType == 0x50 and &1.dataBits01 == @burrow))
