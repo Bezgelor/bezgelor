@@ -29,6 +29,7 @@ defmodule BezgelorProtocol.MapEntry do
               BezgelorWorld.Crafting,
               BezgelorWorld.Account.TwoStepReward,
               BezgelorWorld.Harvest.StarterTools,
+              BezgelorWorld.Items.LogoutItems,
               BezgelorWorld.Quest.QuestLog,
               BezgelorWorld.Zone.PlayerQuests
             ]}
@@ -101,6 +102,10 @@ defmodule BezgelorProtocol.MapEntry do
     # The 2-Step Verification reward (entitlement 9 and its title) follows the account's
     # 2FA state; synced before the entitlements and titles below are read (#119).
     BezgelorWorld.Account.TwoStepReward.sync(character)
+
+    # A login (and no session that still holds the character): the items a logout destroys are gone.
+    if player_create? and not BezgelorDb.WriteBehind.session?(character.id),
+      do: BezgelorWorld.Items.LogoutItems.clear(character.id)
 
     # A gatherer who owns no tool for its tradeskill gets the Novice one before the items are read.
     BezgelorWorld.Harvest.StarterTools.backfill(character.id)
