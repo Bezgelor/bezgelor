@@ -1187,6 +1187,15 @@
      "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@circle",
+     "ids": [
+      41204
+     ],
+     "issue": "#3733",
+     "reason": "Spell4 41204 Rally counts every soldier of its step within 10 m: its rows are for each unit of its telegraph (targetFlags 4, TelegraphDamage 2780)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@last_kill_only",
      "ids": [

@@ -15642,22 +15642,40 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A cast for an area counts each unit it hit (ZoneAbilities.every_unit?/1), the first of them above and the others
-  # here, until the step is full.
+  # here, until the step is full. Rally counts each in its circle (ZoneAbilities.in_circle?/1).
   defp use_units_hit(state, guid, spell4_id, hit) do
-    if BezgelorWorld.Quest.ZoneAbilities.every_unit?(spell4_id) do
-      Enum.reduce_while(hit, state, fn _unit, state ->
-        case zone_ability_unit(state, guid, spell4_id, hit) do
-          {unit_id, _creature_id} ->
-            if unit_id in hit,
-              do: {:cont, use_unit(state, guid, unit_id)},
-              else: {:halt, state}
+    cond do
+      BezgelorWorld.Quest.ZoneAbilities.in_circle?(spell4_id) ->
+        use_units_in_circle(state, guid, spell4_id, nil)
 
-          nil ->
-            {:halt, state}
-        end
-      end)
-    else
-      state
+      BezgelorWorld.Quest.ZoneAbilities.every_unit?(spell4_id) ->
+        Enum.reduce_while(hit, state, fn _unit, state ->
+          case zone_ability_unit(state, guid, spell4_id, hit) do
+            {unit_id, _creature_id} ->
+              if unit_id in hit,
+                do: {:cont, use_unit(state, guid, unit_id)},
+                else: {:halt, state}
+
+            nil ->
+              {:halt, state}
+          end
+        end)
+
+      true ->
+        state
+    end
+  end
+
+  # A used unit is never the next one: the same unit again means that its use did not count.
+  defp use_units_in_circle(state, guid, spell4_id, last) do
+    case zone_ability_unit(state, guid, spell4_id) do
+      {unit_id, _creature_id} when unit_id != last ->
+        state
+        |> use_unit(guid, unit_id)
+        |> use_units_in_circle(guid, spell4_id, unit_id)
+
+      _ ->
+        state
     end
   end
 
