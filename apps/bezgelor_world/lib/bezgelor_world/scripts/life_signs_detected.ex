@@ -9,10 +9,12 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
   second. The ball is Creature2 28044 "Life Sign Detection Visual - Q6151". The beams are the spell of the same name, 40387:
   twenty visuals 500 ms apart, 3 s each. They are target visuals, so the ball casts it on itself.
 
-  It runs along four splines of the client's, each from the end of the one before, from Arcanus Base through the ravine to the
-  quest's last marker. No table ties them to the quest: 27 of the 42 places where players' add-ons saw a 28044 (the Jabbithole
-  archive) lie within 10 m of them. From wherever the player stands it runs straight to the nearest point of that way first
-  (docs/design/designed-values.md, "The life sign detector").
+  Each of the four steps has its stretch of the way: four splines of the client, each from the end of the one before, from
+  Arcanus Base through the ravine to the quest's last marker, and each ends in the marker of its step. The ball goes along the
+  stretch of the first step that is open and waits at its end until its time is up, as the first recording shows twice (23:19 to
+  23:23 at the crates, 29:07 to 29:10 at the tunnel). No table ties the splines to the quest: 27 of the 42 places where players'
+  add-ons saw a 28044 (the Jabbithole archive) lie within 10 m of them. From wherever the player stands the ball runs straight to
+  the nearest point of the stretch first (docs/design/designed-values.md, "The life sign detector").
   """
   use BezgelorWorld.Script, spell: 32_680
 
@@ -24,6 +26,8 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
   @farside 1421
   @orb 28_044
   @beams 40_387
+  @quests [6151, 6455]
+  # One for each step of the quest, in their order.
   @splines [7794, 7791, 7792, 7793]
   @life_ms 10_000
   # As fast as a player who sprints (12 m/s in the client): in the recording they pass a beam every half second, as the beams
@@ -44,7 +48,7 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
         [
           {:despawn, {:spawned, tag}},
           {:spawn, @orb, at, %{tag: tag, only_for: player, keep_height: true}},
-          {:move_path, {:spawned, tag}, ahead(at), @speed},
+          {:move_path, {:spawned, tag}, ahead(at, step(ctx, player)), @speed},
           {:cast, {:spawned, tag}, @beams, {:spawned, tag},
            visual_only: true, visual_target: true, keep_rotation: true},
           {:timer, tag, @life_ms}
@@ -59,13 +63,19 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
   def on_timer({:orb, _player} = tag, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
 
+  # The player's first step that is open, from 0; the last one when none is (the button stays on the finished quest).
+  defp step(ctx, player) do
+    done = Enum.find_value(@quests, [], &Context.quest_objectives(ctx, player, &1))
+    done |> Enum.take_while(&(&1 > 0)) |> length() |> min(length(@splines) - 1)
+  end
+
   @doc """
-  The path of an orb that comes up at `at`: over the ground to the nearest point of the way, and on along the way, as
-  far as it gets in its time. At the end of the way it stays there.
+  The path of an orb that comes up at `at` with the quest at `step` (from 0): over the ground to the nearest point of that step's
+  stretch of the way, and on along it, as far as it gets in its time. At its end it stays.
   """
-  @spec ahead(Context.position()) :: [Context.position(), ...]
-  def ahead(at) do
-    way = way()
+  @spec ahead(Context.position(), 0..3) :: [Context.position(), ...]
+  def ahead(at, step) do
+    way = way(step)
     {nearest, n} = way |> Enum.with_index() |> Enum.min_by(fn {point, _} -> across(point, at) end)
 
     (line(at, nearest) ++ Enum.drop(way, n + 1))
@@ -73,14 +83,12 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
     |> Enum.map(&on_the_ground/1)
   end
 
-  @doc "The way from Arcanus Base to the quest's last marker, a point every few metres, as the client has it."
-  @spec way() :: [Context.position()]
-  def way do
-    Enum.flat_map(@splines, fn id ->
-      {:ok, spline} = Taxi.spline(id, 1.0)
-      steps = ceil(spline.cycle_ms / 1000 / @step_m)
-      for i <- 1..steps, do: Spline.position_at_offset(spline, i / steps)
-    end)
+  @doc "The stretch of the way for a step of the quest (from 0), a point every few metres, as the client has it."
+  @spec way(0..3) :: [Context.position()]
+  def way(step) do
+    {:ok, spline} = @splines |> Enum.at(step) |> Taxi.spline(1.0)
+    steps = ceil(spline.cycle_ms / 1000 / @step_m)
+    for i <- 0..steps, do: Spline.position_at_offset(spline, i / steps)
   end
 
   defp line({x, y, z} = from, {tx, ty, tz} = to) do
