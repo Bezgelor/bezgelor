@@ -240,4 +240,14 @@ defmodule BezgelorWorld.Spell.ProxyRowTest do
       assert cast_by(scientist, buff, 8, around(20_627, 0x4000_0300, 2.0)) == []
     end
   end
+
+  test "the plant that casts its burst itself casts it, round itself" do
+    flower = 0x4000_0500 |> foe(@origin) |> Map.put(:faction, 219)
+
+    for {buff, burst} <- [{27_890, 40_516}, {41_351, 41_352}] do
+      casts = cast_by(flower, buff, 3)
+      assert casts != [], "the plant's spell #{buff} has no burst"
+      assert Enum.uniq(casts) == [{burst, flower.guid}]
+    end
+  end
 end
