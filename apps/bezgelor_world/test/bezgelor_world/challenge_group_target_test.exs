@@ -9,7 +9,7 @@ defmodule BezgelorWorld.ChallengeGroupTargetTest do
   "Hololopp"), and their progress text names those units; the ids also exist as Spell4 rows, all
   deprecated, test or unrelated ("DELETE - Tier 1", "[DEPRECATED] ESPer Mind Stab [Finisher]"), and
   `Challenge.creature_groups/1` read the target as the spell (reports 688 and 751, among others).
-  A General target with no creature group (Radish Pull 521, Roan Tipping 138) stays a spell.
+  A General target with no creature group (Radish Pull 521) stays a spell.
   """
   use ExUnit.Case, async: false
 
@@ -80,7 +80,8 @@ defmodule BezgelorWorld.ChallengeGroupTargetTest do
   end
 
   test "a General challenge with a spell target and no creature group still counts the spell" do
-    for id <- [521, 138] do
+    # (Roan Tipping 138 names a spell too, which nothing casts: it counts its longhorns, `challenge_pane_with_target_test.exs`.)
+    for id <- [521] do
       %{type: 2, target: spell} = Challenge.info(id)
       assert {:ok, _} = Store.get(:spells, spell)
       refute tg_of(spell) in [1, 9, 11]

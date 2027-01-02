@@ -16,6 +16,7 @@ defmodule BezgelorPortal.TOTP do
   alias BezgelorDb.TwoFactor
 
   @issuer "Bezgelor"
+  @backup_codes_salt "backup_codes"
 
   @doc """
   A new TOTP setup: `:secret` (raw), `:secret_base32` (manual entry),
@@ -51,9 +52,29 @@ defmodule BezgelorPortal.TOTP do
   @spec generate_backup_codes() :: {[String.t()], [String.t()]}
   defdelegate generate_backup_codes(), to: Totp
 
-  @doc "Turn 2FA on."
+  @doc """
+  Backup codes sealed for the one page that shows them. Turning 2FA on ends every session, so the
+  codes go through the sign-in that follows (`BezgelorPortalWeb.AuthController.callback/2`): in a
+  form field, then in the flash, which the browser keeps in its cookie until that page.
+  """
+  @spec seal_backup_codes(Account.t(), [String.t()]) :: String.t()
+  def seal_backup_codes(%Account{id: id}, codes),
+    do: Phoenix.Token.encrypt(BezgelorPortalWeb.Endpoint, @backup_codes_salt, {id, codes})
+
+  @doc "The codes sealed for this account in the last ten minutes, else nil."
+  @spec open_backup_codes(Account.t(), term()) :: [String.t()] | nil
+  def open_backup_codes(%Account{id: id}, sealed) when is_binary(sealed) do
+    case Phoenix.Token.decrypt(BezgelorPortalWeb.Endpoint, @backup_codes_salt, sealed, max_age: 600) do
+      {:ok, {^id, codes}} -> codes
+      _ -> nil
+    end
+  end
+
+  def open_backup_codes(_account, _sealed), do: nil
+
+  @doc "Turn 2FA on; every website session of the account ends."
   @spec enable_totp(Account.t(), binary(), [String.t()], integer() | nil) ::
-          {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Account.t()} | {:error, :already_enabled}
   def enable_totp(account, secret, hashed_backup_codes, step \\ nil),
     do: TwoFactor.enable(account, secret, hashed_backup_codes, step)
 

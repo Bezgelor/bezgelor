@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Scripts.Mechathorn do
 
   @boss_faction 239
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(44_195)
 
   @boss_name "Mechathorn"
@@ -123,7 +123,7 @@ defmodule BezgelorWorld.Scripts.Mechathorn do
         if Context.now(ctx) >= field.ends_at do
           {for(guid <- field.affected, do: {:remove_aura, guid, field.aura}) ++ [{:despawn, {:spawned, field.tag}}], %{s | fields: Map.delete(s.fields, id)}}
         else
-          inside = ctx |> Context.players_in_range(field.position, @field_radius) |> MapSet.new(& &1.guid)
+          inside = MapSet.new(Context.on_foot(ctx, Context.players_in_range(ctx, field.position, @field_radius)), & &1.guid)
           entered = MapSet.difference(inside, field.affected)
           left = MapSet.difference(field.affected, inside)
 

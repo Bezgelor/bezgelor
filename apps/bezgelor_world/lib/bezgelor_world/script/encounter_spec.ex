@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
           "creature_id": 26732,
           "leash_range": 60.0,             // reset when farther than this from the pull spot
           "run_speed": 10.0,               // m/s it chases at, in place of its model's (none: the model's)
-          "despawn_on_reset": true,        // a wipe despawns it (world bosses)
+          "despawn_on_reset": true,        // a wipe despawns it (its map script brings it back)
           "auto_attack": true,             // or false, or [spell4 ids] replacing its swings
           "stationary": false,             // never chases (casts at range)
           "helpers_inherit": false,        // the units it spawns take its difficulty and offensive stats
@@ -54,8 +54,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       runner, for bespoke mechanics; it `use`s `BezgelorWorld.Script.Encounter`
       and gets the parsed spec as its args;
     * `"tuning"`: per difficulty, `health` (maximum health) and `damage_scale`
-      (its damage multiplier), applied when it spawns; what still keeps an old, lower
-      scale is on one list (`Script.HeldHazards`), not here, and the loaders put it in;
+      (its damage multiplier), applied when it spawns; the loaders multiply them by the
+      health and the damage value of its place (`Script.PlaceHealth`, `Script.HeldHazards`);
     * `"interrupt_armor": -1`: it can't be interrupted (outside the windows
       its module opens).
 
@@ -70,10 +70,16 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   exploding portals of Evil from the Ether) explode where the player was. So a
   `hazard` creature is spawned on the chosen player's position, casts the
   spell on itself and is despawned `linger_ms` later (the spell's cast time
-  plus a little):
+  plus a little). It hits with the boss's strength; only a unit the client gives
+  a rank of its own (Mordechai's Kinetic Orb) hits with its own:
 
       {"name": "Etheric Burst", "spell4_id": 81986, "target": "random_player",
        "hazard": {"creature": 71132, "linger_ms": 3300}, "every_ms": 12000, ...}
+
+  `"own_reach": true` in a `hazard`: the ability still counts for how far the boss reaches (`cast_range/1`).
+  `"leaves": {"spell4_id": 82114, "after_ms": 3000, "every_ms": 1000}` in a `hazard`: a spell without an end that the attack
+  leaves lying (the fire of Demon's Step). Its unit casts it `after_ms` after the throw and holds it on until it goes:
+  it strikes whoever stands in it every `every_ms`.
 
   Text (`say`, `yell`) is a string, a text id (the client's own localized text,
   an integer) or a list of either, of which one is picked each time.
@@ -94,7 +100,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * `{"signal": "map", "name": "boss_reset"}` (to the zone's map scripts)
     * `{"flags": {"invulnerable": true, "passive": false, "stationary": true}}`
     * `{"interrupt_armor": n}`, `{"threat_reset": true}`, `{"damage_scale": x}` (its damage
-      multiplier, absolute: a soft enrage)
+      multiplier, absolute: a soft enrage; it ends with the fight)
     * `{"public_event": "advance", "event": id, "objective": id, "amount": 1}`,
       `{"public_event": "complete", "event": id, "result": "success"}`
 
@@ -120,6 +126,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       2000}`): the ability repeats that many times, that far apart, each time
       aimed again; target `all_players` (hazards only): one hazard on each player
       within range.
+    * ability `at_most`: how many of each creature its `actions` spawn may stand at once (the dead don't count, nor what
+      another boss called). A call that would make it more does not come, cast and all, and the next one is due at its
+      usual time. Not for an ability with a `burst`.
     * actions: `{"fixate": "<tag>", "target": "ability_target" | "random_player",
       "ms": 15000}` (the spawned creatures of the tag attack that player),
       `{"hurt": "players", "amount": n}`, `{"push": "players", "to": [x, y, z]}`
@@ -149,8 +158,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `stands_through_phases` (Protogames Academy): the boss stands until the spell's last SpellPhase, when its
       phases outlast its cast bar (the cast's `stand: :phases`: Wrathbone's Flame Breath goes on 1.1 s past its bar);
       without it he moves again when the bar ends.
-    * ability `around_m` (Protogames Academy): a spell with no telegraph and no AoE constraints of its own hits every
-      foe within that many metres of the boss (the cast's `around`: Wrathbone's Ground and Pound hurts the party).
+    * ability `around_m` (Protogames Academy): a spell with no telegraph hits every foe within that many metres of the boss,
+      from centre to centre (the cast's `around`; the spell's own AoE constraints are not read): Wrathbone's Ground and Pound
+      hurts the party, Thundering Slam (39909, Malgrave Trail) who stands next to the enemy.
     * `"cc_immune": true` (Protogames Academy, Wrathbone): crowd control from others does not land on the boss. An
       interrupting one that gets past his interrupt armor still interrupts his cast, and that earns his Moment of
       Opportunity; the state itself (a Kick's Knockdown, a Grapple's Root and Pull) and forced moves do not (the
@@ -170,6 +180,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `"field": true` (Ruins of Kel Voreth): the spell is a field that stays on the ground for its duration
       and strikes whoever stands in it at each tick (the cast's `field:`, `Spell.Caster`), not an aura that the units
       in it at the cast keep wherever they go: Darkwitch Gurka's Afflicted Soil (upstream #2456).
+    * ability `"anchor": true` (Datascape): the unit the spell's Tether names is placed where it lands, and the player is
+      held to it and can be freed by breaking it (`Zone.TetherAnchors`), as for an unscripted creature's; without it they
+      are held to the boss: the Deep Freeze Survival Process's Ice.
     * ability `"after_cast": {"after_ms": 10134, "actions": [...]}` (Ruins of Kel Voreth): those actions run that
       long after the ability fires, when its cast is done (the adds that come out of it), if the fight still goes
       on; the ability's own `actions` run with the cast as ever: Grond's fleas come after Scratch Itch.
@@ -187,6 +200,11 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * `hazard.cast_at: "player"` (Protogames Academy): the hazard casts at the player it was aimed at, not at
       itself, so a telegraph the client places on the cast's primary target is drawn on the player and goes where
       they go (Seek-N-Slaughter's Homing Missile). One target only: the first the ability picks.
+    * `hazard.at: "self"` (Datascape): the hazard stands where the boss does and faces as he does, for a spell that draws
+      ahead of its caster and lies longer than his cast (Gloomclaw's Blinding Fear). He may turn; it stays.
+    * `hazard.moves: {"spell4_id": 73191, "metres": 250, "ms": 30000, "behind_m": 40}` with `at: "self"`: the hazard goes
+      straight ahead, from `behind_m` behind the boss (Pyrobane's Inferno Wave). `spell4_id` is the spell whose
+      ForcedMove row says how far; the script moves the unit in its place.
 
   `parse_encounter/1` turns a JSON block (string keys) into the spec map the
   runner uses; it also accepts the same shape with atom keys, so an encounter
@@ -194,7 +212,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   """
 
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
-  alias BezgelorWorld.Script.HeldHazards
+  alias BezgelorWorld.Script.{HeldHazards, PlaceHealth}
 
   require Logger
 
@@ -210,12 +228,13 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   most of those. 0.0 for an encounter whose abilities name neither (melee, or
   spells on itself). A stationary creature gives up a target beyond this
   (`Zone.CreatureCombat`; designed, docs/design/designed-values.md).
-  Abilities cast by a hazard creature, not by the encounter's own, don't count.
+  Abilities cast by a hazard creature, not by the encounter's own, don't count, unless the hazard says it stands in for
+  his own cast (`"own_reach": true`: Invulnotron's Disintegrate).
   """
   @spec cast_range(map()) :: float()
   def cast_range(%{abilities: abilities}) do
     abilities
-    |> Enum.reject(&(&1.hazard != nil or &1.spell4_id == nil))
+    |> Enum.reject(&(&1.spell4_id == nil or (&1.hazard != nil and not Map.get(&1.hazard, :own_reach, false))))
     |> Enum.map(&spell_reach(&1.spell4_id))
     |> Enum.max(fn -> 0.0 end)
   end
@@ -243,6 +262,38 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   @spec standoff_range(map()) :: float() | nil
   def standoff_range(%{auto_attack: true, abilities: abilities}), do: least_target_range(abilities)
   def standoff_range(_spec), do: nil
+
+  @effect_despawn_unit 0x61
+  @target_caster 0x01
+  @target_primary 0x02
+
+  @doc """
+  Does it cast an ability on itself whose DespawnUnit rows are for the unit the spell was cast at (targetFlags
+  without the caster's bit)? In the client's data that unit is another one (the piece of meat of Tugga's Devour
+  Flesh 41010); our data aims the spell at the boss, and the row took the boss out of the zone in mid-fight, with no
+  death, loot or credit (GitHub #1598). A spell meant to end its caster has a row with the caster's bit, and a
+  helper unit that nobody fights (`on_spawn` makes it passive: Thunderfoot's Spore Cloud) goes with its spell.
+  Only `abilities` are read, not the casts of `on_aggro`, `on_enter` or `passives`.
+  """
+  @spec outlives_own_spell?(map()) :: boolean()
+  def outlives_own_spell?(%{abilities: abilities, on_spawn: on_spawn}) do
+    not Enum.any?(on_spawn, &match?({:set_flags, :self, %{passive: true}}, &1)) and
+      Enum.any?(abilities, fn ability ->
+        ability.target == :self and ability.hazard == nil and
+          Enum.any?([ability.spell4_id, ability[:veteran_spell4_id]], &sends_target_away?/1)
+      end)
+  end
+
+  defp sends_target_away?(nil), do: false
+
+  defp sends_target_away?(spell4_id) do
+    flags =
+      for %{effectType: @effect_despawn_unit} = row <- BezgelorData.Store.get_spell4_effects(spell4_id),
+          do: Map.get(row, :targetFlags, 0)
+
+    Enum.any?(flags, &(Bitwise.band(&1, @target_primary) != 0)) and
+      Enum.all?(flags, &(Bitwise.band(&1, @target_caster) == 0))
+  end
 
   # The least Spell4 max_range of the abilities cast at the current target, nil for none.
   defp least_target_range(abilities) do
@@ -274,7 +325,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   World bosses with a `script` block (`world-bosses.json`, the world boss
   entries of `BezgelorData.Instances`, `encounters[0].script`), by slug: the
   boss, where it spawns, its public event, Data Cache and the parsed encounter.
-  `held` is what keeps an old damage scale (`Script.HeldHazards`; another list in tests).
+  `held` are the damage values of the places and bosses (`Script.HeldHazards`; another list in tests).
   """
   @spec load_world_bosses(map()) :: %{String.t() => map()}
   def load_world_bosses(held \\ HeldHazards.all()) do
@@ -344,15 +395,18 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   `{source, spec}` for every `encounters[].script.encounter` block of the
   instances (not world bosses) in `BezgelorData.Instances`; `source` is
   `"<file>#<encounter id>"`. An encounter with several creature ids (normal
-  and veteran) gives one entry per id. `held` as in `load_world_bosses/1`.
+  and veteran) gives one entry per id. One that names a normal creature only gives a second entry for the same
+  creature when its script has something written for veteran (`for_run/2`): the server spawns the normal row there
+  (`BezgelorData.Instances`). `held` as in `load_world_bosses/1`; `health` are the health values of the places
+  (`Script.PlaceHealth`; another list in tests).
   """
-  @spec load_instance_encounters(map()) :: [{String.t(), map()}]
-  def load_instance_encounters(held \\ HeldHazards.all()) do
+  @spec load_instance_encounters(map(), map()) :: [{String.t(), map()}]
+  def load_instance_encounters(held \\ HeldHazards.all(), health \\ PlaceHealth.all()) do
     for %{"kind" => kind} = instance <- BezgelorData.Instances.all(),
         kind != "world_boss",
         %{"script" => %{"encounter" => %{} = enc} = script} = encounter <-
           List.wrap(instance["encounters"]) ++ List.wrap(instance["trash"]) ++ List.wrap(instance["units"]),
-        {difficulty, creature_id} <- encounter_creature_list(encounter),
+        {difficulty, creature_id} <- encounter_creature_list(encounter) ++ veteran_of_normal(encounter, enc),
         is_integer(creature_id),
         spec =
           enc
@@ -363,7 +417,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
           |> Map.put_new("module", script["module"])
           |> Map.put_new("encounter_id", encounter["id"]) do
       file = BezgelorData.Instances.source_file(instance["slug"]) || "#{instance["slug"]}.json"
-      {"#{file}##{encounter["id"] || encounter["name"]}", spec |> parse_encounter() |> HeldHazards.hold(instance["world_id"], held)}
+      {"#{file}##{encounter["id"] || encounter["name"]}", spec |> parse_encounter() |> HeldHazards.hold(instance["world_id"], held) |> PlaceHealth.put(instance["world_id"], health)}
     end
   rescue
     error ->
@@ -403,6 +457,26 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
   defp encounter_creature_list(encounter),
     do: for(id <- List.wrap(encounter_creature(encounter)), do: {"normal", id})
+
+  # `[{"veteran", id}]` of an encounter whose normal creature is met on veteran too (it names no veteran one) and
+  # whose script differs there: an ability, a phase or a value of its own.
+  defp veteran_of_normal(%{"creature_id" => %{"normal" => id} = ids}, enc) when is_integer(id) and not is_map_key(ids, "veteran"),
+    do: if(differs?(enc), do: [{"veteran", id}], else: [])
+
+  defp veteran_of_normal(_encounter, _enc), do: []
+
+  defp differs?(enc) do
+    [normal, veteran] = for difficulty <- ["normal", "veteran"], do: enc |> Map.put("difficulty", difficulty) |> parse_encounter()
+    Map.delete(normal, :difficulty) != Map.delete(veteran, :difficulty)
+  end
+
+  @doc """
+  The script arguments for a run at `difficulty` (`"normal"`, `"veteran"`): a spec that carries another for that
+  difficulty (`:by_difficulty`, `BezgelorWorld.Script.Registry`) gives that one, everything else itself.
+  """
+  @spec for_run(term(), String.t()) :: term()
+  def for_run(%{by_difficulty: %{} = specs} = spec, difficulty), do: Map.get(specs, difficulty) || spec
+  def for_run(args, _difficulty), do: args
 
   # Every Creature2 id of an encounter (normal first, then veteran).
   defp encounter_creatures(encounter), do: encounter |> encounter_creature_list() |> Enum.map(&elem(&1, 1))
@@ -543,12 +617,14 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       hold_facing: get(a, :hold_facing, false) == true,
       stand_ms: get(a, :stand_ms),
       field: get(a, :field, false) == true,
+      anchor: get(a, :anchor, false) == true,
       turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       tracks_target: get(a, :tracks_target, false) == true,
       stands_through_phases: get(a, :stands_through_phases, false) == true,
       around_m: get(a, :around_m),
       actions: actions(get(a, :actions, [])),
+      at_most: get(a, :at_most),
       after_cast: after_cast(get(a, :after_cast)),
       label: get(a, :provenance)
     }
@@ -583,12 +659,22 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     %{
       creature: get(h, :creature),
       linger_ms: get(h, :linger_ms, 3_000),
+      own_reach: get(h, :own_reach, false) == true,
+      leaves: leaves(get(h, :leaves)),
       level: get(h, :level),
       faction: get(h, :faction),
       damage_scale: get(h, :damage_scale),
-      cast_at: if(to_string(get(h, :cast_at, "")) == "player", do: :player, else: :self)
+      cast_at: if(to_string(get(h, :cast_at, "")) == "player", do: :player, else: :self),
+      at: if(to_string(get(h, :at, "")) == "self", do: :self, else: :target),
+      moves: moves(get(h, :moves))
     }
   end
+
+  defp moves(nil), do: nil
+  defp moves(m), do: %{spell4_id: get(m, :spell4_id), metres: get(m, :metres), ms: get(m, :ms), behind_m: get(m, :behind_m, 0)}
+
+  defp leaves(nil), do: nil
+  defp leaves(l), do: %{spell4_id: get(l, :spell4_id), after_ms: get(l, :after_ms, 0), every_ms: get(l, :every_ms, 1_000)}
 
   defp enrage(nil), do: nil
   defp enrage(e), do: %{after_ms: get(e, :after_ms), actions: actions(get(e, :actions, []))}

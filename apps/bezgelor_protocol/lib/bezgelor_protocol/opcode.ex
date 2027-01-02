@@ -126,6 +126,9 @@ defmodule BezgelorProtocol.Opcode do
     # A unit's stealth state (unit id, 1 bit): the client's handler calls the unit's SetStealth
     # (see Packets.World.ServerUnitStealth).
     {:server_unit_stealth, 0x08F5, "ServerUnitStealth"},
+    # What is added to a unit's own value of a stat: the maximum of a player's interrupt armor
+    # (see Packets.World.ServerUnitStatBonus).
+    {:server_unit_stat_bonus, 0x093D, "ServerUnitStatBonus"},
     # A pet command button of a shown bar: the bar's slot and the button's index, two u32 (the
     # client's pack function 0x14007ec70 for both; the shortcut execution, 0x1405c9b90, sends
     # 0x068A for shortcut type 11 and 0x0073 for type 12). The names are ours.

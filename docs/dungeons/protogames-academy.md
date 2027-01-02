@@ -518,7 +518,7 @@ and `e2e/protogames_session_test.exs`.
 | Value | Chosen | Label |
 |---|---|---|
 | Boss health (normal) | 49,350 / 65,690 / 65,690 / 105,000 / 105,000 / 110,000 / 130,690 | reference (archived Jabbithole creature pages, level 10) |
-| Veteran health | 8 times normal | guess |
+| Veteran health | the client's creature formula: 1,200,000 / 1,750,000 / 1,396,641 / 1,396,641 / 1,396,641 / 1,620,000 / 2,000,000 | derived |
 | Boss damage scale (normal) | 0.08 | designed (GitHub #169) |
 | Interrupt armor of the cycles | 3 / 3 / 2 (Shielded 76103 / 76202 / 76301) | derived; 4 interrupts for Invulnotron: reference ([P0330]) |
 | Failed cycle | 60% (Invulnotron) or 70% of health, then death | guess |

@@ -120,7 +120,7 @@ Sources: the archived page axiom-96 lists the abilities (reference); the spells 
 
 | Boss | Abilities in the data | Cast over the wire | Before | Gap |
 |---|---|---|---|---|
-| Axiom (32326) | Exterminate 38727 and Missile Swarm 38625 (units on players), Liquefy 66400 | all three, the units, damage | no ability test anywhere | the kit is a reconstruction (Warbot spells under the archived names) |
+| Axiom (32326) | Exterminate 38726 (38727) and Missile Swarm 38589 (38625) (units on players), Liquefy 66400 | all three, the units, damage | no ability test anywhere | the kit is a reconstruction (Warbot spells under the archived names) |
 
 ## The Siege of Tempest Refuge (world 1233, level 30)
 
@@ -129,7 +129,7 @@ Sources: archived pages for health (reference); the "Galeras Adventure" Spell4 r
 
 | Boss | Abilities in the data (normal) | Cast over the wire | Zone test | Gap |
 |---|---|---|---|---|
-| Advanced Warbot (22244, Cybernetics Corps, division 57) | Rock 'Em Sock 'Em 38749; Exterminate 38573 and Missile Swarm 38625 (units on players). Bomb Threat 52989 is veteran-only ("Galeras Adventure Veteran") | all three, the units, damage; Bomb Threat not cast (as the data says) | yes (two abilities required) | none found |
+| Advanced Warbot (22244, Cybernetics Corps, division 57) | Rock 'Em Sock 'Em 38749; Exterminate 38572 (38573) and Missile Swarm 38589 (38625) (units on players). Bomb Threat 52989 is veteran-only ("Galeras Adventure Veteran") | all three, the units, damage; Bomb Threat not cast (as the data says) | yes (two abilities required) | none found |
 | The A-team (22172 to 22175, Jaeger Guard, division 65) | Tossing out the Heals 29377 (Medic), Pity Punt 29361 (Brute), Ice Storm 44449 (Frost, a unit on a player), One on the House 29408 (Reaper, a unit); when one falls the others rage (Enraged In Memoriam 52873) | the four, damage; after one is killed each client sees the rage cast on the three others | yes | the Frost's Ice Bolt and Stay Frosty are not waited for |
 | The other 22 (the Exile side's 13, the Dominion's Esper, Elementalist, Tank, Berserker, Stalker, Engineer, Spellslinger, Sonic) | in the data, every spell exists (zone test) | not run over the wire | yes, two abilities each, shortened timers | a division each, about a minute per boss to reach over the wire; left to the zone tests |
 

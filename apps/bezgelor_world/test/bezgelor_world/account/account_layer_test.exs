@@ -172,6 +172,54 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       assert {:reply_multi_world_encrypted, _encoded, %{}} = InventoryHandler.reply(packets, %{})
     end
 
+    test "a dye the account knows leaves the item in the bags", %{ctx: ctx, account: account} do
+      Unlocks.unlock(account.id, 101)
+      item = bag_item(ctx.character_id, 29004, 1)
+
+      assert {[%ServerGenericUnlockResult{result: :already_unlocked}], []} =
+               AccountHandler.use_dye_item(ctx, %{location: 1, bag_index: item.index})
+
+      assert Inventory.get_item(Inventory.load(ctx.character_id), 1, item.index).id == item.id
+      assert Repo.get(InventoryItem, item.id)
+    end
+
+    test "the dye and its item are saved together", %{ctx: ctx, account: account} do
+      item = bag_item(ctx.character_id, 29004, 1)
+      Bezgelor.Events.TestHelpers.subscribe([:dye_unlocked])
+      account_id = account.id
+      test = self()
+      id = make_ref()
+
+      # The item is gone when the use is saved.
+      :telemetry.attach(
+        id,
+        [:bezgelor_db, :repo, :query],
+        fn _, _, %{query: query}, _ ->
+          if self() == test and query =~ ~s(FROM "inventory_items") do
+            :telemetry.detach(id)
+            Repo.delete!(Repo.get!(InventoryItem, item.id))
+            send(test, :gone)
+          end
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(id) end)
+
+      {packets, effects} = AccountHandler.use_dye_item(ctx, %{location: 1, bag_index: item.index})
+      assert_received :gone
+      assert GenericUnlocks.list(account_id) == []
+      assert {packets, effects} == {[], []}
+      refute_received {:event, :dye_unlocked, %{account_id: ^account_id}}
+
+      other = bag_item(ctx.character_id, 29004, 1)
+
+      assert {[%ServerGenericUnlockAccount{entry_id: 101} | _], [:items_changed]} =
+               AccountHandler.use_dye_item(ctx, %{location: 1, bag_index: other.index})
+
+      assert_received {:event, :dye_unlocked, %{account_id: ^account_id, dye_id: 101}}
+    end
+
     test "known ramps are the unlocked entries' ramps (learnable ones only)", %{account: account} do
       Unlocks.unlock(account.id, 1)
       Unlocks.unlock(account.id, 3)

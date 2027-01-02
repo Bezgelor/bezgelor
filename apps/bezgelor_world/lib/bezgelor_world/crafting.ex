@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Crafting do
 
   Every craft is one **work order**, atomic in Postgres: in one transaction
   (the character's row locked, so two crafts of one character never
-  interleave) the materials (satchel first, then bags) and the catalyst are
+  interleave) the materials (satchel first, then bags, then the bank) and the catalyst are
   taken, the additives paid for, the output is created, and the inventory,
   satchel and credits are written; when anything fails (missing material,
   full bags, too few credits) nothing changes. XP, the events and the logs
@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Crafting do
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.Crafting.{Circuit, Grid, Materials, QuestMaterials}
@@ -106,7 +107,9 @@ defmodule BezgelorWorld.Crafting do
   now (`spend_at_start/3`, with the bag messages before the craft); a circuit
   craft's when it completes. While a paid craft runs, a start of the same
   recipe hands it back and takes nothing; another recipe is refused
-  (`:craft_in_progress`, designed).
+  (`:craft_in_progress`, designed). The materials it asks for are those the
+  character's talents leave (`per_craft/2`), as the client's own check and the
+  completion count them. What a refusal sends: `refused_start/2`.
   """
   @spec start(ctx(), map()) :: {:ok, [struct()]} | {:error, atom()}
   def start(%{character: %{id: cid}} = ctx, %{schematic_id: schematic_id} = request) do
@@ -123,7 +126,7 @@ defmodule BezgelorWorld.Crafting do
     with %{} <- schematic || {:error, :unknown_schematic},
          false <- Data.variant?(schematic) && {:error, :variant},
          :ok <- check(ctx, schematic, request.station_unit_id),
-         :ok <- materials_available(cid, Materials.needs(Data.materials(schematic), 1)),
+         :ok <- materials_available(cid, Materials.needs(per_craft(ctx, schematic), 1)),
          :ok <- catalyst_ok(cid, schematic, Map.get(request, :catalyst_item_id, 0)) do
       kind = if Data.coordinate?(schematic.tradeSkillId), do: :grid, else: :circuit
       ensure_discoveries(cid, schematic)
@@ -151,6 +154,37 @@ defmodule BezgelorWorld.Crafting do
       {:error, reason} -> refuse(ctx, schematic_id, reason)
     end
   end
+
+  @doc """
+  The reply to a refused start. The client begins the craft on its own side as it sends the
+  request (WildStar64 `0x1405a1970`, `0x1405e65f0`), with no crafting group for any socket, and
+  its circuit window fails on such a craft (Crafting.lua:770). So it always gets the craft the
+  server has: the one in progress, else none (an empty ServerCraftingCurrentCraft, as for an
+  abandon), and the reason as a chat line. (Designed.)
+  """
+  @spec refused_start(integer(), atom()) :: [struct()]
+  def refused_start(cid, reason) do
+    kept =
+      case resume(cid) do
+        [] -> [%P.ServerCraftingCurrentCraft{}]
+        running -> running
+      end
+
+    kept ++ [refused_start_line(reason)]
+  end
+
+  defp refused_start_line(:timeout), do: BezgelorWorld.Handler.InventoryHandler.still_saving()
+  defp refused_start_line(reason), do: ServerChat.system(refused_start_text(reason))
+
+  defp refused_start_text(:missing_materials), do: "You don't have all the materials for this."
+  defp refused_start_text(:missing_catalyst), do: "You don't have the catalyst for this."
+  defp refused_start_text(:no_station), do: "You need to be at a crafting station to make this."
+
+  defp refused_start_text(:craft_in_progress),
+    do: "Finish or abandon the item you are crafting first."
+
+  defp refused_start_text(:unknown_schematic), do: "You don't know this schematic."
+  defp refused_start_text(_reason), do: "This can't be crafted right now."
 
   # A grid craft is paid for now; a circuit craft still takes its materials when
   # it completes (unchanged).
@@ -193,14 +227,43 @@ defmodule BezgelorWorld.Crafting do
          :ok <- additive_allowed(schematic, additive, craft, Modifiers.extra_additives(mods, schematic.tradeSkillId)),
          :ok <- affordable(cid, additives_price([item_id | craft["additives"]])) do
       {x, y} = Grid.apply_additive({craft["x"], craft["y"]}, talent_additive(additive, mods, schematic.tradeSkillId), rand(ctx))
-      craft = %{craft | "x" => x, "y" => y, "additives" => craft["additives"] ++ [item_id]}
-      Db.put_current_craft(cid, craft)
-      Logger.debug("[Crafting] Character #{cid} added additive #{item_id}: cursor (#{Float.round(x, 2)}, #{Float.round(y, 2)})")
-      {:ok, [current_packet(craft)]}
+      changed = %{craft | "x" => x, "y" => y, "additives" => craft["additives"] ++ [item_id]}
+
+      case change_craft(cid, craft, changed) do
+        :ok ->
+          Logger.debug("[Crafting] Character #{cid} added additive #{item_id}: cursor (#{Float.round(x, 2)}, #{Float.round(y, 2)})")
+          {:ok, [current_packet(changed)]}
+
+        {:error, reason} ->
+          refuse(ctx, schematic.id, reason)
+      end
     else
       %{} -> refuse(ctx, 0, :not_a_grid_craft)
       {:error, reason} -> refuse(ctx, 0, reason)
     end
+  end
+
+  # The stored craft changes only while it is still `craft`: one that has been finished in the meantime
+  # must not be written back.
+  defp change_craft(cid, craft, changed) do
+    result =
+      Repo.transaction(fn ->
+        Db.lock_character!(cid)
+
+        case still_running(cid, craft) do
+          :ok -> Db.put_current_craft(cid, changed)
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+
+    with {:ok, :ok} <- result, do: :ok
+  end
+
+  # Under the character's lock: is `craft` still the one stored? (nil: a work order, which has none.)
+  defp still_running(_cid, nil), do: :ok
+
+  defp still_running(cid, craft) do
+    if Db.crafting_state(cid).current_craft == craft, do: :ok, else: {:error, :no_craft}
   end
 
   # The additive as the character's talents change it: its vector x potency
@@ -249,18 +312,11 @@ defmodule BezgelorWorld.Crafting do
          :ok <- check(ctx, base, request.station_unit_id || craft["station_unit_id"]) do
       with {:ok, plan} <- plan_completion(ctx, kind, base, craft, request) do
         order =
-          %{base: base, count: 1, kind: kind}
+          %{base: base, count: 1, kind: kind, craft: craft}
           |> Map.merge(plan)
           |> Map.merge(paid_order(craft))
 
-        case work_order(ctx, order) do
-          {:ok, packets} ->
-            Db.put_current_craft(cid, nil)
-            {:ok, packets}
-
-          error ->
-            error
-        end
+        work_order(ctx, order)
       else
         {:error, reason} -> refuse(ctx, schematic_id, reason)
       end
@@ -287,6 +343,7 @@ defmodule BezgelorWorld.Crafting do
      %{
        schematic: crafted,
        extras: catalyst_extra(craft["catalyst_item_id"]),
+       catalyst_item_id: craft["catalyst_item_id"] || 0,
        additives: used,
        credits: additives_price(used),
        finish: finish,
@@ -504,13 +561,14 @@ defmodule BezgelorWorld.Crafting do
   to the station...) without losing the materials; an unpaid one is forgotten, unless
   the player's earlier changes were still being saved: then nothing was decided, and
   the craft goes on with what it had. Full bags also get the client's inventory-full
-  error, the wait for the saving a chat line. (Designed.)
+  error; the wait for the saving, and what a circuit craft no longer finds when it
+  takes its materials, a chat line. (Designed.)
   """
   @spec refused_completion(integer(), non_neg_integer(), atom()) :: [struct()]
   def refused_completion(cid, schematic_id, reason) do
     finish = %P.ServerCraftingFinish{pass: false, schematic_id: schematic_id}
 
-    error = refusal_told(reason)
+    error = refusal_told(reason) ++ gone_told(reason)
 
     case Db.crafting_state(cid).current_craft do
       %{"paid" => true} = craft ->
@@ -529,7 +587,25 @@ defmodule BezgelorWorld.Crafting do
     do: [%BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: :item_inventory_full}]
 
   defp refusal_told(:timeout), do: [BezgelorWorld.Handler.InventoryHandler.still_saving()]
+
+  # The stack it was to take from changed at the same moment.
+  defp refusal_told(reason) when reason in [:stale_stack, :stale_item],
+    do: [
+      ServerChat.system(
+        "Your items changed while this was being made. Nothing was taken. Please try again."
+      )
+    ]
+
   defp refusal_told(_reason), do: []
+
+  # What a circuit craft was started with and no longer finds when it takes its materials.
+  defp gone_told(reason) when reason in [:missing_materials, :missing_catalyst],
+    do: [ServerChat.system(refused_start_text(reason) <> " Nothing was taken.")]
+
+  defp gone_told(:missing_power_core),
+    do: [ServerChat.system("You don't have the power core for this. Nothing was taken.")]
+
+  defp gone_told(_reason), do: []
 
   @doc """
   Is the schematic a work order (an auto-craft or runecrafting schematic, made by
@@ -577,8 +653,9 @@ defmodule BezgelorWorld.Crafting do
   # -- the work order ----------------------------------------------------------------
 
   # One atomic craft. `order`: schematic (what is made), base (whose materials),
-  # count, extras ([{item_id, n}] taken once), kind, finish (grid result info),
-  # credits (paid once: the additives bought, with their item ids in `additives`).
+  # count, extras ([{item_id, n}] taken once; `catalyst_item_id` the one of them that never comes from the bank), kind, finish (grid result info),
+  # credits (paid once: the additives bought, with their item ids in `additives`), craft (the stored craft it
+  # finishes: it goes in the same transaction as the item comes, so one craft is never finished twice).
   defp work_order(%{character: %{id: cid}} = ctx, order) do
     output_item = order.schematic.item2IdOutput
     ts = order.base.tradeSkillId
@@ -597,15 +674,16 @@ defmodule BezgelorWorld.Crafting do
         Db.lock_character!(cid)
         model = Inventory.load(cid)
         satchel = SupplySatchel.load(cid)
-        bags = Map.new(all_needs, fn {item, _} -> {item, Inventory.item_count(model, item)} end)
 
-        with {:ok, plan} <- Materials.plan(all_needs, bags, satchel, &SupplySatchel.material_id/1),
+        with :ok <- still_running(cid, order[:craft]),
+             {:ok, plan} <- plan(model, satchel, all_needs, Map.get(order, :catalyst_item_id, 0)),
              {:ok, satchel2} <- take_satchel(satchel, plan.satchel),
-             model = Enum.reduce(plan.bags, model, fn {item, n}, m -> Inventory.remove_count(m, item, n, :craft) end),
+             model = take_items(model, plan),
              {:ok, model} <- create_output(model, output_item, output_count, Map.get(order, :attrs, %{})),
              {:ok, currency_packets, balance} <- pay(cid, Map.get(order, :credits, 0)),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
+          if order[:craft], do: Db.put_current_craft(cid, nil)
           %{model: model, plan: plan, balance: balance, packets: currency_packets ++ packets ++ satchel_packets}
         else
           {:error, reason} -> Repo.rollback(reason)
@@ -629,7 +707,7 @@ defmodule BezgelorWorld.Crafting do
     mods = modifiers(ctx)
     ts = base.tradeSkillId
     item_type = Data.item_type(base.item2IdOutput)
-    per_craft = Modifiers.reduce_materials(Data.materials(base), mods, ts, item_type, &Data.item_type/1)
+    per_craft = per_craft(ctx, base)
 
     {needs, returned} =
       Enum.reduce(1..count, {[], []}, fn _, {needs, returned} ->
@@ -638,6 +716,17 @@ defmodule BezgelorWorld.Crafting do
       end)
 
     {Materials.needs(needs, 1), returned}
+  end
+
+  # The materials of one craft as the character's talents leave them (type 6).
+  defp per_craft(ctx, base) do
+    Modifiers.reduce_materials(
+      Data.materials(base),
+      modifiers(ctx),
+      base.tradeSkillId,
+      Data.item_type(base.item2IdOutput),
+      &Data.item_type/1
+    )
   end
 
   # A grid craft's materials and catalyst go when it starts: the client's texts
@@ -665,11 +754,11 @@ defmodule BezgelorWorld.Crafting do
         Db.lock_character!(cid)
         model = Inventory.load(cid)
         satchel = SupplySatchel.load(cid)
-        bags = Map.new(all_needs, fn {item, _} -> {item, Inventory.item_count(model, item)} end)
 
-        with {:ok, plan} <- Materials.plan(all_needs, bags, satchel, &SupplySatchel.material_id/1),
+        with :ok <- none_paid(cid),
+             {:ok, plan} <- plan(model, satchel, all_needs, craft["catalyst_item_id"] || 0),
              {:ok, satchel2} <- take_satchel(satchel, plan.satchel),
-             model = Enum.reduce(plan.bags, model, fn {item, n}, m -> Inventory.remove_count(m, item, n, :craft) end),
+             model = take_items(model, plan),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
           :ok = Db.put_current_craft(cid, craft)
@@ -688,6 +777,11 @@ defmodule BezgelorWorld.Crafting do
       {:error, reason} ->
         {:error, normalise(reason)}
     end
+  end
+
+  # `start/2` looked before the lock: a craft paid for since then is not written over.
+  defp none_paid(cid) do
+    if match?(%{"paid" => true}, Db.crafting_state(cid).current_craft), do: {:error, :craft_in_progress}, else: :ok
   end
 
   defp after_commit(%{character: %{id: cid}} = ctx, order, model, plan, packets, output_item, output_count, needs) do
@@ -841,15 +935,37 @@ defmodule BezgelorWorld.Crafting do
     end
   end
 
-  defp materials_available(cid, needs) do
-    model = Inventory.load(cid)
-    satchel = SupplySatchel.load(cid)
-    bags = Map.new(needs, fn {item, _} -> {item, Inventory.item_count(model, item)} end)
-
-    case Materials.plan(needs, bags, satchel, &SupplySatchel.material_id/1) do
+  defp materials_available(cid, needs, catalyst_item_id \\ 0) do
+    case plan(Inventory.load(cid), SupplySatchel.load(cid), needs, catalyst_item_id) do
       {:ok, _} -> :ok
       {:error, {:missing, _, _}} -> {:error, :missing_materials}
     end
+  end
+
+  # Where the needed items come from: the supply satchel, the bags, the bank. The client counts a material and a power
+  # core in all three (WildStar64 `0x1405a1970`, `0x14059c630`: item locations 0x406), and offers the craft from anywhere;
+  # a catalyst it counts in the bags and the satchel alone, so `catalyst_item_id` is not taken from the bank.
+  defp plan(model, satchel, needs, catalyst_item_id) do
+    bags = for {item, _} <- needs, into: %{}, do: {item, Inventory.item_count(model, item)}
+
+    bank =
+      for {item, _} <- needs,
+          item != catalyst_item_id,
+          into: %{},
+          do: {item, Inventory.bank_count(model, item)}
+
+    Materials.plan(needs, bags, satchel, &SupplySatchel.material_id/1, bank)
+  end
+
+  defp take_items(model, plan) do
+    model =
+      Enum.reduce(plan.bags, model, fn {item, n}, m ->
+        Inventory.remove_count(m, item, n, :craft)
+      end)
+
+    Enum.reduce(plan.bank, model, fn {item, n}, m ->
+      Inventory.remove_from_bank(m, item, n, :craft)
+    end)
   end
 
   defp catalyst_ok(_cid, _schematic, 0), do: :ok
@@ -857,7 +973,7 @@ defmodule BezgelorWorld.Crafting do
   defp catalyst_ok(cid, _schematic, item_id) do
     cond do
       Data.catalyst_for_item(item_id) == nil -> {:error, :not_a_catalyst}
-      materials_available(cid, [{item_id, 1}]) != :ok -> {:error, :missing_catalyst}
+      materials_available(cid, [{item_id, 1}], item_id) != :ok -> {:error, :missing_catalyst}
       true -> :ok
     end
   end

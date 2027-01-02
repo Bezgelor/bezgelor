@@ -82,17 +82,30 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
       assert {:error, :done} = ScientistPlan.datacube_plan(m, 20, Knowledge.spawns(51))
     end
 
-    test "mission 3103 needs 31 cubes but only 23 have a creature that spawns in the world: a gap" do
-      assert {:error, {:unreached, 23, 31}} = ScientistPlan.datacube_plan(mission(3103), 0, Knowledge.spawns(51))
+    test "Whitevale has 23 reachable datacubes per faction, 16 of them shared" do
+      m = mission(3103)
+      spawns = Knowledge.spawns(51)
+      assert {:ok, %{needed: 23, left: 23, holders: exile}} = ScientistPlan.datacube_plan(m, 0, spawns, 167)
+      assert {:ok, %{needed: 23, left: 23, holders: dominion}} = ScientistPlan.datacube_plan(m, 0, spawns, 166)
+
+      shared = Enum.to_list(105..110) ++ Enum.to_list(175..184)
+      assert Enum.sort(Map.keys(exile)) == Enum.to_list(7..13) ++ shared
+      assert Enum.sort(Map.keys(dominion)) == [59, 60, 62, 63, 64, 65, 66] ++ shared
+      assert {:ok, %{needed: 30, left: 30}} = ScientistPlan.datacube_plan(m, 0, spawns)
     end
 
     test "in another world nothing is reachable" do
       assert {:error, {:unreached, 0, 20}} = ScientistPlan.datacube_plan(mission(2167), 0, Knowledge.spawns(22))
     end
 
-    test "the gap is worded for the report" do
-      assert ScientistPlan.describe_gap(3103, {:unreached, 23, 31}) =~ "31 datacube(s)"
-      assert ScientistPlan.describe_gap(3103, {:unreached, 23, 31}) =~ "only 23"
+    test "a missing Dominion holder leaves a reportable gap only for Dominion" do
+      # Creature 23250 is the only holder of cube 59.
+      spawns = Map.delete(Knowledge.spawns(51), 23_250)
+      assert {:ok, %{needed: 23}} = ScientistPlan.datacube_plan(mission(3103), 0, spawns, 167)
+      assert {:error, {:unreached, 22, 23} = gap} = ScientistPlan.datacube_plan(mission(3103), 0, spawns, 166)
+      text = ScientistPlan.describe_gap(3103, gap)
+      assert text =~ "23 datacube(s)"
+      assert text =~ "only 22"
     end
   end
 

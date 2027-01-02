@@ -53,18 +53,26 @@ defmodule BezgelorWorld.Zone.Loot do
   ## Personal loot
 
   Beside its party's loot, a kill can give each player items of their own
-  (`Loot.Roller.personal/2`; no creature has any yet). The party sees them and is
+  (`Loot.Roller.own/3`: a boss of a veteran dungeon, in place of world gear;
+  `Loot.Roller.personal/2`: any creature of the config, none so far). The party sees them and is
   told who took them, but only their owner can take them, whatever the group's
   loot rules: they are never rolled, never open to the others and not tradable
   to the group. In an instance every member of the party's group who is in it
-  gets theirs, dead or far off too; who cannot get to theirs has it at once.
+  gets theirs, dead or far off too; who cannot get to theirs has it at once, and so
+  has everyone where the group is moved on too soon (`DungeonLoot.at_once?/2`). A
+  dungeon boss's item is for those of them who took part in its fight
+  (`CreatureCombat.shared_fight?/2`), and by mail for who did and is not in the zone.
   """
 
   alias BezgelorCore.{AI, Entity, EntityId}
+  alias BezgelorData.{DungeonLoot, RandomStats, ScaledItems}
+  alias BezgelorDb.ItemNumber
   alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
 
   alias BezgelorProtocol.Packets.World.{
     LootItem,
+    NetworkItem,
     ServerChannelUpdateLoot,
     ServerCombatReward,
     ServerEntityCreate,
@@ -78,19 +86,21 @@ defmodule BezgelorWorld.Zone.Loot do
     ServerLootRemove,
     ServerLootRoll,
     ServerLootWinner,
+    ServerUnitAware,
     ServerUnitTagOwner
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Guild.Manager, as: Guilds
-  alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PendingSaves}
+  alias BezgelorWorld.Loot.{BossBagDelivery, Config, DropLog, Place, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PendingSaves, PublicEvents, Stored}
 
   require Logger
 
   @currency_credits 1
 
-  defstruct drops: %{}, tags: %{}, round_robin: %{}
+  # (`paid`: the fights of several bosses that have given their personal items, `gives_own/2`)
+  defstruct drops: %{}, tags: %{}, round_robin: %{}, paid: MapSet.new()
 
   @type t :: %__MODULE__{}
 
@@ -115,7 +125,7 @@ defmodule BezgelorWorld.Zone.Loot do
          %{character: %{id: cid}} <- state.player_info[attacker_guid] do
       group_id = Groups.group_id(cid) || 0
       tag = {attacker_guid, group_id}
-      announce_aware(creature_guid, attacker_guid)
+      announce_aware(state, creature_guid, attacker_guid)
       state = set_creature_tag(state, creature_guid, tag)
       :telemetry.execute([:bezgelor, :loot, :tag], %{count: 1}, %{zone_id: state.zone_id})
       Logger.debug("[Loot] #{creature_guid} tagged by #{attacker_guid} (group #{group_id})")
@@ -129,13 +139,20 @@ defmodule BezgelorWorld.Zone.Loot do
   # effects the client plays from its birth on (the arrow over Vicious Vlogg's ship, 6181).
   defp undying?(state, guid), do: match?(%{spawn_def: %{undying: true}}, Map.get(state.zone_creatures.creatures, guid))
 
-  # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures
-  # show (ServerUnitAware).
-  defp announce_aware(creature_guid, attacker_guid) do
-    data = encode(%BezgelorProtocol.Packets.World.ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
+  # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures show
+  # (ServerUnitAware). Not for a unit that never fights (`Creatures.fights?/1`: a hit does not put it in combat), which
+  # notices nobody: the client then draws the unit's effects for having noticed somebody (Creature2Action) in place of
+  # those it appeared with. An Osun Ore Deposit or a Kel Ulgar War Drum is such an effect on an invisible model, has none
+  # for noticing, and would be there unseen.
+  defp announce_aware(state, creature_guid, attacker_guid) do
+    creature = state.zone_creatures.creatures[creature_guid]
 
-    for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
-        do: Connection.send_packet(pid, :server_unit_aware, data)
+    if creature && Creatures.fights?(creature) do
+      data = encode(%ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
+
+      for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
+          do: Connection.send_packet(pid, :server_unit_aware, data)
+    end
 
     :ok
   end
@@ -252,7 +269,10 @@ defmodule BezgelorWorld.Zone.Loot do
 
     if (Profile.lootable?(profile) or BezgelorData.Loot.path_resource_drops(creature_id) != []) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
-      Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config))
+      {{fighters, away}, state} = gives_own(state, profile, creature.guid)
+      state = Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config, fighters))
+      own_by_mail(state, in_group(away, parties), profile, creature)
+      state
     else
       state
     end
@@ -312,8 +332,90 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp placed(nil, _state), do: nil
 
-  defp placed(profile, state),
-    do: %{profile | place: Place.of_kill(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]), profile)}
+  defp placed(%Profile{creature_id: id} = profile, state) do
+    world = Map.get(state, :zone_id)
+
+    %{
+      profile
+      | place: Place.of_kill(world, get_in(state, [:zone_data, :instance]), profile),
+        dungeon: if(DungeonLoot.boss?(world, id), do: world)
+    }
+  end
+
+  # The players this death gives an item of the dungeon's own (`Roller.own/3`): who took part in the fight, `{unit ids of
+  # those in the zone, character ids of those who are not}`. Bosses fought together pay once between them: with the last of
+  # them to die.
+  defp gives_own(state, %Profile{dungeon: nil}, _guid), do: {{[], []}, state}
+
+  defp gives_own(state, %Profile{dungeon: world, creature_id: id}, guid) do
+    l = loot(state)
+
+    case DungeonLoot.fight(world, id) do
+      [_alone] ->
+        {fighters(state, [state.zone_creatures.creatures[guid]]), state}
+
+      fight ->
+        if MapSet.member?(l.paid, fight) or Enum.any?(fight, &standing?(state, &1)),
+          do: {{[], []}, state},
+          else: {fighters(state, units_of(state, fight)), put_loot(state, %{l | paid: MapSet.put(l.paid, fight)})}
+    end
+  end
+
+  # Who took part in the fight with these bosses, dead or alive, in the zone or not: as for a world boss's reward, the
+  # Taunt besides, and as there one character of an account.
+  defp fighters(state, dead) do
+    part? = fn guid -> Enum.any?(dead, &CreatureCombat.shared_fight?(&1, guid)) end
+    fought = PublicEvents.one_of_each_account(state, PublicEvents.fighters(state, part?))
+    {here, away} = Enum.split_with(fought, fn {_cid, guid} -> is_map_key(state.player_info, guid) end)
+    {Enum.map(here, &elem(&1, 1)), Enum.map(away, &elem(&1, 0))}
+  end
+
+  defp units_of(state, creature_ids) do
+    units = Creatures.units_by_creature(state.zone_creatures)
+    for id <- creature_ids, {guid, _} <- Map.get(units, id, %{}), do: state.zone_creatures.creatures[guid]
+  end
+
+  # Of the characters `away` those who are still in a group that loots here.
+  defp in_group([], _parties), do: []
+
+  defp in_group(away, parties) do
+    members = for party <- parties, guid <- party.members, cid <- Groups.members(character_id(guid)), into: MapSet.new(), do: cid
+    away |> Enum.filter(&(&1 in members)) |> Enum.sort()
+  end
+
+  # A dungeon boss's item for who took part and is not in the zone when it falls: drawn and written by the character's
+  # writer. (Nothing of the zone's state goes into the function: it is kept in a table until then.)
+  defp own_by_mail(state, away, profile, creature) do
+    name = creature.name || profile.name || "Boss"
+    kill = %{name: name, dungeon: {state.zone_id, state.instance_id}}
+
+    for {cid, i} <- Enum.with_index(away) do
+      send_own(cid, kill, fn character ->
+        Roller.own(profile, Roller.looter(character), Seed.rand({:own_away, profile.creature_id, i}))
+      end)
+    end
+  end
+
+  # (what the others have got stands, whatever happens here)
+  defp send_own(cid, kill, reward) do
+    BossBagDelivery.to_absent(cid, kill, reward)
+  rescue
+    error -> own_not_sent(cid, kill, error)
+  catch
+    :exit, reason -> own_not_sent(cid, kill, reason)
+  end
+
+  defp own_not_sent(cid, kill, reason) do
+    Logger.error("[Loot] The item of #{kill.name} for character #{cid} was not sent: #{inspect(reason, limit: 8)}", character_id: cid)
+  end
+
+  # (the one that has just died is dead already)
+  defp standing?(state, creature_id) do
+    state.zone_creatures
+    |> Creatures.units_by_creature()
+    |> Map.get(creature_id, %{})
+    |> Enum.any?(fn {guid, _} -> Creatures.targetable?(state.zone_creatures, guid) end)
+  end
 
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
@@ -456,8 +558,8 @@ defmodule BezgelorWorld.Zone.Loot do
     * **FirstTagger** (1, the default, shown as "Free for All"), or no group:
       the harvester alone;
     * **RoundRobin** (0): the group members near the node take the drops in
-      turn, one drop each as the counter runs (a drop belongs to its turn's
-      member for `round_robin_ffa_after_ms`, then anyone in the party).
+      turn, one drop each (a drop belongs to its turn's member for
+      `round_robin_ffa_after_ms`, then anyone in the party).
 
   Picking one up puts a supply satchel material in the satchel when it has room.
   """
@@ -630,26 +732,33 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp looter(state, guid), do: Roller.looter(%{class: char_field(state, guid, :class), faction_id: char_field(state, guid, :faction_id)})
 
-  defp drop_for_party(state, party, profile, creature, config) do
+  defp drop_for_party(state, party, profile, creature, config, fighters) do
     classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
     state = place_drops(state, party, drops, creature, config, profile)
 
-    case Roller.personal(profile, config) do
-      [] -> state
-      own -> drop_personal(state, personal_party(state, party), own, profile, creature, config)
+    case {Roller.personal(profile, config), fighters} do
+      {[], []} -> state
+      {listed, _} -> drop_personal(state, personal_party(state, party), listed, profile, creature, config, fighters)
     end
   end
 
   # Each member's own drops, on the ground for the whole party. A member who cannot get to them where they lie
-  # (`can_fetch?/5`, as for a quest's items) has them at once.
-  defp drop_personal(state, party, drops, profile, creature, config) do
+  # (`can_fetch?/5`, as for a quest's items) has them at once, and so has everyone in a room the group is moved from too
+  # soon. `listed` is the same for all; a dungeon boss's item, for the `fighters` among them, is each one's own draw.
+  defp drop_personal(state, party, listed, profile, creature, config, fighters) do
     place = resting_place(creature, state, party.members, config)
+    moved_on? = fighters != [] and DungeonLoot.at_once?(profile.dungeon, profile.creature_id)
 
-    Enum.reduce(party.members, state, fn guid, state ->
+    party.members
+    |> Enum.with_index()
+    |> Enum.reduce(state, fn {guid, i}, state ->
+      rand = Seed.rand({:own, profile.creature_id, i})
+      drops = if guid in fighters, do: listed ++ Roller.own(profile, looter(state, guid), rand), else: listed
+
       config =
-        if can_fetch?(state, guid, creature, place, config),
+        if not moved_on? and can_fetch?(state, guid, creature, place, config),
           do: config,
           else: Map.put(config, :pinatas, false)
 
@@ -677,16 +786,18 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp place_drops(state, party, drops, creature, config, profile, rule_override \\ nil) do
     now = now()
+    drops = Enum.map(drops, &with_number(&1, creature.creature_id))
 
     {entries, rr} =
-      Enum.map_reduce(drops, Map.get(loot(state).round_robin, party.group_id, 0), fn drop, rr ->
-        rule = rule_override || Rules.rule_for(if(drop.kind == :cash, do: :cash, else: drop.quality), party.settings)
+      Enum.map_reduce(drops, Map.get(loot(state).round_robin, party.group_id, []), fn drop, rr ->
+        rule = rule_override || drop_rule(drop, party.settings)
         master = leader_guid(party)
 
         {rule_state, rr} =
           Rules.open(rule, party.members, %{
             now: now,
             round_robin: rr,
+            rand: Seed.rand({:turn, creature.creature_id}),
             round_robin_ffa_after_ms: config.round_robin_ffa_after_ms,
             roll_time_ms: config.roll_time_ms,
             master_ffa_after_ms: config.master_ffa_after_ms,
@@ -754,14 +865,51 @@ defmodule BezgelorWorld.Zone.Loot do
     state
   end
 
+  # An item with random stats gets its number when it drops: the loot window and the Need or Greed window show the stats
+  # it has in the bags, or in the mail when those are full.
+  defp with_number(%{kind: :item, item_id: item_id} = drop, creature_id) do
+    if Seed.seed() != nil and RandomStats.random?(item_id) do
+      # (a test build with a fixed loot seed)
+      draw = Seed.rand({:stats, creature_id, item_id})
+      Map.put(drop, :random_seed, trunc(draw.() * ItemNumber.seeds()))
+    else
+      RandomStats.new_item(item_id, drop)
+    end
+  end
+
+  defp with_number(drop, _creature_id), do: drop
+
+  # What a dropped item has beside its id and count, as its row in the bags will have it (`attrs`: the level of a copy
+  # that has its own).
+  defp drop_state(drop), do: drop |> Map.get(:attrs, %{}) |> Map.merge(Map.take(drop, [:random_seed]))
+
+  # The bytes of a drop's stats in the loot messages, as in its item message.
+  defp circuit_data(%{kind: :item, item_id: item_id} = drop) do
+    %{item_id: item_id, circuit: nil, runes: nil}
+    |> Map.merge(drop_state(drop))
+    |> NetworkItem.state_fields()
+    |> Map.get(:random_circuit_data, 0)
+  end
+
+  defp circuit_data(_drop), do: 0
+
   # Pinatas off (`BezgelorWorld.Loot.Settings.pinatas?/0`): no pinata unit and
-  # no loot notify; each drop goes straight to a party member, in turn by drop
-  # (credits are still split between the members near the corpse), a personal one to its owner.
+  # no loot notify; each drop goes straight to a party member, the one whose
+  # turn it is (round robin) or in turn by drop (credits are still split
+  # between the members near the corpse), a personal one to its owner.
   defp hand_over(state, entries) do
     entries
     |> Enum.with_index()
     |> Enum.reduce(state, fn {entry, i}, state ->
-      recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
+      recipient =
+        cond do
+          entry.owned_by -> entry.owned_by
+          entry.rule == :round_robin -> entry.can_loot |> MapSet.to_list() |> hd()
+          true -> Enum.at(entry.members, rem(i, length(entry.members)))
+        end
+
+      # (Theirs alone when it has to lie on the ground after all.)
+      entry = %{entry | state: :open, can_loot: MapSet.new([recipient])}
 
       hand_over(state, entry, recipient)
     end)
@@ -781,6 +929,10 @@ defmodule BezgelorWorld.Zone.Loot do
           })
 
           state
+
+        # The bags or the mail are out of reach (`Zone.Stored`): it lies on the ground after all, theirs alone.
+        {:error, :unavailable, left} ->
+          state |> put_drop(put_in(entry.drop.count, left)) |> refuse(recipient, :direct, :unavailable)
 
         {:error, reason, _left} ->
           refuse(state, recipient, :direct, reason)
@@ -842,6 +994,14 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp leader_guid(%{settings: %{leader: leader}}) when is_integer(leader), do: EntityId.player(leader)
   defp leader_guid(_party), do: nil
+
+  # The rule a drop is given by. A Settler's hub resource waits for no turn: only a Settler has a use for it.
+  defp drop_rule(%{kind: :cash}, settings), do: Rules.rule_for(:cash, settings)
+
+  defp drop_rule(%{quality: quality} = drop, settings) do
+    rule = Rules.rule_for(quality, settings)
+    if rule == :round_robin and Map.get(drop, :source) == :path_resource, do: :ffa, else: rule
+  end
 
   # The pinatas appear for the `viewers` within view range of them, as any
   # unit does (BezgelorProtocol.CreatureView): one EntityCreate per drop (the
@@ -918,7 +1078,15 @@ defmodule BezgelorWorld.Zone.Loot do
     })
   end
 
-  # The LootItem `viewer` is told about.
+  # The level of a copy that has its own, as the item message carries it, in the loot messages' ItemQuality2 field: the
+  # client's loot window shows it (tried in game, 2026-12-29).
+  defp packed_level(%{attrs: attrs}), do: ScaledItems.pack(attrs)
+  defp packed_level(_drop), do: 0
+
+  # The LootItem `viewer` is told about. While a drop is another member's in turn, `viewer` is told
+  # the amount 0: the client offers its "Loot" prompt, cursor and click by the amount and not by
+  # CanLoot, and the click would be refused (docs/research/2026-10-11-loot.md, "Group rules").
+  # to_ffa/2 tells the amount when the time is up.
   defp loot_item(entry, viewer) do
     {type, item_id} = {wire_type(entry.drop), wire_item_id(entry.drop)}
 
@@ -928,8 +1096,9 @@ defmodule BezgelorWorld.Zone.Loot do
       loot_unit_id: entry.id,
       type: type,
       item_id: item_id,
-      amount: entry.drop.count,
+      amount: if(waits_for_turn?(entry, viewer), do: 0, else: entry.drop.count),
       can_loot: entry.state == :open and MapSet.member?(entry.can_loot, viewer),
+      item_quality2_id: packed_level(entry.drop),
       # (Not again for a member who has rolled: a fresh notify would reopen its popup.)
       requires_roll:
         rolling? and MapSet.member?(Map.get(entry, :rollers, MapSet.new()), viewer) and
@@ -937,9 +1106,16 @@ defmodule BezgelorWorld.Zone.Loot do
       only_master_lootable: entry.state == :master,
       explosion: false,
       roll_time: if(rolling?, do: max(entry.roll_deadline - now(), 0), else: 0),
+      random_circuit_data: circuit_data(entry.drop),
       master_list: if(entry.state == :master, do: Enum.map(entry.members, &identity/1), else: [])
     }
   end
+
+  # Whether a drop is another member's in turn (round robin) and not yet `guid`'s to take.
+  defp waits_for_turn?(entry, guid),
+    do:
+      entry.rule == :round_robin and entry.state == :open and
+        not MapSet.member?(entry.can_loot, guid)
 
   defp identity(guid), do: {BezgelorCore.Realm.id(), character_id(guid)}
 
@@ -959,7 +1135,7 @@ defmodule BezgelorWorld.Zone.Loot do
     config = Config.get()
 
     case check_take(state, guid, loot_id, config) do
-      {:ok, entry} -> grant(state, entry, guid, :pickup)
+      {:ok, entry} -> state |> grant(entry, guid, :pickup) |> tap(&tell_left(&1, guid, [entry]))
       {:error, reason} -> refuse(state, guid, :loot_item, reason)
     end
   end
@@ -974,13 +1150,14 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Enum.reduce({state, []}, fn entry, {state, taken} ->
       case check_take(state, guid, entry.id, config, :vacuum) do
         {:ok, entry} ->
-          {grant(state, entry, guid, :vacuum), [entry.drop | taken]}
+          {grant(state, entry, guid, :vacuum), [entry | taken]}
 
         {:error, reason} ->
           Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
           {state, taken}
       end
     end)
+    |> tap(fn {state, taken} -> tell_left(state, guid, taken) end)
     |> vacuumed_progress(guid)
   end
 
@@ -1038,12 +1215,19 @@ defmodule BezgelorWorld.Zone.Loot do
   # each update it gets, three seconds each, and a recording of "Xenophobia" (8040) shows one, "(30%)", for the samples
   # of three kills taken together (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932).
   defp vacuumed_progress({state, taken}, guid) do
-    taken = for %{kind: :virtual} = drop <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
+    taken = for %{drop: %{kind: :virtual} = drop} <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
     pieces = Enum.group_by(taken, &elem(&1, 0), &elem(&1, 1))
 
     for {{virtual_id, source} = item, _} <- Enum.uniq_by(taken, &elem(&1, 0)), reduce: state do
       state -> BezgelorWorld.Zone.Instance.virtual_looted(state, guid, virtual_id, Enum.sum(pieces[item]), source)
     end
+  end
+
+  # What `guid` could take and is still there could not be given (`Zone.Stored`): said once, however many it is.
+  defp tell_left(state, guid, entries) do
+    with true <- Enum.any?(entries, &drop?(state, &1.id)),
+         %{connection: conn} <- state.player_info[guid],
+         do: send_packet(conn, ServerChat.system("You cannot loot this right now. Try again in a moment."))
   end
 
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
@@ -1103,7 +1287,8 @@ defmodule BezgelorWorld.Zone.Loot do
   # Granting
   # ---------------------------------------------------------------------------
 
-  # Give a drop to `recipient` and remove its pinata.
+  # Give a drop to `recipient` and remove its pinata. One that could not be given stays (`Zone.Stored`: the database did
+  # not answer).
   # (A recipient with a save under way gets it right after: `Zone.PendingSaves`. The drop stays until then, `tick_drop/3`.)
   defp grant(state, entry, recipient, how) do
     if PendingSaves.saving?(state, recipient) do
@@ -1130,7 +1315,9 @@ defmodule BezgelorWorld.Zone.Loot do
           item_id: wire_item_id(entry.drop),
           amount: entry.drop.count,
           looter_unit_id: recipient,
-          type: wire_type(entry.drop)
+          type: wire_type(entry.drop),
+          random_circuit_data: circuit_data(entry.drop),
+          item_quality2_id: packed_level(entry.drop)
         }
 
         broadcast(state, entry.members -- [recipient], notification)
@@ -1210,8 +1397,13 @@ defmodule BezgelorWorld.Zone.Loot do
   defp deliver(state, %{drop: %{kind: :item, item_id: item_id, count: count, quality: _q}} = entry, recipient, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[recipient] do
       # Crafting materials go to the supply satchel while it has room (retail:
-      # gathering and looting fill the satchel); the rest to the bags.
-      {left, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
+      # gathering and looting fill the satchel); the rest to the bags, and all of it when the satchel cannot be read.
+      {left, satchel_packets} =
+        case Stored.read("supply satchel", cid, fn -> to_satchel(cid, item_id, count, Map.get(entry.drop, :source)) end) do
+          {:ok, {_left, _packets} = taken} -> taken
+          {:error, :unavailable} -> {count, []}
+        end
+
       Enum.each(satchel_packets, &send_packet(conn, &1))
 
       case to_bags(state, entry, recipient, left) do
@@ -1229,6 +1421,8 @@ defmodule BezgelorWorld.Zone.Loot do
           {:error, reason, left}
       end
     else
+      # (who has left since the roll gets what it won by mail)
+      _ when how == :roll -> won_by_mail(state, entry, recipient)
       _ -> {:error, :not_here}
     end
   end
@@ -1236,26 +1430,25 @@ defmodule BezgelorWorld.Zone.Loot do
   # What the satchel left of a drop goes to the bags, or by mail when they are full.
   defp to_bags(_state, _entry, _recipient, 0), do: :ok
 
-  defp to_bags(state, %{drop: %{item_id: item_id} = drop} = entry, recipient, left) do
+  defp to_bags(state, %{drop: drop} = entry, recipient, left) do
     %{character: %{id: cid} = character, connection: conn} = state.player_info[recipient]
     reason = if Map.get(drop, :source) == :harvest, do: :harvest, else: :loot
 
-    with {:ok, packets} <- bags_or_mail(character, item_id, left, reason) do
+    with {:ok, packets} <- bags_or_mail(character, drop, left, reason) do
       Enum.each(packets, &send_packet(conn, &1))
       open_trade_windows(state, entry, {recipient, cid}, packets, conn)
       :ok
     end
   end
 
-  defp bags_or_mail(character, item_id, count, reason) do
-    case BezgelorWorld.Inventory.add_loot(character.id, item_id, count, reason) do
+  defp bags_or_mail(character, %{item_id: item_id} = drop, count, reason) do
+    case add_to_bags(character.id, item_id, count, reason, drop_state(drop)) do
       {:ok, packets} -> {:ok, packets}
-      {:error, :item_inventory_full} -> overflow(character, item_id, count)
+      {:error, :item_inventory_full} -> overflow(character, drop, count)
+      # The database is away: the drop stays, and so does the zone.
+      {:error, :unavailable} -> {:error, :unavailable}
       error -> {:error, {:inventory, error}}
     end
-  rescue
-    # The database is away: the drop stays, and so does the zone.
-    error in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, {:inventory, Exception.message(error)}}
   end
 
   # A bind-on-pickup item looted in a group stays tradable to the other members
@@ -1293,6 +1486,24 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp open_trade_windows(_state, _entry, _recipient, _packets, _conn), do: :ok
 
+  @doc """
+  `Inventory.add_loot/6` for a zone (`Zone.Stored`): `{:error, :unavailable}` when the bags, or the ids for new items,
+  could not be read. Nothing was given then.
+  """
+  @spec add_to_bags(integer(), pos_integer(), pos_integer(), atom(), map(), keyword()) ::
+          {:ok, [struct()]} | {:error, term()}
+  def add_to_bags(cid, item_id, count, reason, state \\ %{}, opts \\ []) do
+    add = fn ->
+      case BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason, state, opts) do
+        # (It answers this one itself.)
+        {:error, {:reserve_ids, message}} -> raise DBConnection.ConnectionError, message
+        result -> result
+      end
+    end
+
+    with {:ok, result} <- Stored.read("bags", cid, add), do: result
+  end
+
   # Put what fits of a material in the satchel: `{left_for_bags, packets}`. Under the lock of a vendor's exchange
   # (`Inventory.with_write_lock/2`), which takes from the satchel too: the amount saved here is an absolute one.
   defp to_satchel(cid, item_id, count, source) do
@@ -1318,16 +1529,15 @@ defmodule BezgelorWorld.Zone.Loot do
         BezgelorWorld.EconomyEvents.items(cid, [{item_id, added}], if(source == :harvest, do: :harvest, else: :loot))
         {rest, packets}
     end
-  rescue
-    error ->
-      Logger.warning("[Loot] Satchel for #{cid} failed: #{Exception.message(error)}")
-      {count, []}
   end
 
   # Bags full: the item comes by mail.
-  defp overflow(character, item_id, count) do
-    case BezgelorWorld.Mail.send_loot(character.id, item_id, count) do
-      {:ok, _mail} ->
+  defp overflow(character, %{item_id: item_id} = drop, count) do
+    # (It reads the character first, and answers an error of the write itself.)
+    send = fn -> BezgelorWorld.Mail.send_loot(character.id, item_id, count, drop_state(drop)) end
+
+    case Stored.read("mail", character.id, send) do
+      {:ok, {:ok, _mail}} ->
         Logger.info("[Loot] #{character.name}'s bags are full: item #{item_id} x#{count} sent by mail",
           character_id: character.id
         )
@@ -1336,9 +1546,29 @@ defmodule BezgelorWorld.Zone.Loot do
         # Counted (item.acquired, source loot) when the mail is taken (Mail.take_attachment).
         :mailed
 
+      {:ok, {:error, reason}} ->
+        {:error, {:mail, reason}}
+
+      {:error, :unavailable} ->
+        {:error, :unavailable}
+    end
+  end
+
+  # The winner of a roll is not here any more: the item comes by mail.
+  defp won_by_mail(state, %{drop: %{item_id: item_id, count: count} = drop} = entry, recipient) do
+    cid = character_id(recipient)
+
+    case BezgelorWorld.Mail.send_won(cid, item_id, count, drop_state(drop)) do
+      {:ok, _mail} ->
+        log_item(state, %{id: cid, name: nil}, entry, {:mail, :roll})
+        {:ok, state}
+
       {:error, reason} ->
         {:error, {:mail, reason}}
     end
+  rescue
+    # The database is away: the drop stays, and so does the zone.
+    error in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, {:mail, Exception.message(error)}}
   end
 
   defp give_credits(state, _guid, 0, _entry, _how), do: state
@@ -1488,13 +1718,22 @@ defmodule BezgelorWorld.Zone.Loot do
     })
   end
 
-  # The drop becomes free for all in its party.
-  defp to_ffa(state, entry) do
-    entry = %{entry | state: :open, can_loot: MapSet.new(entry.members), ffa_at: nil, master: nil}
+  # The drop becomes free for all in its party, and stays long enough for them to take it, however long it was held.
+  defp to_ffa(state, entry, now \\ now()) do
+    entry = %{
+      entry
+      | state: :open,
+        can_loot: MapSet.new(entry.members),
+        ffa_at: nil,
+        master: nil,
+        expires_at: max(entry.expires_at, now + Config.get().free_for_all_min_ms)
+    }
+
     state = put_drop(state, entry)
 
     for guid <- entry.members, %{connection: c} <- [state.player_info[guid]] do
-      # A fresh notify takes it out of the client's master list; CanLoot lets it be taken.
+      # A fresh notify takes it out of the client's master list and tells the amount to those
+      # who waited (loot_item/2); CanLoot lets it be taken.
       send_packet(c, %ServerLootNotify{owner_unit_id: entry.owner, items: [loot_item(entry, guid)]})
       send_packet(c, %ServerLootCanLoot{loot_unit_id: entry.id})
     end
@@ -1587,11 +1826,12 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp tick_drop(state, entry, now) do
+    # The release comes first: a drop held for one member is offered to all before its pinata goes.
     cond do
       # Someone's pickup may be waiting for a save: it neither expires nor goes to the others under them.
       map_size(Map.get(state, :saving, %{})) > 0 and Enum.any?(entry.members, &PendingSaves.saving?(state, &1)) -> state
+      entry.ffa_at != nil -> if now >= entry.ffa_at, do: to_ffa(state, entry, now), else: state
       now >= entry.expires_at -> despawn(state, entry)
-      entry.ffa_at && now >= entry.ffa_at -> to_ffa(state, entry)
       true -> state
     end
   end
@@ -1636,7 +1876,7 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   @doc """
-  `guid` left the zone (logout, teleport): its open rolls are passes, drops
+  `guid` left the zone (logout, teleport): a roll it has not made is a pass (one it wins comes by mail), drops
   it alone could take (round robin) or assign (master) become free for all,
   and its tags lapse. Its personal drops stay its own.
   """

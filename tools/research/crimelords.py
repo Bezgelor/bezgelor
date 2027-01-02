@@ -268,6 +268,10 @@ ENTRANCES = [
 
 def main():
     doc = json.load(open(DOC_PATH))
+    # Not in the group finder before a whole run works on both difficulties (`BezgelorWorld.Matching.Data.available?/1`).
+    # Then drop these two lines and their fields in the file. (`way_in` is what the finder tells who asks for it.)
+    doc['group_finder'] = False
+    doc['way_in'] = 'the Simulation Entrance in Sim Core W-28, in Northern Wilderrun'
     doc['level']['normal_creature_level'] = 40
     doc['level']['veteran_creature_level'] = 50
     # Level 2: bosses with scripts, kits, spawns

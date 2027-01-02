@@ -8,7 +8,8 @@ A kill counts the creature's XpMultiplier over the challenge's scale. Every scal
 of the recording as the server counts them (BezgelorWorld.Challenge: one medal per kill, ObjectiveCompletion cut to a whole percent) and
 through the client's own arithmetic (WildStar64.exe 0x14048f9f0, single precision), and compared with what the HUD showed. A medal that
 does not match rules the scale out; the rest is ranked by the sum of the differences in points. The numbers kept are chosen by hand inside
-the range. Needs no client tables: the weights below are XpMultiplier (UnitProperty2 131) by rank.
+the range. Needs no client tables: the weights below are XpMultiplier (UnitProperty2 131) by rank. A row with `like` has the numbers of another
+challenge and no run of its own.
 """
 import json
 import os
@@ -19,6 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data', 'designed_challenge_kill_scales.json')
 
 FODDER, MINION, GRUNT, CHALLENGER, SUPERIOR = 0.2, 0.3, 0.5, 1.0, 1.75
+# A rank's cluster contribution (Creature2Difficulty) where it is not its XpMultiplier: the runs of the rows with `weights` "cluster".
+CLUSTER_CHALLENGER, CLUSTER_SUPERIOR = 0.8, 1.25
 ALPHA = 0.4  # Vishal-Dagh Alpha, a Superior with an XpMultiplier of its own
 DONE = 'done'
 
@@ -37,6 +40,10 @@ RUNS = {
     459: ((4, 8, 12), [([MINION], 0, 10)]),
     487: ((3, 5, 7), [([MINION], 0, 12)]),
     520: ((3, 5, 7), [([CHALLENGER], 0, 88), ([CHALLENGER], 1, 100), ([CHALLENGER], 2, 100), ([CHALLENGER], DONE, None)]),
+    # ChallengeTier.tbl has 0 for the goals of 693: these come nearest to the run, of all whole goals up to 60.
+    693: ((5, 13, 29), [([FODDER], 0, 11), ([MINION], 0, 28), ([MINION], 0, 46), ([MINION], 0, 63), ([CLUSTER_CHALLENGER], 1, 6),
+                        ([CLUSTER_CHALLENGER], 1, 35), ([CLUSTER_CHALLENGER], 1, 64), ([CLUSTER_CHALLENGER], 1, 93),
+                        ([CLUSTER_SUPERIOR], 2, 18), ([CLUSTER_SUPERIOR], 2, 42)]),
     1044: ((6, 10, 20), [([FODDER], 0, (6 * n, 7 * n)) for n in (1, 2, 3, 4)]),
     1086: ((5, 10, 20), [([FODDER] * 2, 0, 16), ([GRUNT], 0, 32), ([FODDER], 0, 39)]),
     1127: ((7, 14, 21), [([CHALLENGER], 0, 33), ([GRUNT], 0, 51), ([GRUNT], 0, 68), ([CHALLENGER], 1, 1), ([SUPERIOR], 1, 55),
@@ -109,7 +116,7 @@ def fit(tiers, kills):
 
 def main():
     rows = {row['id']: row for row in json.load(open(DATA))['challenges']}
-    wrong = [f'{i}: no run here' for i in rows if i not in RUNS] + [f'{i}: not in the data file' for i in RUNS if i not in rows]
+    wrong = [f'{i}: no run here' for i, row in rows.items() if i not in RUNS and row.get('like') not in RUNS] + [f'{i}: not in the data file' for i in RUNS if i not in rows]
     for i, (tiers, kills) in RUNS.items():
         if i not in rows:
             continue

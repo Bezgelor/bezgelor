@@ -8,7 +8,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
     the Linked role opt-out
   - Security: Password change, TOTP setup; with 2FA on, new backup codes and
     the trusted IPs that skip the game login's code
-  - Account: Account deletion
+  - Account: closing the account, with its address, its password and, with 2FA on, a code
   """
   use BezgelorPortalWeb, :live_view
 
@@ -61,7 +61,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
        new_backup_codes: nil,
        # Account tab
        roles: roles,
-       delete_form: to_form(%{"confirm_email" => ""}, as: :delete_account),
+       delete_form: to_form(%{"confirm_email" => "", "password" => "", "code" => ""}, as: :delete_account),
        delete_error: nil,
        show_delete_modal: false
      )}
@@ -633,6 +633,23 @@ defmodule BezgelorPortalWeb.SettingsLive do
             placeholder="Enter your email address"
             required
           />
+          <.input
+            field={@form[:password]}
+            type="password"
+            label="Current Password"
+            placeholder="Enter your password"
+            required
+            autocomplete="current-password"
+          />
+          <.input
+            :if={TOTP.enabled?(@account)}
+            field={@form[:code]}
+            type="text"
+            maxlength="11"
+            label="Authenticator or backup code"
+            required
+            autocomplete="one-time-code"
+          />
 
           <div :if={@error} class="alert alert-error mt-4">
             <.icon name="hero-exclamation-circle" class="size-5" />
@@ -858,19 +875,23 @@ defmodule BezgelorPortalWeb.SettingsLive do
     {:noreply, assign(socket, show_delete_modal: false, delete_error: nil)}
   end
 
-  def handle_event("delete_account", %{"delete_account" => %{"confirm_email" => confirm_email}}, socket) do
+  def handle_event("delete_account", %{"delete_account" => params}, socket) do
     account = socket.assigns.current_account
 
-    if String.downcase(confirm_email) == String.downcase(account.email) do
-      case Accounts.soft_delete_account(account) do
-        {:ok, _account} ->
-          {:noreply,
-           socket
-           |> put_flash(:info, "Your account has been closed.")
-           |> redirect(to: ~p"/logout")}
-
-        {:error, _changeset} ->
+    if String.downcase(params["confirm_email"] || "") == String.downcase(account.email) do
+      with :ok <- check_password(account, params["password"] || "", "closing the account", socket.assigns.client_ip),
+           :ok <- check_code(account, params["code"] || ""),
+           {:ok, _account} <- Accounts.soft_delete_account(account) do
+        {:noreply,
+         socket
+         |> put_flash(:info, "Your account has been closed.")
+         |> redirect(to: ~p"/logout")}
+      else
+        {:error, %Ecto.Changeset{}} ->
           {:noreply, assign(socket, delete_error: "Failed to close the account. Please try again.")}
+
+        {:error, message} ->
+          {:noreply, assign(socket, delete_error: message)}
       end
     else
       {:noreply, assign(socket, delete_error: "Email does not match. Please type your email exactly.")}
@@ -885,21 +906,37 @@ defmodule BezgelorPortalWeb.SettingsLive do
   # signed-in pages' attempt limit).
   defp reauthenticate(account, params, client_ip) do
     if TOTP.enabled?(account) do
-      case TOTP.verify_login_code(account, params["code"] || "") do
+      check_code(account, params["code"] || "")
+    else
+      check_password(account, params["password"] || "", "the Discord link", client_ip)
+    end
+  end
+
+  # The two-factor code, when it is on: :ok, or the text to show.
+  defp check_code(account, code) do
+    if TOTP.enabled?(account) do
+      case TOTP.verify_login_code(account, code) do
         {:ok, _type} -> :ok
         {:error, reason} -> {:error, TOTP.error_message(reason)}
       end
     else
-      password = params["password"] || ""
+      :ok
+    end
+  end
 
-      with :ok <- RateLimiter.check_account_password(account.id, client_ip),
-           {:ok, _} <- Accounts.matching_password(account, password) do
-        RateLimiter.clear_account_password(account.id, client_ip)
-        :ok
-      else
-        {:error, :rate_limited} -> {:error, "Too many wrong passwords. Wait 15 minutes, then try again."}
-        :error -> {:error, "Current password is incorrect."}
-      end
+  # The account's password, with the signed-in pages' attempt limit: :ok, or the text to show.
+  defp check_password(account, password, what, client_ip) do
+    with :ok <- RateLimiter.check_account_password(account.id, client_ip),
+         {:ok, _} <- Accounts.matching_password(account, password) do
+      RateLimiter.clear_account_password(account.id, client_ip)
+      :ok
+    else
+      {:error, :rate_limited} ->
+        Logger.warning("[PasswordCheck] #{what} refused, too many attempts: account #{account.id}, from #{client_ip}")
+        {:error, "Too many wrong passwords. Wait 15 minutes, then try again."}
+
+      :error ->
+        {:error, "Current password is incorrect."}
     end
   end
 
@@ -961,8 +998,10 @@ defmodule BezgelorPortalWeb.SettingsLive do
           {:ok, updated} ->
             # The change ends every website session of the account, this one too: the page
             # signs this browser in again with a short-lived token (the hidden form below,
-            # AuthController.callback/2). Other sessions stop at their next page or event. No
-            # disconnect broadcast: it would reach this page before its form is sent.
+            # AuthController.callback/2). Every other open page is disconnected now; this one is
+            # left out, or it would be cut before its form is sent.
+            BezgelorPortal.Auth.end_other_sessions(updated, transport_pid(socket))
+
             {:noreply,
              socket
              |> assign(

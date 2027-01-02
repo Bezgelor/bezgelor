@@ -416,7 +416,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # Volcanic Strike (51970, veteran 63106): its 5 m circle lies 7 m ahead of him (TelegraphDamage 7198, its z offset);
   # where it lands it leaves a Fissure, which burns where it lies (Inferno's channel 52014, ticks every 0.5 s) and throws
   # fireballs like the others.
-  @volcanic_ms 2_000
+  @volcanic_strikes [51_970, 63_106]
   @volcanic_ahead 7.0
   # Forgemaster's Call (52512): ten Spheres of Primal Fire at once, seven at the tester's places and one out of each of
   # the three Fissures farthest from him (each Fissure goes, a sphere takes its place).
@@ -608,16 +608,19 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         ps -> for n <- 0..2, do: Enum.at(Enum.shuffle(ps), rem(n, length(ps)))
       end
 
-    {Enum.map(spots, &bomb_out(state, &1, false)), state}
+    {Enum.map(spots, &bomb_out(state, drokk(ctx)[:guid], &1, false)), state}
   end
 
   # Enslave: each player to a place of their own, each with an Enslavement Unit that tethers them.
   defp signal("drokk_enslave", _boss, state, ctx) do
-    players = for p <- Context.players_in_range(ctx, @floor_middle, 80.0), p.alive?, do: p.guid
-    from = case drokk(ctx) do
-      %{position: at} -> at
-      _ -> @drokk_gate
-    end
+    {from, by} =
+      case drokk(ctx) do
+        %{position: at, guid: guid} -> {at, guid}
+        _ -> {@drokk_gate, nil}
+      end
+
+    near = Context.players_in_range(ctx, @floor_middle, 80.0)
+    players = for p <- Context.reached(ctx, near, by), p.alive?, do: p.guid
 
     actions =
       players
@@ -627,7 +630,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           {:push, player, spot},
           {:spawn, @enslave_ids[difficulty(state)], unit,
            %{tag: :enslave_units, faction: @hostile, level: if(difficulty(state) == 1, do: 50, else: 25),
-             experience: false, script_data: %{holds: player}}}
+             experience: false, fight_of: by, script_data: %{holds: player}}}
         ]
       end)
 
@@ -677,12 +680,13 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # The opening: his first Exanite Weapon, the three waves.
   defp signal("trogun_opening", _boss, state, _ctx), do: trogun_weapon(state, 3)
 
-  # Volcanic Strike begins: its circle lies @volcanic_ahead in front of him (telegraph 7198), where it lands 2 s on.
+  # Volcanic Strike begins: its circle lies @volcanic_ahead in front of him (telegraph 7198), where it lands when the
+  # cast has run to its end (`on_creature_cast_completed/4`).
   defp signal("trogun_volcanic", _boss, state, ctx) do
     case trogun(ctx) do
       %{guid: guid, position: {x, y, z}, rotation: {yaw, _, _}} ->
         at = {x - @volcanic_ahead * :math.sin(yaw), y, z - @volcanic_ahead * :math.cos(yaw)}
-        {[pull_timer({:trogun_volcanic, guid, at}, @volcanic_ms, state)], state}
+        {[], Map.put(state, :volcanic, {guid, at})}
 
       nil ->
         :ok
@@ -898,7 +902,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
             "bombs" ->
               spots = bomb_spots()
               last = spots |> Enum.map(&bomb_ms/1) |> Enum.max()
-              [hide | Enum.map(spots, &bomb_out(state, &1, length(spots)))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
+              [hide | Enum.map(spots, &bomb_out(state, guid, &1, length(spots)))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
 
             "constructs" ->
               [hide | for(n <- 0..(@constructs - 1), do: {:timer, {:drokk_construct, n}, n * @construct_every_ms})]
@@ -935,7 +939,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         level = if difficulty(state) == 1, do: 50, else: 25
 
         [
-          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, experience: @constructs}},
+          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, experience: @constructs, fight_of: drokk(ctx)[:guid]}},
           {:timer, {:drokk_construct_go, tag, target.guid}, 100}
         ]
 
@@ -1267,21 +1271,6 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   def on_timer({:fireball_done, launcher}, _data, _ctx), do: [{:stop_casting, launcher}]
   def on_timer({:fireball_mark, mark}, _data, _ctx), do: [{:despawn, {:spawned, mark}}]
 
-  # Volcanic Strike lands: a Fissure where its circle lay (fixed when the cast began), burning there.
-  def on_timer({:trogun_volcanic, guid, {x, y, z}}, pull, ctx) do
-    state = state(ctx)
-
-    case {this_pull?(state, pull), Context.creature(ctx, guid)} do
-      {true, %{alive?: true}} ->
-        {key, state} = fissure_key(state)
-        {spawn, state} = fissure_spawn(state, key, {x, z}, difficulty(state), trogun_level(state), false, y)
-        {spawn ++ [{:timer, {:fissure_burn, key}, 100}], state}
-
-      _ ->
-        :ok
-    end
-  end
-
   def on_timer({:fissure_burn, key}, _data, ctx) do
     if Map.has_key?(Map.get(state(ctx), :fissures, %{}), key),
       do: [{:cast, {:spawned, {:fissure, key}}, @inferno_channel, :self, field: true}],
@@ -1305,9 +1294,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       knocked = Map.get(state, :rock_knocked, %{})
       {cx, cz} = @rock_circle
       {fx, _, fz} = @trogun_forge
+      near = Context.players_in_range(ctx, {cx, @fissure_floor, cz}, @rock_radius + 20.0)
 
       thrown =
-        for p <- Context.players_in_range(ctx, {cx, @fissure_floor, cz}, @rock_radius + 20.0),
+        for p <- Context.reached(ctx, near, List.first(Context.spawned(ctx, :rock_show))),
             {px, py, pz} = p.position,
             :math.sqrt((px - cx) ** 2 + (pz - cz) ** 2) <= @rock_radius,
             # (the clock is monotonic and may be negative: a player never knocked has no entry)
@@ -1402,7 +1392,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     Enum.any?(pending, fn cast ->
       cast.kind == :channel or now - Map.get(cast, :started_at, now) < cast.spell4.cast_time
-    end) or (Map.get(c, :casting_until) || 0) > now
+    end) or (Map.get(c, :casting_until) || now) > now
   end
 
   # -- challenges ----------------------------------------------------------------------------
@@ -1456,6 +1446,30 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         :ok
     end
   end
+
+  # Volcanic Strike lands: a Fissure where its circle lay (fixed when the cast began), burning there. An interrupted
+  # strike never comes here and leaves nothing (GitHub #3124): the signals retail's script heard (51970's RavelSignal
+  # rows 17803 and 17855) are of the spell's last phase, the one that hurts.
+  @impl true
+  def on_creature_cast_completed(%{guid: guid}, spell4_id, _hit, ctx)
+      when spell4_id in @volcanic_strikes do
+    state = state(ctx)
+
+    case state do
+      %{volcanic: {^guid, {x, y, z}}, trogun_on: true} ->
+        {key, state} = fissure_key(Map.delete(state, :volcanic))
+
+        {spawn, state} =
+          fissure_spawn(state, key, {x, z}, difficulty(state), trogun_level(state), false, y)
+
+        {spawn ++ [{:timer, {:fissure_burn, key}, 100}], state}
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_creature_cast_completed(_caster, _spell4_id, _hit, _ctx), do: :ok
 
   # -- the end: Trogun down ------------------------------------------------------------------------
 
@@ -1644,11 +1658,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp bomb_ms(to), do: round(Context.distance(@drokk_gate, to) / @bomb_fly * 1000) + @detonate_ms + 500
 
   # (`experience`: the grid's Bombshells give theirs, once in a run; those of the last stage come as long as it lasts and give none)
-  defp bomb_out(state, to, experience) do
+  defp bomb_out(state, drokk, to, experience) do
     level = if difficulty(state) == 1, do: 50, else: 25
 
     {:spawn, @bomb_ids[difficulty(state)], @drokk_gate,
-     %{tag: :drokk_bombs, faction: @hostile, level: level, experience: experience, script_data: %{to: to, speed: @bomb_fly}}}
+     %{tag: :drokk_bombs, faction: @hostile, level: level, experience: experience, fight_of: drokk, script_data: %{to: to, speed: @bomb_fly}}}
   end
 
   # The warning in the middle of the screen as a construct is called on a player (retail screenshot, a community
@@ -1783,7 +1797,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       # (facing as he does at the forge: the circle lies 5 m ahead of its caster, telegraph 7448; a community tester's
       # retail /loc of its edge, 1.62/975.87, is 33.6 m from there, its 32.1 m radius and a player's reach)
       {:spawn, @hazard, @trogun_forge,
-       %{tag: :rock_show, faction: @hostile, level: trogun_level(state), keep_height: true,
+       %{tag: :rock_show, faction: @hostile, level: trogun_level(state), keep_height: true, stats_of: @trogun,
          yaw: @trogun_forge_yaw * :math.pi() / 180}},
       {:set_flags, {:spawned, :rock_show}, %{passive: true, invulnerable: true, untargetable: true, stationary: true, difficulty: d}},
       {:auto_attack, {:spawned, :rock_show}, false},
@@ -1832,7 +1846,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       for n <- 0..(@fireball_launchers - 1),
           launcher = {:fissure_launcher, key, n},
           action <- [
-            {:spawn, @hazard, {x, y, z}, %{tag: launcher, faction: @hostile, level: level, ground: true}},
+            {:spawn, @hazard, {x, y, z}, %{tag: launcher, faction: @hostile, level: level, ground: true, stats_of: @trogun}},
             {:set_flags, {:spawned, launcher},
              %{passive: true, invulnerable: true, untargetable: true, stationary: true, difficulty: d}},
             {:auto_attack, {:spawned, launcher}, false}
@@ -1861,7 +1875,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # Forgemaster's Call: seven spheres at their places, three out of the farthest Fissures.
   defp trogun_call(state, ctx) do
     case trogun(ctx) do
-      %{position: at} ->
+      %{position: at, guid: trogun} ->
         fissures = Map.get(state, :fissures, %{})
 
         far =
@@ -1874,7 +1888,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
         spheres =
           for p <- spots,
-              do: {:spawn, @sphere, p, %{tag: :spheres, faction: @hostile, level: trogun_level(state), ground: true}}
+              do: {:spawn, @sphere, p, %{tag: :spheres, faction: @hostile, level: trogun_level(state), ground: true, fight_of: trogun}}
 
         {fissure_gone(keys) ++ spheres, Map.put(state, :fissures, Map.drop(fissures, keys))}
 
@@ -1889,8 +1903,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp trogun_clear(state, _ctx) do
     keys = Map.keys(Map.get(state, :fissures, %{}))
 
-    {fissure_gone(keys) ++ heads_gone() ++ [{:despawn, {:spawned, :spheres}}, {:despawn, {:spawned, :rock_show}}],
-     Map.merge(state, %{trogun_on: false, fissures: %{}, trogun_pull: trogun_pull(state) + 1})}
+    {fissure_gone(keys) ++
+       heads_gone() ++ [{:despawn, {:spawned, :spheres}}, {:despawn, {:spawned, :rock_show}}],
+     Map.merge(state, %{
+       trogun_on: false,
+       fissures: %{},
+       volcanic: nil,
+       trogun_pull: trogun_pull(state) + 1
+     })}
   end
 
   defp trogun_pull(state), do: Map.get(state, :trogun_pull, 0)
@@ -2427,8 +2447,10 @@ end
 defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.SphereOfPrimalFire do
   @moduledoc """
   Trogun's Spheres of Primal Fire (Creature2 53854), summoned by Forgemaster's
-  Call: they roll to Trogun. A player within 2.5 m catches one and gets
-  Essence of Primal Fire (58770: +5% assault and support); a sphere that
+  Call: they roll to Trogun. A player within 2.5 m over the ground catches one and gets
+  Essence of Primal Fire (58770: +5% assault and support), the nearest one when there are
+  several; so does a player who stands on the last of its way, beside or behind him, before
+  it is spent on him. A sphere that
   reaches Trogun stacks his own buff on him (challenge 977 "Trogun Man!" is lost
   through the map script's `trogun_stack` signal). The player's 58770 has every row
   behind IsPlayer (prerequisite 1050), so it never took on him; his is 60501 (normal)
@@ -2448,6 +2470,15 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.SphereOfPrimalFire do
   @aura 58_764
   @trogun [32_531, 32_533]
   @catch_reach 2.5
+  # The reach is measured over the ground, with this much height either way. A sphere goes in a straight line from its
+  # place to Trogun, and his room is not flat: the floor lies at -741.5 and the forge at -737.1 (WorldLocation2 of the
+  # room). A sphere on its way up to him at the forge is some 3 m over the floor 27 m out, so a player who stood on its
+  # way there was farther from it than 2.5 m and never caught it. (6 m: more than the 5.6 m between the lowest and the
+  # highest place a sphere starts from; designed.)
+  @catch_height 6.0
+  # A sphere this near Trogun is spent on him. A player on the 3 m that are left of its way still comes first
+  # (`catchers/4`): one who stood on the far side of him never had a sphere within the catch reach (GitHub #3147).
+  # The client's data has no such reach: both are ours.
   @hit_reach 3.0
   @speed 7.0
   @poll_ms 300
@@ -2466,12 +2497,16 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.SphereOfPrimalFire do
   @impl true
   def on_timer(:poll, _data, ctx) do
     with %{position: position} <- Context.owner(ctx) do
-      case {Context.players_in_range(ctx, position, @catch_reach), trogun(ctx)} do
+      trogun = trogun(ctx)
+      arrives? = trogun != nil and Context.distance(position, trogun.position) <= @hit_reach
+      way_end = if arrives?, do: trogun.position, else: position
+
+      case {catchers(ctx, position, way_end, @catch_reach), trogun} do
         {[player | _], _} ->
           [{:apply_aura, player.guid, @essence}, {:despawn, :self}]
 
         {[], %{guid: boss, position: boss_position} = trogun} ->
-          if Context.distance(position, boss_position) <= @hit_reach,
+          if arrives?,
             do:
               tap(
                 for(id <- @boss_essence, do: {:apply_aura, boss, id}) ++ [{:signal, :map, :trogun_stack, nil}, {:despawn, :self}],
@@ -2490,11 +2525,35 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.SphereOfPrimalFire do
   @impl true
   def on_death(_killer, ctx) do
     with %{position: position} <- Context.owner(ctx),
-         [player | _] <- Context.players_in_range(ctx, position, @catch_reach + 1.0) do
+         [player | _] <- catchers(ctx, position, position, @catch_reach + 1.0) do
       [{:apply_aura, player.guid, @essence}]
     else
       _ -> :ok
     end
+  end
+
+  # The live players on the sphere's way between `from` (where it is) and `to`, the nearest to the way first:
+  # within `reach` of it over the ground (see @catch_height).
+  defp catchers(ctx, {_, y, _} = from, to, reach) do
+    range = Context.distance(from, to) + reach + @catch_height
+
+    near =
+      for %{position: {_, py, _} = at} = player <- Context.players_in_range(ctx, from, range),
+          abs(py - y) <= @catch_height,
+          off = off_way(at, from, to),
+          off <= reach,
+          do: {off, player}
+
+    for {_off, player} <- Enum.sort_by(near, &elem(&1, 0)), do: player
+  end
+
+  # How far `at` is from the line between two points, over the ground.
+  defp off_way({x, _, z}, {ax, _, az}, {bx, _, bz}) do
+    {dx, dz} = {bx - ax, bz - az}
+    long = dx * dx + dz * dz
+    t = if long > 0, do: ((x - ax) * dx + (z - az) * dz) / long, else: 0.0
+    t = t |> max(0.0) |> min(1.0)
+    :math.sqrt((x - ax - t * dx) ** 2 + (z - az - t * dz) ** 2)
   end
 
   defp trogun(ctx), do: Enum.find_value(@trogun, &List.first(Context.creatures(ctx, &1)))

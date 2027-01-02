@@ -89,12 +89,14 @@ defmodule BezgelorWorld.Quest.EventAndReputationTest do
     end
 
     test "an instanced event pairs with the step before unless the quest is done in its world" do
-      # Primal Extraction (Algoroc): 338 is a Crimelords of Whitevale step (world 1323), 336 and 337 have no row.
+      # Primal Extraction (Celestion, world 51): 338 is a Crimelords of Whitevale step (world 1323), 336 and 337 have no
+      # row. Its defences are holdouts the server runs; without their records they would pair.
       {:ok, q} = Info.get(6995)
       events = Enum.filter(q.objectives, &(&1.type == 25))
       assert Enum.map(events, & &1.data) == [336, 337, 338]
       assert Enum.all?(events, &(&1.quest_worlds == [51]))
-      assert Enum.all?(events, &ObjectiveRules.paired_event?/1)
+      refute Enum.any?(events, &ObjectiveRules.paired_event?/1)
+      assert Enum.all?(events, &ObjectiveRules.paired_event?(%{&1 | id: 0}))
 
       # Event 157 is the Datascape run (world 1333): a quest done in that world is credited by the event,
       # one done elsewhere (or one that names no world) is not told apart from the run by the world.

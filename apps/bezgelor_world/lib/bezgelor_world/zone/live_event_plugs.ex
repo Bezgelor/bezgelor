@@ -9,6 +9,10 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   - `sync/1`: an event began or ended (`:live_events_changed`), and once a second, which is when a
     player who comes near on foot, on a mount or by taxi gets them.
 
+  A zone's script can lay a plug of its own (`put/2`, a script's `{:plug, row}`), and take it away (`take/2`,
+  `{:unplug, socket_id}`), in an instance too: the buildings of `BezgelorWorld.Scripts.ModelSkyplot`. A plug put on a
+  socket that has one takes its place, and a player who comes near later gets the one that lies there then.
+
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
   (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a listed
   place of a plug's own ground or props when it goes is taken to the city's floor the same way: a client can leave its
@@ -30,27 +34,58 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   def entered(%{instance_id: 1} = state, guid) do
     held = Map.get(state.player_info[guid].character, :live_plugs) || []
     state = hold(state, guid, held)
-    settle(state, guid, LiveEvents.plugs(state.zone_id))
+    settle(state, guid, groups(state))
   end
+
+  # An instance has no live event's plugs (`Plugs.map_entry/1`), only its scripts'.
+  def entered(%{script_plugs: _} = state, guid),
+    do: state |> hold(guid, []) |> settle(guid, groups(state))
 
   def entered(state, _guid), do: state
 
   @doc "Every player of the zone as the events want it now."
   @spec sync(map()) :: map()
-  def sync(%{instance_id: 1} = state) do
-    rows = LiveEvents.plugs(state.zone_id)
-    Enum.reduce(Map.keys(state.player_info), state, &settle(&2, &1, rows))
-  end
-
+  def sync(%{instance_id: 1} = state), do: settle_all(state)
+  def sync(%{script_plugs: _} = state), do: settle_all(state)
   def sync(state), do: state
 
-  defp settle(state, guid, rows) do
+  defp settle_all(state) do
+    groups = groups(state)
+    Enum.reduce(Map.keys(state.player_info), state, &settle(&2, &1, groups))
+  end
+
+  @doc "A script lays the plug `row` (`Plugs.row()` without units) on its socket, in place of one that lies there."
+  @spec put(map(), map()) :: map()
+  def put(state, %{socket_id: socket, plug_id: _, flags: _, area: {_, _, _, _}} = row) do
+    row = Map.merge(row, %{world_id: state.zone_id, units: [], script: true})
+    state |> Map.put(:script_plugs, Map.put(script_plugs(state), socket, row)) |> sync()
+  end
+
+  @doc "The script's plug on `socket_id` goes."
+  @spec take(map(), pos_integer()) :: map()
+  def take(state, socket_id),
+    do: state |> Map.put(:script_plugs, Map.delete(script_plugs(state), socket_id)) |> sync()
+
+  defp script_plugs(state), do: Map.get(state, :script_plugs) || %{}
+
+  # The live events' plugs, and the scripts': each group comes when one of its own is near.
+  defp groups(state) do
+    live = if state.instance_id == 1, do: LiveEvents.plugs(state.zone_id), else: []
+    {live, Map.values(script_plugs(state))}
+  end
+
+  defp wanted({live, script}, held, position) do
+    {held_script, held_live} = Enum.split_with(held, &Map.has_key?(&1, :script))
+    Plugs.wanted(live, held_live, position) ++ Plugs.wanted(script, held_script, position)
+  end
+
+  defp settle(state, guid, groups) do
     info = state.player_info[guid]
     held = Map.get(info, :live_plugs, [])
 
     wanted =
       case state.entities do
-        %{^guid => %{position: position}} -> Plugs.wanted(rows, held, position)
+        %{^guid => %{position: position}} -> wanted(groups, held, position)
         _ -> held
       end
 

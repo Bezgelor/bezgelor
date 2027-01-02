@@ -133,12 +133,37 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
       assert Permissions.clean_bank(0x3F) == 0x1F
     end
 
-    test "money limits: all ones on the wire is unlimited" do
-      assert Permissions.limit_to_wire(-1) == 0xFFFFFFFFFFFFFFFF
+    # The client's "no limit" is the largest signed 64-bit number: GetRanks compares with it
+    # (0x1406975a4) and the "No Limit" setters send it (0x14069a85a, 0x14069a95a).
+    test "money limits: the client's no limit is the largest signed number" do
+      assert Permissions.limit_to_wire(-1) == 0x7FFFFFFFFFFFFFFF
+      assert Permissions.limit_to_wire(0) == 0
       assert Permissions.limit_to_wire(500) == 500
+      assert Permissions.limit_from_wire(0x7FFFFFFFFFFFFFFF) == -1
       assert Permissions.limit_from_wire(0xFFFFFFFFFFFFFFFF) == -1
       assert Permissions.limit_from_wire(500) == 500
       assert Permissions.limit_from_wire(0x8000000000000000) == -1
+    end
+
+    # Money:GetAmount reads the limit as a signed number (0x140501fd5); Vendor.lua (1127, 1154)
+    # and GuildBank.lua (621) take what was spent today from it and need more than nothing left.
+    test "the leader and the council have credits left to repair and withdraw with (report 1946)" do
+      ranks = Permissions.default_ranks(1, "Boss", "Officer", "Grunt")
+
+      left =
+        for rank <- ranks, column <- [:money_withdrawal_limit, :repair_limit] do
+          <<signed::little-signed-64>> = <<Permissions.limit_to_wire(rank[column])::little-64>>
+          {rank.index, min(2_000_000_000, signed)}
+        end
+
+      assert left == [
+               {0, 2_000_000_000},
+               {0, 2_000_000_000},
+               {1, 2_000_000_000},
+               {1, 2_000_000_000},
+               {9, 0},
+               {9, 0}
+             ]
     end
   end
 

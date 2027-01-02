@@ -333,6 +333,64 @@ defmodule BezgelorCore.AITest do
     end
   end
 
+  describe "a patrol over the floors of its place (patrol_floors)" do
+    # An upper deck, a flight of stairs down to the east, and a lower deck.
+    @floors [
+      {{0.0, 10.0}, {0.0, 10.0}, 10.0},
+      {{10.0, 30.0}, {0.0, 10.0}, {:x, 10.0, 0.0}},
+      {{30.0, 50.0}, {0.0, 10.0}, 0.0}
+    ]
+    @up {2.0, 10.0, 5.0}
+    @down {48.0, 0.0, 5.0}
+
+    defp deck_patrol(floors) do
+      points = for p <- [@up, @down], do: %{position: p, pause_ms: 0}
+
+      ai =
+        AI.new(@up,
+          wander_enabled: false,
+          patrol_waypoints: points,
+          patrol_speed: 10.0,
+          patrol_mode: :back_and_forth,
+          patrol_floors: floors
+        )
+
+      {:start_patrol, ai} = AI.tick(ai, %{position: @up})
+      ai
+    end
+
+    test "goes down the stairs and up again, not in the straight line between its points" do
+      assert deck_patrol(@floors).movement_path == [
+               @up,
+               {10.0, 10.0, 5.0},
+               {30.0, 0.0, 5.0},
+               @down,
+               {30.0, 0.0, 5.0},
+               {10.0, 10.0, 5.0},
+               @up
+             ]
+
+      # Without the plan it is under the upper deck where that ends.
+      straight = deck_patrol(nil)
+      assert Enum.any?(straight.movement_path, fn {x, y, _} -> x < 11.0 and y < 9.0 end)
+    end
+
+    test "sets off again by the stairs from wherever a fight has left it" do
+      ai = %{deck_patrol(@floors) | state: :idle, patrol_current_index: 1}
+      {:start_patrol, ai} = AI.tick(ai, %{position: {40.0, 0.0, 5.0}})
+
+      assert [{40.0, 0.0, 5.0}, {30.0, 0.0, 5.0}, {10.0, 10.0, 5.0}, @up | _] = ai.movement_path
+    end
+
+    test "a stop past a waypoint is told by the length over the stairs" do
+      ai = deck_patrol(@floors)
+      # 48.4 m down: 8 on the upper deck, 22.4 on the stairs, 18 on the lower one.
+      after_metres = fn m -> ai.movement_start_time + round(ai.movement_duration * m / 96.72) end
+      assert AI.stop_patrol_leg(ai, after_metres.(47.8)).patrol_current_index == 0
+      assert AI.stop_patrol_leg(ai, after_metres.(48.8)).patrol_current_index == 1
+    end
+  end
+
   describe "stop_patrol_leg/2" do
     @a {0.0, 0.0, 0.0}
     @b {30.0, 0.0, 0.0}

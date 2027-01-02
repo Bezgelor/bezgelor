@@ -10,13 +10,16 @@ defmodule BezgelorWorld.Handler.BugReportHandler do
     * `BugReportHandler.Incident` - ClientIncidentReport (0x06C5), the Report Player window
       (/report, the Report buttons on chat lines, mail and invites): spam, bot, cheat or AFK
       about another player. That is moderation, not a bug: it is logged and put on the event
-      stream as `player.reported` for staff; the player ignore the client asks for is not added
-      yet (GitHub issue filed).
+      stream as `player.reported` for staff. The window's "ignore" box, ticked when it opens,
+      comes with the same message: the client says "added to your ignore list" by itself and leaves
+      the ignore to the server (ReportPlayer.lua, `OnReportPlayerComplete`).
   """
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.{ClientIncidentReport, ClientReportBug}
   alias BezgelorWorld.BugReport.{Categories, Chat, Reports}
+  alias BezgelorWorld.Social
+  alias BezgelorWorld.Social.Friends
   alias BezgelorWorld.Zone.Instance
 
   require Logger
@@ -102,11 +105,26 @@ defmodule BezgelorWorld.Handler.BugReportHandler do
           ignore: packet.permanent_ignore
         })
 
+        if packet.permanent_ignore, do: ignore(session[:character_id], packet)
+
       {:error, reason} ->
         Logger.warning("[BugReport] Could not parse ClientIncidentReport: #{inspect(reason)}")
     end
 
     {:ok, state}
+  end
+
+  # The reported player goes on the reporter's ignore list as with /ignore, with its rules and answers: by the
+  # identity in the message, or by the name typed into the window when there is none.
+  defp ignore(nil, _packet), do: :ok
+
+  defp ignore(character_id, %{character_id: id} = packet) when id != 0,
+    do: Friends.add_by_identity(character_id, {packet.realm_id, id}, Social.type_ignore(), nil)
+
+  defp ignore(character_id, %{name: name}) do
+    if String.trim(name) != "",
+      do: Friends.add_by_name(character_id, String.trim(name), "", Social.type_ignore(), nil),
+      else: :ok
   end
 
   # The layout puts the unit first and the quest second (the Lua call's order). If that cannot be

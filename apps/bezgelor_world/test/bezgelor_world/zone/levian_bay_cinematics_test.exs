@@ -17,6 +17,8 @@ defmodule BezgelorWorld.Zone.LevianBayCinematicsTest do
   @console 26_135
   @console_at {-2779.0, -1037.3, -5970.7}
   @artemis 26_072
+  # Artemis Zin from "The Elder Cube" achieved on.
+  @later_artemis 50_949
   @vault {-2710.448, -1326.285, -5985.644}
   @controls 46_980
   @hold {-2543.6, -953.4, -4960.0}
@@ -93,6 +95,37 @@ defmodule BezgelorWorld.Zone.LevianBayCinematicsTest do
       refute_packet(:server_cinematic_notify, 500)
     end
 
+    test "the later Artemis Zin comes into view after GC031, not in its shots", %{
+      id: id,
+      zone: zone
+    } do
+      for quest <- [6780, 5856, 5857, 5867, 5868, 6789, 5859, 5860, 5959, 5861],
+          do: save(id, quest, 3, [])
+
+      assert [%{entity: %{guid: later}}] = creatures_of(zone, @later_artemis, @vault, 10.0)
+      guid = dominion(zone, id, @vault)
+      hidden = fn -> Instance.hidden_units(zone, guid) end
+      assert later in hidden.()
+      collect_packets(500)
+
+      Instance.quest_accept(zone, guid, 8826)
+      assert eventually(fn -> quest(id, 8826) != nil end, 3_000)
+      Instance.player_moved(zone, guid, {-2710.4, -1326.285, -5985.5}, nil)
+
+      # The quest is achieved and her gate open: the scene is sent, and no second Artemis Zin with it.
+      packets = collect_packets_for(4_000)
+      assert List.keymember?(packets, :server_cinematic_notify, 0)
+      assert quest(id, 8826).state == 2
+      refute Enum.any?(packets, &created?(&1, later))
+      assert later in hidden.()
+
+      # The client reports its end: now she is sent.
+      Instance.cinematic_state(zone, guid, @ended)
+      assert Enum.any?(collect_packets_for(2_000), &created?(&1, later))
+      refute later in hidden.()
+      assert script_errors(zone) == []
+    end
+
     test "who logs in with the steps done sees no cinematic again", %{id: id, zone: zone} do
       save(id, 5868, 1, [1, 0, 0])
       save(id, 8826, 2, [1])
@@ -142,6 +175,18 @@ defmodule BezgelorWorld.Zone.LevianBayCinematicsTest do
       assert {:objective_teleport, 7, 8999} in actions
       # The report, come after all, does nothing more.
       assert LevianBayCinematics.on_cinematic_end(7, LevianBayEscape, ctx(state)) == :ok
+    end
+
+    test "a client that never reports GC031's end sees the later Artemis Zin when its time is up" do
+      hold = LevianBayCinematics.artemis_hold_ms()
+      assert hold > length_of(packets(LevianBayElderCube))
+
+      actions = LevianBayCinematics.on_quest_state_change(%{guid: 7}, 8826, 2, 1, ctx(nil))
+      assert {:timer, {:later_artemis, 7}, hold, 7} in actions
+
+      show = {:show_to, 7, {:creature_id, @later_artemis}}
+      assert LevianBayCinematics.on_timer({:later_artemis, 7}, 7, ctx(nil)) == [show]
+      assert show in LevianBayCinematics.on_cinematic_end(7, LevianBayElderCube, ctx(nil))
     end
 
     test "the station's own teleporter step is not held" do
@@ -270,6 +315,9 @@ defmodule BezgelorWorld.Zone.LevianBayCinematicsTest do
 
     assert seen == [{0, true}, {@viewer.guid, false}]
   end
+
+  defp created?({:server_entity_create, <<unit::little-32, _::bits>>}, guid), do: unit == guid
+  defp created?(_packet, _guid), do: false
 
   defp ctx(state), do: %BezgelorWorld.Script.Context{state: state}
 

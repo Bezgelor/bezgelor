@@ -97,6 +97,8 @@ defmodule BezgelorWorld.Scripts.ElyonaTheMad do
         })
         |> Map.put(:name, @circles)
         |> put_in([:hazard, "level"], 50)
+        # (on her side: a circle at her own feet spares her)
+        |> put_in([:hazard, "faction"], "owner")
       ]
     })
   end

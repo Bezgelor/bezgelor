@@ -246,15 +246,43 @@ defmodule BezgelorWorld.Zone.EntityCommandClientRulesTest do
     assert dist(List.last(sent), List.last(path)) < 0.01
   end
 
-  test "the patrols round the landing start paths the client reads whole" do
-    cs = loaded(51, System.monotonic_time(:millisecond))
+  # A captured patrol follows the client's own spline: one command as it sets out. The two Plainswatch patrols (21776), whose
+  # round leaves the view of where it starts, are under way from the zone's load on.
+  test "the patrols round the landing set out along splines the client has" do
+    starts =
+      for c <- patrols_near_landing(&loaded(&1, System.monotonic_time(:millisecond))), ai <- on_its_way(c) do
+        {_elapsed, t} = BezgelorCore.AI.spline_progress(ai, System.monotonic_time(:millisecond))
+        bin = CreatureMovement.encode(c.entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))
+        {c.entity.creature_id, ai.patrol_spline, decode(bin) |> elem(1)}
+      end
 
-    near =
-      cs
-      |> Creatures.list()
-      |> Enum.filter(&(dist(&1.entity.position, @whitevale_landing) <= @view))
+    assert Enum.count(starts, fn {id, _, _} -> id == 21_776 end) == 2
+    assert Enum.any?(starts, fn {id, _, _} -> id != 21_776 end)
 
-    patrols = Enum.filter(near, & &1.ai.patrol_enabled)
+    bad =
+      for {id, %{spline_id: spline, mode: mode}, commands} <- starts,
+          sent = for({:set_position_spline, s} <- commands, do: {s.spline, s.mode}),
+          f = failures(commands, 51),
+          f != [] or sent != [{spline, mode}],
+          do: {id, spline, mode, sent, f}
+
+    assert bad == []
+  end
+
+  # A patrol whose spline the client could not follow walks the spline's points instead, leg by leg.
+  test "the patrols round the landing without their splines start paths the client reads whole" do
+    patrols =
+      patrols_near_landing(fn world ->
+        {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+
+        defs =
+          for %{spline_config: %{} = config} = spawn <- defs,
+              do: %{spawn | spline_config: %{config | spline_id: 0}}
+
+        {_, cs} = Creatures.load_spawns(Creatures.new(world), spawns: defs)
+        cs
+      end)
+
     paths = for c <- patrols, segment <- patrol_segments(c.ai, c.entity.position, 6), do: {c, segment}
     assert paths != []
 
@@ -271,6 +299,22 @@ defmodule BezgelorWorld.Zone.EntityCommandClientRulesTest do
           do: {c.entity.creature_id, length(path), length(sent), f}
 
     assert bad == []
+  end
+
+  defp on_its_way(%{ai: %{state: :patrol, patrol_spline: %BezgelorCore.Spline{}} = ai}), do: [ai]
+
+  defp on_its_way(c) do
+    case BezgelorCore.AI.tick(c.ai, %{position: c.entity.position, attack_speed: 2000}) do
+      {:start_spline_patrol, ai, _position} -> [ai]
+      _ -> []
+    end
+  end
+
+  defp patrols_near_landing(load) do
+    51
+    |> load.()
+    |> Creatures.list()
+    |> Enum.filter(&(&1.ai.patrol_enabled and dist(&1.entity.position, @whitevale_landing) <= @view))
   end
 
   # The paths the AI starts one after the other (Zone.Creatures broadcasts each with path_commands/2).

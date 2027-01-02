@@ -21,11 +21,11 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.Instances
+  alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog, Relations, UnservedDailies}
-  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
+  alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.SanctuaryTest.Spawner
   alias BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden, as: Dungeon
 
@@ -143,25 +143,22 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert Enum.find(spec_for(@selene_vet).abilities, &(&1.name == "Nightmare Ripple")).every_ms == 20_000
 
       assert spec_for(@shallaos).enrage.after_ms == 900_000 and spec_for(@shallaos_vet).enrage.after_ms == 600_000
-      enraged = 1.5 * held()
-      assert [{:set_damage_scale, :self, ^enraged}] = Enum.filter(spec_for(@shallaos).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
+      assert [{:set_damage_scale, :self, 1.5}] = Enum.filter(spec_for(@shallaos).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
       assert [{:set_damage_scale, :self, 1.5}] = Enum.filter(spec_for(@shallaos_vet).enrage.actions, &match?({:set_damage_scale, _, _}, &1))
     end
 
-    test "tuning: health from the creature formula (final build), the retail damage scale (#169), lower while the place is held" do
-      scale = held()
-
+    test "tuning: health from the creature formula (final build), the retail damage scale (#169)" do
       for {normal, veteran, n_health, vet_health} <- [{@shallaos, @shallaos_vet, 527_747, 771_519}, {@ondu, @ondu_vet, 1_097_747, 2_776_409},
                                                       {@rayna, @rayna_vet, 536_907, 1_516_409}, {@selene, @selene_vet, 468_037, 999_659},
                                                       {29_198, 29_199, 407_113, 1_043_204}] do
-        assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(normal).tuning
+        assert %{"normal" => %{health: nil, damage_scale: 1.0}} = spec_for(normal).tuning
         assert spec_for(veteran).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 40) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(veteran, 50) == vet_health
       end
 
       # trash: no health override, the same retail damage scale
-      assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(29_266).tuning
+      assert %{"normal" => %{health: nil, damage_scale: 1.0}} = spec_for(29_266).tuning
     end
 
     test "every optional objective of the event can reach its count with the creatures the instance spawns" do
@@ -237,9 +234,6 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
   defp spawned_ids(_), do: []
 
   defp names(spec), do: Enum.map(spec.abilities, & &1.name)
-
-  # What the place is held at, 1.0 once it is off the list (`Script.HeldHazards`).
-  defp held, do: HeldHazards.place(1271, "normal")
 
   defp spec_for(creature_id) do
     [{_module, spec}] = Registry.lookup(:creature, creature_id)
@@ -461,6 +455,34 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert_action(zone, {:cast, :self, 42_095, :self})
     end
 
+    # GitHub #1039: the aura would not reach them, but the touch was counted.
+    test "a chime that meets a player in Void Slip's Void gives no Resonance, and the map script counts none" do
+      chime = spec_for(40_382)
+
+      zone =
+        start_zone(
+          scripts: [
+            {:map, :all, Spawner, nil},
+            {:map, :all, Dungeon, nil},
+            {:creature, [40_382], BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.Chime, chime}
+          ]
+        )
+
+      at = {4275.5, -799.45, -3886.19}
+      player = join(zone, position: at)
+      in_the_void? = slip_into_void(zone, player)
+      Instance.scripts(zone, {:signal_maps, :spawn, {40_382, {4275.8, -799.45, -3886.19}, 40}})
+      assert eventually(fn -> creature_count(zone, 40_382, at, 2.5) == 1 end, 1_000)
+
+      trigger(zone, "Chime", :on_timer, [:poll, nil])
+      assert creature_count(zone, 40_382, at, 2.5) == 1, "the chime has walked on"
+      assert script_state(zone, "Chime").ready_at == nil
+      assert script_state(zone, "SanctuaryOfTheSwordmaiden").resonance == 0
+      refute Enum.any?(actions(zone), &match?({_, {:apply_aura, _, 42_019, _}}, &1))
+      assert in_the_void?.()
+      assert script_errors(zone) == []
+    end
+
     test "75%: the shrine phase: immune, Sonic Barrier, Reverberation units, a finale Echo; not interrupted, the chimes detonate; then phase 2" do
       capture_events(~w(phase mechanic)a)
       spec = spec(@shallaos, abilities: ["Sonic Barrier", "Reverberation", "Echo"], first: 150, every: 60_000)
@@ -556,6 +578,33 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       Instance.scripts(zone, {:signal_maps, :spawn, {41_369, {10.5, 0.0, 10.0}, 40}})
       assert_action(zone, {:cast, :self, 42_442, :self}, 4_000)
       assert eventually(fn -> creature_count(zone, 41_369, {10.0, 0.0, 10.0}, 10.0) == 0 end, 6_000), "the bomb is gone"
+    end
+
+    # GitHub #1039
+    test "a bomb does not explode on a player in Void Slip's Void, and does when they are back" do
+      zone =
+        start_zone(
+          scripts: [
+            {:map, :all, Spawner, nil},
+            {:creature, [41_369], BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.BlightBomb, nil}
+          ]
+        )
+
+      player = join(zone, position: {10.0, 0.0, 10.0})
+      in_the_void? = slip_into_void(zone, player)
+      Instance.scripts(zone, {:signal_maps, :spawn, {41_369, {10.5, 0.0, 10.0}, 40}})
+
+      assert eventually(
+               fn -> creature_count(zone, 41_369, {10.0, 0.0, 10.0}, 3.0) == 1 end,
+               1_000
+             )
+
+      trigger(zone, "BlightBomb", :on_timer, [:poll, nil])
+      exploded = Enum.any?(actions(zone), &match?({_, {:cast, :self, 42_442, :self}}, &1))
+      assert in_the_void?.()
+      refute exploded
+      assert_action(zone, {:cast, :self, 42_442, :self}, 6_000)
+      assert script_errors(zone) == []
     end
 
     test "veteran: killing a totem stops its ability" do
@@ -728,10 +777,18 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert eventually(fn -> creature_count(zone, 43_372, @arena, 30.0) == 2 end, 3_000)
     end
 
-    test "Moldjaw leaps three times; the Demon has infinite interrupt armor; the Ravager calls three Peeps" do
+    test "Moldjaw's one cast is three leaps; the Demon has infinite interrupt armor; the Ravager calls three Peeps" do
       spec = spec(41_219, abilities: ["Mighty Leap"], first: 150, every: 60_000)
+      # three phases, 1.5 s apart, and the row that leaps (Proxy) is in each of them: "Mighty Leap x3" is one cast
+      phases = Store.get_spell_phases(43_423)
+      assert Enum.map(phases, & &1.phaseDelay) == [0, 1500, 1500, 1500]
+      assert [%{dataBits00: 43_428, phaseFlags: flags}] = Store.get_spell4_effects(43_423)
+      assert Enum.count(1..3, &(Bitwise.band(flags, Bitwise.bsl(1, &1)) != 0)) == 3
+
       {zone, _p, _g} = fight(41_219, spec, @arena, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> Enum.count(casts(zone), &(&1 == 43_423)) >= 2 end, 14_000), "the leaps"
+      assert eventually(fn -> 43_423 in casts(zone) end, 4_000), "the leaps"
+      # (the old repeats came 5.5 and 11 s after the first)
+      refute eventually(fn -> Enum.count(casts(zone), &(&1 == 43_423)) >= 2 end, 7_000), "a second cast right after the first"
 
       assert spec_for(29_254).interrupt_armor == -1
 
@@ -805,6 +862,8 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       relic = hd(creatures_of(zone, 28_638, {4033.0, -773.0, -2550.0}, 50.0)).entity.guid
       trigger(zone, "SanctuaryOfTheSwordmaiden", :on_activate, [%{guid: player, name: "p"}, %{guid: pad, creature_id: 71_113, position: {0.0, 0.0, 0.0}}, :activate])
       assert_action(zone, {:teleport, ^player, {:world_location, 32_019}})
+      activity(zone, {:advance, 166, 479, 1})
+      assert eventually(fn -> status_of(zone, 481) == :active end, 3_000), "the relics' step opens with Shallaos' death"
       trigger(zone, "SanctuaryOfTheSwordmaiden", :on_activate, [%{guid: player, name: "p"}, %{guid: relic, creature_id: 28_638, position: {0.0, 0.0, 0.0}}, :activate])
       assert eventually(fn -> creatures_of(zone, 28_638, {4033.0, -773.0, -2550.0}, 50.0) == [] end, 3_000), "the relic is taken"
     end

@@ -45,8 +45,11 @@ defmodule BezgelorPortalWeb.AdminLiveCase do
     email = "admin#{System.unique_integer([:positive])}@test.local"
     {:ok, account} = Accounts.create_account(email, "password")
 
-    # A real (random) TOTP secret: BezgelorDb.TwoFactor.enabled?/1 needs one.
+    # A real (random) TOTP secret: BezgelorDb.TwoFactor.enabled?/1 needs one. Turning 2FA on ends the
+    # sessions from before it (web_sessions_revoked_at); cleared here, as tests make a session of the
+    # account id alone.
     {:ok, account} = BezgelorDb.TwoFactor.enable(account, BezgelorCrypto.Totp.new_secret(), [])
+    Repo.update!(Ecto.Changeset.change(account, web_sessions_revoked_at: nil))
 
     {:ok, role} =
       Authorization.create_role(%{name: "Test admin #{System.unique_integer([:positive])}"})

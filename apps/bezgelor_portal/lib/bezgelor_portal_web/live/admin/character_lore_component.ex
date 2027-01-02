@@ -20,8 +20,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreComponent do
 
   Zone completion here is the server's own count of the numbers the client
   computes itself (the client has no zone completion message): datacubes,
-  tales and journals are exact, exploration is the zone map, quests are
-  approximate and challenges wait for the challenge system.
+  tales and journals are exact, exploration is the zone map, quests and
+  challenges are approximate.
   """
   use BezgelorPortalWeb, :live_component
 
@@ -53,7 +53,23 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreComponent do
             _ -> []
           end
 
-        assign(socket, state: state, online?: online?, error: nil, notice: nil, completed_quests: quests)
+        challenges =
+          try do
+            for c <- BezgelorDb.Challenges.for_character(socket.assigns.character.id),
+                (c.completion_count || 0) > 0,
+                do: c.challenge_id
+          rescue
+            _ -> []
+          end
+
+        assign(socket,
+          state: state,
+          online?: online?,
+          error: nil,
+          notice: nil,
+          completed_quests: quests,
+          completed_challenges: challenges
+        )
 
       {:error, reason} ->
         assign(socket, state: nil, online?: false, error: reason)
@@ -269,14 +285,16 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreComponent do
   # -- zone completion ----------------------------------------------------------------------
 
   defp zones_section(assigns) do
-    assigns = assign(assigns, rows: View.zones(assigns.state, assigns.completed_quests))
+    assigns =
+      assign(assigns,
+        rows: View.zones(assigns.state, assigns.completed_quests, assigns.completed_challenges)
+      )
 
     ~H"""
     <div class="space-y-3">
       <p class="text-sm text-base-content/70">
         The client works zone completion out itself from its quests, challenges, datacubes and zone map;
-        these are the server's counts of the same goals. Quests are approximate; challenges
-        are not tracked yet.
+        these are the server's counts of the same goals. Quests and challenges are approximate.
       </p>
       <div class="overflow-x-auto">
         <table class="table table-sm" id="zone-table">
@@ -289,6 +307,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreComponent do
               <th>Tales</th>
               <th>Journals</th>
               <th>Quests</th>
+              <th>Challenges</th>
               <th>Explored</th>
               <th :if={@can_modify}>Map</th>
             </tr>
@@ -305,6 +324,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreComponent do
               <td class="font-mono text-xs">{z.done.tales}/{z.goals.tales}</td>
               <td class="font-mono text-xs">{z.done.journals}/{z.goals.journals}</td>
               <td class="font-mono text-xs">{z.done.quests}/{z.goals.quests}</td>
+              <td class="font-mono text-xs">{z.done.challenges}/{z.goals.challenges}</td>
               <td class="font-mono text-xs">{z.done.exploration}%</td>
               <td :if={@can_modify} class="whitespace-nowrap">
                 <button

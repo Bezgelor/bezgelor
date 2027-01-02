@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
   end
 
   describe "the creatures point at the stored list" do
-    test "every world spawn's definition is the stored one, but those the zone gives armor or a walk above the ground" do
+    test "every world spawn's definition is the stored one, but those the zone gives armor, a walk above the ground or a swim" do
       cs = load(51, {1, 2, 3}, true, [])
       {:ok, %{defs: defs}} = SpawnDefs.fetch(51)
 
@@ -134,21 +134,22 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
             into: MapSet.new(),
             do: key(d)
 
-      # One that flies, or walks on a prop of the map, carries that in a definition of its own
-      # (`Zone.CreatureWander.spawned/1`): the mark and nothing else, all the rest is the stored one's.
+      # One that flies, or walks on a prop of the map or in the water, or swims, carries that in a definition of
+      # its own (`Zone.CreatureWander.spawned/1`): the marks and nothing else, all the rest is the stored one's.
       stored = Map.new(defs, &{key(&1), &1})
 
       walks_above? = fn %{spawn_def: own} = c ->
-        mark =
+        marks =
           case c[:wander] do
-            %{fly: true} -> :mode
-            %{raised: true} -> :raised
-            _ -> nil
+            %{fly: true} -> [:mode]
+            %{raised: true} -> [:raised, :swims]
+            _ -> []
           end
 
-        rest = Map.delete(own, mark)
+        marks = if BezgelorData.Fish.fish?(c.entity.creature_id), do: Enum.uniq([:swims | marks]), else: marks
+        rest = Map.drop(own, marks)
 
-        is_map_key(own, mark) and rest == stored[key(own)] and
+        marks != [] and Enum.all?(marks, &is_map_key(own, &1)) and rest == stored[key(own)] and
           Enum.all?(rest, fn {_field, value} -> :erts_debug.size_shared(value) == 0 end)
       end
 

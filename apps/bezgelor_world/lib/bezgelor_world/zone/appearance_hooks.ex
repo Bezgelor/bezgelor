@@ -25,36 +25,60 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
   alias BezgelorData.Store
   alias BezgelorDb.Collections
   alias BezgelorProtocol.{AbilityPackets, Connection, PacketWriter}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Account.{Delivery, Unlocks}
   alias BezgelorWorld.Appearance.Pets
   alias BezgelorWorld.WorldManager
-  alias BezgelorWorld.Zone.{PlayerViews, VanityPets}
+  alias BezgelorWorld.Zone.{PlayerViews, Stored, VanityPets}
 
   require Logger
 
   # -- spell effects -------------------------------------------------------------------
 
-  @doc "Apply an appearance spell effect to a player of the zone."
-  @spec effect(map(), non_neg_integer(), atom(), non_neg_integer()) :: map()
+  @doc """
+  Apply an appearance spell effect to a player of the zone. What it teaches is saved by the character's writer
+  (`Zone.Stored.write/4`), and the client is told after that.
+  """
+  @spec effect(
+          map(),
+          non_neg_integer(),
+          atom(),
+          non_neg_integer() | {non_neg_integer(), pos_integer()}
+        ) :: map()
   def effect(state, guid, :learn_dye, entry_id) do
     with_player(state, guid, fn info ->
-      {status, packets} = Unlocks.unlock(info.character.account_id, entry_id)
-      Logger.info("[Dye] LearnDyeColor #{entry_id}: #{status}", character_id: info.character.id)
-      Delivery.push(info.connection, packets)
+      Unlocks.unlock_behind(info.character.id, info.character.account_id, entry_id, fn {status, packets} ->
+        Logger.info("[Dye] LearnDyeColor #{entry_id}: #{status}", character_id: info.character.id)
+        Delivery.push(info.connection, packets)
+      end)
     end)
   end
 
   def effect(state, guid, :unlock_pet_flair, flair_id) do
     with_player(state, guid, fn info ->
-      case Pets.unlock_flair(info.character.id, flair_id) do
+      Pets.unlock_flair_behind(info.character.id, flair_id, fn
         {:ok, packets} -> Delivery.push(info.connection, packets)
         {:error, reason} -> Logger.info("[Pet] UnlockPetFlair #{flair_id} not applied: #{reason}", character_id: info.character.id)
-      end
+      end)
     end)
   end
 
   def effect(state, guid, :unlock_vanity_pet, spell4_id) do
     with_player(state, guid, fn info -> unlock_pet(info, spell4_id) end)
+  end
+
+  # One that lasts `ms` (Betsy's Kite) goes by itself (`follow_owners/1`), and does not come along to the next map.
+  def effect(state, guid, :summon_vanity_pet, {creature_id, ms}) do
+    state = summon(state, guid, creature_id, nil)
+
+    case state.player_info[guid] do
+      %{vanity_pet: %{creature_id: ^creature_id} = pet, connection: connection} ->
+        send(connection, {:vanity_pet, nil})
+        put_in(state.player_info[guid].vanity_pet, Map.put(pet, :until, now() + ms))
+
+      _ ->
+        state
+    end
   end
 
   def effect(state, guid, :summon_vanity_pet, creature_id), do: summon(state, guid, creature_id, nil)
@@ -63,18 +87,36 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
   # when it is already known), ServerUnlockVanityPet.
   defp unlock_pet(info, spell4_id) do
     character = info.character
-    known = AbilityPackets.pet_abilities(character)
 
-    with {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id),
-         false <- base in known,
-         {:ok, _} <- Collections.unlock_character_pet(character.id, spell4_id, "spell") do
-      for {opcode, data} <- AbilityPackets.pet_unlock_packets(character, spell4_id, length(known)),
-          do: Connection.send_packet(info.connection, opcode, data)
+    Stored.write("vanity pet #{spell4_id}", character.id, fn -> add_pet(character.id, spell4_id) end, fn
+      {:ok, index} ->
+        for {opcode, data} <- AbilityPackets.pet_unlock_packets(character, spell4_id, index),
+            do: Connection.send_packet(info.connection, opcode, data)
 
-      Logger.info("[Pet] vanity pet spell #{spell4_id} unlocked", character_id: character.id)
-      Bezgelor.Events.emit(:pet_unlocked, %{character_id: character.id, spell4_id: spell4_id})
-    else
-      other -> Logger.debug("[Pet] vanity pet #{spell4_id} not unlocked: #{inspect(other)}", character_id: character.id)
+        Logger.info("[Pet] vanity pet spell #{spell4_id} unlocked", character_id: character.id)
+        Bezgelor.Events.emit(:pet_unlocked, %{character_id: character.id, spell4_id: spell4_id})
+
+      other ->
+        Logger.debug("[Pet] vanity pet #{spell4_id} not unlocked: #{inspect(other)}", character_id: character.id)
+    end)
+  end
+
+  # `{:ok, index}`: its place among the character's pets.
+  defp add_pet(character_id, spell4_id) do
+    known = for pet <- Collections.get_character_pets(character_id), base = base_spell(pet), uniq: true, do: base
+    base = base_spell(spell4_id)
+
+    cond do
+      base == nil -> :unknown_spell
+      base in known -> :already_unlocked
+      true -> with {:ok, _} <- Collections.unlock_character_pet(character_id, spell4_id, "spell"), do: {:ok, length(known)}
+    end
+  end
+
+  defp base_spell(spell4_id) do
+    case Store.get(:spells, spell4_id) do
+      {:ok, %{base_spell_id: base}} when is_integer(base) and base > 0 -> base
+      _ -> nil
     end
   end
 
@@ -97,22 +139,40 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
 
       info ->
         case learnt_spell(info.character, spell4_base_id) do
-          nil ->
+          {:ok, nil} ->
             Logger.warning("[Pet] summon of unknown vanity pet #{spell4_base_id}", character_id: info.character.id)
             {:refused, state}
 
-          spell4_id ->
-            {{:cast, spell4_id}, state}
+          {:ok, spell4_id} ->
+            if unknown_out?(info, spell4_id),
+              do: {:dismissed, dismiss(state, guid)},
+              else: {{:cast, spell4_id}, state}
+
+          {:error, :unavailable} ->
+            Delivery.push(info.connection, [
+              ServerChat.system("You cannot summon a pet right now. Try again in a moment.")
+            ])
+
+            {:refused, state}
         end
     end
   end
 
-  # The Spell4 a character learnt for this Spell4Base.
+  # The Spell4 a character learnt for this Spell4Base (nil: none).
   defp learnt_spell(character, base) do
-    Enum.find(Collections.get_character_pets(character.id), fn spell4_id ->
-      match?({:ok, %{base_spell_id: ^base}}, Store.get(:spells, spell4_id))
-    end)
+    with {:ok, learnt} <- learnt(character), do: {:ok, Enum.find(learnt, &(base_spell(&1) == base))}
   end
+
+  # The pet that is out is this spell's, and came while the pets could not be read (`base_of_summon/2`).
+  defp unknown_out?(info, spell4_id) do
+    case info do
+      %{vanity_pet: %{spell4_base_id: nil, creature_id: creature_id}} -> summons?(spell4_id, creature_id)
+      _ -> false
+    end
+  end
+
+  defp learnt(character),
+    do: Stored.read("vanity pets", character.id, fn -> Collections.get_character_pets(character.id) end)
 
   @doc "Summon a pet of `creature_id` for the player (replacing the one it has)."
   @spec summon(map(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil) :: map()
@@ -144,18 +204,17 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
     end
   end
 
-  # The Spell4Base of the spell that summoned it, so asking for the same pet again can dismiss it.
+  # The Spell4Base of the spell that summoned it, so asking for the same pet again can dismiss it (nil: not known).
   defp base_of_summon(info, creature_id) do
-    Enum.find_value(Collections.get_character_pets(info.character.id), fn spell4_id ->
-      with true <-
-             Enum.any?(Store.get_spell4_effects(spell4_id), fn e ->
-               Map.get(e, :effectType) == 0x89 and Map.get(e, :dataBits00) == creature_id
-             end),
-           {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id) do
-        base
-      else
-        _ -> nil
-      end
+    case learnt(info.character) do
+      {:ok, learnt} -> Enum.find_value(learnt, &if(summons?(&1, creature_id), do: base_spell(&1)))
+      {:error, :unavailable} -> nil
+    end
+  end
+
+  defp summons?(spell4_id, creature_id) do
+    Enum.any?(Store.get_spell4_effects(spell4_id), fn e ->
+      Map.get(e, :effectType) == 0x89 and Map.get(e, :dataBits00) == creature_id
     end)
   end
 
@@ -192,10 +251,18 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
 
   @doc """
   Once a second: the pets follow owners who stand still, too. A client sends no position while its player stands,
-  so a pet that only looked when its owner moved stopped short of an owner who had stopped.
+  so a pet that only looked when its owner moved stopped short of an owner who had stopped. One whose time is up goes.
   """
   @spec follow_owners(map()) :: map()
   def follow_owners(state) do
+    now = now()
+
+    state =
+      for {guid, %{vanity_pet: %{until: until}}} <- state.player_info,
+          until <= now,
+          reduce: state,
+          do: (state -> dismiss(state, guid))
+
     for {guid, %{vanity_pet: %{}}} <- state.player_info,
         %{position: position} <- [state.entities[guid]],
         reduce: state,

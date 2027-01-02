@@ -38,7 +38,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
   require Logger
 
-  alias BezgelorWorld.Script.Encounter
+  alias BezgelorWorld.Script.{Encounter, HeldHazards}
 
   @thunder_call 39_633
   @thunder_call_eye 39_800
@@ -62,7 +62,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_interrupt_armor, :self, -1}], Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
+      {[{:set_interrupt_armor, :self, -1}] ++ rod_flags(ctx),
+       Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
     end)
   end
 
@@ -86,15 +87,26 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
         # Thunder Call proxies Static Wave itself (Spell4 39633 -> 39681, derived):
         # the window opens @wave_after_call_ms after it goes off (on_spell_hit), as the
         # wave starts, or after @thunder_call_ms if it didn't (then the wave is cast directly).
-        {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}], %{s | wave: :calling}}
+        {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}],
+         %{s | wave: :calling}}
     end
   end
 
   def on_signal("eye_of_the_storm", _data, ctx) do
     Logger.info("[Script] Stormtalon: Eye of the Storm", zone_id: ctx.world_id)
-    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon", mechanic: "eye_of_the_storm", outcome: "started"})
-    {[{:auto_attack, :self, false}, {:cast, :self, @thunder_call_eye, :self}, {:timer, :rod, @rod_after_call_ms}],
-     %{state(ctx) | eye: true}}
+
+    Bezgelor.Events.emit(:encounter_mechanic, %{
+      character_id: nil,
+      name: "Stormtalon",
+      mechanic: "eye_of_the_storm",
+      outcome: "started"
+    })
+
+    {[
+       {:auto_attack, :self, false},
+       {:cast, :self, @thunder_call_eye, :self},
+       {:timer, :rod, @rod_after_call_ms}
+     ], %{state(ctx) | eye: true}}
   end
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
@@ -112,8 +124,16 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
   def on_timer(:wave_end, _data, ctx) do
     if state(ctx).wave == true do
-      Logger.info("[Script] Stormtalon: Static Wave completed: the explosion", zone_id: ctx.world_id)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon", mechanic: "static_wave", outcome: "completed"})
+      Logger.info("[Script] Stormtalon: Static Wave completed: the explosion",
+        zone_id: ctx.world_id
+      )
+
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: "Stormtalon",
+        mechanic: "static_wave",
+        outcome: "completed"
+      })
 
       # Reference: a completed Static Wave wipes the group (40014's own coefficient is 4.0 normal).
       {[
@@ -129,7 +149,13 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   def on_timer(:rod, _data, ctx) do
     if state(ctx).eye do
       target = Encounter.resolve_target(:random_other, ctx)
-      [{:cast, :self, @lightning_rod, target} | rod_disorient(target, ctx)]
+
+      ring =
+        if Encounter.difficulty(ctx) == "normal" and is_integer(target),
+          do: [{:cast, :self, 39_796, target, follow_target: true}],
+          else: []
+
+      [{:cast, :self, @lightning_rod, target}] ++ ring ++ rod_disorient(target, ctx)
     else
       :ok
     end
@@ -143,22 +169,43 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   def on_interrupted(spell4_ids, ctx) do
     if state(ctx).wave == true and @static_wave in spell4_ids do
       Logger.info("[Script] Stormtalon: Static Wave interrupted", zone_id: ctx.world_id)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon", mechanic: "static_wave", outcome: "interrupted"})
-      {[{:cancel_timer, :wave_end}, {:set_interrupt_armor, :self, -1}], %{state(ctx) | wave: false}}
+
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: "Stormtalon",
+        mechanic: "static_wave",
+        outcome: "interrupted"
+      })
+
+      {[{:cancel_timer, :wave_end}, {:set_interrupt_armor, :self, -1}],
+       %{state(ctx) | wave: false}}
     else
       :ok
     end
   end
 
   # Veteran only: the rod's player is disoriented for the rod's 15 s.
+  defp rod_flags(ctx) do
+    if Encounter.difficulty(ctx) == "normal",
+      do: [{:set_flags, :self, %{scripted_proxies: [39_796]}}],
+      else: []
+  end
+
   defp rod_disorient(target, ctx) when is_integer(target),
-    do: if(Encounter.difficulty(ctx) == "veteran", do: [{:cast, :self, @rod_disorient, target}], else: [])
+    do:
+      if(Encounter.difficulty(ctx) == "veteran",
+        do: [{:cast, :self, @rod_disorient, target}],
+        else: []
+      )
 
   defp rod_disorient(_target, _ctx), do: []
 
   # Static Wave's interrupt window: its interrupt armor, and the explosion if it runs out.
   defp wave_window(ctx),
-    do: [{:set_interrupt_armor, :self, @wave_armor[Encounter.difficulty(ctx)]}, {:timer, :wave_end, @static_wave_ms + 300}]
+    do: [
+      {:set_interrupt_armor, :self, @wave_armor[Encounter.difficulty(ctx)]},
+      {:timer, :wave_end, @static_wave_ms + 300}
+    ]
 
   # Thunder Call went off (its Static Wave is on its way); Static Charge stacks;
   # Lightning Rod's target (for the group to stack on).
@@ -170,8 +217,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       spell4_id == @thunder_call and s.wave == :calling ->
         [{:cancel_timer, :wave_start}, {:timer, :wave_window, @wave_after_call_ms}]
 
+      spell4_id == 39_613 and Encounter.difficulty(ctx) == "normal" and s.stacks < 5 ->
+        stacks = s.stacks + 1
+
+        storm =
+          if stacks == 5,
+            do: [{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}],
+            else: []
+
+        {charge_bonus(stacks) ++ storm, %{s | stacks: stacks}}
+
+      spell4_id == 39_613 and Encounter.difficulty(ctx) == "normal" ->
+        :ok
+
       spell4_id in @static_charge and s.stacks + 1 >= @stacks_for_storm ->
-        {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}], %{s | stacks: 0}}
+        {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}],
+         %{s | stacks: 0}}
 
       spell4_id in @static_charge ->
         {[], %{s | stacks: s.stacks + 1}}
@@ -185,10 +246,24 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     end
   end
 
+  defp charge_bonus(stacks),
+    do: [{:set_damage_scale, :self, (1 + stacks * 0.05) * HeldHazards.place(382, "normal")}]
+
+  @impl true
+  def on_cast_completed(@lightning_storm, _, %{state: %{stacks: 5}} = ctx),
+    do: {charge_bonus(0), %{state(ctx) | stacks: 0}}
+
+  def on_cast_completed(_, _, _), do: :ok
+
   @impl true
   def on_evade(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_interrupt_armor, :self, -1}],
+      scale =
+        if Encounter.difficulty(ctx) == "normal" and state(ctx).stacks > 0,
+          do: charge_bonus(0),
+          else: []
+
+      {[{:set_interrupt_armor, :self, -1}] ++ scale ++ rod_flags(ctx),
        Map.merge(state(ctx), %{stacks: 0, wave: false, rod_target: nil, eye: false})}
     end)
   end
@@ -205,7 +280,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.ArenaTrigger do
 
   @impl true
   def on_load(_ctx) do
-    {[{:set_flags, :self, %{invulnerable: true, passive: true, stationary: true}}, {:auto_attack, :self, false}], %{}}
+    {[
+       {:set_flags, :self, %{invulnerable: true, passive: true, stationary: true}},
+       {:auto_attack, :self, false}
+     ], %{}}
   end
 
   @impl true

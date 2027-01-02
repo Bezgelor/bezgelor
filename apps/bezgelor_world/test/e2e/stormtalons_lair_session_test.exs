@@ -51,7 +51,11 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
 
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
-      :sys.replace_state(BezgelorWorld.Matching.Manager, fn s -> %{s | core: BezgelorWorld.Matching.Core.new()} end)
+
+      :sys.replace_state(BezgelorWorld.Matching.Manager, fn s ->
+        %{s | core: BezgelorWorld.Matching.Core.new()}
+      end)
+
       for i <- Instances.list(), do: Instances.force_reset(i.key)
     end)
 
@@ -67,9 +71,17 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
 
     realm =
       List.first(Realms.list_realms()) ||
-        elem(Realms.create_realm(%{name: "E2E", address: "127.0.0.1", port: 24000, type: :pve}), 1)
+        elem(
+          Realms.create_realm(%{name: "E2E", address: "127.0.0.1", port: 24000, type: :pve}),
+          1
+        )
 
-    suffix = System.unique_integer([:positive]) |> Integer.to_string() |> String.to_charlist() |> Enum.map(&(&1 + 49)) |> to_string()
+    suffix =
+      System.unique_integer([:positive])
+      |> Integer.to_string()
+      |> String.to_charlist()
+      |> Enum.map(&(&1 + 49))
+      |> to_string()
 
     {:ok, character} =
       Characters.create_character(account.id, %{
@@ -101,7 +113,9 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
       |> TestClient.expect(:server_character_list)
       |> elem(0)
 
-    select = PacketWriter.new() |> PacketWriter.write_uint64(p.character.id) |> PacketWriter.to_binary()
+    select =
+      PacketWriter.new() |> PacketWriter.write_uint64(p.character.id) |> PacketWriter.to_binary()
+
     client = TestClient.send_packet(client, :client_character_select, select)
     {client, _} = TestClient.expect(client, :server_player_create, 60_000)
     loaded(client)
@@ -138,11 +152,24 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   end
 
   defp invite(leader, member, member_name) do
-    invite = PacketWriter.new() |> PacketWriter.write_wide_string(member_name) |> PacketWriter.write_wide_string("") |> PacketWriter.to_binary()
-    leader = TestClient.send_packet(leader, :client_group_invite, invite)
-    {member, <<group::little-64, _::bits>>} = TestClient.expect(member, :server_group_invite_received)
+    invite =
+      PacketWriter.new()
+      |> PacketWriter.write_wide_string(member_name)
+      |> PacketWriter.write_wide_string("")
+      |> PacketWriter.to_binary()
 
-    response = PacketWriter.new() |> PacketWriter.write_uint64(group) |> PacketWriter.write_bits(1, 1) |> PacketWriter.write_uint32(0) |> PacketWriter.to_binary()
+    leader = TestClient.send_packet(leader, :client_group_invite, invite)
+
+    {member, <<group::little-64, _::bits>>} =
+      TestClient.expect(member, :server_group_invite_received)
+
+    response =
+      PacketWriter.new()
+      |> PacketWriter.write_uint64(group)
+      |> PacketWriter.write_bits(1, 1)
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.to_binary()
+
     member = TestClient.send_packet(member, :client_group_invite_response, response)
     {member, _} = TestClient.expect(member, :server_group_join)
     {leader, _} = TestClient.expect(leader, :server_group_member_add)
@@ -150,7 +177,8 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     {leader, member}
   end
 
-  defp select(client, guid), do: TestClient.send_packet(client, :client_entity_select, <<guid::little-32>>)
+  defp select(client, guid),
+    do: TestClient.send_packet(client, :client_entity_select, <<guid::little-32>>)
 
   defp move(client, {x, y, z}) do
     payload =
@@ -168,7 +196,12 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   end
 
   defp interact(client, unit, type) do
-    payload = PacketWriter.new() |> PacketWriter.write_uint32(unit) |> PacketWriter.write_bits(type, 7) |> PacketWriter.to_binary()
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(unit)
+      |> PacketWriter.write_bits(type, 7)
+      |> PacketWriter.to_binary()
+
     TestClient.send_packet(client, :client_entity_interact, payload)
   end
 
@@ -184,7 +217,7 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   defp wait_alive(zone, ids, n \\ 1) do
     Enum.find_value(1..60, fn _ ->
       list = alive(zone, ids)
-      if length(list) >= n, do: list, else: (Process.sleep(100) && nil)
+      if length(list) >= n, do: list, else: Process.sleep(100) && nil
     end) || flunk("no live #{inspect(ids)}")
   end
 
@@ -197,10 +230,12 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     state
   end
 
-  defp trigger(zone, guid, module, hook, args), do: Instance.scripts(zone, {:trigger, script_of(zone, guid, module).id, hook, args})
+  defp trigger(zone, guid, module, hook, args),
+    do: Instance.scripts(zone, {:trigger, script_of(zone, guid, module).id, hook, args})
 
   defp until(fun, what) do
-    Enum.find_value(1..100, fn _ -> fun.() || (Process.sleep(100) && nil) end) || flunk("timed out waiting for #{what}")
+    Enum.find_value(1..100, fn _ -> fun.() || (Process.sleep(100) && nil) end) ||
+      flunk("timed out waiting for #{what}")
   end
 
   defp damage(client, guid, pct) do
@@ -219,13 +254,30 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   defp instance_zone(ctx) do
     _ = Instances.Manager.call(:list)
     ids = Enum.map(ctx.players, & &1.character.id)
-    keys = for id <- ids, do: Enum.find_value(Instances.list(), &(Map.has_key?(&1.occupants, id) && &1.key))
+
+    keys =
+      for id <- ids,
+          do: Enum.find_value(Instances.list(), &(Map.has_key?(&1.occupants, id) && &1.key))
+
     assert [{@world, instance_id}] = Enum.uniq(keys)
     zone = {@world, instance_id}
 
-    for id <- ids, do: :ok = Instance.update_entity(zone, BezgelorCore.EntityId.player(id), &%{&1 | health: 50_000_000, max_health: 50_000_000})
+    for id <- ids,
+        do:
+          :ok =
+            Instance.update_entity(
+              zone,
+              BezgelorCore.EntityId.player(id),
+              &%{&1 | health: 50_000_000, max_health: 50_000_000}
+            )
 
-    assert until(fn -> match?(%{145 => %{status: :active}}, Instance.scripts(zone, :public_events)) end, "event 145")
+    assert until(
+             fn ->
+               match?(%{145 => %{status: :active}}, Instance.scripts(zone, :public_events))
+             end,
+             "event 145"
+           )
+
     zone
   end
 
@@ -270,7 +322,12 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
       Enum.reduce([26, 50], leader, fn pct, leader ->
         leader = damage(leader, ae, pct)
         until(fn -> state_of(zone, ae, aethros).stage == :gusts end, "Air Shift")
-        leader = Enum.reduce(wait_alive(zone, [17_316], 3), leader, fn g, l -> damage(l, g.entity.guid, 100) end)
+
+        leader =
+          Enum.reduce(wait_alive(zone, [17_316], 3), leader, fn g, l ->
+            damage(l, g.entity.guid, 100)
+          end)
+
         until(fn -> state_of(zone, ae, aethros).stage == :tempest end, "Tempest")
         # Tempest pulls the group to him: the server carries the leader's unit (control taken, the
         # position, control given back) and ignores its movement until the client acknowledges the
@@ -314,8 +371,18 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
 
     # The event ends in success for every member, with a medal.
     {leader, _end} = TestClient.expect(leader, :server_public_event_end, 30_000)
-    assert until(fn -> match?(%{status: :success}, Instance.scripts(zone, :public_events)[145]) end, "event 145 succeeded")
-    {:ok, map_state} = Instance.scripts(zone, {:state, Enum.find(Instance.scripts(zone, :list), &(&1.module == map)).id})
+
+    assert until(
+             fn -> match?(%{status: :success}, Instance.scripts(zone, :public_events)[145]) end,
+             "event 145 succeeded"
+           )
+
+    {:ok, map_state} =
+      Instance.scripts(
+        zone,
+        {:state, Enum.find(Instance.scripts(zone, :list), &(&1.module == map)).id}
+      )
+
     assert map_state.complete
     assert map_state.deaths == 0
 
@@ -378,8 +445,19 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
 
     # The rewards: the event's credits and gear for each medal, then Stormtalon's own loot, rolled for and taken.
     medals = Instance.scripts(zone, :public_events)[145].medals
-    {clients, paid} = GroupRun.assert_event_reward([leader | members], ctx.players, 145, medals, final.levels, final.gold)
-    {[leader | members], _loot} = GroupRun.take_boss_loot(clients, ctx.players, final.guid, 17_163, final.level, paid)
+
+    {clients, paid} =
+      GroupRun.assert_event_reward(
+        [leader | members],
+        ctx.players,
+        145,
+        medals,
+        final.levels,
+        final.gold
+      )
+
+    {[leader | members], _loot} =
+      GroupRun.take_boss_loot(clients, ctx.players, final.guid, 17_163, final.level, paid)
 
     # The leader leaves by the exit portal; the others by command.
     [portal] = wait_alive(zone, [40_770])
@@ -401,7 +479,8 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
 
   # The group finder's way in (normal Stormtalon's Lair is matching map 10, type 1 dungeon, five
   # with one tank, one healer and three damage dealers), as a party, then the same clear.
-  test "a group of five of mixed classes queues for Stormtalon's Lair as a party, is matched into it and clears it", ctx do
+  test "a group of five of mixed classes queues for Stormtalon's Lair as a party, is matched into it and clears it",
+       ctx do
     [p1 | others] = ctx.players
     leader = enter(ctx.port, p1)
     members = for p <- others, do: enter(ctx.port, p)
@@ -410,10 +489,18 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     roles = for p <- ctx.players, do: role_of(p.character.class)
     assert Enum.sort(roles) == [1, 2, 4, 4, 4]
 
-    leader = TestClient.send_packet(leader, :client_matching_queue_party, queue_payload(@dungeon_map, 0, 7))
+    leader =
+      TestClient.send_packet(
+        leader,
+        :client_matching_queue_party,
+        queue_payload(@dungeon_map, 0, 7)
+      )
+
     {leader, <<roles_required>>} = TestClient.expect(leader, :server_matching_role_check_started)
     assert Bitwise.band(roles_required, 1) == 1
-    members = for m <- members, do: elem(TestClient.expect(m, :server_matching_role_check_started), 0)
+
+    members =
+      for m <- members, do: elem(TestClient.expect(m, :server_matching_role_check_started), 0)
 
     all =
       for {c, r} <- Enum.zip([leader | members], roles) do
@@ -424,8 +511,12 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     all = for c <- all, do: elem(TestClient.expect(c, :server_matching_queue_join, 15_000), 0)
     all = for c <- all, do: elem(TestClient.expect(c, :server_matching_match_ready, 15_000), 0)
 
-    all = for c <- all, do: TestClient.send_packet(c, :client_matching_match_ready_response, bit(1))
-    {first, <<joined::little-16>>} = TestClient.expect(hd(all), :server_matching_match_joined, 15_000)
+    all =
+      for c <- all, do: TestClient.send_packet(c, :client_matching_match_ready_response, bit(1))
+
+    {first, <<joined::little-16>>} =
+      TestClient.expect(hd(all), :server_matching_match_joined, 15_000)
+
     assert Bitwise.band(joined, 0x3FFF) == @dungeon_map
     all = [first | tl(all)]
 
@@ -447,7 +538,10 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     {leader, members, _final} = clear(zone, ctx.players, leader, members)
 
     # The finder tells everyone the run is over; the leader leaves with the Leave button.
-    all = for c <- [leader | members], do: elem(TestClient.expect(c, :server_matching_match_finished, 15_000), 0)
+    all =
+      for c <- [leader | members],
+          do: elem(TestClient.expect(c, :server_matching_match_finished, 15_000), 0)
+
     [leader | members] = all
     leader = TestClient.send_packet(leader, :client_matching_match_leave, <<>>)
     {leader, _} = TestClient.expect(leader, :server_matching_match_left, 15_000)
@@ -481,5 +575,6 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     |> PacketWriter.to_binary()
   end
 
-  defp bit(value), do: PacketWriter.new() |> PacketWriter.write_bits(value, 1) |> PacketWriter.to_binary()
+  defp bit(value),
+    do: PacketWriter.new() |> PacketWriter.write_bits(value, 1) |> PacketWriter.to_binary()
 end

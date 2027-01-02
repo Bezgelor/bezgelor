@@ -46,7 +46,9 @@ defmodule BezgelorCrypto.Password do
 
   ## Returns
 
-  `true` if password matches, `false` otherwise.
+  `true` if password matches, `false` otherwise. A salt that is no hex text belongs to an account
+  without a password (a copy on a test world, `BezgelorDb.Accounts`): `false` for every password,
+  after the same work, so the time of the answer does not tell it.
 
   ## Example
 
@@ -59,14 +61,18 @@ defmodule BezgelorCrypto.Password do
       when is_binary(email) and is_binary(password) and
            is_binary(stored_salt) and is_binary(stored_verifier) do
     # Decode the stored hex salt
-    salt = Base.decode16!(stored_salt, case: :mixed)
+    {salt, hex?} =
+      case Base.decode16(stored_salt, case: :mixed) do
+        {:ok, salt} -> {salt, true}
+        :error -> {stored_salt, false}
+      end
 
     # Generate verifier using the provided password
     computed_verifier = SRP6.generate_verifier(salt, String.downcase(email), password)
     computed_verifier_hex = Base.encode16(computed_verifier)
 
     # Constant-time comparison to prevent timing attacks
-    Plug.Crypto.secure_compare(computed_verifier_hex, stored_verifier)
+    Plug.Crypto.secure_compare(computed_verifier_hex, stored_verifier) and hex?
   end
 
   @doc """

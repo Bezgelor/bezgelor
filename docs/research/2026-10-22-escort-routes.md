@@ -49,8 +49,9 @@ None of these splines is used by anything else, and each starts at the unit or t
 and ends where the objective goes. Calidor's is the strongest reading: his escort walks the five Strange
 Panels of the hidden checklist, a node event beside each. The tours ride their vehicles' splines
 (22053, 22113; bez-2m8): "Take the first tour" is done where the tour ends. Myyn Longweed has no spline; his
-route is a designed straight line from where the player finds him (37990) out of the Arachnotorium to his
-objective's marker (38007), between the two ends' heights (the cave is under the height map).
+route is designed: from where the player finds him (37990) through the cave to the teleport pad inside the
+Arachnotorium (38139), on the floor of the client's map (the cave is under the height map). His objective's marker (38007)
+is the pad at the surface.
 
 ## Who walks, and for whom
 

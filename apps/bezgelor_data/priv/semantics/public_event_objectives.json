@@ -2435,6 +2435,15 @@
      ],
      "issue": "#369",
      "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): an opened cage stays before the player who opened it while the step runs; the use counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex",
+     "match": "@relics_objective 481",
+     "ids": [
+      481
+     ],
+     "issue": "#242",
+     "reason": "A relic pressed before this step of event 166 is open stays where it lies. The script owns the relics, so it reads the step's state by id."
     }
    ],
    "next_experiment": "Send a bitmask count for types 4 and 18 and see whether the tracker ticks the entries; decompile the status apply function at the point it tests types 4/18.",
@@ -2571,6 +2580,18 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/fights_of_passage.ex",
+     "match": "@steps [sacrifice: 2616",
+     "ids": [
+      2616,
+      2617,
+      2618,
+      2619
+     ],
+     "issue": "#1308",
+     "reason": "Fights of Passage (event 577): each step brings its own unit, the warpig and then an ancestor, and the script does that when the step opens. Only the sacrifice's row names its unit (TargetGroup 8945); the three ancestors are named by the steps' texts."
+    },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
      "match": "@dont_get_hit 4942",
@@ -4092,6 +4113,231 @@
      ],
      "issue": "#2347",
      "reason": "Straining to be Heard (event 448): the sterilizer (1913) stands beside the steps from 2105 on; the script leaves it out when it opens a step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/fragment_zero/eggs.ex",
+     "match": "@objective 4632",
+     "ids": [
+      4632
+     ],
+     "issue": "#1458",
+     "reason": "Walking over a Xenobite Egg smashes it only while this step of event 680 is open: before that the client does not show the eggs (visibility prerequisite 36456)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/glade.ex",
+     "match": "@meet 2223",
+     "ids": [
+      2223
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player comes within 9 m of Drusera. The row has no unit and no place of a useful size."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/glade.ex",
+     "match": "@listen 2268",
+     "ids": [
+      2268
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera's lines are over. The row has no unit, place or time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/glade.ex",
+     "match": "@watch 2267",
+     "ids": [
+      2267
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera's tree stands. The row has no unit, place or time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/glade.ex",
+     "match": "@trees 2226",
+     "ids": [
+      2226
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a seed pod taken by the borrowed Grow Plants has grown. The row names no spell or unit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/glade.ex",
+     "match": "@plants 2273",
+     "ids": [
+      2273
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a seedling taken by the borrowed Grow Plants has grown. The row names no spell or unit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@follow 2229",
+     "ids": [
+      2229
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player reaches the middle of the plateau (14 m). The row names a trigger volume (6932) no client table places."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@witness 2225",
+     "ids": [
+      2225
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera has made the villagers and the Elder. The row has no unit or time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@shrubs 2230",
+     "ids": [
+      2230
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a shrub taken by the borrowed Create Sentient Life stands as a Leaf Guardian. The row names no spell or unit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@boulders 2280",
+     "ids": [
+      2280
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a boulder taken by the borrowed Create Sentient Life stands as a Stone Guardian. The row names no spell or unit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@learn_building 2231",
+     "ids": [
+      2231
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera has drawn her circle and lent Grow Building. The row names her group (8260) and no place or time of its own."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/village.ex",
+     "match": "@build 2283",
+     "ids": [
+      2283
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a channel of the borrowed Grow Building at a focal point was held to its end. The row names no spell or unit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "meet: 2234",
+     "ids": [
+      2234
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player comes near Drusera or into the Carmine Garden. The row names a trigger volume (6945) no client table places."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "bloom: 2236",
+     "ids": [
+      2236
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the borrowed Voluminous Bloom was cast on the Carmine Garden's stone. The row names no spell."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "meet: 2237",
+     "ids": [
+      2237
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player comes near Drusera or into the Saffron Garden. The row names a trigger volume (6954) no client table places."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "bloom: 2239",
+     "ids": [
+      2239
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the borrowed Voluminous Bloom was cast on the Saffron Garden's stone. The row names no spell."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "meet: 2240",
+     "ids": [
+      2240
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player comes near Drusera or into the Teal Garden. The row has no unit or volume."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "bloom: 2282",
+     "ids": [
+      2282
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the borrowed Voluminous Bloom was cast on the Teal Garden's stone. The row names no spell."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/gardens.ex",
+     "match": "@celebrate 2290",
+     "ids": [
+      2290
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera's three lines are over. The row names a group (8138) of her other unit and no time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@dark_skies 2289",
+     "ids": [
+      2289
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the sky has turned and the Elder is taken (8 s). The row names a group (8138) of her other unit and no time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@first_defeat 2243",
+     "ids": [
+      2243
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the last enemy of the first assault is dead. The row names no unit of theirs and no number."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@second_defeat 2246",
+     "ids": [
+      2246
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the last enemy of the second assault is dead. The row names no unit of theirs and no number."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@third_defeat 2288",
+     "ids": [
+      2288
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: the last enemy of the third assault is dead. The row names no unit of theirs and no number."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@listen 2245",
+     "ids": [
+      2245
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: Drusera's two messages are over (14 s). The row names her group (8301) and no time."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/power_by_proxy/assaults.ex",
+     "match": "@return 2247",
+     "ids": [
+      2247
+     ],
+     "issue": "#2436",
+     "reason": "Power by Proxy: a player has used the Escape Rift (54352). The row names no unit."
     }
    ],
    "next_experiment": "",
@@ -4692,7 +4938,8 @@
    "tests": [
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
-    "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+    "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+    "apps/bezgelor_world/test/bezgelor_world/public_event/ravenous_rescue_zone_test.exs"
    ],
    "special_cases": [
     {
@@ -4757,6 +5004,17 @@
      ],
      "issue": "#1237",
      "reason": "Exo-Lab 14: \"Eliminate the avatar's second Purifier\" (979, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ravenous_rescue.ex",
+     "match": "@bosses %{4 => 1697, 6 => 1698, 8 => 1699}",
+     "ids": [
+      1697,
+      1698,
+      1699
+     ],
+     "issue": "#381",
+     "reason": "A Ravenous Rescue's three optional kills (type 8, KillEventObjectiveUnit, event 221: Berserker, Savage, Carnivore): the script opens each with one of its waves. Nothing in the rows says when a named Ravenous comes, so the script names them by id."
     }
    ],
    "next_experiment": "",
@@ -5243,7 +5501,7 @@
   },
   "12": {
    "name": "DefendObjectiveUnit",
-   "meaning": "Defend units that the event spawns; the objective fails when they die. With type flag 0x2 the tracker draws the units' health as a bar. The client calls it DefendObjectiveUnits.",
+   "meaning": "Defend units that the event spawns; the objective fails when fewer than `count` of them are left (when they are all dead, where the row has no count). With type flag 0x2 the tracker draws the units' health as a bar. The client calls it DefendObjectiveUnits.",
    "status": "probable",
    "hypotheses": [],
    "evidence": [
@@ -5287,7 +5545,8 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-    "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
+    "apps/bezgelor_world/test/semantics/objective_differential_test.exs",
+    "apps/bezgelor_world/test/bezgelor_world/public_event/ravenous_rescue_zone_test.exs"
    ],
    "special_cases": [
     {
@@ -5307,6 +5566,15 @@
      ],
      "issue": "#1204",
      "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): \"Protect Special Sproutlings for the battle's duration\": the script opens it with the first round, shows the health they have left between them and fails it when none stands. The data names no unit it defends."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ravenous_rescue.ex",
+     "match": "@citizens 811",
+     "ids": [
+      811
+     ],
+     "issue": "#381",
+     "reason": "A Ravenous Rescue's \"Keep at least 5 citizens alive\" (type 12, DefendObjectiveUnit, event 221): the engine counts and fails it; the script tells the event's citizens from its Ravenous by this objective, because creatures fight players only and the script deals the Ravenous' hits on the citizens."
     }
    ],
    "next_experiment": "",

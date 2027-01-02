@@ -150,12 +150,12 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
   end
 
   for {quest, faction, pad, world, at, _arrival, _cube, _out} <- @sides do
-    test "#{quest}: walking onto the teleporter #{pad} does the first step and leads in", %{
-      id: id
-    } do
+    test "#{quest}: walking onto the teleporter #{pad} does the first step and leads in" do
       {quest, pad} = {unquote(quest), unquote(pad)}
-      accept(id, quest, [0, 0, 0])
       zone = open_world(unquote(world))
+      # (the quest is in the log only while the key is worn)
+      id = attuned(unquote(faction), unquote(if faction == 167, do: 42_223, else: 42_222))
+      accept(id, quest, [0, 0, 0])
       {x, y, z} = at = marker(unquote(at))
       guid = arrive(zone, id, unquote(faction), {x, y, z + 25.0})
       assert [%{entity: %{guid: unit}}] = creatures_of(zone, pad, at, 2.0)

@@ -73,9 +73,11 @@ defmodule BezgelorWorld.Spell.FrigidSlamTest do
     assert for(along <- [2.0, 6.0, 10.0, 14.0], do: struck(@frigid_slam, along, 0.0)) == [[2_066], [2_266], [2_466], [2_666]]
   end
 
-  test "another spell's squares of the same size strike as before" do
-    assert length(struck(@slime_tract, 9.0, 0.0)) == 3
-    assert length(struck(@slime_tract, 9.0, 4.4)) == 3
+  test "another spell's squares of the same size strike as every square, two at a seam" do
+    assert length(struck(@slime_tract, 5.0, 0.0)) == 1
+    assert length(struck(@slime_tract, 7.0, 0.0)) == 2
+    assert length(struck(@slime_tract, 7.0, 2.4)) == 2
+    assert struck(@slime_tract, 7.0, 2.6) == []
   end
 
   # When (ms after the cast began) one cast of `spell` strikes a player who stands there and does not move.

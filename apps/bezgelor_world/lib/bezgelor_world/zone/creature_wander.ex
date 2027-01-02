@@ -27,6 +27,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   A small animal (a jabbit, a butterfly, a squirg: `quick` in its entry) scurries: it stands 3 to 8 s and goes at 2.5 m a second,
   or as fast as its model walks if that is more. The limits on the starts hold for it as for all others.
 
+  One that is hardly ever at rest (a Suspicious Bush: `restless` in its entry) draws a pause of a second at the most, and a player who
+  targets it does not stop it, as the retail recordings show (`BezgelorWorld.Scripts.SuspiciousBushes`).
+
   One that flies (a butterfly: `fly` in its entry) is made in hover mode, for in Walk the client takes a unit down to the
   ground it is above. Its walks lie in the air: one that was captured high up comes down on them.
 
@@ -54,6 +57,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   # How long a small animal stands, and the least pace of one, in m a second.
   @quick_pause {3_000, 8_000}
   @quick_speed 2.5
+  # The same for one that is hardly ever at rest (the zone looks once a second).
+  @restless_pause {0, 1_000}
   # How long it stands after a player turned to it.
   @hold_ms 10_000
   # The most walks that start in one idle tick (a second) within 100 m of one player.
@@ -332,6 +337,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   end
 
   # How long this one stands between two walks.
+  defp rest(%{restless: true}), do: @restless_pause
   defp rest(%{quick: true}), do: @quick_pause
   defp rest(%{post: true}), do: @post_pause
   defp rest(_walks), do: @pause

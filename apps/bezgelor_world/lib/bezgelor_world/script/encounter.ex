@@ -31,9 +31,10 @@ defmodule BezgelorWorld.Script.Encounter do
       actions run (`[:bezgelor, :script, :encounter, :phase]`);
     * `enrage.after_ms` after the pull its enrage actions run;
     * when it evades (everyone dead or out of its leash: a wipe) every timer
-      stops and `on_reset` runs; with `despawn_on_reset` it despawns (world
-      bosses come back through their map script) instead of walking home;
-    * on death its timers stop and `on_death` runs. Kill credit (quests,
+      stops, the damage scale its script set in the fight (an enrage's) ends
+      and `on_reset` runs, and it walks home and heals; with
+      `despawn_on_reset` it despawns instead (its map script brings it back);
+    * on death its timers and that damage scale stop and `on_death` runs. Kill credit (quests,
       experience, achievements) is the zone's usual kill path; every player on
       its threat list shares it.
 
@@ -55,7 +56,7 @@ defmodule BezgelorWorld.Script.Encounter do
 
   use BezgelorWorld.Script
 
-  alias BezgelorWorld.Script.{Context, EncounterSpec, HeldHazards}
+  alias BezgelorWorld.Script.{Context, EncounterSpec}
 
   require Logger
 
@@ -63,11 +64,13 @@ defmodule BezgelorWorld.Script.Encounter do
   # (`abilities_on_swing`: the swing an ability replaces is held this little past its time, so the creature tick cannot
   # swing first)
   @swing_slack_ms 150
+  # The fight is over: an enrage's damage scale, or any other its script set in it, is gone (Zone.ScriptHooks).
+  @calm {:set_damage_scale, :self, :at_rest}
 
   @impl true
   def on_load(ctx) do
     spec = args(ctx)
-    {tuning(spec, ctx), %{phase: nil, engaged_at: nil, entered: MapSet.new()}} |> with_setup(spec)
+    {tuning(spec, ctx), %{phase: nil, engaged_at: nil, entered: MapSet.new()}} |> with_setup(spec, ctx)
   end
 
   @doc """
@@ -155,15 +158,17 @@ defmodule BezgelorWorld.Script.Encounter do
   defp normalize(actions, state) when is_list(actions), do: {actions, state}
   defp normalize({actions, state}, _old) when is_list(actions), do: {actions, state}
 
-  defp with_setup({actions, state}, spec) do
-    {actions ++ setup_actions(spec, setup_flags(spec)) ++ passive_casts(spec) ++ spec.on_spawn, state}
+  defp with_setup({actions, state}, spec, ctx) do
+    {actions ++ setup_actions(spec, setup_flags(spec, ctx)) ++ passive_casts(spec) ++ spec.on_spawn, state}
   end
 
-  defp setup_actions(spec), do: setup_actions(spec, setup_flags(spec))
+  defp setup_flags(spec, ctx) do
+    # (`difficulty`: 0 normal, 1 veteran, for the Difficulty prerequisite of its own spells' rows: Spell.Prerequisite.
+    # The run's: a creature that is the same one on both difficulties has a script that says "normal", Skullcano's
+    # Colossal Mushroom 33071. A creature written for veteran is veteran wherever it stands.)
+    veteran? = "veteran" in [Map.get(spec, :difficulty), difficulty(ctx)]
 
-  defp setup_flags(spec) do
-    # (`difficulty`: 0 normal, 1 veteran, for the Difficulty prerequisite of its own spells' rows: Spell.Prerequisite)
-    %{stationary: spec.stationary, difficulty: if(Map.get(spec, :difficulty) == "veteran", do: 1, else: 0)}
+    %{stationary: spec.stationary, difficulty: if(veteran?, do: 1, else: 0)}
     |> then(&if(spec.aggro_range, do: Map.put(&1, :aggro_range, spec.aggro_range), else: &1))
     |> then(&if(Map.get(spec, :aggressive), do: Map.put(&1, :aggressive, true), else: &1))
     |> then(&if(Map.get(spec, :fixed_facing), do: Map.put(&1, :fixed_facing, true), else: &1))
@@ -173,6 +178,8 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(Map.get(spec, :cc_immune), do: Map.put(&1, :cc_immune, true), else: &1))
     # (`combat_prerequisites`: its spells' InCombat prerequisites see that it fights, Spell.Unit)
     |> then(&if(Map.get(spec, :combat_prerequisites), do: Map.put(&1, :combat_prerequisites, true), else: &1))
+    # (`no_despawn_unit`: a spell it casts on itself that sends its chosen target away leaves it standing)
+    |> then(&if(EncounterSpec.outlives_own_spell?(spec), do: Map.put(&1, :no_despawn_unit, true), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
     |> then(&if(range = EncounterSpec.standoff_range(spec), do: Map.put(&1, :standoff_range, range), else: &1))
@@ -346,6 +353,10 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
+  # What a thrown attack leaves lying (`leaves` of its hazard): one cast held on until its unit goes, whose every repeat strikes who is in it then.
+  def on_timer({:hazard_leaves, tag, leaves}, _data, _ctx),
+    do: [{:cast, {:spawned, tag}, leaves.spell4_id, :self, [repeat_ms: leaves.every_ms, quiet_repeats: true]}]
+
   # The hazard creature has had its cast: it goes.
   def on_timer({:hazard, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
 
@@ -362,8 +373,8 @@ defmodule BezgelorWorld.Script.Encounter do
       despawn = if spec.despawn_on_reset, do: [{:despawn, :self}], else: []
       # Back to how it spawned: a phase may have made it invulnerable, passive
       # or silent (an encounter module's shield phase).
-      restore = [{:set_flags, :self, %{invulnerable: false, passive: false}}, {:hold, :self, 0} | setup_actions(spec)]
-      {[{:cancel_timers}] ++ hazards_gone(spec, ctx) ++ restore ++ spec.on_reset ++ despawn, reset_state(state(ctx))}
+      restore = [{:set_flags, :self, %{invulnerable: false, passive: false}}, {:hold, :self, 0} | setup_actions(spec, setup_flags(spec, ctx))]
+      {[{:cancel_timers}] ++ hazards_gone(spec, ctx) ++ [@calm | restore] ++ spec.on_reset ++ despawn, reset_state(state(ctx))}
     end
   end
 
@@ -381,8 +392,8 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
-  # The Spell4 ids of the auras the owner holds now (a stationary creature that gave up
-  # a far target left combat without evading, so it still has its passives).
+  # The Spell4 ids of the auras the owner holds now, so that no passive is cast on top of itself. (A
+  # creature that gives up its fight has lost them, also one that never left its place: `Zone.Creatures`.)
   defp held_spells(ctx) do
     case ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
       %{auras: auras} -> for {_id, %{spell4_id: id}} <- auras, do: id
@@ -395,7 +406,8 @@ defmodule BezgelorWorld.Script.Encounter do
     spec = args(ctx)
     Logger.info("[Script] #{spec.name} defeated", zone_id: ctx.world_id)
     emit(:encounter_defeated, ctx)
-    {[{:cancel_timers}] ++ hazards_gone(spec, ctx) ++ spec.on_death, reset_state(state(ctx))}
+    # (one that respawns keeps its script and its state: its next life is not enraged)
+    {[{:cancel_timers}, @calm] ++ hazards_gone(spec, ctx) ++ spec.on_death, reset_state(state(ctx))}
   end
 
   @impl true
@@ -463,9 +475,12 @@ defmodule BezgelorWorld.Script.Encounter do
 
   # A hazard is never of a lower level than the boss that throws it: the expeditions' documents name the normal
   # run's level alone, and a veteran boss (level 50) threw hazards of level 6 to 42, which hit for theirs.
-  # (but for the few a player cannot answer: `HeldHazards`)
-  defp hazard_level(spell, level, ctx),
-    do: HeldHazards.level(spell, level, (Context.owner(ctx) || %{})[:level])
+  defp hazard_level(level, ctx) do
+    case (Context.owner(ctx) || %{})[:level] do
+      boss when is_integer(boss) and is_integer(level) -> max(level, boss)
+      _ -> level
+    end
+  end
 
   # What an ability does when its timer fires: the cast, then its own actions (adds that
   # come with it, a fixate on the player it was aimed at).
@@ -487,12 +502,13 @@ defmodule BezgelorWorld.Script.Encounter do
         if(is_number(r = Map.get(ability, :around_m)), do: [around: r / 1], else: []) ++
         if(Map.get(ability, :draw_telegraphs, true), do: [], else: [draw_telegraphs: false])
 
-    # (one that holds its facing through the cast, `hold_facing`; a field that repeats at its telegraphs, `field`; one he
-    # stands still for, `stand_ms`)
+    # (one that holds its facing through the cast, `hold_facing`; a field that repeats at its telegraphs, `field`; one that
+    # holds its target to a unit of its own, `anchor`; one he stands still for, `stand_ms`)
     opts =
       opts ++
         if(Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []) ++
         if(Map.get(ability, :field, false), do: [field: true], else: []) ++
+        if(Map.get(ability, :anchor, false), do: [place_tether_anchor: true], else: []) ++
         stand_opts(Map.get(ability, :stand_ms))
 
     cast = if opts == [], do: {:cast, :self, spell, at}, else: {:cast, :self, spell, at, opts}
@@ -508,12 +524,13 @@ defmodule BezgelorWorld.Script.Encounter do
 
     # (a hazard that casts at its player: one, the first picked)
     aimed = if Map.get(hazard, :cast_at) == :player, do: Enum.take(aimed, 1), else: aimed
-    positions = for {_guid, position} <- aimed, do: position
+    {positions, facing} = hazard_places(hazard, aimed, ctx)
 
     opts =
-      [inherit_stats: true] ++
+      [inherit_stats: true, inherit_difficulty: true] ++
+        facing ++
         if(hazard.level,
-          do: [level: hazard_level(ability.spell4_id, hazard.level, ctx)],
+          do: [level: hazard_level(hazard.level, ctx)],
           else: []
         ) ++
         if(hazard.faction, do: [faction: hazard_faction(hazard.faction, ctx)], else: [])
@@ -531,21 +548,51 @@ defmodule BezgelorWorld.Script.Encounter do
         [
           {:spawn, hazard.creature, position, [tag: tag, count: 1] ++ opts},
           # A portal explodes; it does not fight (no aggro, no swings, nothing to kill).
-          {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
+          {:set_flags, {:spawned, tag}, hazard_flags(Map.get(hazard, :moves))},
           {:auto_attack, {:spawned, tag}, false}
         ] ++
           hazard_scale(hazard, tag) ++
+          hazard_moves(Map.get(hazard, :moves), tag, position, facing) ++
           [
-            {:cast, {:spawned, tag}, ability.spell4_id, at},
+            hazard_cast(tag, ability.spell4_id, at, Map.get(hazard, :leaves)),
             # (its `linger_ms` outlasts the spell's landing: a unit despawned first hit nothing; Homing Barrage and
             # Snap Trap stayed only as long as their spell and never landed)
             {:timer, {:hazard, tag}, hazard.linger_ms}
-          ]
+          ] ++ hazard_leaves(tag, Map.get(hazard, :leaves))
       end)
 
     # Nobody to aim at: nothing explodes.
     if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
   end
+
+  # Where a hazard's units stand and how they face: on whom the ability picked, or (`at: "self"`) where the boss stands,
+  # facing as he does, so that what a spell draws ahead of its caster stays there when he turns. One that `moves` begins
+  # `behind_m` behind him.
+  defp hazard_places(%{at: :self} = hazard, _aimed, ctx) do
+    case Context.owner(ctx) do
+      %{position: position, rotation: {yaw, _, _}} when is_number(yaw) ->
+        behind = (Map.get(hazard, :moves) || %{})[:behind_m] || 0.0
+        {[along(position, yaw, -behind)], [yaw: yaw]}
+
+      _ ->
+        {[], []}
+    end
+  end
+
+  defp hazard_places(_hazard, aimed, _ctx), do: {for({_guid, position} <- aimed, do: position), []}
+
+  defp along({x, y, z}, yaw, metres), do: {x - :math.sin(yaw) * metres, y, z - :math.cos(yaw) * metres}
+
+  # (one that moves goes by its script: the ForcedMove and DespawnUnit rows of its spell would put it at the end at once)
+  defp hazard_flags(nil), do: %{passive: true, stationary: true, invulnerable: true}
+
+  defp hazard_flags(%{spell4_id: spell}),
+    do: %{passive: true, invulnerable: true, untargetable: true, scripted_moves: [spell], no_despawn_unit: true}
+
+  defp hazard_moves(%{metres: metres, ms: ms}, tag, position, yaw: yaw),
+    do: [{:move_to, {:spawned, tag}, along(position, yaw, metres), metres * 1000 / ms}]
+
+  defp hazard_moves(_moves, _tag, _position, _facing), do: []
 
   # (opt-in `after_cast`: the actions that come when the cast is done)
   defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),
@@ -555,6 +602,13 @@ defmodule BezgelorWorld.Script.Encounter do
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
   # tuned like the boss's own.
+  # (what it leaves is a spell the attack casts too, by a Proxy row: the script casts that one, and once)
+  defp hazard_cast(tag, spell, at, nil), do: {:cast, {:spawned, tag}, spell, at}
+  defp hazard_cast(tag, spell, at, leaves), do: {:cast, {:spawned, tag}, spell, at, [skip_proxies: [leaves.spell4_id]]}
+
+  defp hazard_leaves(_tag, nil), do: []
+  defp hazard_leaves(tag, leaves), do: [{:timer, {:hazard_leaves, tag, leaves}, leaves.after_ms}]
+
   defp hazard_scale(%{damage_scale: x}, tag) when is_number(x) and x != 1, do: [{:set_damage_scale, {:spawned, tag}, x}]
   defp hazard_scale(_hazard, _tag), do: []
 
@@ -617,8 +671,24 @@ defmodule BezgelorWorld.Script.Encounter do
   # An ability goes off: its cast, its next time, the rest of a burst.
   defp fire(ability, ctx) do
     again = if ability.every_ms, do: [{:timer, {:ability, ability.index}, delay(ability.every_ms, ability.jitter_ms)}], else: []
-    cast_actions(ability, ctx) ++ again ++ burst_timers(ability)
+
+    if helpers_full?(ability, ctx),
+      do: again,
+      else: cast_actions(ability, ctx) ++ again ++ burst_timers(ability)
   end
+
+  # (`at_most`) Do so many of what it calls stand already that this call would bring more of a kind than there may be?
+  defp helpers_full?(%{at_most: most, actions: actions}, ctx) when is_integer(most) do
+    standing =
+      for {_tag, guids} <- ctx.spawned, guid <- guids, %{alive?: true, creature_id: id} <- [Context.creature(ctx, guid)], do: id
+
+    Enum.any?(actions, fn
+      {:spawn, id, _where, opts} -> Enum.count(standing, &(&1 == id)) + Keyword.get(opts, :count, 1) > most
+      _ -> false
+    end)
+  end
+
+  defp helpers_full?(_ability, _ctx), do: false
 
   # (`ability_gap_ms`) An ability cast: the next waits until it has played out (`cast_end`: its cast bar; `free_at`: its
   # last telegraph, when one outlasts the bar, and the gap).
@@ -762,7 +832,7 @@ defmodule BezgelorWorld.Script.Encounter do
   def resolve_target(:all_players, ctx, range) do
     case owner(ctx) do
       %{position: position} ->
-        for p <- Context.players_in_range(ctx, position, range), do: p.guid
+        for p <- Context.on_foot(ctx, Context.players_in_range(ctx, position, range)), do: p.guid
 
       nil ->
         []
@@ -788,7 +858,8 @@ defmodule BezgelorWorld.Script.Encounter do
   def resolve_target(kind, ctx, range) when kind in [:random_player, :random_other, :nearest, :farthest] do
     case owner(ctx) do
       %{position: position} ->
-        players = Context.players_in_range(ctx, position, range)
+        # (nobody on a taxi in flight, and nobody in the Void while someone else is there)
+        players = Context.within_reach(ctx, Context.on_foot(ctx, Context.players_in_range(ctx, position, range)))
         tank = Context.tank(ctx)
 
         pick =

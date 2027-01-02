@@ -11,6 +11,10 @@ defmodule BezgelorPortalWeb.AdminEvents do
   their actions in their own handlers. Events sent to a LiveComponent (`phx-target={@myself}`) go
   to the component, which checks its own keys.
 
+  A page about one account (`@about_account`) asks one thing more of every action: the staff member
+  holds every staff permission that account holds (`BezgelorDb.Authorization.may_act_on?/2`). A
+  Moderator bans players and other Moderators, not an Admin.
+
   `BezgelorPortalWeb.Live.Hooks` (`:require_admin_page`) runs the check before the page's
   `handle_event/3`. The keys are declared in `BezgelorDb.Authorization.Registry`; a key that is not
   declared fails the compile.
@@ -98,6 +102,11 @@ defmodule BezgelorPortalWeb.AdminEvents do
     }
   }
 
+  # The pages about one account, and the assign that holds it.
+  @about_account %{Admin.UserDetailLive => :user}
+
+  @holds_more "This account holds staff permissions you don't have, so you can't change it."
+
   for {_page, events} <- @events, {_event, key} <- events, key != :open, do: Registry.fetch!(key)
 
   @doc """
@@ -119,9 +128,10 @@ defmodule BezgelorPortalWeb.AdminEvents do
   @doc """
   Whether `account` may send `event` to `view`: `:ok`, or `{:error, message}` for the flash. The
   key is read from the database on each event, so a role taken away while the page is open counts.
+  `assigns` are the page's: a page about one account keeps that account there.
   """
-  @spec check(module(), String.t(), map()) :: :ok | {:error, String.t()}
-  def check(view, event, account) do
+  @spec check(module(), String.t(), map(), map()) :: :ok | {:error, String.t()}
+  def check(view, event, account, assigns) do
     case requirement(view, event) do
       requirement when requirement in [:open, :unlisted] ->
         :ok
@@ -130,9 +140,27 @@ defmodule BezgelorPortalWeb.AdminEvents do
         {:error, "That action is not available on this page."}
 
       key ->
-        if Authorization.has_permission?(account, key),
-          do: :ok,
-          else: {:error, "You don't have the #{key} permission."}
+        cond do
+          not Authorization.has_permission?(account, key) ->
+            {:error, "You don't have the #{key} permission."}
+
+          not may_act?(view, account, assigns) ->
+            {:error, @holds_more}
+
+          true ->
+            :ok
+        end
+    end
+  end
+
+  @doc "What a page about one account says when its account holds more than the staff member does."
+  @spec holds_more_message() :: String.t()
+  def holds_more_message, do: @holds_more
+
+  defp may_act?(view, account, assigns) do
+    case Map.fetch(@about_account, view) do
+      {:ok, assign} -> Authorization.may_act_on?(account, Map.fetch!(assigns, assign))
+      :error -> true
     end
   end
 end

@@ -62,9 +62,18 @@ defmodule BezgelorWorld.Lore.ZoneCompletionTest do
     assert ZoneCompletion.quests_done([], 1, 1) == 0
   end
 
-  test "challenges are a hook: the context can supply them" do
-    row = lore() |> ZoneCompletion.all(1, %{challenges_done: %{1 => 2}}) |> northern_wilds()
-    assert row.done.challenges == 2
+  test "completed challenges count by the zone of the challenge, up to the goal" do
+    # 103, 105 and 107 are Northern Wilds challenges (Challenge worldZoneId 35), 1017 and 1067 lie in
+    # sub-zones of it; 1 belongs to another map.
+    count = fn ids ->
+      row = lore() |> ZoneCompletion.all(1, %{completed_challenges: ids}) |> northern_wilds()
+      {row.done.challenges, row.percent > 0}
+    end
+
+    assert count.([103, 105, 1]) == {2, true}
+    assert count.([103, 105, 107, 1017, 1067]) == {3, true}
+    assert count.([]) == {0, false}
+    assert ZoneCompletion.challenges_done([103, 105], 17) == 0
   end
 
   describe "tutorials" do

@@ -352,9 +352,9 @@ defmodule BezgelorWorld.Loot.PersonalLootTest do
       take(zone, a, mine)
       assert has(a, item) == 1
 
-      # One turn for the one shared piece that takes turns, or none.
+      # One turn for the one shared piece that takes turns, or none. (The zone keeps whose turns they were.)
       turns = if unquote(name) == "round robin", do: 1, else: 0
-      assert :sys.get_state(zone.pid).loot.round_robin[group_id] == turns
+      assert length(:sys.get_state(zone.pid).loot.round_robin[group_id]) == turns
     end
   end
 

@@ -52,7 +52,18 @@ defmodule BezgelorWorld.Spell.RelentlessStrikesBoostTest do
 
     packet_log()
     {zone, world_id} = start_zone()
-    player = enter_player(zone, @id, class: 1, level: 50, position: @pos, health: 1_000_000)
+    # (A sword in hand: Sword Strike is the default attack.)
+    sword = [%{item_id: 81_346, slot: 16}]
+
+    player =
+      enter_player(zone, @id,
+        class: 1,
+        level: 50,
+        position: @pos,
+        health: 1_000_000,
+        equipped: sword
+      )
+
     {:ok, zone: zone, world_id: world_id, player: player}
   end
 
@@ -78,6 +89,13 @@ defmodule BezgelorWorld.Spell.RelentlessStrikesBoostTest do
     assert Enum.count(gains(sent), &(&1 == 10.0)) == 12, "gains: #{inspect(gains(sent))}"
     assert stacks(ctx) == 0
     refute boost?(ctx)
+  end
+
+  test "clicks of the default attack count as the key's uses do", ctx do
+    ctx = ctx |> equip(9) |> fight()
+    uses = for _ <- 1..3, do: click(ctx)
+
+    assert uses == [[48_050, @counter], [48_063, @counter], [48_072, @counter, @boost]]
   end
 
   test "the count goes on over a finished combo: the third and the sixth use, no other", ctx do
@@ -201,6 +219,14 @@ defmodule BezgelorWorld.Spell.RelentlessStrikesBoostTest do
     ready(ctx)
     flush_sent()
     cast(ctx.zone, ctx.player, base, ctx.creature, n)
+    started(collect(600, @id))
+  end
+
+  # The default attack, which casts Relentless Strikes.
+  defp click(ctx) do
+    ready(ctx)
+    flush_sent()
+    Instance.default_attack(ctx.zone, ctx.player)
     started(collect(600, @id))
   end
 

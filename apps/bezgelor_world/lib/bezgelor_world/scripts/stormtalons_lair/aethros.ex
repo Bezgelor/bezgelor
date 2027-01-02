@@ -68,7 +68,13 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
   def on_signal("air_shift", _data, ctx) do
     id = @gust[Encounter.difficulty(ctx)] || @gust["normal"]
     Logger.info("[Script] Aethros: Air Shift, #{@gusts} Gusts of Aethros", zone_id: ctx.world_id)
-    Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Aethros", mechanic: "air_shift", outcome: "gusts"})
+
+    Bezgelor.Events.emit(:encounter_mechanic, %{
+      character_id: nil,
+      name: "Aethros",
+      mechanic: "air_shift",
+      outcome: "gusts"
+    })
 
     {[
        {:cast, :self, @air_shift, :self},
@@ -77,32 +83,48 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:hold, :self, 120_000},
        {:yell, :self, "Aethros starts to dissipate!"},
        # (two Air Shifts a fight: those Gusts give experience, once in a run)
-       {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: :gusts, aggro: true, experience: 2 * @gusts}},
+       {:spawn, id, {:around, :self, 15.0},
+        %{count: @gusts, tag: :gusts, aggro: true, experience: 2 * @gusts}},
+       {:set_leash, {:spawned, :gusts}, args(ctx).leash_range},
        {:signal, :map, :gusts_spawned, nil}
      ], %{state(ctx) | stage: :gusts}}
   end
 
   def on_signal(:gust_down, _guid, ctx) do
-    alive = for g <- Context.spawned(ctx, :gusts), match?(%{alive?: true}, Context.creature(ctx, g)), do: g
+    alive =
+      for g <- Context.spawned(ctx, :gusts),
+          match?(%{alive?: true}, Context.creature(ctx, g)),
+          do: g
 
     if state(ctx).stage == :gusts and alive == [], do: tempest(ctx), else: :ok
   end
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
 
+  # The group is drawn into the wind. (Not one in the Void: a push has no caster and would reach them there.)
+  defp pulls(ctx) do
+    for %{position: at} <- List.wrap(Context.owner(ctx)),
+        p <- Context.reached(ctx, Context.players_in_range(ctx, at, 150.0)),
+        do: {:push, p.guid, @pull_point}
+  end
+
   defp tempest(ctx) do
     difficulty = Encounter.difficulty(ctx)
     ms = @tempest_ms[difficulty]
-    Logger.info("[Script] Aethros: Tempest (#{div(ms, 1000)} s, interrupt armor #{@tempest_armor[difficulty]})", zone_id: ctx.world_id)
 
-    {[
-       {:signal, :map, :gusts_cleared, nil},
-       {:push, {:players_in_range, 150.0}, @pull_point},
-       {:set_flags, :self, %{invulnerable: false, passive: false}},
-       {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
-       {:cast, :self, @tempest[difficulty], :self},
-       {:timer, :tempest_end, ms + 300}
-     ], %{state(ctx) | stage: :tempest}}
+    Logger.info(
+      "[Script] Aethros: Tempest (#{div(ms, 1000)} s, interrupt armor #{@tempest_armor[difficulty]})",
+      zone_id: ctx.world_id
+    )
+
+    {[{:signal, :map, :gusts_cleared, nil}] ++
+       pulls(ctx) ++
+       [
+         {:set_flags, :self, %{invulnerable: false, passive: false}},
+         {:set_interrupt_armor, :self, @tempest_armor[difficulty]},
+         {:cast, :self, @tempest[difficulty], :self},
+         {:timer, :tempest_end, ms + 300}
+       ], %{state(ctx) | stage: :tempest}}
   end
 
   @impl true
@@ -111,7 +133,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
     if s.stage == :tempest and Enum.any?(spell4_ids, &(&1 in Map.values(@tempest))) do
       Logger.info("[Script] Aethros: Tempest interrupted", zone_id: ctx.world_id)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Aethros", mechanic: "tempest", outcome: "interrupted"})
+
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: "Aethros",
+        mechanic: "tempest",
+        outcome: "interrupted"
+      })
+
       after_tempest(%{ctx | state: s})
     else
       :ok
@@ -127,8 +156,15 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
     ctx = %{ctx | state: %{s | stage: :fight, tempests: tempests}}
 
     Encounter.chain(Encounter.on_signal(:phase, next, ctx), ctx, fn ctx ->
-      base = [{:cancel_timer, :tempest_end}, {:set_interrupt_armor, :self, -1}, {:auto_attack, :self, @autos}]
-      if next == 5 and not Map.get(state(ctx), :twisters, false), do: {base ++ twisters(ctx), Map.put(state(ctx), :twisters, true)}, else: base
+      base = [
+        {:cancel_timer, :tempest_end},
+        {:set_interrupt_armor, :self, -1},
+        {:auto_attack, :self, @autos}
+      ]
+
+      if next == 5 and not Map.get(state(ctx), :twisters, false),
+        do: {base ++ twisters(ctx), Map.put(state(ctx), :twisters, true)},
+        else: base
     end)
   end
 
@@ -139,15 +175,28 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
     |> Enum.with_index()
     |> Enum.flat_map(fn {[a, b], i} ->
       tag = {:twister, i}
-      [{:spawn, id, a, %{tag: tag}}, {:patrol, {:spawned, tag}, [b, a], speed: @twister_speed, mode: :cyclic}]
+
+      [
+        {:spawn, id, a, %{tag: tag}},
+        {:patrol, {:spawned, tag}, [b, a], speed: @twister_speed, mode: :cyclic}
+      ]
     end)
   end
 
   @impl true
   def on_timer(:tempest_end, _data, ctx) do
     if state(ctx).stage == :tempest do
-      Logger.info("[Script] Aethros: Tempest completed: the group is blown away", zone_id: ctx.world_id)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Aethros", mechanic: "tempest", outcome: "completed"})
+      Logger.info("[Script] Aethros: Tempest completed: the group is blown away",
+        zone_id: ctx.world_id
+      )
+
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: "Aethros",
+        mechanic: "tempest",
+        outcome: "completed"
+      })
+
       # Reference: a completed Tempest wipes the group (the spell's own damage is 2.0 coefficient).
       [{:hurt, {:players_in_range, 200.0}, 10_000_000, :self}]
     else
@@ -164,8 +213,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
          [
            {:signal, :map, :aethros_reset, nil},
            {:set_interrupt_armor, :self, -1}
-         ],
-       Map.merge(state(ctx), %{stage: :fight, tempests: 0, twisters: false})}
+         ], Map.merge(state(ctx), %{stage: :fight, tempests: 0, twisters: false})}
     end)
   end
 
@@ -187,7 +235,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Gust do
   @aethros [17_166, 32_703]
 
   @impl true
-  def on_death(_killer, ctx), do: for(id <- @aethros, do: {:signal, {:creature_id, id}, :gust_down, ctx.owner})
+  def on_death(_killer, ctx),
+    do: for(id <- @aethros, do: {:signal, {:creature_id, id}, :gust_down, ctx.owner})
 end
 
 defmodule BezgelorWorld.Scripts.StormtalonsLair.Twister do
@@ -205,7 +254,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Twister do
 
   @impl true
   def on_load(_ctx) do
-    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}], %{}}
+    {[{:set_flags, :self, %{invulnerable: true, passive: true}}, {:auto_attack, :self, false}],
+     %{}}
   end
 
   @impl true

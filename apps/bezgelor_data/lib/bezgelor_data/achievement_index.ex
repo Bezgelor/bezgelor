@@ -148,14 +148,17 @@ defmodule BezgelorData.AchievementIndex do
     do: Map.get(:persistent_term.get(@checklists_key, %{}), achievement_id, [])
 
   defp definition(a, type, checklist) do
+    {kind, object_id} = object(a, type)
+
     %{
       id: a.id,
       type_id: a.achievementTypeId,
-      kind: type.kind,
-      style: if(checklist != [] and type.style not in [:reach, :checklist_count], do: :checklist, else: type.style),
+      kind: kind,
+      style: if(checklist != [] and type.style not in [:reach, :total, :checklist_count], do: :checklist, else: type.style),
       alt: type.alt,
       zero: type.zero,
-      object_id: if(Map.get(type, :object) == :objective_prerequisite, do: a.prerequisiteIdObjective, else: a.objectId),
+      told: Map.get(type, :told),
+      object_id: object_id,
       object_id_alt: a.objectIdAlt,
       value: a.value,
       points: AchievementTypes.points_for_enum(a.achievementPointEnum),
@@ -175,6 +178,16 @@ defmodule BezgelorData.AchievementIndex do
         |> Enum.sort_by(& &1.bit)
     }
   end
+
+  # The event an achievement listens for and what it is matched against (`AchievementTypes`)
+  defp object(%{prerequisiteIdObjective: id}, %{kind: kind, object: :objective_prerequisite}),
+    do: {kind, id}
+
+  defp object(%{objectId: 0, prerequisiteIdObjective: id}, %{without_object: kind})
+       when id not in [0, nil],
+       do: {kind, id}
+
+  defp object(a, %{kind: kind}), do: {kind, a.objectId}
 
   defp prerequisites(ids), do: ids |> Enum.reject(&(&1 in [0, nil])) |> Enum.uniq()
 

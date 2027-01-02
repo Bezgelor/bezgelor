@@ -979,18 +979,17 @@
        "creature_id": 24740,
        "name": "Metal Maw",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        63334
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "metal-maw"
          }
         }
+       ],
+       "auto_attack": [
+        63334
        ],
        "phases": [
         {
@@ -1085,7 +1084,7 @@
          "basis": "a 3 m circle under a random player each second for the channel's 15 s (40910: channel 15000, pulse 1000); spell, cast time and telegraphs derived (Spell4 40911); it is cast as part of Reckless Bombardment (the order and the gaps are a guess)",
          "hazard": {
           "creature": 26762,
-          "linger_ms": 1500,
+          "linger_ms": 2000,
           "faction": 881
          },
          "burst": {
@@ -1103,7 +1102,7 @@
          "basis": "the same from the right hand (40991: channel 15000, pulse 1000); spell, cast time and telegraphs derived (Spell4 40992); it is cast as part of Reckless Bombardment (the order and the gaps are a guess)",
          "hazard": {
           "creature": 26762,
-          "linger_ms": 1500,
+          "linger_ms": 2000,
           "faction": 881
          },
          "burst": {
@@ -2743,18 +2742,17 @@
        "creature_id": 26190,
        "name": "Metal Maw Prime",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        83009
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "metal-maw-prime"
          }
         }
+       ],
+       "auto_attack": [
+        83009
        ],
        "phases": [
         {
@@ -4002,17 +4000,16 @@
        "creature_id": 26732,
        "name": "Kraggar the Earth-Render",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": true,
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "kraggar"
          }
         }
        ],
+       "auto_attack": true,
        "phases": [
         {
          "id": 1,
@@ -5001,19 +4998,18 @@
        "creature_id": 29688,
        "name": "King Honeygrave",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        64835,
-        64836
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "king-honeygrave"
          }
         }
+       ],
+       "auto_attack": [
+        64835,
+        64836
        ],
        "phases": [
         {
@@ -6165,19 +6161,18 @@
        "creature_id": 30921,
        "name": "Dreamspore",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        80063,
-        80064
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "dreamspore"
          }
         }
+       ],
+       "auto_attack": [
+        80063,
+        80064
        ],
        "phases": [
         {
@@ -7135,19 +7130,18 @@
        "creature_id": 33734,
        "name": "Grendelus the Guardian",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        64877,
-        64878
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "grendelus"
          }
         }
+       ],
+       "auto_attack": [
+        64877,
+        64878
        ],
        "phases": [
         {
@@ -8748,18 +8742,17 @@
        "creature_id": 43506,
        "name": "Zoetic",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        69613
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "zoetic"
          }
         }
+       ],
+       "auto_attack": [
+        69613
        ],
        "phases": [
         {
@@ -9594,19 +9587,18 @@
        "creature_id": 44195,
        "name": "Mechathorn",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        82942,
-        82943
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "mechathorn"
          }
         }
+       ],
+       "auto_attack": [
+        82942,
+        82943
        ],
        "phases": [
         {
@@ -10183,19 +10175,18 @@
        "creature_id": 71731,
        "name": "King Plush",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        82445,
-        82446
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "king-plush"
          }
         }
+       ],
+       "auto_attack": [
+        82445,
+        82446
        ],
        "phases": [
         {
@@ -10251,7 +10242,7 @@
          "first_ms": 50000,
          "target": "self",
          "provenance": "guess",
-         "basis": "Ground Slam: a 14 s cast, damage and a push; read as the \"air attack\" the players jump (Gaiscioch); the jump is #274; spell, cast time and telegraphs derived (Spell4 82499); the cadence is a guess (no guide gives one)",
+         "basis": "Ground Slam: a 14 s cast, damage and a push; read as the \"air attack\" the players jump (Gaiscioch), which its rows ask for; spell, cast time and telegraphs derived (Spell4 82499); the cadence is a guess (no guide gives one)",
          "every_ms": 90000,
          "jitter_ms": 5000
         }
@@ -11078,19 +11069,18 @@
        "creature_id": 56829,
        "name": "Gargantua",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        82914,
-        82915
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "gargantua"
          }
         }
+       ],
+       "auto_attack": [
+        82914,
+        82915
        ],
        "phases": [
         {
@@ -11117,7 +11107,7 @@
          "first_ms": 25000,
          "target": "self",
          "provenance": "guess",
-         "basis": "a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); the jump that avoids the rings is #274; spell, cast time and telegraphs derived (Spell4 82950); the cadence is a guess (no guide gives one)",
+         "basis": "a 6 m circle and four rings (13-17, 23-27, 33-37, 43-47 m) out from him (cast 2.5 s); none of its rows asks for a jump, so a jump does not avoid them; spell, cast time and telegraphs derived (Spell4 82950); the cadence is a guess (no guide gives one)",
          "every_ms": 35000,
          "jitter_ms": 3000
         },
@@ -12108,19 +12098,18 @@
        "creature_id": 53918,
        "name": "Scorchwing",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        76065,
-        76066
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "scorchwing"
          }
         }
+       ],
+       "auto_attack": [
+        76065,
+        76066
        ],
        "phases": [
         {
@@ -13060,17 +13049,16 @@
        "creature_id": 70445,
        "name": "Tower-Engineer Renhakul",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": true,
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "tower-engineer-renhakul"
          }
         }
        ],
+       "auto_attack": true,
        "phases": [
         {
          "id": 1,
@@ -13909,19 +13897,18 @@
        "creature_id": 44661,
        "name": "Sulak the Xenophage",
        "leash_range": 100.0,
-       "despawn_on_reset": true,
-       "auto_attack": [
-        84073,
-        84074
-       ],
        "on_reset": [
         {
          "signal": "map",
-         "name": "boss_reset",
+         "name": "fight_lost",
          "data": {
           "boss": "sulak"
          }
         }
+       ],
+       "auto_attack": [
+        84073,
+        84074
        ],
        "phases": [
         {

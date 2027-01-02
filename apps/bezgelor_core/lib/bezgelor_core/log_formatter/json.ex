@@ -24,8 +24,9 @@ defmodule BezgelorCore.LogFormatter.JSON do
   a plain JSON error object carrying the inspected message.
   """
 
-  # Metadata keys the logger adds to every line that say nothing useful.
-  @skip [:gl, :domain, :report_cb, :error_logger, :time, :file, :line]
+  # Metadata keys the logger adds to every line that say nothing useful, and the request the web
+  # server adds to the line of a crash: the code of a mailed link can stand in its path.
+  @skip [:gl, :domain, :report_cb, :error_logger, :time, :file, :line, :conn]
 
   @doc "Logger formatter callback (`{module, :format}`)."
   @spec format(atom(), IO.chardata(), tuple(), keyword()) :: iodata()

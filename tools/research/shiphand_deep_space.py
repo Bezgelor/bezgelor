@@ -116,7 +116,7 @@ b.add(5, 48703, ROTFIN, facing(ROTFIN, off(ROTFIN, -20.0, 0.0)), basis='Objectiv
 pack(5, ROTFIN, [49407, 49407], 9.0, 'Creature2 49407 "Steelfin Typhoon" (Ikthian Warbot, difficulty 5, level 34): Rotfin\'s guards; a pair is a guess')
 
 # Phase 6 (active:1847): the abducted crew in the Research and Dissection rooms.
-pack(6, DISSECTION, [48997, 50352, 49384, 50353, 49172, 50354, 50355, 49015, 49317], 28.0, 'Objective 1847 "Rescue the crew of the Galactic Observer" (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess', prov='guess')
+pack(6, DISSECTION, [49172, 50352, 49384, 50353, 49172, 50354, 50355, 49015, 49317], 28.0, 'Objective 1847 "Rescue the crew of the Galactic Observer" (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello\'s Grabber (49172) stands there a second time: one person is rescued twice (guess)', prov='guess')
 pack(6, DISSECTION, [48705, 48706, 48705, 48706, 48762, 48742], 45.0, 'Creature2 48705 Constrainer / 48706 Enervator / 48742 Crushclaw / 48762 Bonestripper (faction 340): the guards of the Research and Dissection rooms; six is a guess', start=20.0)
 
 # Phase 7 (active:1849): the cortex, the escape hatch, Irontide.
@@ -147,7 +147,6 @@ CREDIT = {
     1998: {'kill': [48703, 69267]},
     1988: {'kill': [49404]},
     1852: {'kill': [48704, 69299]},
-    2108: {'activate': [50024, 50172]},
     1851: {'activate': [48994, 49799]},
 }
 PHASE_ON = [{'phase': 1, 'on': 'succeeded:1844'}, {'phase': 2, 'on': 'succeeded:2000'}, {'phase': 3, 'on': 'active:1845'}, {'phase': 4, 'on': 'active:1846'},
@@ -160,7 +159,9 @@ b.definition = definition(
     'read from the target groups (derived) or named in credit (guess). the maintenance drone 1966 and the Ikthian guns 4687 are not built; the gold medal needs Clamp\'s parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706',
     SEQ, CREDIT, PHASE_ON, bonus=[1848, 2156, 2112, 2108, 1988, 4706], hold=[],
     enter=[1999], counts={1999: 1, 1998: 1, 1852: 1, 1846: 20, 1988: 1, 1851: 8, 2108: 8},
-    extra={})
+    # Captain Rotfin (1998) comes in when "enter his quarters" (1999) opens, in the middle of the 10 m circle that does it: shot from
+    # outside it with nobody inside, he is dead before his step opens. He does not come back.
+    extra={'early_kills': [1998]})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [

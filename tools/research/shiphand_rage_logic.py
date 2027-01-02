@@ -183,8 +183,10 @@ b.definition = definition(
     '783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) is opened on veteran alone, by Scripts.RageLogicAsteroid (reference: two retail recordings and the archived wiki page). The broadcast transmitter 4691 (a veteran boss) is not built. The drillers are hacked with the tracker\'s ability Spell4 43616 (derived: "W1627 Rage Driller Spell - Hack", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704',
     SEQ, CREDIT, PHASE_ON, bonus=[1493, 4704], hold=[],
     enter=[], counts={783: 50, 789: 20, 1493: 6, 1496: 3, 1499: 3, 5107: 1, 790: 1},
+    # Axiom (791) comes in with the teleporter (790), and his step opens only at a marker of 5 m in his control room (5107): killed
+    # with nobody at it yet, he counts when it is reached. He does not come back.
     extra={'radii': {'786': 21.5}, 'locations': {'790': 24994}, 'alongside': {'787': [1496]},
-           'abilities': {'1496': {'spell4_id': 43616, 'creatures': []}}})
+           'abilities': {'1496': {'spell4_id': 43616, 'creatures': []}}, 'early_kills': [791]})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 # Smash N' Trash is not on the archived page of Axiom; its row names him.

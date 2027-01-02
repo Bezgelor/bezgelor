@@ -127,6 +127,7 @@ in a player's own view and export; "staff" types never do.
 | `reputation.changed` | progression | 1 | faction | player | Reputation with a faction changed. `amount` (delta), `total`, `source`. |
 | `path.mission_completed` | progression | 1 | path_mission | player | A path mission was completed. `path`, `mission_type`. |
 | `path.level_up` | progression | 1 |  | player | A path level was reached. `path`, `level`. |
+| `path.reward_mailed` | progression | 1 | item | player | A path level's or episode's item went by mail because the bags were full. `path`, `level` or `episode_id`, `count`. |
 | `datacube.found` | progression | 1 | datacube | player | A datacube or journal volume (part) was found. `kind`, `complete`, `progress`. |
 | `zone.map_completed` | progression | 1 | map_zone | player | A character revealed the whole map of a zone (exploration). |
 | `zone.entered` | progression | 1 |  | player | A character entered a sub-zone (WorldZone; the `world_zone_id` column). `parents` (the enclosing zones). |

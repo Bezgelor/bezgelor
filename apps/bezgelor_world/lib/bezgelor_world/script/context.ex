@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Script.Context do
     * `spawned/2` - unit ids this script spawned with a tag
     * `threat/1` - the owner's threat list, highest first (`threat/2`: any creature's)
     * `kept/2`, `residence_relation/2`, `residence_owner?/2` - what a residence keeps for a script, and what a player is there
+    * `in_fight/1` - the players who have a share of the owner's kill
     * `zone/1` - `{world_id, instance_id}`
     * `instance/1` - for an instanced map (F4, `BezgelorWorld.Instances`): its
       `kind`, `owner` (`{:group, id}` or `{:solo, character_id}`),
@@ -34,6 +35,7 @@ defmodule BezgelorWorld.Script.Context do
   """
 
   alias BezgelorCore.{AI, Entity, Spline}
+  alias BezgelorData.Instances
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, DuelHooks, Duels}
 
   # InventoryLocation 1
@@ -212,6 +214,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "`players` (views) without those a taxi flies along its route."
+  def on_foot(ctx, players), do: Enum.filter(players, &(riding(ctx, &1.guid) == nil))
+
   @doc "The unit id of the vehicle that flies player `guid` along its route, which is another for each ride, or nil."
   def riding_guid(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do
@@ -301,12 +306,45 @@ unit the player already used (a taken flag) checks this before acting on the pla
   defp player_alive?(%Entity{} = e, info),
     do: (e.health || 0) > 0 and Map.get(info, :ghost) == nil
 
-  @doc "A random live player within `range` of the owner (or of `position`), or nil."
+  @doc """
+  Those of `players` (views) that what the owner does can reach: a creature picks nobody in the Void (`BezgelorWorld.Planes`)
+  while someone else is there. All of them when there is no one else, or the owner is no creature.
+  """
+  def within_reach(ctx, players) do
+    case reached(ctx, players) do
+      [] -> players
+      reached -> reached
+    end
+  end
+
+  @doc """
+  The same, and none when they are all in the Void: for what a script does to a player without a cast, which would reach
+  it there (a push, an aura, damage nobody deals). `by` is the creature that does it, when the owner is none (a map's
+  script).
+  """
+  def reached(%__MODULE__{owner: owner, z: z}, players, by \\ nil) do
+    case get_in(z, [Access.key(:zone_creatures), Access.key(:creatures, %{}), by || owner]) do
+      %{} = creature ->
+        planes = BezgelorWorld.Planes.own(creature)
+
+        Enum.filter(players, fn %{guid: guid} ->
+          BezgelorWorld.Planes.sees?(
+            planes,
+            BezgelorWorld.Zone.PlayerAuras.planes(z.player_info[guid] || %{})
+          )
+        end)
+
+      _ ->
+        players
+    end
+  end
+
+  @doc "A random live player within `range` of the owner (or of `position`) whom no taxi flies, or nil."
   def random_player(ctx, range, position \\ nil) do
     center = position || (owner(ctx) || %{})[:position]
 
-    case center && players_in_range(ctx, center, range) do
-      [_ | _] = players -> Enum.random(players)
+    case center && on_foot(ctx, players_in_range(ctx, center, range)) do
+      [_ | _] = players -> ctx |> within_reach(players) |> Enum.random()
       _ -> nil
     end
   end
@@ -327,6 +365,22 @@ unit the player already used (a taken flag) checks this before acting on the pla
 
   @doc "Is any player of the zone in combat?"
   def players_in_combat?(%__MODULE__{z: z}), do: MapSet.size(z.players_in_combat) > 0
+
+  @doc """
+  Is a boss of this instance fighting: one of the creatures its data names for an encounter
+  (`BezgelorData.Instances.encounter_creatures/1`), the minibosses too? Always false on a map without encounters.
+  """
+  def encounter_running?(%__MODULE__{z: z, world_id: world_id}) do
+    bosses = world_id |> Instances.for_world() |> Instances.encounter_creatures()
+
+    bosses != %{} and
+      Enum.any?(Creatures.fighters(z.zone_creatures), fn guid ->
+        case z.zone_creatures.creatures[guid] do
+          %{ai: ai, entity: %{creature_id: id}} -> is_map_key(bosses, id) and AI.in_combat?(ai)
+          _ -> false
+        end
+      end)
+  end
 
   @doc "The phase public event `event_id` is in (also the one it ended in), or nil when it has not started here."
   def public_event_phase(%__MODULE__{z: z}, event_id) do
@@ -484,6 +538,22 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  How long (ms) the player's use of creature unit `unit_guid` for a quest still holds, or nil when none does: until then
+  the used unit is out of their view (`BezgelorWorld.Zone.PlayerQuests.unit_expires_in/2`). As for
+  `quest_unit_counted?/3`, an `on_activate` hook of kind `:activate` sees its own use.
+  """
+  def use_expires_in(%__MODULE__{z: z, now: now}, guid, unit_guid) do
+    with %{} = info <- z.player_info[guid],
+         %{entity: %{creature_id: creature_id}} = creature <-
+           Creatures.get(z.zone_creatures, unit_guid, now),
+         {_key, _period} = ref <- Creatures.unit_ref(creature, creature_id) do
+      BezgelorWorld.Zone.PlayerQuests.unit_expires_in(info, ref)
+    else
+      _ -> nil
+    end
+  end
+
   # -- creatures -------------------------------------------------------------------
 
   @doc "A creature's entity view, or nil."
@@ -599,6 +669,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  The units of a fight that still stand: the live creatures of these Creature2 ids, without the script's own.
+
+  A unit of a raid or a dungeon that has died stays dead when the group is defeated, unless the fight's script
+  brings it back. So a script that waits for the last of several units, or that changes when one of them has
+  fallen, asks here and does not count deaths in its own state, which a reset empties.
+  """
+  def standing(%__MODULE__{owner: owner} = ctx, creature_ids) do
+    for id <- creature_ids, c <- living(ctx, id), c.guid != owner, do: c
+  end
+
   @doc "Live creatures within range of a position."
   def creatures_in_range(%__MODULE__{z: z, now: now}, position, range),
     do: z.zone_creatures |> Creatures.in_range(position, range, false, now) |> Enum.map(&creature_view/1)
@@ -608,6 +689,10 @@ unit the player already used (a taken flag) checks this before acting on the pla
 
   @doc "Unit ids this script spawned with `tag` (still alive or not yet despawned)."
   def spawned(%__MODULE__{spawned: spawned}, tag), do: Map.get(spawned, tag, [])
+
+  @doc "Is player `guid` in a jump, by the rule a spell row that a jump avoids asks (`Zone.Jump`)?"
+  @spec jumping?(t(), non_neg_integer()) :: boolean()
+  def jumping?(%__MODULE__{z: z}, guid), do: BezgelorWorld.Zone.Jump.jumping?(get_in(z.player_info, [guid, :jump]))
 
   @doc "The owner creature's threat list as `[{guid, threat}]`, highest first."
   def threat(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: threat(ctx, guid)
@@ -639,6 +724,15 @@ unit the player already used (a taken flag) checks this before acting on the pla
   @doc "The player or the creature with this guid (what a creature fights can be a pet), or nil."
   def unit(ctx, guid), do: player(ctx, guid) || creature(ctx, guid)
 
+  @doc """
+  Unit ids of the players in the fight with the owner creature: whoever would have something of its kill
+  (`BezgelorWorld.Group.ZoneHooks.in_fight/3`), wherever they are in the zone.
+  """
+  def in_fight(%__MODULE__{z: z, owner: guid, now: now}) when is_integer(guid),
+    do: BezgelorWorld.Group.ZoneHooks.in_fight(z, guid, now)
+
+  def in_fight(_ctx), do: []
+
   # -- views -----------------------------------------------------------------------
 
   @doc false
@@ -667,6 +761,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       target: Map.get(info, :target),
       # (its client can still be on the loading screen)
       arriving?: BezgelorWorld.Zone.Arrival.arriving?(info),
+      # (a taxi or a world vehicle carries it: the ride moves the player, not its own client)
+      carried?: Map.get(info, :taxi) != nil or Map.get(info, :vehicle) != nil,
       # (the crowd-control states on the player: 20 Tether, 24 Subdue, ...)
       cc_states: for({_, %{cc_state: cc}} when is_integer(cc) <- Map.get(info, :auras) || %{}, uniq: true, do: cc)
     }
@@ -704,6 +800,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       # (the unit whose script brought it in, and until when it is busy with a cast, monotonic ms)
       add_of: Map.get(Map.get(c, :spawn_def) || %{}, :add_of),
       casting_until: Map.get(c, :casting_until),
+      # (the one player a script's unit is there for, `only_for:`)
+      only_for: (Map.get(c, :spawn_def) || %{})[:only_for],
       spawn_position: Map.get(c, :spawn_position),
       # (the facing it was spawned with: yaw, pitch, roll)
       spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])

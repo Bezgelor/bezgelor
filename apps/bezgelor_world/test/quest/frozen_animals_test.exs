@@ -78,7 +78,15 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Instance.cast_objective_ability(zone, guid, %{spell4_id: spell, target_id: target, client_cast_id: 7})
   end
 
-  defp zone51, do: start_zone(world_id: 51, load_timeout: 120_000)
+  # A running 51/1 can already have the Frost Melter script, which can also kill the animal
+  # or turn it hostile. These tests need the script-free zone requested by ScriptCase.
+  defp zone51 do
+    start_zone(world_id: 51, instance_id: 845_000 + System.unique_integer([:positive]), load_timeout: 120_000)
+  end
+
+  defp frozen({world_id, instance_id}, creature_id) do
+    spawn_creature(world_id, @at, instance_id: instance_id, creature_id: creature_id, faction: 219)
+  end
 
   defp enter_watch(zone, id, unit, opts) do
     c = conn(id)
@@ -105,8 +113,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     id = 75_100 + System.unique_integer([:positive])
     save(id, @quest)
     zone = zone51()
-    {world_id, _} = zone
-    jabbit = spawn_creature(world_id, @at, creature_id: @jabbit, faction: 219)
+    jabbit = frozen(zone, @jabbit)
     {x, y, z} = @at
     guid = enter_watch(zone, id, jabbit, id: id, position: {x + 3.0, y, z}, character: [level: 24])
     Process.sleep(200)
@@ -132,8 +139,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     save(a, @quest)
     save(b, @quest)
     zone = zone51()
-    {world_id, _} = zone
-    jabbit = spawn_creature(world_id, @at, creature_id: @jabbit, faction: 219)
+    jabbit = frozen(zone, @jabbit)
     {x, y, z} = @at
     ga = enter_watch(zone, a, jabbit, id: a, position: {x + 3.0, y, z}, character: [level: 24])
     gb = enter_watch(zone, b, jabbit, id: b, position: {x - 3.0, y, z}, character: [level: 24])
@@ -160,8 +166,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     id = 75_300 + System.unique_integer([:positive])
     save(id, @quest)
     zone = zone51()
-    {world_id, _} = zone
-    jabbit = spawn_creature(world_id, @at, creature_id: @jabbit, faction: 219)
+    jabbit = frozen(zone, @jabbit)
     {x, y, z} = @at
     guid = enter_watch(zone, id, jabbit, id: id, position: {x + 3.0, y, z}, character: [level: 24])
     Process.sleep(200)
@@ -197,8 +202,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     id = 75_350 + System.unique_integer([:positive])
     save(id, @quest)
     zone = zone51()
-    {world_id, _} = zone
-    jabbit = spawn_creature(world_id, @at, creature_id: @jabbit, faction: 219)
+    jabbit = frozen(zone, @jabbit)
     {x, y, z} = @at
 
     guid =
@@ -217,7 +221,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
   test "the animal's create carries the standing spell again after its next life and at zone start" do
     id = 75_400 + System.unique_integer([:positive])
     save(id, @quest)
-    zone = start_zone(world_id: 51, instance_id: 845_000 + System.unique_integer([:positive]), load_timeout: 120_000)
+    zone = zone51()
     [jabbit] = creatures_of(zone, @jabbit, @at, 5.0)
     assert ServerEntityCreate.from_creature(jabbit).spell_inits == StandingSpells.spell_inits(@jabbit, jabbit.entity.guid)
 
@@ -251,7 +255,6 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     id = 75_500 + System.unique_integer([:positive])
     save(id, @quest)
     zone = zone51()
-    {world_id, _} = zone
     [spawned] = creatures_of(zone, @jabbit, @at, 5.0)
     jabbit = spawned.entity.guid
     {x, y, z} = @at
@@ -272,8 +275,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     id = 75_600 + System.unique_integer([:positive])
     save(id, @laser_quest)
     zone = zone51()
-    {world_id, _} = zone
-    girrok = spawn_creature(world_id, @at, creature_id: 22_764, faction: 219)
+    girrok = frozen(zone, 22_764)
     {x, y, z} = @at
     guid = enter_watch(zone, id, girrok, id: id, position: {x + 3.0, y, z}, character: [level: 24])
     Process.sleep(200)

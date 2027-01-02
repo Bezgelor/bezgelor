@@ -96,8 +96,9 @@ defmodule BezgelorWorld.Scripts.Skullcano.Tugga do
 
     case s.stew do
       guid when is_integer(guid) ->
-        case Context.player(ctx, guid) do
-          %{alive?: true} ->
+        # (Not one who slipped into the Void meanwhile: the root has no caster.)
+        case Context.reached(ctx, List.wrap(Context.player(ctx, guid))) do
+          [%{alive?: true}] ->
             Logger.info("[Script] Tugga: player #{guid} is rooted in the stew", zone_id: ctx.world_id)
             mechanic("into_the_stew", "rooted")
             {[{:apply_aura, guid, @stew_root}, {:timer, :stew_free, @stew_root_ms}], %{s | stew: nil, rooted: guid}}
@@ -199,20 +200,11 @@ end
 defmodule BezgelorWorld.Scripts.Skullcano.Meat do
   @moduledoc """
   Flesh of the Fallen (Creature2 32616), the meat Tugga's Meat Wave spills in the
-  frenzy: a player who uses it eats it (Spell4 80371 "Feeling... full?", +15%
-  damage dealt) and Tugga does not.
+  frenzy: a player who uses it eats it (its activate spell 36024 casts Spell4 80371
+  "Feeling... full?", +15% damage dealt, and takes the meat away) and Tugga does not.
   """
   use BezgelorWorld.Script, creature: 32_616
 
-  @eat_buff 80_371
-
   @impl true
   def on_load(_ctx), do: {[{:set_flags, :self, %{invulnerable: true, passive: true, stationary: true}}, {:auto_attack, :self, false}], %{}}
-
-  @impl true
-  def on_activate(player, _unit, kind, ctx) when kind in [:activate, :plain, :interact] do
-    if owner(ctx) && player.alive?, do: [{:apply_aura, player.guid, @eat_buff}, {:despawn, :self}], else: :ok
-  end
-
-  def on_activate(_player, _unit, _kind, _ctx), do: :ok
 end

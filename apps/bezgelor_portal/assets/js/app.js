@@ -25,13 +25,14 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/bezgelor_portal"
 import topbar from "../vendor/topbar"
 import {ToastDismiss} from "./toast"
+import {CopyButton, wireCopyButton} from "./copy"
 import {Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo} from "./holotable"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ToastDismiss, Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo},
+  hooks: {...colocatedHooks, ToastDismiss, CopyButton, Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo},
 })
 
 // Show progress bar on live navigation and form submits
@@ -263,51 +264,6 @@ const initPlatformPicker = () => {
       history.replaceState(null, '', `#platform-${card.dataset.platform}`)
       document.getElementById(`platform-${card.dataset.platform}`)?.scrollIntoView({ block: 'start' })
     })
-  })
-}
-
-// Copy buttons: <button data-copy-target="#id"> copies the text of the element with that id.
-// Without JavaScript the button stays hidden (it carries the `hidden` attribute) and the text stays
-// selectable. The label "Copied" shows for two seconds after a copy.
-const copyText = async (text) => {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch (_error) {
-      // fall through to the textarea method
-    }
-  }
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.appendChild(area)
-  area.select()
-  let copied = false
-  try {
-    copied = document.execCommand('copy')
-  } catch (_error) {
-    copied = false
-  }
-  document.body.removeChild(area)
-  return copied
-}
-
-const wireCopyButton = (button, text) => {
-  button.hidden = false
-  const feedback = button.querySelector('[data-copy-feedback]')
-  let timer = null
-  button.addEventListener('click', async () => {
-    const ok = await copyText(text())
-    if (feedback) feedback.textContent = ok ? 'Copied' : 'Copy failed'
-    button.dataset.copied = ok ? 'true' : 'false'
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      if (feedback) feedback.textContent = ''
-      delete button.dataset.copied
-    }, 2000)
   })
 }
 

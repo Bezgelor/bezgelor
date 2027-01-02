@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.{AbilityPackets, ClientOracle}
   alias BezgelorWorld.{CreatureManager, Inventory, SupplySatchel, Tradeskills}
+  alias BezgelorWorld.Harvest.Flask
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag :database
@@ -262,6 +263,87 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     assert iron.() in 4..5
   end
 
+  # "Adds a 10% chance to get extra materials when harvesting": the node gives its yield a second time
+  # (`BezgelorWorld.Harvest.Flask`).
+  describe "the Flask of the Harvest" do
+    @harvest_flask 81_829
+    @nodes 300
+
+    test "adds the yield of about one node in ten, broken at once or mined in steps, for the one who breaks it", ctx do
+      a = join(ctx.zone, player("Flask", level: 10), :a)
+      b = join(ctx.zone, player("NoFlask", level: 10), :b)
+      for m <- [a, b], do: {:ok, _} = Tradeskills.learn(%{id: m.cid, name: m.name}, 13, 0)
+
+      # Without the flask each of these nodes gives its 2 chunks.
+      assert mine(ctx, a, a, :at_once) == 2 * @nodes
+
+      Instance.cast_spell(ctx.zone, a.guid, %{
+        spell4_id: @harvest_flask,
+        target_id: a.guid,
+        user_initiated: false
+      })
+
+      # (The buff may come a moment after the message that starts the cast.)
+      on? = fn ->
+        auras = :sys.get_state(ctx.pid).player_info[a.guid].auras
+        Enum.any?(auras, fn {_, aura} -> aura.spell4_id == @harvest_flask end)
+      end
+
+      assert BezgelorWorld.TestHelpers.soon?(on?)
+
+      # 600 nodes: 60 on average, and 114 if a node rolled twice.
+      extra = for how <- [:at_once, :in_steps], do: div(mine(ctx, a, a, how) - 2 * @nodes, 2)
+      assert Enum.all?(extra, &(&1 > 0)) and Enum.sum(extra) in 25..90, inspect(extra)
+
+      # Two miners at one node: the flask of the one who breaks it counts, not that of the one who began it.
+      assert mine(ctx, a, b, :in_steps) == 2 * @nodes
+      assert mine(ctx, b, a, :in_steps) > 2 * @nodes
+    end
+
+    test "gives the yield again below its chance, and only to a player who has it" do
+      yield = fn -> [%{kind: :item, item_id: 1, count: 2}] end
+      on = %{7 => %{spell4_id: @harvest_flask}}
+
+      assert Flask.extra(on, yield, fn -> 0.099 end) == yield.()
+      assert Flask.extra(on, yield, fn -> 0.1 end) == []
+      assert Flask.extra(%{7 => %{spell4_id: 81_728}}, yield, fn -> 0.0 end) == []
+      assert Flask.extra(%{}, yield, fn -> 0.0 end) == []
+      assert Flask.extra(nil, yield, fn -> 0.0 end) == []
+    end
+
+    test "its four spells are those the client's texts and rows name" do
+      for spell <- Flask.spells() do
+        assert {:ok, %{description: "MTX Store - Potion T" <> rest}} = Store.get(:spells, spell)
+        assert rest =~ "Harvest Boost"
+      end
+    end
+
+    # The iron that `@nodes` Iron Nodes of two health steps (2 chunks each) gave: `first` hits them, `last` breaks them.
+    defp mine(ctx, first, last, how) do
+      iron = fn ->
+        for(d <- Instance.loot_list(ctx.pid).drops, d.drop.item_id == 81_821, do: d.drop.count)
+        |> Enum.sum()
+      end
+
+      before = iron.()
+
+      for _ <- 1..@nodes do
+        {guid, _} = node(ctx.world_id, @iron_node)
+
+        :ok =
+          Instance.update_creature(ctx.zone, guid, fn c ->
+            %{c | entity: %{c.entity | health: 1_540, max_health: 1_540}}
+          end)
+
+        if how == :in_steps, do: Instance.damage_creature(ctx.zone, guid, first.guid, 800)
+        Instance.damage_creature(ctx.zone, guid, last.guid, 3_080)
+        assert Instance.get_creature(ctx.zone, guid) == nil
+      end
+
+      iron.() - before
+    end
+  end
+
   test "a Fallen Tree needs no tradeskill and gives no loot", ctx do
     p = player("Lumber", level: 6)
     a = join(ctx.zone, p, :a)
@@ -381,19 +463,328 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
       refute_receive {:sent, :a, :server_spell_start, _}, 300
     end
 
-    test "a press with the tool casts the gathering spell, and the node is gathered when it has gone off", ctx do
-      a = gatherer(ctx, "Caster")
-      equip_granted(a.cid, 12_631)
-      {node, companion, _} = spawned_node(ctx, @iron_node)
+    # GitHub #3226: retail showed the tool's own cast bar and its hits, 3.5 to 6.5 s with a Novice's Laser Pickaxe
+    # on Iron Nodes; we gathered every node after a fixed 2 s cast. {tradeskill, node, tool, the tool's channel}.
+    @multi_tool 81_893
+    @channels [
+      {13, @iron_node, 12_631, 42_389},
+      {15, 24_861, 16_051, 42_394},
+      {18, 26_369, 17_978, 35_736},
+      {13, @iron_node, @multi_tool, 82_522},
+      {15, 24_861, @multi_tool, 82_520},
+      {18, 26_369, @multi_tool, 82_526}
+    ]
 
+    # The gatherer of `tradeskill` with `tool` equipped, before a node of `health` and its companion.
+    defp tool_user(ctx, name, {tradeskill, creature_id, tool, _channel}, health) do
+      a = join(ctx.zone, player(name, level: 10), :a)
+      {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, tradeskill, 0)
+      if tool == @multi_tool, do: equip_tool(a.cid, tool), else: equip_granted(a.cid, tool)
+      {node, companion, _} = spawned_node(ctx, creature_id)
+      set_health(ctx, node, health)
+      {a, node, companion}
+    end
+
+    defp set_health(ctx, node, health),
+      do:
+        :ok =
+          Instance.update_creature(
+            ctx.zone,
+            node,
+            &%{&1 | entity: %{&1.entity | health: health, max_health: health}}
+          )
+
+    defp decoded(opcode), do: BezgelorProtocol.ServerMessages.decode(opcode, packet(:a, opcode))
+
+    for {{tradeskill, _, tool, channel} = row, n} <- Enum.with_index(@channels) do
+      @row row
+      test "F casts the tool's channel on the node, which is gathered when it breaks (#{tradeskill}, tool #{tool})",
+           ctx do
+        {a, node, companion} = tool_user(ctx, "Channel#{unquote(n)}", @row, 40)
+
+        Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 8)
+
+        # The press the client holds is dropped without a message, and the tool's spell starts on the node.
+        assert %{client_cast_id: 8, result: 0} = decoded(:server_spell_cast_result)
+
+        assert %{spell4_id: unquote(channel), target_id: ^node, cast_id: cast} =
+                 decoded(:server_spell_start)
+
+        packet(:a, :server_spell_go)
+        wait_until_gone(ctx, node)
+        assert Enum.any?(Instance.loot_list(ctx.pid).drops, &(&1.drop.source == :harvest))
+        packet(:a, :server_profession_update)
+        assert %{cast_id: ^cast} = decoded(:server_spell_finish)
+        assert Instance.get_creature(ctx.zone, companion) == nil
+        refute_received {:sent, :a, :server_spell_confirm_cast, _}
+      end
+    end
+
+    test "a node takes as many pulses as its health asks for, not a fixed 2 s", ctx do
+      {a, node, companion} = tool_user(ctx, "Pulses", hd(@channels), 100_000)
+      %{entity: %{level: level}} = Instance.get_creature(ctx.zone, node)
+
+      pulse =
+        BezgelorWorld.Harvest.Tools.base_health(%{creature_id: @iron_node, level: level}) * 0.15
+
+      started = System.monotonic_time(:millisecond)
       Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 8)
-      packet(:a, :server_spell_confirm_cast)
-      packet(:a, :server_spell_go)
-      # The yield comes with the spell's Go, not before: the pinata is created after it.
-      packet(:a, :server_profession_update)
 
-      wait_until_gone(ctx, node)
-      assert Enum.any?(Instance.loot_list(ctx.pid).drops, &(&1.drop.item_id == 81_821))
+      # A pulse lands at most twice its share (a critical hit and a Multi-Hit), so five shares take three pulses
+      # (0.5, 1.5 and 2.5 s) at least: past the old 2 s the node still stands.
+      lost = fn -> 100_000 - Instance.get_creature(ctx.zone, node).entity.health end
+      BezgelorWorld.TestHelpers.wait_until(fn -> lost.() >= 5 * pulse end, 9_000)
+      assert System.monotonic_time(:millisecond) - started > 2_000
+    end
+
+    test "a second press on the node goes on with the channel that runs", ctx do
+      {a, node, companion} = tool_user(ctx, "Twice", hd(@channels), 100_000)
+      Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 8)
+      assert %{cast_id: cast} = decoded(:server_spell_start)
+
+      Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 9)
+      sync(ctx.pid)
+      assert %{client_cast_id: 8, result: 0} = decoded(:server_spell_cast_result)
+      assert %{client_cast_id: 9, result: 0} = decoded(:server_spell_cast_result)
+      refute_received {:sent, :a, :server_spell_start, _}
+
+      caster = :sys.get_state(ctx.pid).player_info[a.guid].caster
+      assert Map.keys(caster.pending) == [cast]
+      assert BezgelorWorld.Spell.Caster.gathering(caster) == node
+    end
+
+    test "a press on another node ends the channel on the first", ctx do
+      {a, node, companion} = tool_user(ctx, "Switch", hd(@channels), 100_000)
+      Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 8)
+      assert %{cast_id: first, target_id: ^node} = decoded(:server_spell_start)
+
+      # A second Iron Node 4 m away, pressed itself (its companion stands on it).
+      {x, y, z} = @position
+
+      send(
+        ctx.pid,
+        {:harvest_respawn,
+         %{
+           entity_type: 5,
+           creature_id: @iron_node,
+           position: [x + 4.0, y, z],
+           display_info: 27_356
+         }}
+      )
+
+      sync(ctx.pid)
+
+      other =
+        ctx.zone
+        |> Instance.creatures_in_range(@position, 10.0)
+        |> Enum.find_value(
+          &(&1.entity.creature_id == @iron_node && &1.entity.guid != node && &1.entity.guid)
+        )
+
+      set_health(ctx, other, 100_000)
+      Instance.activate_unit(ctx.zone, a.guid, other, :cast, 9)
+      assert %{cast_id: second, target_id: ^other} = decoded(:server_spell_start)
+
+      caster = :sys.get_state(ctx.pid).player_info[a.guid].caster
+      assert second != first
+      assert Map.keys(caster.pending) == [second]
+    end
+
+    test "the channel's own condition holds: no gathering in combat (Spell4Conditions 7)", ctx do
+      {a, node, companion} = tool_user(ctx, "Fighting", hd(@channels), 100_000)
+
+      # (The press is handled in the state that has the player in combat: the zone's next tick would end it.)
+      :sys.replace_state(ctx.pid, fn state ->
+        state = %{state | players_in_combat: MapSet.put(state.players_in_combat, a.guid)}
+
+        {:noreply, state} =
+          Instance.handle_cast({:activate_unit, a.guid, companion, :cast, 8}, state)
+
+        state
+      end)
+
+      assert %{client_cast_id: 8, result: 0} = decoded(:server_spell_cast_result)
+      # Caster_CannotBeInCombat (59), which the client shows.
+      assert %{client_cast_id: 8, spell4_id: 42_389, result: 59} =
+               decoded(:server_spell_cast_result)
+
+      assert Instance.get_creature(ctx.zone, node).entity.health == 100_000
+      refute_received {:sent, :a, :server_spell_start, _}
+    end
+
+    # GitHub #2990: the Whimlarch Tree (29503, Survivalist tier 2) was refused with F as too much for a Novice's
+    # Laser Chainsaw, and then broke when it was attacked with the same tool.
+    @tier_2_tree 29_503
+    @novice_chainsaw 16_051
+
+    defp woodcutter(ctx, name) do
+      a = join(ctx.zone, player(name, level: 10), :a)
+      {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, 15, 0)
+      Tradeskills.admin_set_xp(a.cid, 15, BezgelorData.Tradeskills.tier(15, 2).requiredXp)
+      assert %{tradeskill_id: 15, tier: 2} = BezgelorData.Tradeskills.harvest_node(@tier_2_tree)
+      a
+    end
+
+    defp lines(tag, acc \\ []) do
+      receive do
+        {:sent, ^tag, :server_chat, data} ->
+          lines(tag, [BezgelorWorld.DayOne.Wire.chat_text(data) | acc])
+      after
+        300 -> Enum.reverse(acc)
+      end
+    end
+
+    # What the character has in the Tool slot: the Novice's Laser Chainsaw, nothing, the Expert's Laser Pickaxe.
+    @too_weak "Your Laser Chainsaw is too weak for this node (tier 2)."
+    @no_chainsaw "You need a Laser Chainsaw equipped in your tool slot to gather this."
+    for {slot, name, reason, line} <- [
+          {:novice, "a tool below its tier", :tool_tier, @too_weak},
+          {:none, "no tool", :no_tool, @no_chainsaw},
+          {:pickaxe, "another tradeskill's tool", :no_tool, @no_chainsaw}
+        ] do
+      test "a node above tier 1 is not broken by attacking it with #{name}", ctx do
+        a = woodcutter(ctx, "Cutter")
+
+        case unquote(slot) do
+          :novice -> equip_granted(a.cid, @novice_chainsaw)
+          :none -> :ok
+          :pickaxe -> equip_tool(a.cid, 19_026)
+        end
+
+        {node, companion, _} = spawned_node(ctx, @tier_2_tree)
+        full = Instance.get_creature(ctx.zone, node).entity.health
+        lines(:a)
+
+        assert {:error, {:cannot_gather, unquote(reason)}} =
+                 Instance.damage_creature(ctx.zone, node, a.guid, 1_000_000)
+
+        sync(ctx.pid)
+        assert Instance.get_creature(ctx.zone, node).entity.health == full
+        assert Instance.loot_list(ctx.pid).drops == []
+        assert lines(:a) == [unquote(line)]
+
+        # F goes on refusing it, in the same words.
+        Instance.activate_unit(ctx.zone, a.guid, companion, :plain)
+        sync(ctx.pid)
+        assert Instance.get_creature(ctx.zone, node) != nil
+        assert lines(:a) == [unquote(line)]
+      end
+    end
+
+    test "an attack that reaches several nodes above the tool tells the player once", ctx do
+      a = woodcutter(ctx, "Sweeper")
+      equip_granted(a.cid, @novice_chainsaw)
+      nodes = for _ <- 1..3, do: elem(node(ctx.world_id, @tier_2_tree), 0)
+      assert length(Enum.uniq(nodes)) == 3
+      lines(:a)
+
+      for _hit <- 1..2, guid <- nodes do
+        assert {:error, {:cannot_gather, :tool_tier}} =
+                 Instance.damage_creature(ctx.zone, guid, a.guid, 1_000)
+      end
+
+      sync(ctx.pid)
+      assert lines(:a) == [@too_weak]
+    end
+
+    # A zone that ran before the update holds the time of the last line with its node, `{guid, time}`.
+    test "a hit is refused as usual for a player the running zone told in the old way", ctx do
+      a = woodcutter(ctx, "Carried")
+      {guid, _} = node(ctx.world_id, @tier_2_tree)
+      now = System.monotonic_time(:millisecond)
+
+      for {ago, expected} <- [{0, []}, {60_000, [@no_chainsaw]}] do
+        :sys.replace_state(ctx.pid, fn state ->
+          put_in(state.player_info[a.guid][:harvest_told], {guid, now - ago})
+        end)
+
+        lines(:a)
+
+        assert {:error, {:cannot_gather, :no_tool}} =
+                 Instance.damage_creature(ctx.zone, guid, a.guid, 1_000)
+
+        sync(ctx.pid)
+        assert lines(:a) == expected
+      end
+    end
+
+    test "attacks on several nodes do not read the equipment from the database, and a new tool counts at once",
+         ctx do
+      a = woodcutter(ctx, "Reader")
+      nodes = for _ <- 1..3, do: elem(node(ctx.world_id, @tier_2_tree), 0)
+
+      hit = &Instance.damage_creature(ctx.zone, &1, a.guid, 1_000_000)
+      assert {:error, {:cannot_gather, :no_tool}} = hit.(hd(nodes))
+
+      reads =
+        equipment_reads(ctx.pid, fn ->
+          for _hit <- 1..2, guid <- nodes, do: assert({:error, _} = hit.(guid))
+        end)
+
+      assert reads == 0
+
+      # The Apprentice's Laser Chainsaw, tier 2.
+      equip_tool(a.cid, 22_158)
+      assert {:ok, :killed, _} = hit.(hd(nodes))
+    end
+
+    # How often `zone` read items from the database while `fun` ran.
+    defp equipment_reads(zone, fun) do
+      test = self()
+      handler = "equipment-reads-#{inspect(make_ref())}"
+
+      :telemetry.attach(
+        handler,
+        [:bezgelor_db, :repo, :query],
+        fn _event, _measurements, meta, _config ->
+          if self() == zone and meta.source == "inventory_items", do: send(test, handler)
+        end,
+        nil
+      )
+
+      fun.()
+      :telemetry.detach(handler)
+      count_messages(handler, 0)
+    end
+
+    defp count_messages(message, n) do
+      receive do
+        ^message -> count_messages(message, n + 1)
+      after
+        0 -> n
+      end
+    end
+
+    test "the Novice tool's own channel does nothing to a node above its tier", ctx do
+      a = woodcutter(ctx, "Channeler")
+      equip_granted(a.cid, @novice_chainsaw)
+      {node, _, _} = spawned_node(ctx, @tier_2_tree)
+      full = Instance.get_creature(ctx.zone, node).entity.health
+      lines(:a)
+
+      Instance.cast_spell(ctx.zone, a.guid, %{
+        spell4_id: Store.get_item_special(@novice_chainsaw).spell4IdOnActivate,
+        target_id: node,
+        client_cast_id: 1,
+        user_initiated: false
+      })
+
+      Process.sleep(1_800)
+      sync(ctx.pid)
+      assert Instance.get_creature(ctx.zone, node).entity.health == full
+      assert Enum.count(lines(:a), &(&1 == @too_weak)) == 1
+    end
+
+    test "the tool of the node's tier breaks it", ctx do
+      a = woodcutter(ctx, "Journeyman")
+      # The Apprentice's Laser Chainsaw, tier 2.
+      equip_tool(a.cid, 22_158)
+      {node, _, _} = spawned_node(ctx, @tier_2_tree)
+
+      assert {:ok, :killed, _} = Instance.damage_creature(ctx.zone, node, a.guid, 1_000_000)
+      sync(ctx.pid)
+      assert Instance.get_creature(ctx.zone, node) == nil
+      assert Enum.any?(Instance.loot_list(ctx.pid).drops, &(&1.drop.item_id == 14_701))
     end
 
     test "farming has no gathering spell (so its press gathers at once); the other three have theirs" do
@@ -631,6 +1022,9 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
       Repo.put_dynamic_repo(away_repo())
       retry_after(0)
       assert BezgelorWorld.Zone.Harvest.refusal(victim, miner) == :unavailable
+      # The worn tool is held in memory: known, it needs no database; not known, there is no pulse.
+      assert BezgelorWorld.Harvest.Tools.node_pulse?(victim, miner, pulse)
+      BezgelorDb.WornCache.invalidate(ctx.a.cid)
       refute BezgelorWorld.Harvest.Tools.node_pulse?(victim, miner, pulse)
     after
       Repo.put_dynamic_repo(Repo)

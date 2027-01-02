@@ -311,7 +311,7 @@ defmodule BezgelorWorld.Zone.DuelHooks do
     end
   end
 
-  # Lasting effects the opponent left: expire them now (no further ticks); the
+  # Lasting effects the opponent and its pets left, also a pet that is gone: expire them now (no further ticks); the
   # zone tick removes them and tells everyone (CC and buff removed, properties).
   defp effect(state, {:release, guid, from}) do
     case state.player_info[guid] do
@@ -319,12 +319,15 @@ defmodule BezgelorWorld.Zone.DuelHooks do
         now = now()
 
         auras =
-          Map.new(auras, fn
-            {id, %{caster_guid: ^from} = a} ->
-              {id, a |> Map.delete(:periodic) |> Map.put(:expires_at, now)}
-
-            other ->
-              other
+          Map.new(auras, fn {id, a} ->
+            # (damage over time keeps its caster's unit instead of `caster_owner`)
+            if from in [
+                 a[:caster_guid],
+                 a[:caster_owner],
+                 get_in(a, [:periodic, :caster, :owner_guid])
+               ],
+               do: {id, a |> Map.delete(:periodic) |> Map.put(:expires_at, now)},
+               else: {id, a}
           end)
 
         put_in(state.player_info[guid], %{info | auras: auras})

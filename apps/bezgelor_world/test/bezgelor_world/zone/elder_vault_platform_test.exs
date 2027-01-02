@@ -215,6 +215,45 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
     end
   end
 
+  # GitHub #4165: the door shuts again and the vista's room has no other way out. A teleportation panel (Creature2
+  # 26670) stands in it, and another on a ledge over the vault's hall, each with a WorldLocation2 in front of it.
+  describe "the teleportation panels" do
+    @teleport_panel 26_670
+    @room_panel {-2698.093, -1305.603, -6143.276}
+    @ledge_panel {-2675.735, -1311.484, -6150.054}
+    @room_place 20_060
+    @ledge_place 20_059
+
+    test "each of the two places is in front of its own panel, inside the vault" do
+      for {place, panel} <- [{@room_place, @room_panel}, {@ledge_place, @ledge_panel}] do
+        {:ok, %{worldId: @world}} = Store.get_world_location(place)
+        assert dist(place_at(place), panel) < 6.0
+      end
+    end
+
+    test "the panel in the locked room brings the player to the ledge" do
+      assert_leads(@room_place, @room_panel, @ledge_place)
+    end
+
+    test "the panel on the ledge brings the player into the room" do
+      assert_leads(@ledge_place, @ledge_panel, @room_place)
+    end
+
+    defp assert_leads(from, panel, to) do
+      {zone, guid} = vault(place_at(from))
+      Instance.activate_unit(zone, guid, unit(zone, @teleport_panel, panel))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == @world
+      assert dist(location.position, place_at(to)) < 0.1
+    end
+
+    defp place_at(id) do
+      {:ok, at} = Store.get_world_location(id)
+      {at.position0, at.position1, at.position2}
+    end
+  end
+
   defp at_panel, do: {-2744.0, -1330.5, -6121.5}
 
   defp door_at do

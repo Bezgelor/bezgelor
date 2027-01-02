@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
     * **The sandworm** (Wormsign 72996, cast 21 s; Giant Sandworm 48096, Consume
       46408; reference): every 90 s from 60 s (guess) a worm erupts at a random
       player and swallows five (Gastric Juices 46364); the Intestinal Wall (48283,
-      800,000 health, designed) inside must be broken within 30 s (designed) or they
+      630,000 health, reference) inside must be broken within 30 s (designed) or they
       die; the worm is gone 10 s after.
     * **Dehydration** (objective 2609, 640 points; reference): one point a second
       since the pull less 15 per antlion killed; at 640 the raid dies of thirst.
@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @keeper 48_041
   @antlion 48_058
@@ -57,12 +57,13 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
   @wave_first 20_000
   @wave_every 45_000
   @wave_size 2
-  @antlion_health 600_000
+  # The archived page's (reference), as the stomach wall's below.
+  @antlion_health 1_890_000
   @worm_first 60_000
   @worm_every 90_000
   @wormsign_ms 21_000
   @swallowed_n 5
-  @wall_health 800_000
+  @wall_health 630_000
   @stomach_ms 30_000
   @worm_gone_ms 10_000
   @meter_every 5_000
@@ -204,7 +205,7 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
     end
   end
 
-  def on_timer({:wave_flags, tag}, _data, _ctx), do: [{:set_max_health, {:spawned, tag}, @antlion_health}]
+  def on_timer({:wave_flags, tag}, _data, ctx), do: [{:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, @antlion_health)}]
 
   def on_timer(:wormsign, _data, ctx) do
     s = state(ctx)
@@ -218,7 +219,8 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
 
   def on_timer(:erupt, _data, ctx) do
     s = state(ctx)
-    alive = Context.players(ctx) |> Enum.filter(& &1.alive?) |> Enum.shuffle()
+    # (nobody in the Void: the push and the aura have no caster and would reach a player there)
+    alive = Enum.shuffle(Context.reached(ctx, Enum.filter(Context.players(ctx), & &1.alive?)))
 
     if s.phase == nil or alive == [] or not primary?(ctx) do
       :ok
@@ -242,8 +244,8 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
   def on_timer({:worm_flags, n}, _data, _ctx),
     do: [{:set_flags, {:spawned, {:worm, n}}, %{passive: true, stationary: true, invulnerable: true}}, {:auto_attack, {:spawned, {:worm, n}}, false}]
 
-  def on_timer({:wall_flags, n}, _data, _ctx),
-    do: [{:set_flags, {:spawned, {:wall, n}}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, {:wall, n}}, false}, {:set_max_health, {:spawned, {:wall, n}}, @wall_health}]
+  def on_timer({:wall_flags, n}, _data, ctx),
+    do: [{:set_flags, {:spawned, {:wall, n}}, %{passive: true, stationary: true}}, {:auto_attack, {:spawned, {:wall, n}}, false}, {:set_max_health, {:spawned, {:wall, n}}, PlaceHealth.of(ctx, @wall_health)}]
 
   # The stomach's time is up: the swallowed die.
   def on_timer(:stomach, _data, ctx) do

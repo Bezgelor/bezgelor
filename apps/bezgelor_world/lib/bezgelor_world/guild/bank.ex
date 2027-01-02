@@ -49,8 +49,8 @@ defmodule BezgelorWorld.Guild.Bank do
   members who have the tab open.
   """
 
-  alias BezgelorData.{ScaledItems, Store}
-  alias BezgelorDb.Guilds
+  alias BezgelorData.{RandomStats, ScaledItems, Store}
+  alias BezgelorDb.{Guilds, ItemNumber}
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorProtocol.Packets.World.{NetworkItem, ServerCombatReward}
@@ -551,7 +551,9 @@ defmodule BezgelorWorld.Guild.Bank do
     n = min(left, max)
 
     {:ok, _} =
-      Guilds.insert_bank_item(%{
+      item_id
+      |> RandomStats.new_item()
+      |> Map.merge(%{
         guild_id: gid,
         tab: tab,
         slot: slot,
@@ -559,6 +561,7 @@ defmodule BezgelorWorld.Guild.Bank do
         quantity: n,
         max_stack: max
       })
+      |> Guilds.insert_bank_item()
 
     fill!(gid, tab, item_id, left - n, max)
   end
@@ -666,7 +669,7 @@ defmodule BezgelorWorld.Guild.Bank do
       max_durability: Map.get(stored, :max_durability) || 100,
       bound: false,
       charges: Map.get(stored, :charges),
-      random_seed: Map.get(stored, :random_seed),
+      random_seed: Inventory.kept_number(item),
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || [],
       circuit: Map.get(stored, :circuit),
@@ -693,7 +696,7 @@ defmodule BezgelorWorld.Guild.Bank do
       max_durability: row.max_durability,
       bound: row.bound,
       charges: row.charges,
-      random_seed: row.random_seed,
+      random_seed: ItemNumber.kept(row),
       enchant_id: row.enchant_id,
       gem_ids: row.gem_ids,
       circuit: row.circuit,

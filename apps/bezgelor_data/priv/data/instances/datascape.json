@@ -3507,16 +3507,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, telegraphs) / reference (phases at 70 and 30 %, Disconnect, Purge, Power Surge, Firewall: RaidCore, Origination Jabbit) / guess (pillar positions, add waves, cadence); docs/raids/datascape.md \"1. System Daemons\" (Null (South)); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells, telegraphs) / reference (phases at 70 and 30 %, Disconnect, Purge, Power Surge, Firewall: RaidCore, Origination Jabbit) / guess (pillar positions, add waves, cadence); docs/raids/datascape.md \"1. System Daemons\" (Null (South)); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6480006,
-       "damage_scale": 0.1
+       "health": 14400014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6480006,
-       "damage_scale": 0.1
+       "health": 14400014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -5544,19 +5544,19 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, telegraphs, stations 45451-45453) / reference (weather order, station timers 25 s and 13 s: RaidCore, Origination Jabbit) / guess (cadence, platform ring); docs/raids/datascape.md \"2. Maelstrom Authority\"; the platforms, Shatter, the weather cycle and the stations are Datascape.MaelstromAuthority; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to nine minutes)",
+    "basis": "derived (spells, telegraphs, stations 45451-45453) / reference (weather order, station timers 25 s and 13 s: RaidCore, Origination Jabbit) / guess (cadence, platform ring); docs/raids/datascape.md \"2. Maelstrom Authority\"; the platforms, Shatter, the weather cycle and the stations are Datascape.MaelstromAuthority; health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 4500000,
-       "damage_scale": 0.1
+       "health": 28350000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 4500000,
-       "damage_scale": 0.1
+       "health": 28350000,
+       "damage_scale": 1.0
       }
      },
-     "leash_range": 700.0,
+     "leash_range": 900.0,
      "auto_attack": true,
      "interrupt_armor": -1,
      "on_aggro": [
@@ -7579,16 +7579,16 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, add and essence creatures, meters 1557/1570/1571/1572/1582/1583) / reference (shield thresholds, Rupture timer and armor: RaidCore, patch notes) / guess (add waves, corridor sections); docs/raids/datascape.md \"4. Gloomclaw\"; the shield, Rupture, the essences and the corruption timer are Datascape.Gloomclaw; health: set by the encounter simulator (SIM_TUNED, Level 3: the 20-bot raid kills it in five to nine minutes)",
+    "basis": "derived (spells, add and essence creatures, meters 1557/1570/1571/1572/1582/1583) / reference (shield thresholds, Rupture timer and armor: RaidCore, patch notes) / guess (add waves, corridor sections); docs/raids/datascape.md \"4. Gloomclaw\"; the shield, Rupture, the essences and the corruption timer are Datascape.Gloomclaw; health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7000000,
-       "damage_scale": 0.1
+       "health": 21000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7000000,
-       "damage_scale": 0.1
+       "health": 21000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -7764,7 +7764,7 @@
        "first_ms": 16000,
        "every_ms": 30000,
        "jitter_ms": 0,
-       "target": "random_player",
+       "target": "self",
        "phases": [
         "p1",
         "p2",
@@ -7773,7 +7773,14 @@
         "p5",
         "p6"
        ],
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 44375 circle r5",
+       "hazard": {
+        "creature": 56572,
+        "linger_ms": 6500,
+        "level": 50,
+        "faction": 691,
+        "at": "self"
+       },
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 44375 circle r5, 31 m ahead of whom it is cast at; its other sizes lie 5, 18 and 44 m ahead (44608, 44607, 45041): a line before Gloomclaw, so it is cast from where he stands (designed; cast at a player the circle went with them). The spell names no end and its circle goes with its caster: an unseen unit casts it, so it lies still when he turns, and goes 5 s after it lands, the time its fear (44376) lasts (designed)",
        "provenance": "guess"
       },
       {
@@ -8969,10 +8976,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 9939589
+       "health": 22087976
       },
       "veteran": {
-       "health": 9939589
+       "health": 22087976
       }
      },
      "leash_range": 300.0,
@@ -18080,12 +18087,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 32400007,
-       "damage_scale": 0.1
+       "health": 72000016,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 32400007,
-       "damage_scale": 0.1
+       "health": 72000016,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 250.0,
@@ -18166,22 +18173,6 @@
       }
      ],
      "abilities": [
-      {
-       "name": "Obliteration Beam",
-       "spell4_id": 45892,
-       "first_ms": 26000,
-       "every_ms": 37000,
-       "jitter_ms": 0,
-       "target": "self",
-       "phases": [
-        1,
-        2,
-        3,
-        "showdown"
-       ],
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (RaidCore https://github.com/Immemor/RaidCore/blob/master/Encounters/DS/Avatus.lua) (first 26 s, then ~37 s); Spell4 45892/45897, spin 46172 CCW / 46173 CW: two rotating cannon beams",
-       "provenance": "derived"
-      },
       {
        "name": "Annihilation",
        "spell4_id": 44785,
@@ -20275,16 +20266,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20417,16 +20408,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (bio_enhanced_broodmother); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (bio_enhanced_broodmother); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8100000,
-       "damage_scale": 0.1
+       "health": 18000000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8100000,
-       "damage_scale": 0.1
+       "health": 18000000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20543,16 +20534,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (fully_optimized_canimid); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (fully_optimized_canimid); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 10026006,
-       "damage_scale": 0.1
+       "health": 22280014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 10026006,
-       "damage_scale": 0.1
+       "health": 22280014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20659,16 +20650,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (logic_guided_rockslide); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (logic_guided_rockslide); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5557506,
-       "damage_scale": 0.1
+       "health": 12350014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5557506,
-       "damage_scale": 0.1
+       "health": 12350014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20775,16 +20766,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frost_boulder_avalanche); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frost_boulder_avalanche); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6525006,
-       "damage_scale": 0.1
+       "health": 14500014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6525006,
-       "damage_scale": 0.1
+       "health": 14500014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20915,16 +20906,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frostbringer_warlock); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frostbringer_warlock); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7155000,
-       "damage_scale": 0.1
+       "health": 15900000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7155000,
-       "damage_scale": 0.1
+       "health": 15900000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -20968,12 +20959,12 @@
       },
       {
        "name": "Exploding Ice",
-       "spell4_id": 62557,
+       "spell4_id": 62555,
        "first_ms": 12000,
        "every_ms": 22000,
        "jitter_ms": 0,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 62557 donut",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 62555 (cast 5 s) -> 62557 donut",
        "provenance": "guess"
       },
       {
@@ -21022,16 +21013,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_agratha); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_agratha); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21064,16 +21055,6 @@
      ],
      "abilities": [
       {
-       "name": "Conflagration",
-       "spell4_id": 47664,
-       "first_ms": 8000,
-       "every_ms": 24000,
-       "jitter_ms": 0,
-       "target": "self",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 47664 (5 s channel)",
-       "provenance": "guess"
-      },
-      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21081,16 +21062,6 @@
        "jitter_ms": 0,
        "target": "random_player",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (bombs) / guess (cadence: no published timer); Spell4 71369 (cast 6 s)",
-       "provenance": "guess"
-      },
-      {
-       "name": "Incineration Beam",
-       "spell4_id": 71467,
-       "first_ms": 20000,
-       "every_ms": 34000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71467",
        "provenance": "guess"
       },
       {
@@ -21138,16 +21109,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_chuna); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_chuna); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21180,16 +21151,6 @@
      ],
      "abilities": [
       {
-       "name": "Conflagration",
-       "spell4_id": 47664,
-       "first_ms": 8000,
-       "every_ms": 24000,
-       "jitter_ms": 0,
-       "target": "self",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 47664 (5 s channel)",
-       "provenance": "guess"
-      },
-      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21197,16 +21158,6 @@
        "jitter_ms": 0,
        "target": "random_player",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (bombs) / guess (cadence: no published timer); Spell4 71369 (cast 6 s)",
-       "provenance": "guess"
-      },
-      {
-       "name": "Incineration Beam",
-       "spell4_id": 71467,
-       "first_ms": 20000,
-       "every_ms": 34000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71467",
        "provenance": "guess"
       },
       {
@@ -21254,16 +21205,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_talarii); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (warmonger_talarii); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5625000,
-       "damage_scale": 0.1
+       "health": 12500000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21296,16 +21247,6 @@
      ],
      "abilities": [
       {
-       "name": "Conflagration",
-       "spell4_id": 47664,
-       "first_ms": 8000,
-       "every_ms": 24000,
-       "jitter_ms": 0,
-       "target": "self",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 47664 (5 s channel)",
-       "provenance": "guess"
-      },
-      {
        "name": "Fire Burst",
        "spell4_id": 71369,
        "first_ms": 14000,
@@ -21313,16 +21254,6 @@
        "jitter_ms": 0,
        "target": "random_player",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (bombs) / guess (cadence: no published timer); Spell4 71369 (cast 6 s)",
-       "provenance": "guess"
-      },
-      {
-       "name": "Incineration Beam",
-       "spell4_id": 71467,
-       "first_ms": 20000,
-       "every_ms": 34000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71467",
        "provenance": "guess"
       },
       {
@@ -21370,16 +21301,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (grand_warmonger_targresh); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (grand_warmonger_targresh); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6525000,
-       "damage_scale": 0.1
+       "health": 14500000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6525000,
-       "damage_scale": 0.1
+       "health": 14500000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21468,16 +21399,16 @@
    },
    "location": null,
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (abstract_augmentation_algorithm); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (abstract_augmentation_algorithm); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 4941000,
-       "damage_scale": 0.1
+       "health": 10980000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 4941000,
-       "damage_scale": 0.1
+       "health": 10980000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21546,16 +21477,16 @@
    },
    "location": null,
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (hyper_accelerated_skeledroid); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (hyper_accelerated_skeledroid); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 9598500,
-       "damage_scale": 0.1
+       "health": 21330000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 9598500,
-       "damage_scale": 0.1
+       "health": 21330000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -21624,16 +21555,16 @@
    },
    "location": null,
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (augmented_herald_of_avatus); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (augmented_herald_of_avatus); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 4104000,
-       "damage_scale": 0.1
+       "health": 9120000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 4104000,
-       "damage_scale": 0.1
+       "health": 9120000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -24378,6 +24309,31 @@
      ],
      "damage_type": [
       "magic"
+     ],
+     "provenance": "derived"
+    },
+    {
+     "spell4_id": 62555,
+     "spell4_base_id": 40729,
+     "name": "Exploding Ice",
+     "internal": "[DS] Miniboss - Water Room - Ice Witch - Donut (Target Selection)",
+     "cast_ms": 5000,
+     "range": 200.0,
+     "telegraphs": [
+      {
+       "telegraph_damage_id": 9223,
+       "shape": "ring",
+       "params": [
+        7.0,
+        100.0
+       ]
+      }
+     ],
+     "effects": [
+      "Proxy"
+     ],
+     "proxies": [
+      62557
      ],
      "provenance": "derived"
     },
@@ -27486,10 +27442,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27546,10 +27502,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27604,10 +27560,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27662,10 +27618,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27730,10 +27686,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27798,10 +27754,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27856,10 +27812,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27916,10 +27872,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -27974,10 +27930,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28042,10 +27998,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28100,10 +28056,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28158,10 +28114,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28226,10 +28182,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28294,10 +28250,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28364,10 +28320,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28422,10 +28378,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28482,10 +28438,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28552,10 +28508,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28620,10 +28576,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28678,10 +28634,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28738,10 +28694,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28806,10 +28762,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28874,10 +28830,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -28909,6 +28865,7 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
+       "anchor": true,
        "basis": "derived (spell, cast, telegraph) / guess (cadence); Spell4 48539, its developer text names Deep Freeze Survival Process (\"[DS] Trash - ...\")",
        "provenance": "guess"
       }
@@ -28942,10 +28899,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29012,10 +28969,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29070,10 +29027,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29138,10 +29095,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29196,10 +29153,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29256,10 +29213,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29312,10 +29269,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -29359,10 +29316,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -44325,16 +44282,16 @@
    },
    "encounter": "system_daemons",
    "script": {
-    "basis": "derived (spells, telegraphs) / reference (phases at 70 and 30 %, Disconnect, Purge, Power Surge, Firewall: RaidCore, Origination Jabbit) / guess (pillar positions, add waves, cadence); docs/raids/datascape.md \"1. System Daemons\" (Binary (North)); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells, telegraphs) / reference (phases at 70 and 30 %, Disconnect, Purge, Power Surge, Firewall: RaidCore, Origination Jabbit) / guess (pillar positions, add waves, cadence); docs/raids/datascape.md \"1. System Daemons\" (Binary (North)); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6480006,
-       "damage_scale": 0.1
+       "health": 14400014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6480006,
-       "damage_scale": 0.1
+       "health": 14400014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -44407,12 +44364,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 1701000,
-       "damage_scale": 0.1
+       "health": 3780000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 1701000,
-       "damage_scale": 0.1
+       "health": 3780000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -44465,16 +44422,6 @@
        "target": "random_player",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (Keeper) / guess (cadence: no published timer); Spell4 66431 rect 3 x 18",
        "provenance": "guess"
-      },
-      {
-       "name": "Desert Swarm",
-       "spell4_id": 74376,
-       "first_ms": 11000,
-       "every_ms": 20000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (Keeper) / guess (cadence: no published timer); Spell4 74376 circle r3.3 (spin 74377/74378)",
-       "provenance": "guess"
       }
      ]
     },
@@ -44494,10 +44441,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -44551,10 +44498,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -44626,10 +44573,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -44663,26 +44610,6 @@
        "target": "random_player",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 45265",
        "provenance": "guess"
-      },
-      {
-       "name": "Shock Bola",
-       "spell4_id": 45222,
-       "first_ms": 12000,
-       "every_ms": 22000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 45222",
-       "provenance": "guess"
-      },
-      {
-       "name": "Energized Shrapnel",
-       "spell4_id": 45119,
-       "first_ms": 18000,
-       "every_ms": 30000,
-       "jitter_ms": 0,
-       "target": "self",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (eight angles) / guess (cadence: no published timer); Spell4 45119",
-       "provenance": "guess"
       }
      ]
     },
@@ -44697,16 +44624,16 @@
    },
    "encounter": "frost_boulder_avalanche",
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frost_boulder_avalanche); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (frost_boulder_avalanche); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 6525006,
-       "damage_scale": 0.1
+       "health": 14500014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 6525006,
-       "damage_scale": 0.1
+       "health": 14500014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -44819,12 +44746,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 16200006,
-       "damage_scale": 0.1
+       "health": 36000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 16200006,
-       "damage_scale": 0.1
+       "health": 36000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -45011,12 +44938,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 13506300,
-       "damage_scale": 0.1
+       "health": 30014000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 13506300,
-       "damage_scale": 0.1
+       "health": 30014000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -45203,12 +45130,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -45230,6 +45157,15 @@
        "name": "boss_reset",
        "data": {
         "boss": "guardian_life"
+       }
+      }
+     ],
+     "on_spawn": [
+      {
+       "flags": {
+        "scripted_moves": [
+         47593
+        ]
        }
       }
      ],
@@ -45408,12 +45344,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -45613,12 +45549,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -45758,7 +45694,20 @@
        "phases": [
         "with_life"
        ],
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (midphase every 90 s: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Elemental-pairs/ ; https://github.com/Immemor/RaidCore/blob/master/Encounters/DS/Ep*.lua ; https://github.com/laserloui/LUI-BossMods/tree/master/Encounters/DS); Spell4 73185, Pyrobane with Visceralus",
+       "hazard": {
+        "creature": 63632,
+        "linger_ms": 27000,
+        "level": 50,
+        "faction": 691,
+        "at": "self",
+        "moves": {
+         "spell4_id": 73191,
+         "metres": 250,
+         "ms": 30000,
+         "behind_m": 40
+        }
+       },
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (midphase every 90 s: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Elemental-pairs/ ; https://github.com/Immemor/RaidCore/blob/master/Encounters/DS/Ep*.lua ; https://github.com/laserloui/LUI-BossMods/tree/master/Encounters/DS); Spell4 73185, Pyrobane with Visceralus. The client's own unit \"Flame Wave\" (Creature2 63632) casts it and goes 250 m ahead in 30 s, leaves after 27 s (73191: ForcedMove and DespawnUnit on its caster), a gap of 10 m in the middle (derived); it begins 40 m behind him and goes the way he faces (designed)",
        "provenance": "derived"
       },
       {
@@ -45805,12 +45754,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8100006,
-       "damage_scale": 0.1
+       "health": 18000014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 200.0,
@@ -46032,16 +45981,16 @@
    },
    "encounter": "optimized_memory_probes",
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -46152,16 +46101,16 @@
    },
    "encounter": "optimized_memory_probes",
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: retail/formula x 0.45 (designed)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: the original game's (the archived page, else the client formula)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 7177506,
-       "damage_scale": 0.1
+       "health": 15950014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,

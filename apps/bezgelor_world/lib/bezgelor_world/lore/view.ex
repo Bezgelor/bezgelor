@@ -151,14 +151,22 @@ defmodule BezgelorWorld.Lore.View do
 
   @doc """
   Zone completion rows for the character's faction: `%{map_zone_id, name, percent,
-  goals, done, exploration, faction}`; `completed_quests` are Quest2 ids.
+  goals, done, exploration, faction}`; `completed_quests` are Quest2 ids,
+  `completed_challenges` Challenge ids.
   """
-  @spec zones(map(), [non_neg_integer()]) :: [map()]
-  def zones(%{lore: lore, character: character}, completed_quests \\ []) do
+  @spec zones(map(), [non_neg_integer()], [non_neg_integer()]) :: [map()]
+  def zones(
+        %{lore: lore, character: character},
+        completed_quests \\ [],
+        completed_challenges \\ []
+      ) do
     faction = Lore.faction_enum(character[:faction_id])
 
     lore
-    |> ZoneCompletion.all(faction, %{completed_quests: completed_quests})
+    |> ZoneCompletion.all(faction, %{
+      completed_quests: completed_quests,
+      completed_challenges: completed_challenges
+    })
     |> Enum.map(fn row ->
       zone = Lore.map_zone(row.map_zone_id) || %{}
 

@@ -261,6 +261,33 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     assert length(nancis(zone)) == 2
   end
 
+  # Killed she comes back after a minute. Who entered meanwhile was not asked about her: the town had her again for them.
+  test "who enters while the town's Nanci is dead does not see her come back", %{
+    id: id,
+    zone: zone
+  } do
+    world = world_nanci(zone)
+    killer = enter(zone, connection(), position: @player_at, character: [level: 50])
+    damage(zone, world, killer, 10_000_000)
+    assert eventually(fn -> not alive?(zone, world) end, 3_000)
+
+    done = arrive(zone, id, [1, 0])
+    assert eventually(fn -> world in hidden(zone, done) end, 2_000)
+
+    other = 78_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(other) end)
+    conn = connection()
+    open = arrive(zone, other, [0, 0], 1, @player_at, conn)
+    assert {x, y, z} = own_nanci(zone, open).entity.position
+    assert distance({x, y, z}, @place) < 0.1
+
+    {world_id, instance_id} = zone
+    send(GenServer.whereis(Instance.via_tuple(world_id, instance_id)), {:respawn_creature, world})
+    assert eventually(fn -> alive?(zone, world) end, 3_000)
+    assert world in hidden(zone, done) and world in hidden(zone, open)
+    refute conn in CreatureViewers.viewers(world)
+  end
+
   # Two recordings and Jabbithole's sightings show them: two beside Kara, two by the landing zone.
   test "Kara waits before the Chronicle House with her troopers once the arkship is called", %{
     id: id,
@@ -299,7 +326,7 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     listen(heard)
   end
 
-  defp arrive(zone, id, progress, state \\ 1, position \\ @player_at) do
+  defp arrive(zone, id, progress, state \\ 1, position \\ @player_at, conn \\ connection()) do
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: state,
@@ -308,7 +335,7 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
       reset: nil
     })
 
-    enter(zone, connection(), id: id, position: position, character: [level: 15])
+    enter(zone, conn, id: id, position: position, character: [level: 15])
   end
 
   defp own_nanci(zone, guid) do

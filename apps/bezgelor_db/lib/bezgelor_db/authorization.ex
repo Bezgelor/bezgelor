@@ -38,7 +38,7 @@ defmodule BezgelorDb.Authorization do
 
   require Logger
 
-  alias BezgelorDb.Authorization.{DefaultRoles, Rules}
+  alias BezgelorDb.Authorization.{DefaultRoles, Registry, Rules}
   alias BezgelorDb.Repo
   alias BezgelorDb.Schema.{Account, Permission, Role, RolePermission, AccountRole, AdminAuditLog}
 
@@ -538,6 +538,40 @@ defmodule BezgelorDb.Authorization do
       )
 
     Repo.one(query) > 0
+  end
+
+  @doc """
+  Whether `actor` may change `target`'s account (a ban, a closure, its second factor, its roles):
+  only when the actor holds, on this realm, every staff permission the target holds
+  (`BezgelorDb.Authorization.Registry.staff_keys/0`). Accounts with the same permissions may act on
+  each other, and an account may act on itself.
+
+  A role the target holds on another realm only counts too: the account is the same there.
+  """
+  @spec may_act_on?(Account.t() | integer(), Account.t() | integer()) :: boolean()
+  def may_act_on?(%Account{id: id}, target), do: may_act_on?(id, target)
+  def may_act_on?(actor, %Account{id: id}), do: may_act_on?(actor, id)
+  def may_act_on?(id, id) when is_integer(id), do: true
+
+  def may_act_on?(actor_id, target_id) when is_integer(actor_id) and is_integer(target_id) do
+    held =
+      from(rp in RolePermission,
+        where: rp.role_id in subquery(held_role_ids(actor_id)),
+        select: rp.permission_id
+      )
+
+    # The instance's default roles are not asked about: the actor holds them as well.
+    more =
+      from(p in Permission,
+        join: rp in RolePermission,
+        on: rp.permission_id == p.id,
+        join: ar in AccountRole,
+        on: ar.role_id == rp.role_id,
+        where: ar.account_id == ^target_id and p.key in ^Registry.staff_keys(),
+        where: p.id not in subquery(held)
+      )
+
+    not Repo.exists?(more)
   end
 
   @doc """

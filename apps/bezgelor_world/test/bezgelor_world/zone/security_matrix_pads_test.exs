@@ -62,13 +62,14 @@ defmodule BezgelorWorld.Zone.SecurityMatrixPadsTest do
       end
     end
 
-    test "the rule finds these two doors and no other, and no other pad is closed to anyone" do
+    # (the other two pads closed to a faction are one pad with two ways, `CorruptedInstallationPadsTest`)
+    test "the rule finds these two doors and no other, and no other pad of Farside is closed to anyone" do
       all = Teleporters.list()
 
       assert for(t <- all, t.rule == "quest_pad", do: t.id) |> Enum.sort() ==
                Enum.sort(for {_, r} <- @rooms, way <- [":in", ":out"], do: r.door <> way)
 
-      assert for(t <- all, Map.get(t, :closed_by), do: t.id) |> Enum.sort() ==
+      assert for(t <- all, t.world_id == 1421 and Map.get(t, :closed_by), do: t.id) |> Enum.sort() ==
                Enum.sort(for {_, r} <- @rooms, do: r.door <> ":in")
     end
   end

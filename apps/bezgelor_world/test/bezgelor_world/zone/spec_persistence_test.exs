@@ -357,6 +357,52 @@ defmodule BezgelorWorld.Zone.SpecPersistenceTest do
     assert ActionSets.load(ctx.character_id).sets[0].slots == %{0 => @reserves}
   end
 
+  # GitHub #1047: "An equipped gadget does not appear in the gadget slot on the action bar."
+  test "the bar shows the gadget button, before and after a gadget was saved in the set", ctx do
+    {:ok, [item]} = Inventory.add_item(ctx.character_id, 54_678, 1)
+    {:ok, _} = Inventory.move_item(item, :equipped, 0, 11)
+
+    # What the character enters with.
+    bars =
+      for {:server_action_set, data} <- AbilityPackets.initial_packets(ctx.character),
+          do: slot(data, 8)
+
+    assert bars == List.duplicate({3, 0}, 4)
+
+    # The stock editor sends the gadget's ability along with the others: Rookie Shiphand's Dynamo
+    # casts "Gadget - Power - Tier 1" (Spell4 78921).
+    gadget = AbilityPackets.spell4_base(78_921)
+    actions = [@relentless | List.duplicate(0, 7)] ++ [gadget]
+
+    request(
+      ctx,
+      {:changes, %ClientRequestActionSetChanges{actions: actions, action_set_index: 0}}
+    )
+
+    assert_receive {:"$gen_cast", {:send_packet, :server_action_set, data}}
+    assert {slot(data, 0), slot(data, 8)} == {{4, @relentless}, {3, 0}}
+  end
+
+  test "using the gadget tells the client its spell's cooldown", ctx do
+    {:ok, [item]} = Inventory.add_item(ctx.character_id, 54_678, 1)
+    {:ok, item} = Inventory.move_item(item, :equipped, 0, 11)
+
+    use = %{
+      guid: item.id,
+      item_id: item.item_id,
+      character_id: ctx.character_id,
+      zone: ctx.zone,
+      entity_guid: ctx.guid
+    }
+
+    request = %{spell4_id: 78_921, tier: 1, target_id: ctx.guid, client_cast_id: 1, item_use: use}
+    assert :started = Instance.use_item(ctx.zone, ctx.guid, request, 0, %{})
+
+    # ServerSpellCooldownStart, type 1: the spell's own, 60 s.
+    assert_receive {:"$gen_cast", {:send_packet, :server_spell_cooldown_start, own}}
+    assert {1, 78_921, 78_921, 60_000} = cooldown(own)
+  end
+
   test "an inventory read failure leaves the Gadget and shared zone intact", ctx do
     {:ok, [item]} = Inventory.add_item(ctx.character_id, 14_924, 1)
     {:ok, _} = Inventory.move_item(item, :equipped, 0, 11)
@@ -585,5 +631,27 @@ defmodule BezgelorWorld.Zone.SpecPersistenceTest do
     {:ok, 0, reader} = PacketReader.read_uint32(reader)
     {:ok, first_slot, _} = PacketReader.read_uint32(reader)
     {result, first_slot}
+  end
+
+  # What a slot of a ServerActionSet holds: `{ShortcutType, object id}`.
+  defp slot(data, slot) do
+    {:ok, _, reader} = PacketReader.read_bits(PacketReader.new(data), 3 + 2 + 6 + 6)
+
+    Enum.reduce(0..slot, {nil, reader}, fn _, {_, r} ->
+      {:ok, type, r} = PacketReader.read_bits(r, 4)
+      {:ok, _location, r} = PacketReader.read_bits(r, 9)
+      {:ok, _bag_index, r} = PacketReader.read_uint32(r)
+      {:ok, object, r} = PacketReader.read_uint32(r)
+      {{type, object}, r}
+    end)
+    |> elem(0)
+  end
+
+  defp cooldown(data) do
+    {:ok, type, r} = PacketReader.read_bits(PacketReader.new(data), 3)
+    {:ok, spell4_id, r} = PacketReader.read_bits(r, 18)
+    {:ok, type_id, r} = PacketReader.read_uint32(r)
+    {:ok, ms, _} = PacketReader.read_uint32(r)
+    {type, spell4_id, type_id, ms}
   end
 end

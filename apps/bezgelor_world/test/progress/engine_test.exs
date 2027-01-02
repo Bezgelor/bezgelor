@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Progress.EngineTest do
   alias BezgelorProtocol.Packets.World.{
     ServerAchievementUpdate,
     ServerReputationUpdate,
+    ServerTitles,
     ServerTitleUpdate
   }
 
@@ -266,6 +267,21 @@ defmodule BezgelorWorld.Progress.EngineTest do
       {state, effects} = handle(state, {:title_grant, 71})
       assert [%ServerTitleUpdate{title_id: 71, already_owned: true}] = sent(effects, ServerTitleUpdate)
       assert Titles.owned_count(state.titles) == 1
+    end
+
+    test "titles due are given once, as one list, and not one that was taken away" do
+      {state, _} = handle(state(), {:title_grant, 18})
+      {state, _} = handle(state, {:title_grant, 19})
+      {state, :ok, _} = Engine.command(state, {:revoke_title, 19}, @now)
+
+      {state, effects} = handle(state, {:titles_due, [18, 19, 20, 16_000]})
+      assert Titles.owned_ids(state.titles) == [18, 20]
+      assert [%{titles: listed}] = sent(effects, ServerTitles)
+      assert Enum.sort(for t <- listed, not t.revoked, do: t.title_id) == [18, 20]
+      assert sent(effects, ServerTitleUpdate) == []
+      assert [[%{title_id: 20}]] = for({:save_titles, rows} <- effects, do: rows)
+
+      assert {^state, []} = handle(state, {:titles_due, [18, 19, 20]})
     end
 
     test "an unknown title is refused with a warning" do

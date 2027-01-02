@@ -165,7 +165,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
         end
 
       # docs/design/explorer-hunts-doors-and-checklists.md counts them.
-      assert Enum.count(results, &match?({:ok, _}, &1)) == 43
+      assert Enum.count(results, &match?({:ok, _}, &1)) == 47
       refute Enum.any?(results, &match?({:error, {:clue_object, _, _}}, &1))
 
       for {:error, reason} <- results do

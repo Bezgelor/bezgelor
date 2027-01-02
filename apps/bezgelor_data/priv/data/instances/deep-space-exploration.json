@@ -1529,8 +1529,8 @@
   },
   {
    "id": "p6-1",
-   "creature_id": 48997,
-   "name": "Engineer Clamp",
+   "creature_id": 49172,
+   "name": "Ikthian Grabber",
    "position": [
     -490.78,
     -88.26,
@@ -1539,7 +1539,7 @@
    "yaw": -90.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1555,7 +1555,7 @@
    "yaw": -130.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1571,7 +1571,7 @@
    "yaw": -170.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1587,7 +1587,7 @@
    "yaw": 150.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1603,7 +1603,7 @@
    "yaw": 110.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1619,7 +1619,7 @@
    "yaw": 70.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1635,7 +1635,7 @@
    "yaw": 30.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1651,7 +1651,7 @@
    "yaw": -10.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -1667,7 +1667,7 @@
    "yaw": -50.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess",
+   "basis": "Objective 1847 (8, TargetGroup 6908 = Creature2 48997 Engineer Clamp, 49015 Captain Tyrania, the Ikthian probing panels / grabbers / incubators that hold the others) at WorldLocation2 39173 r90 (derived); nine round the Research and Dissection rooms is a guess. Clamp has nothing to use, so First Officer Mello's Grabber (49172) stands there a second time: one person is rescued twice (guess)",
    "faction1": 219,
    "faction2": 219
   },
@@ -2362,7 +2362,7 @@
        "hazard": {
         "creature": 56572,
         "linger_ms": 6300,
-        "faction": 691,
+        "faction": "owner",
         "level": 35,
         "damage_scale": 1.0
        },
@@ -2493,7 +2493,7 @@
        "hazard": {
         "creature": 56572,
         "linger_ms": 6300,
-        "faction": 691,
+        "faction": "owner",
         "level": 34,
         "damage_scale": 1.0
        },
@@ -2961,20 +2961,20 @@
      "abilities": [
       {
        "name": "Skuttling Barrage",
-       "spell4_id": 41827,
+       "spell4_id": 41824,
        "first_ms": 3000,
        "every_ms": 18000,
        "jitter_ms": 1500,
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2300,
+        "linger_ms": 3800,
         "faction": 691,
         "level": 34,
         "damage_scale": 1.0
        },
        "provenance": "guess",
-       "basis": "Spell4 41827 \"Skuttling Barrage\" ([TELEGRAPH] Warbot (Ikthian Crusher) - Skuttling Barrage - AE Proxy - ): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of steelfin-typhoon-144 (reference); the order and the timing are ours (guess)"
+       "basis": "thrown by its missile 41824, which shows the circle for 1.5 s (derived: its Proxy row casts 41827); Spell4 41827 \"Skuttling Barrage\" ([TELEGRAPH] Warbot (Ikthian Crusher) - Skuttling Barrage - AE Proxy - ): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of steelfin-typhoon-144 (reference); the order and the timing are ours (guess)"
       },
       {
        "name": "Detonating Smash",

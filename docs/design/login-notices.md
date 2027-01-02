@@ -61,7 +61,8 @@ chat"** and **"Be excellent to each other"** (chat lines, published). When `!rem
   active notices and the account's seen versions, sends one ServerRealmBroadcast per notice (at
   most five, `BezgelorProtocol.Notices.in_world/2`), and records the windows shown. The connection
   and the zone do no notice work. A logout before the delay sends and records nothing; an error is
-  logged and the server goes on.
+  logged and the server goes on. While a restart is announced (`BezgelorWorld.RestartNotice`), the
+  time left comes with them.
 * Config: `config :bezgelor_world, :notices, enabled: true, delay_ms: 5000` (off in tests).
 
 ## Portal

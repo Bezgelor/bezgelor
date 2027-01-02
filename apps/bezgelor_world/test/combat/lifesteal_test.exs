@@ -135,31 +135,6 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert heals(tick(attacker(:creature, 5_000.0), victim())) == []
   end
 
-  # The heal number of a Transference: the CombatLogHeal a Heal sends, from the player to itself.
-  defp heal_log(amount, spell4_id) do
-    {:ok, w} =
-      ServerCombatLog.write(
-        %ServerCombatLog{
-          entry:
-            {:heal,
-             %{
-               amount: amount,
-               overheal: 0,
-               effect_type: 0x0A,
-               cast_data: %{
-                 caster_id: @player,
-                 target_id: @player,
-                 spell4_id: spell4_id,
-                 combat_result: 2
-               }
-             }}
-        },
-        PacketWriter.new()
-      )
-
-    PacketWriter.to_binary(w)
-  end
-
   # Lifesteal's entry: the client's CombatLogLifeSteal (type 9), the player and the health it stole.
   defp life_steal_log(amount) do
     {:ok, w} =
@@ -187,9 +162,7 @@ defmodule BezgelorWorld.Combat.LifestealTest do
   end
 
   # Nano Virus's damage over time (Spell4 70744): a Transference, dataBits05 the share it heals.
-  defp transference_tick(target) do
-    caster = attacker(:player, nil)
-
+  defp transference_tick(target, caster \\ attacker(:player, nil)) do
     drain = %{
       effect_unique_id: 8,
       caster_guid: caster.guid,
@@ -218,10 +191,15 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     actions = transference_tick(victim())
     assert dealt(actions) > 0
     assert heals(actions) == [dealt(actions)]
-    assert heal_log(dealt(actions), 70744) in logs(actions)
+    # One entry, the client's Transference (type 15), with the damage and the heal: a Damage and a Heal entry
+    # (types 3 and 12) showed no number.
+    assert [entry] = logs(actions)
+    assert {dealt(actions), 0, 0, [{@player, dealt(actions)}]} == transference_amounts(entry)
   end
 
-  test "Transference ticks spend shield and absorb, and heal only for damage to health" do
+  # What the target's shield and absorb took heals too: on WildStar Logs a Transference that a shield or an absorb took,
+  # in part or whole, healed as much as one that took health.
+  test "Transference ticks spend shield and absorb, and heal for what each took" do
     total = dealt(transference_tick(victim()))
     pool = div(total, 4)
     assert pool > 0
@@ -244,29 +222,70 @@ defmodule BezgelorWorld.Combat.LifestealTest do
       assert {:consume_absorb, @creature, absorbed} in actions
       assert dealt(actions) == health_damage
 
-      [damage | healing] = logs(actions)
-      assert periodic_damage_amounts(damage) == {health_damage, pool, absorbed}
-
-      if health_damage == 0 do
-        assert heals(actions) == []
-        assert healing == []
-      else
-        assert heals(actions) == [health_damage]
-        assert healing == [heal_log(health_damage, 70744)]
-      end
+      assert heals(actions) == [total]
+      assert [entry] = logs(actions)
+      assert transference_amounts(entry) == {health_damage, pool, absorbed, [{@player, total}]}
     end
   end
 
-  defp periodic_damage_amounts(bin) do
-    {:ok, 3, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
+  test "a Transference tick does not heal for overkill" do
+    actions = transference_tick(victim(health: 10))
+    assert dealt(actions) == 10
+    assert heals(actions) == [10]
+  end
+
+  # Elyona the Mad (52295): in the live game's combat log each tick of her Afflicted Soil heals her for all it took, shield
+  # and absorb included (GitHub #3673). No other creature is on the list yet.
+  test "a creature's Transference heals it only when it is on the list, for shield and absorb too" do
+    caster = fn id -> Map.put(attacker(:creature, nil), :creature_id, id) end
+    total = dealt(transference_tick(victim(), caster.(52_295)))
+    pool = div(total, 4)
+    assert pool > 0
+
+    target = %{victim(absorb: pool) | shield: pool, max_shield: pool}
+    target = %{target | properties: Map.put(target.properties, 175, 1.0)}
+
+    elyona = caster.(52_295)
+    actions = transference_tick(target, elyona)
+    assert dealt(actions) == total - 2 * pool
+    assert heals(actions) == [total]
+    assert [entry] = logs(actions)
+    assert {_health, ^pool, ^pool, [{guid, ^total}]} = transference_amounts(entry)
+    assert guid == elyona.guid
+
+    # Darkwitch Gurka (33049) has the same spell; nor does a creature without an id of its own.
+    for other <- [caster.(33_049), attacker(:creature, nil)] do
+      actions = transference_tick(target, other)
+      assert dealt(actions) == total - 2 * pool
+      refute Enum.any?(actions, &(elem(&1, 0) in [:heal, :heal_shield]))
+      assert [entry] = logs(actions)
+      assert {_health, ^pool, ^pool, []} = transference_amounts(entry)
+    end
+  end
+
+  # CombatLogTransference (type 15): the damage to health, to the shield and to the absorb (no overkill and no glance
+  # here), and each heal, of health (vital 1).
+  defp transference_amounts(bin) do
+    {:ok, 15, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
     {:ok, health, r} = PacketReader.read_uint32(r)
-    {:ok, _raw, r} = PacketReader.read_uint32(r)
+    {:ok, _damage_type, r} = PacketReader.read_bits(r, 3)
     {:ok, shield, r} = PacketReader.read_uint32(r)
     {:ok, absorb, r} = PacketReader.read_uint32(r)
-    {:ok, _overkill, r} = PacketReader.read_uint32(r)
-    {:ok, _glance, r} = PacketReader.read_uint32(r)
-    {:ok, _flags, r} = PacketReader.read_bits(r, 2)
-    {:ok, 1, _r} = PacketReader.read_bits(r, 1)
-    {health, shield, absorb}
+    {:ok, 0, r} = PacketReader.read_uint32(r)
+    {:ok, 0, r} = PacketReader.read_uint32(r)
+    {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
+    {:ok, count, r} = PacketReader.read_uint32(r)
+
+    {heals, _r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, unit, r} = PacketReader.read_uint32(r)
+        {:ok, amount, r} = PacketReader.read_uint32(r)
+        {:ok, 1, r} = PacketReader.read_bits(r, 5)
+        {:ok, _overheal, r} = PacketReader.read_uint32(r)
+        {:ok, _absorption, r} = PacketReader.read_uint32(r)
+        {{unit, amount}, r}
+      end)
+
+    {health, shield, absorb, heals}
   end
 end

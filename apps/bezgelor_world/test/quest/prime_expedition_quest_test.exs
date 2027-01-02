@@ -7,8 +7,7 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
   The client tables: Quest2 9912 is of type 7, in WorldZone 4618 (Fragment Zero), the WorldZone of PublicEvent 680
   (type 19, the expedition's event, world 3180). Its objective 18926 is an ActivateEntity with no TargetGroup and no
   marker whose `data` is 33406, Creature2 "[STL] e314 - Stormtalon - Veteran": a unit of Stormtalon's Lair, not of
-  any expedition, which no run can use. All twelve "Expedition: Prime" quests whose WorldZone names one expedition
-  event have that shape (the Prime dungeon quests 9843 and 9844 kill that very creature, "on Prime difficulty").
+  any expedition, which no run can use. All sixteen "Expedition: Prime" quests have that shape (the Prime dungeon quests 9843 and 9844 kill that very creature, "on Prime difficulty").
   Nothing credited the step, so the quest could not be done. MatchingGameType 82 "PRIME Expeditions - Level 50+" and
   88 "PRIME 0 Scaled Expeditions" run these maps at veteran difficulty (`Matching.Data.difficulty/1`).
   """
@@ -24,12 +23,16 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
   @event 680
 
   describe "the table" do
-    test "the twelve Prime expedition steps and the event that does each" do
+    test "the sixteen Prime expedition steps and the event that does each" do
       assert ObjectiveRules.prime_event_success_objectives() == %{
                18_922 => 680,
                18_926 => 680,
+               18_932 => 108,
+               18_933 => 108,
                18_934 => 95,
                18_935 => 95,
+               18_936 => 214,
+               18_937 => 214,
                18_938 => 390,
                18_939 => 390,
                18_940 => 447,
@@ -41,15 +44,15 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
              }
     end
 
-    # Outpost M-13's normal quest (10125) is found through its WorldZone's parents (1184 inside 2014 inside 1582,
-    # event 108's); the Prime rule keeps to the quest's own WorldZone, so the Prime M-13 quests (9915, 9916) stay out.
-    test "Outpost M-13's Prime quests are not in it (the parent-zone lookup is the normal quests' only)" do
-      refute 108 in Map.values(ObjectiveRules.prime_event_success_objectives())
-      assert 108 in Map.values(ObjectiveRules.event_success_objectives())
+    test "a Prime step is not a normal-mode step" do
+      for step <- [18_926, 18_932, 18_933, 18_936, 18_937],
+          do: refute(Map.has_key?(ObjectiveRules.event_success_objectives(), step))
     end
 
-    test "a Prime step is not a normal-mode step" do
-      refute Map.has_key?(ObjectiveRules.event_success_objectives(), 18_926)
+    test "the finder runs Outpost M-13 and Rage Logic on Prime difficulty too" do
+      prime = for m <- BezgelorWorld.Matching.Data.maps(), m.veteran?, uniq: true, do: m.world_id
+      assert 1319 in prime
+      assert 1627 in prime
     end
   end
 
@@ -93,10 +96,42 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
     end
   end
 
-  # A zone whose only event is 680, which the player is in when it succeeds.
-  defp finish_event(instance) do
+  # The daily was refused though the expedition can be finished on Prime difficulty.
+  describe "the two expeditions whose quests are in another zone than their event" do
+    test "Outpost M-13 and Rage Logic on Prime difficulty do their quests' steps, on normal they do not" do
+      for {quest, event} <- [{9915, 108}, {9916, 108}, {9919, 214}, {9920, 214}],
+          difficulty <- [0, 1] do
+        MemoryStore.reset(@character)
+        held = %{id: quest, state: 1, flags: 0, objectives: [0], reset: nil}
+        MemoryStore.save_quest(@character, held)
+
+        finish_event(%{kind: :expedition, difficulty: difficulty, prime_level: 0}, event)
+
+        assert {quest, difficulty, {quest, 0, 1} in progress_sent()} ==
+                 {quest, difficulty, difficulty == 1}
+      end
+
+      MemoryStore.reset(@character)
+    end
+
+    test "one win does the one daily that names its expedition, not the others in the log" do
+      MemoryStore.reset(@character)
+      on_exit(fn -> MemoryStore.reset(@character) end)
+
+      for quest <- [9915, 9917, 9919] do
+        held = %{id: quest, state: 1, flags: 0, objectives: [0], reset: nil}
+        MemoryStore.save_quest(@character, held)
+      end
+
+      finish_event(%{kind: :expedition, difficulty: 1, prime_level: 0}, 108)
+      assert progress_sent() == [{9915, 0, 1}]
+    end
+  end
+
+  # A zone whose only event is 680 (or `event_id`), which the player is in when it succeeds.
+  defp finish_event(instance, event_id \\ @event) do
     event = %{
-      "id" => @event,
+      "id" => event_id,
       "start" => %{"kind" => "script"},
       "anchor" => [0.0, 0.0, 0.0],
       "radius" => 40
@@ -109,9 +144,9 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
       )
 
     enter(zone, connection(), position: {1.0, 0.0, 1.0})
-    assert :ok = activity(zone, {:start, @event, :gm})
+    assert :ok = activity(zone, {:start, event_id, :gm})
     await_packet(:server_public_event_start, 3_000)
-    assert :ok = activity(zone, {:stop, @event, :success})
+    assert :ok = activity(zone, {:stop, event_id, :success})
     await_packet(:server_public_event_end)
   end
 

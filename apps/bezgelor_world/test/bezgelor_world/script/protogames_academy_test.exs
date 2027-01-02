@@ -231,17 +231,16 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert Enum.map(spec_for(@iruki).phases, & &1.health_below) == [100.0, 66.0, 33.0]
     end
 
-    test "tuning: the archived Jabbithole health, eight times on veteran, and no damage scale (retail footage at level 10 matches the client's own damage)" do
-      for {normal, vet, health} <- [
-            {@invulnotron, @invulnotron_vet, 49_350},
-            {@gromka, @gromka_vet, 65_690},
-            {@iruki, @iruki_vet, 65_690},
-            {@seek, @seek_vet, 105_000},
-            {@icebox, @icebox_vet, 105_000},
-            {@super, @super_vet, 110_000},
-            {@wrathbone, @wrathbone_vet, 130_690}
+    test "tuning: the archived Jabbithole health, the client's formula at level 50 on veteran, and no damage scale (retail footage at level 10 matches the client's own damage)" do
+      for {normal, vet, health, v_health} <- [
+            {@invulnotron, @invulnotron_vet, 49_350, 1_200_000},
+            {@gromka, @gromka_vet, 65_690, 1_750_000},
+            {@iruki, @iruki_vet, 65_690, 1_396_641},
+            {@seek, @seek_vet, 105_000, 1_396_641},
+            {@icebox, @icebox_vet, 105_000, 1_396_641},
+            {@super, @super_vet, 110_000, 1_620_000},
+            {@wrathbone, @wrathbone_vet, 130_690, 2_000_000}
           ] do
-        v_health = health * 8
         assert %{"normal" => %{health: ^health, damage_scale: nil}, "veteran" => %{health: ^v_health}} = spec_for(normal).tuning
         assert spec_for(vet).tuning == spec_for(normal).tuning
       end
@@ -574,7 +573,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   # Super-Invulnotron in a room about {0, 0, 0}: a square of 40 m (`extra.room`), his quadrant pillars 25 m along each
   # axis from its middle and the last in it (`extra.pillars`); with the scripts of his pillar and his Botherbots; pulled
   # by a player 30 m off. Returns the zone, player and boss. `bots_speed:` the Botherbots' speed; `first_ms:` when the
-  # first come (default: not in the test; `:data` for the data's); `moo_ms:` his Moment of Opportunity's length;
+  # first come, by the clock (default: not in the test; `:data` for the data's own rule); `moo_ms:` his Moment of Opportunity's length;
   # `extra:` more of his `extra` (the safety net's times).
   defp super_fight(opts \\ []) do
     spec = spec(@super, abilities: [], stationary: Keyword.get(opts, :stationary, true))
@@ -592,7 +591,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         |> update_in(["bots"], fn bots ->
           case Keyword.get(opts, :first_ms, 600_000) do
             :data -> bots
-            ms -> Map.put(bots, "first_ms", ms)
+            ms -> Map.merge(bots, %{"first_ms" => ms, "first_below" => nil})
           end
         end)
         |> Map.merge(Keyword.get(opts, :extra, %{}))
@@ -700,6 +699,95 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert script_errors(zone) == []
     end
 
+    # Disintegrate's square is 80 m wide and 4 m long: it reaches 40 m to either side, so his `cast_range` is 40 m, not
+    # 4. That is only whom he keeps in the fight: he never walks, and his swings keep their own reach.
+    test "veteran: a player in reach of his Disintegrate stays in the fight; he stands still and swings at who is beside him" do
+      spec = spec(@invulnotron_vet, abilities: ["Disintegrate"], first: 60_000, auto_attack: spec_for(@invulnotron_vet).auto_attack) |> quick()
+      assert_in_delta BezgelorWorld.Script.EncounterSpec.cast_range(spec), 40.05, 0.01
+      spec = update_in(spec.extra["cycle"], &Map.put(&1, "repeat_ms", 60_000))
+      {zone, tank, guid} = fight(@invulnotron_vet, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      [aside, away] = for {id, x} <- [{7_102, 30.0}, {7_103, 60.0}], do: join(zone, id: id, position: {x, 0.0, 0.0})
+
+      assert eventually(fn -> untouchable?(zone, guid) end, 4_000), "no shield"
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[state_of(zone, guid).cycle.spell]])
+      # (his shield is down)
+      for {player, n} <- [{aside, 1}, {away, 1}, {tank, 100}], do: {:ok, :damaged, _} = damage(zone, guid, player, n)
+
+      # (the cast throws the players back; they stand in their places again from then on)
+      place = fn -> for {player, x} <- [{tank, 4.0}, {aside, 30.0}, {away, 60.0}], do: Instance.update_entity(zone, player, &%{&1 | position: {x, 0.0, 0.0}}) end
+      threat = fn -> Instance.get_creature(zone, guid).ai.threat_table end
+      swings = fn -> Map.get(Instance.get_creature(zone, guid), :swing, 0) end
+
+      # (who has hit him within 10 s stays wherever they stand)
+      for _ <- 1..13 do
+        place.()
+        Process.sleep(1_000)
+      end
+
+      assert swings.() >= 3, "he swung #{swings.()} times in 13 s at the player 4 m from him"
+      assert Instance.get_creature(zone, guid).ai.target_guid == tank
+      refute is_map_key(threat.(), away), "the player at 60 m stays"
+      assert is_map_key(threat.(), aside), "the player at 30 m was dropped"
+      assert Instance.get_creature(zone, guid).entity.position == {0.0, 0.0, 0.0}, "he left his place"
+    end
+
+    # The beam is a spell without an end (81694): a unit stands where the player stood, warns for 3 s, and its beam burns who is in
+    # it until the unit goes.
+    test "veteran: Disintegrate burns who stands in its beam, no more once they have stepped out of it, and the beam goes" do
+      spec = spec(@invulnotron_vet, abilities: ["Disintegrate"], first: 150, every: 60_000) |> quick()
+      spec = update_in(spec.extra["cycle"], &Map.merge(&1, %{"first_ms" => 60_000, "repeat_ms" => 60_000}))
+      {zone, player, _guid} = fight(@invulnotron_vet, %{spec | auto_attack: false}, {0.0, 0.0, 0.0}, {12.0, 0.0, 0.0}, level: 50) |> pull()
+      beams = fn -> length(creatures_of(zone, 56_572, {12.0, 0.0, 0.0}, 5.0)) end
+      assert eventually(fn -> beams.() == 1 end, 3_000), "no beam where the player stood"
+      full = player_health(zone, player)
+      assert eventually(fn -> player_health(zone, player) < full end, 5_000), "the beam burns nobody"
+
+      # (50 m away: the beam reaches 40 m to either side of its unit)
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {12.0, 0.0, 50.0}})
+      Process.sleep(700)
+      left_with = player_health(zone, player)
+      Process.sleep(1_500)
+      assert player_health(zone, player) >= left_with, "burned outside of the beam"
+      assert beams.() == 1, "the beam was over before it could be left"
+      assert eventually(fn -> beams.() == 0 end, 8_000), "the beam stays"
+    end
+
+    # Its fire is a spell without an end (Hellfire 82114, a 7 m circle): it lies until the next one is thrown.
+    test "veteran: the fire of Gromka's Demon's Step burns who stands in it again and again, nobody outside, and goes" do
+      assert [%{every_ms: 30_000, hazard: %{linger_ms: 30_000}}] = for(a <- spec_for(@gromka_vet).abilities, a.name == "Demon's Step", do: a)
+
+      spec = spec(@gromka_vet, abilities: ["Demon's Step"], first: 150, every: 60_000) |> quick()
+      spec = update_in(spec.extra["cycle"], &Map.put(&1, "first_ms", 60_000))
+      spec = %{spec | abilities: for(a <- spec.abilities, do: %{a | phases: nil, hazard: %{a.hazard | linger_ms: 9_000}})}
+      {zone, player, gromka} = fight(@gromka_vet, spec, {0.0, 0.0, 0.0}, {12.0, 0.0, 0.0}, level: 50, luck: false) |> pull()
+      fires = fn -> length(creatures_of(zone, 56_572, {12.0, 0.0, 0.0}, 5.0)) end
+      stand = fn who, x -> :ok = Instance.update_entity(zone, who, &%{&1 | position: {x, 0.0, 0.0}}) end
+      assert eventually(fn -> fires.() == 1 end, 3_000), "no fire where the player stood"
+      full = player_health(zone, player)
+      assert eventually(fn -> player_health(zone, player) < full end, 5_000), "it hurts nobody"
+
+      # (past the landing, and what throws the player about with it)
+      Process.sleep(1_200)
+      late = join(zone, id: 7_104, position: {60.0, 0.0, 0.0}, luck: false)
+      {:ok, :damaged, _} = damage(zone, gromka, late, 1)
+      Process.sleep(1_200)
+      assert player_health(zone, late) == @sturdy, "burned 48 m from the fire"
+
+      # (the fire burns every second: two times at least in 2.6 s)
+      stand.(late, 12.0)
+      assert eventually(fn -> player_health(zone, late) < @sturdy end, 1_600), "the fire burns nobody who walks in"
+      once = player_health(zone, late)
+      assert eventually(fn -> player_health(zone, late) < once end, 1_600), "it burned once only"
+
+      stand.(late, 60.0)
+      Process.sleep(300)
+      left_with = player_health(zone, late)
+      Process.sleep(1_500)
+      assert player_health(zone, late) >= left_with, "burned outside of the fire"
+      assert eventually(fn -> fires.() == 0 end, 8_000), "the fire stays"
+      assert script_errors(zone) == []
+    end
+
     test "he does not swing before his first cast" do
       {zone, _player, guid, swings} = invulnotron_swings(60_000)
       refute eventually(fn -> swings.() > 0 end, 4_000), "he swung at the player 4 m from him before his first cast"
@@ -798,6 +886,40 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
       assert eventually(fn -> player_health(zone, player) <= 0 and player_health(zone, other) <= 0 end, 3_000), "the completed cast after a failure did not kill everyone"
+    end
+
+    # GitHub #1039
+    defp pushed(zone), do: for({_, {:push, who, _, _}} <- actions(zone), do: who)
+
+    test "a cast that completes does not throw a player in Void Slip's Void" do
+      spec = quick(spec(@invulnotron, abilities: []))
+      {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      slipped = join(zone, id: 7_702, position: {6.0, 0.0, 0.0})
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+
+      in_the_void? = slip_into_void(zone, slipped)
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
+      assert in_the_void?.()
+      assert pushed(zone) == [player]
+      assert script_errors(zone) == []
+    end
+
+    test "a cast that begins with a throw neither throws nor tethers a player in Void Slip's Void" do
+      spec = quick(spec(@invulnotron, abilities: []))
+      {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      slipped = join(zone, id: 7_702, position: {6.0, 0.0, 0.0})
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
+
+      in_the_void? = slip_into_void(zone, slipped)
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
+      assert in_the_void?.()
+      assert pushed(zone) == [player]
+
+      # (who is tethered as they land was settled with the throw: this holds after the Void too)
+      assert_action(zone, {:apply_aura, ^player, 76_110, :self, _})
+      assert Map.keys(state_of(zone, guid).holds) == [player]
+      assert script_errors(zone) == []
     end
 
     test "every later cast begins when the Moment of Opportunity ends, whatever his health, and pushes the group back; above a third of his health it tethers, and the tether does not end by itself" do
@@ -1221,7 +1343,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     end
 
     for speed <- [8.0, 25.0] do
-      test "a player who runs into a wave at #{speed} m/s is burned: the wave looks every 0.1 s, so nobody slips through its 4 m band" do
+      test "a player who runs into a wave at #{speed} m/s is burned: the wave looks every 0.05 s, so nobody slips through its 3 m band" do
         speed = unquote(speed)
         top = {-24_424.6, -974.09, -28_788.1}
         spec = quick(spec(@gromka, abilities: []))
@@ -1232,7 +1354,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         # (the player starts at the lane's far end and runs back towards the wave)
         start = {ax + dx * 80.0, ay, az + dz * 80.0}
         extra = [{:creature, [67_620], FlameWave, nil}]
-        {zone, player, guid} = fight(@gromka, spec, top, start, extra: extra) |> pull()
+        {zone, player, guid} = fight(@gromka, spec, top, start, extra: extra, luck: false) |> pull()
         assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
         trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
         health_pct(zone, guid, player, 65)
@@ -1269,7 +1391,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         {dx, dz} = {(tx - ax) / 85.0, (tz - az) / 85.0}
         spot = {ax + dx * 20.0, ay + drop, az + dz * 20.0}
         extra = [{:creature, [67_620], FlameWave, nil}]
-        {zone, player, guid} = fight(@gromka, spec, top, spot, extra: extra) |> pull()
+        {zone, player, guid} = fight(@gromka, spec, top, spot, extra: extra, luck: false) |> pull()
         assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
         trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
         health_pct(zone, guid, player, 65)
@@ -1284,6 +1406,57 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
           Process.sleep(4_500)
           assert player_health(zone, player) == before, "burned on another level"
         end
+      end
+    end
+
+    # The look reached half a metre farther than the cast: who was found in between counted as burned, was not, and the wave was past before
+    # the next look at them. Six players 0.1 m apart, over the way the wave walks between two looks, so some always stood there.
+    test "players who stand in a wave's way are all burned by it, and nobody counts as burned whom the cast did not hit" do
+      capture_creature_spells()
+      top = {-24_424.6, -974.09, -28_788.1}
+      spec = quick(spec(@gromka, abilities: []))
+      %{"at" => [ax, ay, az], "to" => [tx, _, tz]} = row = Enum.at(spec.extra["wave"]["rows"], 5)
+      spec = put_in(spec.extra["wave"]["rows"], [row])
+      {dx, dz} = {(tx - ax) / 85.0, (tz - az) / 85.0}
+      spot = fn k -> {ax + dx * (20.0 + 0.1 * k), ay, az + dz * (20.0 + 0.1 * k)} end
+      extra = [{:creature, [67_620], FlameWave, nil}]
+      {zone, player, guid} = fight(@gromka, spec, top, spot.(0), extra: extra) |> pull()
+      players = [player | for(k <- 1..5, do: join(zone, id: 7_900 + k, position: spot.(k)))]
+      assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
+      health_pct(zone, guid, player, 65)
+
+      found = fn ->
+        for %{id: id, module: FlameWave} <- script_list(zone), {:ok, %{burned: burned}} <- [Instance.scripts(zone, {:state, id})], g <- Map.keys(burned), uniq: true, do: g
+      end
+
+      assert eventually(fn -> players -- found.() == [] end, 6_000), "the wave did not burn them all"
+      # (well before the wave may look at any of them again, 0.5 s after it burned them)
+      hit = fn hit, all -> receive(do: ({:creature_spell, 76_221, guids} -> hit.(hit, all ++ guids)), after: (50 -> all)) end
+      assert players -- hit.(hit, []) == [], "counted as burned, but not hit"
+    end
+
+    # The band is drawn 10 m across: 5 m to either side of the wave, and half a body (0.5 m) more for who stands beside it.
+    for {beside, burns?} <- [{0.4, true}, {0.6, false}] do
+      test "a player #{beside} m beside the drawn edge of a wave is #{if burns?, do: "burned", else: "not burned"}" do
+        capture_creature_spells()
+        top = {-24_424.6, -974.09, -28_788.1}
+        spec = quick(spec(@gromka, abilities: []))
+        %{"at" => [ax, ay, az], "to" => [tx, _, tz]} = row = Enum.at(spec.extra["wave"]["rows"], 5)
+        spec = put_in(spec.extra["wave"]["rows"], [row])
+        {dx, dz} = {(tx - ax) / 85.0, (tz - az) / 85.0}
+        # (20 m into the lane, and off to its side)
+        off = 5.0 + unquote(beside)
+        spot = {ax + dx * 20.0 - dz * off, ay, az + dz * 20.0 + dx * off}
+        extra = [{:creature, [67_620], FlameWave, nil}]
+        {zone, player, guid} = fight(@gromka, spec, top, spot, extra: extra, luck: false) |> pull()
+        assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
+        trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
+        health_pct(zone, guid, player, 65)
+        before = player_health(zone, player)
+        # (the wave reaches 20 m in 3.3 s and is past by 4 s)
+        assert hits?(76_221, player, 5_000) == unquote(burns?)
+        assert player_health(zone, player) < before == unquote(burns?)
       end
     end
 
@@ -1352,7 +1525,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # (the player stands in the sixth row's lane, halfway across, on the floor there)
       %{"at" => [ax, ay, az], "to" => [tx, _, tz]} = Enum.at(rows, 5)
       lane = {(ax + tx) / 2, ay, (az + tz) / 2}
-      {zone, player, guid} = fight(@gromka, spec, top, lane, extra: extra) |> pull()
+      {zone, player, guid} = fight(@gromka, spec, top, lane, extra: extra, luck: false) |> pull()
       assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
       trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
       refute 67_620 in spawned_ids(zone), "waves in stage 1"
@@ -2432,13 +2605,17 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
              "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
     end
 
-    test "Botherbots: two 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
+    # Seven retail recordings, 2015-08-31 to 2017-07-14: the warning comes 2.5 to 23 s after the pull, each time as his
+    # health passes 90% (docs/design/designed-values.md).
+    test "Botherbots: two as his health reaches 90%, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
       capture_events()
       {zone, player, guid} = super_fight(first_ms: :data, moo_ms: 300)
-      assert_action(zone, {:timer, :first_bots, 10_000})
-      assert botherbots(zone) == []
+      health_pct(zone, guid, player, 91)
+      Process.sleep(300)
+      assert botherbots(zone) == [], "Botherbots above 90%"
+      refute Enum.any?(actions(zone), &match?({_, {:timer, :first_bots, _}}, &1)), "the first Botherbots still come by the clock"
 
-      trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
+      health_pct(zone, guid, player, 90)
       assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
       # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot keeps 2.5 m from a wall)
       for %{entity: %{position: {x, _, z}}} <- botherbots(zone), do: assert_in_delta(max(abs(x), abs(z)), 37.5, 0.5, "not at a wall")
@@ -2457,6 +2634,29 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert alerts(zone) == [635_016, 635_017]
       assert length(for({_, {:say, {:creature_id, 68_342}, {:line, _}}} <- actions(zone), do: :said)) == 1, "Phineas says his line again"
       assert script_errors(zone) == []
+    end
+
+    # (one blow past both steps: the wave of 90% is not lost, and it comes once)
+    test "taken from above 90% to under 75% at once, he has his first two Botherbots and his shield" do
+      {zone, player, guid} = super_fight(first_ms: :data)
+      _ = super_shielded(zone, player, guid, 70)
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
+      Process.sleep(300)
+      assert length(botherbots(zone)) == 2
+      assert alerts(zone) == [635_016]
+      assert script_errors(zone) == []
+    end
+
+    # (veteran's recordings have them about 2 s after the pull, his health nearly full: not built, GitHub #224)
+    test "on veteran the first Botherbots still come 10 s after the pull, whatever his health" do
+      assert %{"first_ms" => 10_000, "first_below" => nil} = spec_for(@super_vet).extra["bots"]
+      {zone, player, guid} = super_fight(first_ms: 10_000)
+      assert_action(zone, {:timer, :first_bots, 10_000})
+      health_pct(zone, guid, player, 85)
+      Process.sleep(300)
+      assert botherbots(zone) == []
+      trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
     end
 
     test "shields at 75%, 50% and 25%: a pillar in one quadrant, then in another, then in the middle" do
@@ -2815,6 +3015,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: unquote(Macro.escape(at)))
         assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
         Process.sleep(300)
+        # (facing him: Grapple's lane is 2.5 m to each side and runs straight ahead)
+        facing = BezgelorCore.Telegraph.angle_to(unquote(Macro.escape(at)), boss_at(zone, guid))
+        :ok = Instance.update_entity(zone, player, &%{&1 | rotation: {facing, 0.0, 0.0}})
         :ok = Instance.update_creature(zone, guid, &Map.put(&1, :interrupt_armor, 0))
         Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
         cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end
@@ -3319,6 +3522,25 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         hits = Stream.repeatedly(fn -> receive do: ({:creature_spell, 77_006, hit} -> player in hit), after: (3_500 -> nil) end) |> Enum.take_while(&(&1 != nil)) |> Enum.count(& &1)
         assert hits == unquote(most), "#{hits} shard hits"
       end
+    end
+
+    # GitHub #1039: 77006 would not reach them, but the shards took them for hit and spared them after the Void.
+    test "a Magma Shard does not take a player in Void Slip's Void for hit" do
+      zone =
+        start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [68_095], Shrapnel, nil}])
+
+      # (on its way, 1 m from where it starts)
+      at = {0.0, 0.0, -1.0}
+      player = join(zone, id: 7_701, position: at)
+      slipped = join(zone, id: 7_702, position: at)
+      in_the_void? = slip_into_void(zone, slipped)
+      Instance.scripts(zone, {:signal_maps, :spawn, {68_095, {0.0, 0.0, 0.0}, 10}})
+
+      assert_action(zone, {:cast, :self, 77_006, ^player}, 2_000)
+      assert script_state(zone, "Shrapnel").hit == [player]
+      assert in_the_void?.()
+      assert for({_, {:cast, :self, 77_006, who}} <- actions(zone), do: who) == [player]
+      assert script_errors(zone) == []
     end
 
     # (76975's signals at 0.5 s and 28 s; the veteran storm's meteors run 28 s: to the cast's end, the last ones landed
@@ -4735,9 +4957,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       {zone, player, bomb} = veteran_bomb()
       refute_receive {:creature_spell, 81_665, _}, 2_500
       %{entity: %{health: health, max_health: max}} = Instance.get_creature(zone, bomb)
-      assert max == 60_000
+      # (the client's creature formula; the fuse takes 3.3 % of it a second)
+      assert max == 160_000
 
-      assert rem(max - health - 1, 1_980) == 0 and health < max - 1,
+      assert rem(max - health - 1, 5_280) == 0 and health < max - 1,
              "the fuse does not burn: #{health} of #{max}"
 
       {:ok, :killed, _} = damage(zone, bomb, player, 1_000_000)

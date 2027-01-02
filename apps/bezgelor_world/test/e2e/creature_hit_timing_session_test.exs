@@ -32,6 +32,8 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
+  import BezgelorWorld.TestHelpers, only: [creatures_only_swing: 1]
+
   @moduletag timeout: 300_000
 
   # Northern Wilds (world 426), near the yetis.
@@ -57,6 +59,10 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   end
 
   setup do
+    # A yeti's ability (11945's Spell4 55635) hits in phases, each with a Go of its own, some on nobody. This module
+    # is about the swings.
+    creatures_only_swing(@zone)
+
     email = "hit#{System.unique_integer([:positive])}@test.com"
     {:ok, account} = Accounts.create_account(email, "password123")
     session_key = :crypto.strong_rand_bytes(16)

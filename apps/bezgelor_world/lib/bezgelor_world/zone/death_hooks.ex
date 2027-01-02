@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   }
 
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorData.Instances
   alias BezgelorWorld.{Death, HoloCrypt, Stuck}
   alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Ability.Wallet
@@ -110,7 +111,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
         }
 
         state = put_record(state, guid, record)
-        send_show(state, guid, record, cooldown_left)
+        send_show(state, guid, record, cooldown_left, now)
 
         if place != :pvp and is_integer(Map.get(character, :id)) do
           cid = character.id
@@ -350,9 +351,12 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
     found =
       if BezgelorWorld.Instances.Rules.instanced?(state.zone_id) do
-        objectives = PublicEvents.unit_view(state, guid).public_event_objectives
+        # (what the instance stands at, whoever is in its events: who has just come back joins them only a few seconds later)
+        objectives = PublicEvents.running_objectives(state)
+        done = finished_dungeon(state)
+
         TeleporterHooks.escape_checkpoint(state, guid) ||
-          HoloCrypt.instance(ctx, fn id -> Map.get(objectives, id) == 2 end)
+          HoloCrypt.instance(ctx, fn id -> Map.get(objectives, id, done[id]) == 2 end)
       else
         HoloCrypt.open_world(ctx)
       end
@@ -362,7 +366,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
         location
 
       nil ->
-        case Stuck.destination(Map.put(ctx, :bind, nil)) do
+        case Stuck.destination(Map.merge(ctx, %{bind: nil, wake: true})) do
           {:ok, location, _kind, _label} -> Map.delete(location, :source)
           _ -> nil
         end
@@ -371,6 +375,14 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     error ->
       Logger.warning("[Death] Holo-Crypt lookup failed: #{Exception.message(error)}")
       nil
+  end
+
+  # A dungeon is one public event, over with its last boss: the bosses defeated in it still count for who lies dead then.
+  # An adventure is a chain of events with places of their own, so there an event that is over counts no more.
+  defp finished_dungeon(state) do
+    if Instances.kind(Instances.for_world(state.zone_id)) == :dungeon,
+      do: PublicEvents.finished_objectives(state),
+      else: %{}
   end
 
   defp finish(state, guid, record, method, revive, fraction, details) do
@@ -575,9 +587,9 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     :ok
   end
 
-  defp send_show(state, guid, record, cooldown_left) do
-    now = now()
-
+  # `now` is the time the record was made at, for the show of the death itself: read again here, a
+  # millisecond could have passed, and the 5 s countdown went out as 4,999 ms.
+  defp send_show(state, guid, record, cooldown_left, now \\ now()) do
     with %{connection: connection} <- state.player_info[guid] do
       send_struct(connection, %ServerResurrectionShow{
         ghost_id: record.ghost_guid || 0,

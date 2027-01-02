@@ -4,7 +4,7 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
   client's parser:
 
     * enters with `!instance enter 3176` (the adventure: the intro 672 and the adventure's event 673, three attackers of Herald Anku'mar);
-    * the GM finishes the intro and the Trial of Will (`!script signal skip`): Team Alpha waits on the overlook (its window, objective 4629);
+    * the GM finishes the intro and the Trial of Will (`!script signal skip`): Team Alpha waits down the valley (its window, objective 4629);
     * the group engages the team: the first boss of the adventure that can be killed, a Group Prime acolyte, pulls (its script wakes, the spell pipeline sends
       ServerSpellStart), dies, leaves loot, and the team's kill objective counts; **no lockout** is saved;
     * the game events `instance.entered`, `encounter.phase` and `encounter.defeated` are emitted.
@@ -185,18 +185,23 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
     assert eventually(fn -> creatures(key, 68_376, {-3257.45, -968.27, -5945.92}, 10.0) != [] end), "Herald Anku'mar"
     assert eventually(fn -> creatures(key, 36_869, {-3299.86, -968.17, -5931.95}, 10.0) != [] end), "the exit portal"
 
-    # The intro and the Trial of Will are skipped by the GM: Team Alpha waits on the overlook
+    # The intro and the Trial of Will are skipped by the GM: Team Alpha waits down the valley
     client = chat(client, "!script signal skip")
     assert eventually(fn -> event(key, 674) end, 100, 100), "the Trial of Will"
     client = chat(client, "!script signal skip")
     assert eventually(fn -> event(key, 675) end, 100, 100), "the Trial of Cunning"
-    overlook = {-3003.36, -961.3, -6099.98}
+    post = {-3506.8, -997.29, -5915.43}
     team = [67_577, 67_580, 67_586, 67_584, 67_592]
-    assert eventually(fn -> length(Enum.flat_map(team, &creatures(key, &1, overlook, 30.0))) == 5 end), "Team Alpha: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
+
+    assert eventually(fn ->
+             length(Enum.flat_map(team, &creatures(key, &1, post, 30.0))) == 5
+           end),
+           "Team Alpha: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
+
     assert status(key, 673, 4629) == :active
 
     # The group engages Zekoza (Group Prime, the tank): its script wakes and casts
-    [zekoza] = creatures(key, 67_577, overlook, 30.0)
+    [zekoza] = creatures(key, 67_577, post, 30.0)
     zg = zekoza.entity.guid
     {zx, zy, zz} = zekoza.entity.position
     # (the client walks there itself: a connection's view of the creatures follows what its client reports, so a
@@ -219,7 +224,7 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
     # The other four fall: Team Alpha is dead, the objective is done
     client =
       Enum.reduce(tl(team), client, fn cid, client ->
-        [c] = creatures(key, cid, overlook, 30.0)
+        [c] = creatures(key, cid, post, 30.0)
         client = TestClient.send_packet(client, :client_entity_select, <<c.entity.guid::little-32>>)
         chat(client, "!script damage 100")
       end)

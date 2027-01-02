@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Tutorial.Admin do
   The New Player Experience for the admin portal: a character's progress
   through the tutorial chain, and the GM actions **skip** (to the Veteran start
   of its race, level 3, the faction's tutorial quests completed so the starting
-  zone's "Welcome to ..." follows) and **reset** (the tutorial quests of both
+  zone's "Welcome to ..." follows, and the last one's rucksack) and **reset** (the tutorial quests of both
   factions forgotten, back to the cryo bay; experience and level kept).
 
   Both act on the stored character: an online character is kicked first (its
@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Tutorial.Admin do
 
   alias BezgelorCore.Zone
   alias BezgelorData.Store
-  alias BezgelorDb.{Characters, Quests}
+  alias BezgelorDb.{Characters, Inventory, Quests}
   alias BezgelorWorld.{Services, Tutorial}
   alias BezgelorWorld.Quest.Info
 
@@ -22,6 +22,9 @@ defmodule BezgelorWorld.Tutorial.Admin do
   @npe_world 3460
   @steps [:navigate_1, :navigate_2, :meet_guide, :combat, :housing, :store, :circuits, :construct, :voyage]
   @veteran_xp 1710
+  # Protostar's Revolutionary Rucksack 1 to 10: each holds the next. The tutorial's last quest hands out the first, and a
+  # Veteran starts with it.
+  @rucksacks 80_875..80_884
   @offline_wait_ms 5_000
 
   @doc "The tutorial steps in order (roles of the spec)."
@@ -70,6 +73,8 @@ defmodule BezgelorWorld.Tutorial.Admin do
           id
         end
 
+      if spec.factions[faction].quests.voyage in completed, do: add_rucksack(character)
+
       location = Zone.veteran_start(character.faction_id, character.race)
       {:ok, character} = move(character, location)
 
@@ -98,6 +103,16 @@ defmodule BezgelorWorld.Tutorial.Admin do
   end
 
   # -- helpers ------------------------------------------------------------------------
+
+  # The last quest's reward, for a character that has none of the rucksacks yet.
+  defp add_rucksack(character) do
+    held = MapSet.new(Inventory.get_items(character.id), & &1.item_id)
+
+    if Enum.all?(@rucksacks, &(&1 not in held)) do
+      with {:error, reason} <- Inventory.add_item(character.id, @rucksacks.first, 1),
+           do: Logger.warning("[Tutorial] #{character.name}: no rucksack (#{inspect(reason)})")
+    end
+  end
 
   # The character, offline: kicked first when online, then waited for.
   defp offline(character_id) do

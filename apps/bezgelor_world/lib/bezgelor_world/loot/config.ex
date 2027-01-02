@@ -144,6 +144,8 @@ defmodule BezgelorWorld.Loot.Config do
     personal: %{},
     # Pinatas
     pinata_lifetime_ms: 180_000,
+    # A drop that was held for one member stays at least this long once it is free for all.
+    free_for_all_min_ms: 60_000,
     pinata_scatter: 1.5,
     # Pickup reach: the client's vacuum radius (GameFormula 326 = 30).
     loot_range: 30.0,

@@ -217,6 +217,48 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     _ = await_packet(:server_show_action_bar, 10_000)
   end
 
+  # Issue #3080: the bars of the Expansion mission's window are each player's own.
+  test "a build moves the builder's bar and nobody else's" do
+    world_id = 964_000 + System.unique_integer([:positive])
+    zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Spawner, nil}])
+
+    [{first, one}, {second, two}] =
+      for _ <- 1..2 do
+        {_account, character} = account_with_character(%{world_id: 51, world_zone_id: 29})
+        MemoryStore.reset(character.id)
+        on_exit(fn -> MemoryStore.reset(character.id) end)
+
+        guid =
+          enter(zone, connection(),
+            id: character.id,
+            position: @resource_place,
+            character: [active_path: 1, world_zone_id: 29, name: character.name]
+          )
+
+        {guid, character}
+      end
+
+    _ = collect_packets(500)
+
+    # Nibben's Fields, hub 21: Recycling Aurin (economy, 18), then the Travel Speed Booster (quality of
+    # life, 20) by the other player. One message each, to the builder.
+    build(zone, first, one, 164)
+    assert hub_updates(collect_packets(1_000)) == [{21, 18, 0, 0}]
+    build(zone, second, two, 165)
+    assert hub_updates(collect_packets(1_000)) == [{21, 0, 0, 20}]
+  end
+
+  defp hub_updates(packets) do
+    for {:server_path_settler_hub_update, data} <- packets do
+      r = PacketReader.new(data)
+      {:ok, hub, r} = PacketReader.read_bits(r, 14)
+      {:ok, economy, r} = PacketReader.read_bits(r, 32)
+      {:ok, security, r} = PacketReader.read_bits(r, 32)
+      {:ok, quality_of_life, _} = PacketReader.read_bits(r, 32)
+      {hub, economy, security, quality_of_life}
+    end
+  end
+
   # Build the first tier of `group_id` at its own depot, the resources given. The depot and the place the
   # improvement's structure goes to (the group's display point).
   defp build(zone, guid, character, group_id) do

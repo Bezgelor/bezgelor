@@ -11,7 +11,7 @@ defmodule BezgelorDb.Schema.Character do
   ## Fields
 
   ### Identity
-  - `name` - Unique character name (3-29 characters)
+  - `name` - Unique character name (3-30 characters)
   - `sex` - Character sex (0 = male, 1 = female)
   - `race` - Race ID (Human, Aurin, etc.)
   - `class` - Class ID (Warrior, Esper, etc.)
@@ -160,7 +160,9 @@ defmodule BezgelorDb.Schema.Character do
                       total_xp rest_bonus_xp time_played_total time_played_level flags gear_mask
                       bind_point_id bank_slots_bought recall_ready_at wake_here_ready_at stuck_ready_at guild_affiliation last_online deleted_at original_name)a
 
-  def name_length_range, do: 3..29
+  @doc "How long a full name may be: up to 29 letters and the space between the first and the last name."
+  @spec name_length_range() :: Range.t()
+  def name_length_range, do: 3..30
 
   @doc """
   Build a changeset for creating or updating a character.

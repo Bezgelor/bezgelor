@@ -63,13 +63,17 @@ defmodule BezgelorWorld.Quest.ReportedMissingUnitsTest do
       hand_in(p, false)
     end
 
-    test "Rescuing the Chief Mineralogist (7426): the steps after the officer are done at their markers" do
+    # (his defence itself: `BezgelorWorld.Quest.QuestHoldoutsTest`)
+    test "Rescuing the Chief Mineralogist (7426): he is there to be saved; coming to him does nothing, the lift does the last step" do
       reported = {1515.3, -965.0, 3056.9}
       p = on_quest(1061, 7426, [1, 1, 0, 0], {1489.0, -964.9, 3020.0}, @dominion, 45)
       assert [_] = in_view(p, 35_880, reported)
 
       step(p, reported)
-      assert progress(p) == [1, 1, 1, 0]
+      assert progress(p) == [1, 1, 0, 0]
+
+      # A player who left before he was away: the step's marker, at the top of the lift.
+      p = on_quest(1061, 7426, [1, 1, 1, 0], {1489.0, -964.9, 3020.0}, @dominion, 45)
       step(p, {1455.264, -851.639, 2992.769})
       assert state(p) == 2
 

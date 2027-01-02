@@ -9,9 +9,9 @@ end
 
 defmodule BezgelorWorld.Combat.HeldPlacesTest do
   @moduledoc """
-  What is still held at the damage scale it had before its document said 1.0 (`BezgelorWorld.Script.HeldHazards`,
-  `held_attacks.json`; "Attacks held at the old damage scale" in docs/design/designed-values.md). The old scales are written
-  down here, as they stood in the documents before, so that a held place is compared with them and not with the list.
+  The damage value of every dungeon, adventure, expedition, raid and world boss (`BezgelorWorld.Script.HeldHazards`,
+  `held_attacks.json`; "One damage value for each place" in docs/design/designed-values.md): each is the full damage, and a
+  lower one lowers all that its place deals, and that place alone.
   """
   use BezgelorWorld.ScriptCase, async: false
   @moduletag timeout: 300_000
@@ -23,151 +23,92 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
   alias BezgelorWorld.Scripts.BossKit
   alias BezgelorWorld.Spell.{DamageCalculator, Unit}
 
-  # The old scales, one for every encounter of a place (or the boss) that names one of that kind. own: the creature's own
-  # damage on normal. thrown: a spell thrown from a unit, {normal, veteran}. set: an enrage's or a phase's, {normal, veteran}.
-  # nil: no encounter names one.
-  @before %{
-    {:world, 1149} => %{own: 0.08, thrown: {0.08, nil}, set: {0.24, nil}},
-    {:world, 1181} => %{own: 0.08, thrown: {0.08, nil}, set: nil},
-    {:world, 1233} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 1263} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 1271} => %{own: 0.08, thrown: nil, set: {0.12, 1.5}},
-    {:world, 1323} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 1393} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 1627} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 2149} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 2183} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 2188} => %{own: 0.08, thrown: {0.08, 0.08}, set: nil},
-    {:world, 2980} => %{own: 0.08, thrown: {0.08, nil}, set: {0.24, nil}},
-    {:world, 3176} => %{own: 0.08, thrown: {0.08, nil}, set: nil},
-    {:boss, 17_160} => %{own: 0.08, thrown: nil, set: nil},
-    {:boss, 17_163} => %{own: 0.08, thrown: nil, set: nil},
-    {:boss, 17_166} => %{own: 0.05, thrown: nil, set: nil},
-    {:boss, 24_474} => %{own: 0.08, thrown: nil, set: nil},
-    {:boss, 33_361} => %{own: 0.08, thrown: nil, set: nil},
-    {:boss, 24_740} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 26_190} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 26_732} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 29_688} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 30_921} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 33_734} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 43_506} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 44_195} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 44_661} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 53_918} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 56_829} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 70_445} => %{own: 0.35, thrown: nil, set: nil},
-    {:boss, 71_731} => %{own: 0.35, thrown: nil, set: nil}
-  }
-
-  # The creatures of a held place that had the full damage before: no hold is on them, nor on their veteran creature
-  # (Laveka the Dark-Hearted, 24488, threw at 1.0 on veteran as 34551 too).
-  @full_before %{
-    1149 => [17_824, 17_857, 17_929, 17_954, 19_115, 50_465, 50_466, 50_676],
-    1263 => [24_488],
-    3176 => [68_326]
-  }
-
-  # What a group has fought and won at the full damage, with the page of its fight: `{:world, 1263} => "docs/..."`.
-  # Only then may a place or a boss leave the list.
-  @played %{}
-
   # Spell4Effects types that hurt: Damage and Transference; Heal.
   @damage [8, 5]
   @heal 10
   @victim %{type: :player, level: 50, health: 46_000, max_health: 46_000, shield: 0, max_shield: 0, properties: %{}}
 
   @list :bezgelor_data |> Application.app_dir("priv/data/held_attacks.json") |> File.read!() |> Jason.decode!()
-  # The list with every place and boss off it: what is left are the single attacks and the thrown spells.
-  @lifted %{places: %{}, bosses: %{}, hazards: Index.hazards(@list)}
+  # The documents alone.
+  @document %{places: %{}, bosses: %{}}
 
-  # (the tag: to try the tests with a place taken off the list by hand)
-  @tag :held_list
-  test "every place and boss is held until its fight has been played" do
-    held = Enum.map(HeldHazards.all().places, fn {world, _} -> {:world, world} end) ++ Enum.map(HeldHazards.all().bosses, fn {id, _} -> {:boss, id} end)
-    assert Enum.sort(held ++ Map.keys(@played)) == Enum.sort(Map.keys(@before))
-    for {_key, page} <- @played, do: assert(File.exists?(Path.expand("../../../../#{page}", __DIR__)), page)
+  test "every dungeon, adventure, expedition, raid and world boss has its value, and every value is the full damage" do
+    worlds = for doc <- BezgelorData.Instances.all(), doc["kind"] in ~w(dungeon adventure expedition raid), doc["encounters"] not in [nil, []], do: doc["world_id"]
+    assert Enum.sort(Map.keys(HeldHazards.all().places)) == Enum.sort(worlds)
+    for {world, value} <- HeldHazards.all().places, do: assert(value == %{normal: 1.0, veteran: 1.0}, "#{world}")
+
+    bosses = for b <- BezgelorData.Instances.world_bosses(), e <- b["encounters"], do: e["creature_id"]["normal"]
+    assert Enum.sort(Map.keys(HeldHazards.all().bosses)) == Enum.sort(bosses)
+    for {id, value} <- HeldHazards.all().bosses, do: assert(value == 1.0, "#{id}")
   end
 
-  test "a held place's and boss's encounters carry the old scales, on normal and on veteran" do
-    for {key, before} <- @before, held?(key) do
-      specs = specs(key, HeldHazards.all())
-      assert specs != [], inspect(key)
+  test "no encounter deals less than the full damage: not by its own scale, nor by one it throws or an enrage or a phase sets" do
+    low = for s <- all_specs(HeldHazards.all()), kind <- [:own, :thrown, :set], x <- scales(s, kind), x < 1.0, do: {s.name, s.difficulty, kind, x}
+    assert low == []
+  end
 
-      for {kind, d} <- [own: 0, thrown: 0, thrown: 1, set: 0, set: 1] do
-        found = for s <- specs, s.difficulty == Enum.at(["normal", "veteran"], d), x <- scales(s, kind), uniq: true, do: Float.round(x, 6)
-        assert found == List.wrap(old(before[kind], d)), "#{inspect(key)}, #{kind}, difficulty #{d}: #{inspect(found)}"
+  test "a lower value lowers all that its place or boss deals at that difficulty, and nothing else" do
+    whole = all_specs(@document)
+
+    for {held, mine?, share} <- [
+          {%{places: %{1263 => %{normal: 0.5, veteran: 1.0}}, bosses: %{}}, &in_world?(&1, 1263), %{"normal" => 0.5, "veteran" => 1.0}},
+          {%{places: %{1462 => %{normal: 1.0, veteran: 0.25}}, bosses: %{}}, &in_world?(&1, 1462), %{"normal" => 1.0, "veteran" => 0.25}},
+          {%{places: %{}, bosses: %{24_740 => 0.4}}, fn {_source, s} -> 24_740 in s.creature_ids end, %{"normal" => 0.4, "veteran" => 1.0}}
+        ] do
+      specs = all_specs(held)
+      assert length(specs) == length(whole)
+      sources = sources(held)
+      assert Enum.any?(sources, mine?)
+
+      for {{_, now} = found, {_, full}} <- Enum.zip(sources, sources(@document)) do
+        x = if mine?.(found), do: share[now.difficulty], else: 1.0
+        for kind <- [:thrown, :set], do: assert(scales(now, kind) == Enum.map(scales(full, kind), &(&1 * x)), "#{now.name} #{kind}")
+        assert (own(now) || 1.0) == (own(full) || 1.0) * x, now.name
+        assert levels(now) == levels(full)
       end
     end
   end
 
-  test "the creatures of a held place that had the full damage keep it" do
-    for {world, ids} <- @full_before, held?({:world, world}) do
-      assert Enum.sort(HeldHazards.all().places[world].except) == ids
-
-      for id <- ids, held <- [HeldHazards.all(), %{@lifted | hazards: %{}}], s <- all_specs(held), id in s.creature_ids, kind <- [:own, :thrown, :set], x <- scales(s, kind) do
-        assert x >= 1.0 or thrown_and_listed?(s, kind), "#{world}, #{id}: #{kind} #{x}"
-      end
-    end
-  end
-
-  test "off the list a place has its document's 1.0, except for the thrown spells on it, and no unit's level is touched" do
-    for {key, before} <- @before, s <- specs(key, @lifted) do
-      if s.difficulty == "normal" and before.own, do: for(x <- scales(s, :own), do: assert(x == 1.0, "#{inspect(key)} #{s.name}"))
-      for x <- scales(s, :set), do: assert(x > 1.0, "#{inspect(key)} #{s.name}")
-
-      for %{hazard: %{damage_scale: x}} = a when is_number(x) <- s.abilities do
-        wanted = @lifted.hazards[a.spell4_id] || @lifted.hazards[a.veteran_spell4_id] || 1.0
-        assert x == wanted, "#{inspect(key)} #{s.name}: #{a.name}"
-      end
-    end
-
-    levels = fn held -> for s <- all_specs(held), a <- s.abilities, a.hazard, do: {s.creature_id, a.name, a.hazard.level} end
-    assert levels.(HeldHazards.all()) == levels.(%{places: %{}, bosses: %{}, hazards: %{}})
-  end
-
-  test "in a zone a held creature's every hit is the number it was with the old scale, and what its place lowers it by" do
-    # One creature of each place, and the bosses. (own: its document's scale is what is tried)
+  test "in a zone a lowered creature's every hit is its share of the full one" do
+    # One creature of each place and the bosses, the one with the most attacks.
     chosen =
-      for {{type, id} = key, before} <- @before, held?(key) do
-        # (of a place, the one with the most attacks)
-        spec = for(s <- specs(key, HeldHazards.all()), scales(s, :own) != [], do: s) |> Enum.max_by(fn s -> s |> spells() |> Enum.map(&length(hurting(&1))) |> Enum.sum() end)
-        if type == :boss, do: assert(spec.creature_id == id)
-        {spec, before.own}
-      end
+      for {_key, specs} <- Enum.group_by(sources(@document), fn {source, s} -> if source, do: hd(String.split(source, "#")), else: s.creature_id end, &elem(&1, 1)),
+          s = Enum.max_by(Enum.filter(specs, &(&1.difficulty == "normal")), fn s -> s |> spells() |> Enum.map(&length(hurting(&1))) |> Enum.sum() end, fn -> nil end),
+          uniq: true,
+          do: put_in(s.tuning["normal"], Map.merge(%{health: nil}, Map.put(s.tuning["normal"] || %{}, :damage_scale, 1.0)))
 
-    held = creatures(for {s, _} <- chosen, do: s)
-    old = creatures(for {s, x} <- chosen, do: put_in(s.tuning["normal"].damage_scale, x))
-    full = creatures(for {s, _} <- chosen, do: put_in(s.tuning["normal"].damage_scale, 1.0))
+    chosen = Enum.uniq_by(chosen, & &1.creature_id)
+    assert length(chosen) > 25
+    lowered = creatures(for s <- chosen, do: put_in(s.tuning["normal"].damage_scale, 0.3))
+    full = creatures(chosen)
 
-    for {%{creature_id: id} = spec, scale} <- chosen do
+    for %{creature_id: id} = spec <- chosen do
       hits = fn creatures -> for s <- spells(spec), do: {s, rows(Unit.from_creature(creatures[id]), s)} end
-      assert hits.(held) == hits.(old), "#{spec.name} (#{id})"
 
       # (some of its spells hurt nobody)
-      for {{s, now}, {s, then}} <- Enum.zip(hits.(held), hits.(full)), {{{effect, type}, x}, {{effect, type}, y}} <- Enum.zip(now, then), type in 1..3, y > 100 do
-        assert_in_delta x, y * scale, 1.0, "#{spec.name} (#{id}): #{s}, effect #{effect}"
+      for {{s, now}, {s, then}} <- Enum.zip(hits.(lowered), hits.(full)), {{{effect, type}, x}, {{effect, type}, y}} <- Enum.zip(now, then), type in 1..3, y > 100 do
+        assert_in_delta x, y * 0.3, 1.0, "#{spec.name} (#{id}): #{s}, effect #{effect}"
       end
-
-      assert Enum.any?(hits.(full), fn {_, rows} -> Enum.any?(rows, fn {_, y} -> y > 100 end) end), "#{spec.name} (#{id}) hurts nobody"
     end
   end
 
-  test "a single held attack counts only once its place or boss is off the list, and lowers that attack alone" do
-    lifted = Index.attacks(%{@list | "places" => [], "bosses" => []})
-    assert length(@list["attacks"]) == 50
+  test "no single attack keeps less than the full damage" do
+    assert @list["limits"] == []
+    assert Index.attacks(@list) == %{}
+  end
 
-    for a <- @list["attacks"], spell <- a["spells"] do
-      assert lifted[a["creature_id"]][spell] == a["scale"]
-      whole? = held?({:world, a["world_id"]}) or Enum.any?(@list["bosses"], &(a["creature_id"] in [&1["creature_id"] | &1["adds"]]))
-      assert (HeldHazards.attacks(a["creature_id"], 0) || %{})[spell] == if(whole?, do: nil, else: a["scale"])
-      assert HeldHazards.attacks(a["creature_id"], 1) == nil
-      assert HeldHazards.attacks(a["creature_id"], nil) == HeldHazards.attacks(a["creature_id"], 0)
-    end
+  test "a single attack's share lowers that attack alone" do
+    # (the list has none: the Levian Bay Warbot's Liquefy as an example, its ground and the burn it leaves)
+    limit = %{
+      "world_id" => 1387,
+      "creature_id" => 25_992,
+      "spells" => [58_593, 46_670],
+      "scale" => 0.5
+    }
 
-    # (a creature without an encounter as well: a boss's add)
-    specs = all_specs(%{@lifted | hazards: %{}})
-    free = creatures(for id <- Map.keys(lifted), do: Enum.find(specs, &(&1.creature_id == id and &1.difficulty == "normal")) || id)
+    lifted = Index.attacks(%{@list | "limits" => [limit]})
+    assert lifted == %{25_992 => %{58_593 => 0.5, 46_670 => 0.5}}
+    free = creatures(Map.keys(lifted))
 
     for {id, attacks} <- lifted do
       unit = Map.put(Unit.from_creature(free[id]), :held_attacks, nil)
@@ -183,11 +124,23 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     end
   end
 
-  # What a script deals by itself names the spell it stands for, by which it is held: {boss, spell with the damage row}.
+  test "a limit is the share of the full damage an attack keeps, whatever its place's or boss's value is" do
+    limit = fn world, creature, scale -> %{"world_id" => world, "creature_id" => creature, "spells" => [100, 101], "scale" => scale} end
+
+    list = %{
+      "places" => [%{"world_id" => 1, "normal" => 0.5, "veteran" => 1.0}, %{"world_id" => 2, "normal" => 0.08, "veteran" => 1.0}],
+      "bosses" => [%{"creature_id" => 30, "adds" => [31], "normal" => 0.4}],
+      # (a place that hits at half: a fifth of the full damage is two fifths of what is left)
+      "limits" => [limit.(1, 11, 0.2), limit.(2, 20, 0.2), limit.(3, 31, 0.2), limit.(3, 41, 0.2)]
+    }
+
+    assert Index.attacks(list) == %{11 => %{100 => 0.4, 101 => 0.4}, 31 => %{100 => 0.5, 101 => 0.5}, 41 => %{100 => 0.2, 101 => 0.2}}
+  end
+
+  # What a script deals by itself names the spell it stands for, by which a share is found: {boss, spell with the damage row}.
   @script_hits [{56_829, 82_938}, {56_829, 82_917}, {26_732, 83_070}, {26_190, 66_459}, {53_918, 69_993}, {43_506, 82_698}]
 
-  test "a hit a script deals goes by the same list" do
-    lifted = Index.attacks(%{@list | "places" => [], "bosses" => []})
+  test "a hit a script deals goes by the same shares" do
     root = Path.expand("../../lib/bezgelor_world/scripts", __DIR__)
     named = for file <- Path.wildcard(Path.join(root, "*.ex")), [_, spell] <- Regex.scan(~r/power:? \{(\d\d_\d\d\d), /, File.read!(file)), do: spell |> String.replace("_", "") |> String.to_integer()
     assert Enum.sort(named) == @script_hits |> Enum.map(&elem(&1, 1)) |> Enum.sort()
@@ -196,17 +149,17 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     bosses = creatures(for {id, _} <- @script_hits, uniq: true, do: Enum.find(specs, &(&1.creature_id == id)))
 
     for {id, spell} <- @script_hits do
-      assert is_number(lifted[id][spell]), "#{id}: #{spell} is not on the list"
       guid = bosses[id].entity.guid
       ctx = %{owner: guid, z: %{zone_creatures: %{creatures: %{guid => bosses[id]}}}}
-      scale = (HeldHazards.attacks(id, 0) || %{})[spell] || 1.0
-      assert_in_delta BossKit.raw_damage(ctx, {spell, 4.0}), BossKit.raw_damage(ctx, 4.0) * scale, 1.0
-      assert BossKit.raw_damage(ctx, {1, 4.0}) == BossKit.raw_damage(ctx, 4.0)
+      # (none of them keeps a share: a boss hits with all he has)
+      assert (HeldHazards.attacks(id, 0) || %{})[spell] == nil
+      assert BossKit.raw_damage(ctx, {spell, 4.0}) == BossKit.raw_damage(ctx, 4.0)
+      assert BossKit.raw_damage(ctx, 4.0) > 0
     end
   end
 
-  test "a held world boss's adds get his scale: no script writes a number of its own" do
-    for {{:boss, id}, %{own: scale}} <- @before, held?({:boss, id}), do: assert(HeldHazards.adds(id) == scale)
+  test "a world boss's adds get his value: no script writes a number of its own" do
+    for {id, value} <- HeldHazards.all().bosses, do: assert(HeldHazards.adds(id) == value)
     assert HeldHazards.adds(1) == 1.0
 
     root = Path.expand("../../lib/bezgelor_world/scripts", __DIR__)
@@ -217,38 +170,30 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
 
   # -- the encounters ----------------------------------------------------------------------------------------
 
-  defp held?({:world, id}), do: is_map_key(HeldHazards.all().places, id)
-  defp held?({:boss, id}), do: is_map_key(HeldHazards.all().bosses, id)
+  defp all_specs(held), do: Enum.map(sources(held), &elem(&1, 1))
 
-  defp old({normal, veteran}, d), do: elem({normal, veteran}, d)
-  defp old(scale, _d), do: scale
+  # `{"<document>#<encounter>", encounter}`; a world boss's has no document name.
+  defp sources(held), do: EncounterSpec.load_instance_encounters(held) ++ Enum.map(EncounterSpec.load_world_bosses(held), fn {_slug, b} -> {nil, b.encounter} end)
 
-  defp all_specs(held) do
-    Enum.map(EncounterSpec.load_instance_encounters(held), &elem(&1, 1)) ++ Enum.map(EncounterSpec.load_world_bosses(held), fn {_slug, b} -> b.encounter end)
+  defp in_world?({nil, _spec}, _world), do: false
+
+  defp in_world?({source, _spec}, world) do
+    slug = Enum.find_value(@list["places"], &(&1["world_id"] == world && &1["slug"]))
+    String.starts_with?(source, (BezgelorData.Instances.source_file(slug) || "#{slug}.json") <> "#")
   end
 
-  # A place's encounters that had a scale (`"<document>#<encounter>"` names its document), or a boss's.
-  defp specs({:world, world}, held) do
-    slug = Enum.find_value(@list["places"], &(&1["world_id"] == world && &1["slug"])) || Enum.find_value(BezgelorData.Instances.all(), &(&1["world_id"] == world && &1["slug"]))
-    file = (BezgelorData.Instances.source_file(slug) || "#{slug}.json") <> "#"
-    except = Map.get(@full_before, world, [])
-    for {source, s} <- EncounterSpec.load_instance_encounters(held), String.starts_with?(source, file), not Enum.any?(s.creature_ids, &(&1 in except)), do: s
-  end
+  defp own(s), do: s.tuning[s.difficulty][:damage_scale]
+  defp levels(s), do: for(a <- s.abilities, a.hazard, do: {a.name, a.hazard.level})
 
-  defp specs({:boss, id}, held), do: for(s <- all_specs(held), id in s.creature_ids, do: s)
-
-  defp scales(%{difficulty: "normal"} = s, :own), do: Enum.filter([s.tuning["normal"][:damage_scale]], &is_number/1)
-  defp scales(_s, :own), do: []
-  defp scales(s, :thrown), do: for(%{hazard: %{damage_scale: x}} <- s.abilities, is_number(x), do: x)
+  defp scales(s, :own), do: Enum.filter([own(s)], &is_number/1)
+  # (one without a scale of its own throws at 1.0)
+  defp scales(s, :thrown), do: for(%{hazard: %{damage_scale: x}} <- s.abilities, do: x || 1.0)
 
   defp scales(s, :set) do
     lists = [s.on_spawn, s.on_aggro, s.on_reset, s.on_death, (s.enrage && s.enrage.actions) || []]
     lists = lists ++ Enum.map(s.phases, & &1.on_enter) ++ Enum.flat_map(s.abilities, &[&1.actions, (&1.after_cast && &1.after_cast.actions) || []])
     for {:set_damage_scale, _who, x} <- Enum.concat(lists), do: x
   end
-
-  defp thrown_and_listed?(s, :thrown), do: Enum.any?(s.abilities, &(&1.hazard && is_map_key(@lifted.hazards, &1.spell4_id)))
-  defp thrown_and_listed?(_s, _kind), do: false
 
   # -- the zone ----------------------------------------------------------------------------------------------
 

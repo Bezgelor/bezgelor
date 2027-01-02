@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; with `achieved` true only while that quest waits for its hand-in, so that the unit's other use holds before; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -185,6 +185,96 @@
    "provenance": "guess",
    "derived": "WorldLocation2 46995 is a marker on the tower's floor, 18 m from its centre. The panel is ours (designed_scenery.json): the room has no captured way out. No quest gate, so nobody is kept inside.",
    "basis": "the marker is the client's (see derived); the panel and that it leads out to this marker are our choice, as the room has no captured way out"
+  },
+  {
+   "creature": 37753,
+   "quest": null,
+   "label": "Windfall Digsite (Auroria): the Eldan Dig Door into the XT-9 Element Augment Complex",
+   "to": {
+    "world_location": 29847
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37753 'Eldan Dig Door - Auroria Tract 3 - Scientist Hidden Micro', a teleport pad by its model, stands 2 m from WorldLocation2 29846, the marker the directions of Augment Aggression (7953; QuestDirection 360, 361) send anyone outside to; the complex (WorldZone 2046) exits at WorldLocation2 29847, on the same pad model of the map. The unit has no activate spell, so it is walked into. Chosen: it is open to everyone. Its panel (67796) is used by a Scientist's spell (76489), but the quest and its giver, inside, are not a Scientist's. The way back is wl29846-wl29847:out in eldan_teleporters.json."
+  },
+  {
+   "creature": 37812,
+   "quest": null,
+   "label": "Mozyk Quarry (Auroria): the Cragroach Cavern Entrance",
+   "to": {
+    "world_location": 29927
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37812 'Mozyk Quarry Tunnel Entrance' (a hole with a ladder, press 'Entering Tunnel', activate spell 1817). Its far end is the ladder 37804 'Secret Tunnel Micro Exit to Mozyk Quarry' in the cavern, and WorldLocation2 29927 is the cavern's marker beside that ladder. The directions of Miner Yeti Report (7698; QuestDirection 435 to 437) list the three holes as the ways into the cavern for a player outside (WorldLocation2 29887, 29946, 29932)."
+  },
+  {
+   "creature": 37813,
+   "quest": null,
+   "label": "Greystone Hill (Auroria): the Cragroach Cavern Entrance",
+   "to": {
+    "world_location": 29928
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37813 'Greystone Hill Tunnel Entrance'. Its far end is the ladder 37803 'Secret Tunnel Micro Exit to Greystone Hill', and WorldLocation2 29928 is the cavern's marker beside that ladder. The directions of Miner Yeti Report (7698; QuestDirection 435 to 437) list the three holes as the ways into the cavern for a player outside (WorldLocation2 29887, 29946, 29932)."
+  },
+  {
+   "creature": 37814,
+   "quest": null,
+   "label": "Hycrest Cemetery (Auroria): the Cragroach Cavern Entrance",
+   "to": {
+    "world_location": 29867
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37814 'Cemetery Tunnel Entrance'. Its far end is the ladder 37802 'Secret Tunnel Micro Exit to Hycrest Cemetery', and WorldLocation2 29867 is the marker beside that ladder. The directions of Miner Yeti Report (7698; QuestDirection 435 to 437) list the three holes as the ways into the cavern for a player outside (WorldLocation2 29887, 29946, 29932)."
+  },
+  {
+   "creature": 37804,
+   "quest": null,
+   "label": "Cragroach Cavern: the ladder to Mozyk Quarry",
+   "to": {
+    "world_location": 29887
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37804 'Secret Tunnel Micro Exit to Mozyk Quarry' (press 'Exiting to Mozyk Quarry', activate spell 1817) leads to the hole 37812 there, whose marker is WorldLocation2 29887."
+  },
+  {
+   "creature": 37803,
+   "quest": null,
+   "label": "Cragroach Cavern: the ladder to Greystone Hill",
+   "to": {
+    "world_location": 29946
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37803 'Secret Tunnel Micro Exit to Greystone Hill' (press 'Exiting to Greystone Hill') leads to the hole 37813 there, whose marker is WorldLocation2 29946."
+  },
+  {
+   "creature": 37802,
+   "quest": null,
+   "label": "Cragroach Cavern: the ladder to Hycrest Cemetery",
+   "to": {
+    "world_location": 29932
+   },
+   "provenance": "derived",
+   "derived": "Creature2 37802 'Secret Tunnel Micro Exit to Hycrest Cemetery' (press 'Exiting to Hycrest Cemetery') leads to the hole 37814 there, whose marker is WorldLocation2 29932, the exit marker of the cavern (WorldZone 2160)."
+  },
+  {
+   "creature": 54200,
+   "quest": null,
+   "label": "Gilded Fields (Blighthaven): the Eldan Teleporter down into Exo-Lab Z42",
+   "to": {
+    "world_location": 41292
+   },
+   "provenance": "derived",
+   "derived": "Creature2 54200 'Eldan Teleporter - Gilded Fields - Grimvault - Tract 3' stands under WorldLocation2 41291, the marker the directions of Active Ingredients, Synthesis and Contamination (8995 to 8997; QuestDirection 918 to 931) send anyone outside to. Exo-Lab Z42 (WorldZone 2881) exits at WorldLocation2 41292. Both markers stand on the same teleport pad model of the map. The unit has no activate spell, so it is walked into; it is drawn lit only under prerequisite 24166, objective 4 of Clean Room 8993 done, and dark it moves nobody. No quest gate on the entry: the pad's own light decides. The way back is wl41291-wl41292:out in eldan_teleporters.json."
+  },
+  {
+   "creature": 54201,
+   "quest": null,
+   "label": "Auric Gardens (Blighthaven): the Eldan Teleporter down into Decrepit Exo-Lab Y23",
+   "to": {
+    "world_location": 42413
+   },
+   "provenance": "derived",
+   "derived": "The Dominion's twin of 54200: Creature2 54201 'Eldan Teleporter - Auric Gardens - Grimvault - Tract 3' stands under WorldLocation2 42410, the marker the directions of Maximum Potency, Containing the Destruction and Viral Antibodies (9004 to 9006) send anyone outside to; Exo-Lab Y23 (WorldZone 2967) exits at WorldLocation2 42413, on the same teleport pad model of the map. Lit only under prerequisite 24167, objective 4 of Science Without Bounds 9003 done. The way back is wl42410-wl42413:out in eldan_teleporters.json."
   },
   {
    "creature": 39962,
@@ -867,6 +957,42 @@
    "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only) and prerequisiteIdAnimState (7360), and its activate text (175384) reads the same as the upper one's (175386). The way up is read from these tables: the recording shows the way down only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks: the landing is 2.3 m from its finish."
   },
   {
+   "creature": 21213,
+   "quest": null,
+   "label": "The Galeras windmill, the way up: the 'Windmill Door' at its foot (Windmill Door - Galeras - Tract 1 - Explorer)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1090,
+    "position": [
+     4699.919,
+     -817.313,
+     -2048.876
+    ],
+    "yaw": -102.7,
+    "loading_screen": false
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 15703, which no table uses, stands 1.9 m from the upper door (Creature2 21223), 2 m from the vista of 'VISTA: Windmill Fun' (PathMission 786, WorldLocation2 15618), and faces the door it stands beside; the player arrives there with the door behind them, as at the Secret Doors (15114 and 15115 face away from theirs); its neighbour 15702 stands beside this door. Activate only (Spell4 1817). No quest gate. No loading screen, as at the Secret Doors of Mount Tempest (ours)."
+  },
+  {
+   "creature": 21223,
+   "quest": null,
+   "label": "The Galeras windmill, the way down: the 'Windmill Door' at the top (Windmill Door 2 - Galeras - Tract 1 - Explorer)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1090,
+    "position": [
+     4691.022,
+     -831.044,
+     -2042.587
+    ],
+    "yaw": 161.4,
+    "loading_screen": false
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 15702, which no table uses, stands 2.4 m from the lower door (Creature2 21213) and faces the door it stands beside; the player arrives there with the door behind them, as at the Secret Doors (15114 and 15115 face away from theirs); its neighbour 15703 stands beside this door. Activate only (Spell4 1817). No quest gate, so nobody is kept at the top. No loading screen, as at the Secret Doors of Mount Tempest (ours)."
+  },
+  {
    "creature": 47912,
    "quest": null,
    "label": "Undermining Operation (8785): the 'Abandoned Protostar Tunnel' (Explorer Door (Alternate)) in Ellevar into Prosperity Caverns",
@@ -918,25 +1044,31 @@
   },
   {
    "objective": 16364,
-   "creature": 60192,
+   "creature": 52961,
    "quest": 9063,
-   "label": "Psychic Rescue in Progress (9063): the Psionic Portal Dynamo in the Perilous Annex opens the Psionic Portal into the Mind of the Globellum",
+   "from": {
+    "world_location": 41667
+   },
+   "label": "Psychic Rescue in Progress (9063): the Psionic Portal the dynamo opened in the Perilous Annex, into the Mind of the Globellum",
    "to": {
-    "world_location": 41631
+    "world_location": 42116
    },
    "provenance": "derived",
-   "derived": "The dynamo (Creature2 60192, Spell4 56247 'Open Portal', Activate only) is the step's unit (16355) and stands 3.9 m from the portal step's marker (16364, WorldLocation2 41667), where the portal it opens stands; that portal is not captured, so the dynamo is the unit the way in is keyed on (16355 is credited by the same activation). WorldLocation2 41631 is the first marker of the way out's direction inside the Mind (16623: zone 2890), a zone-2890 marker where one of the three captured exit portals (52961) stands: arriving there puts the player in zone 2890 (BezgelorProtocol.WorldZone takes an interior from its own marker), which credits the EnterZone step 16364. The zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117) is tagged zone 2889 and stands 29 m from the Absolute Terror; not used. Only while 9063 is in the log."
+   "derived": "The portal stands at the portal step's own marker (16364, WorldLocation2 41667) once the dynamo (60192, step 16355) has opened it (designed_scenery.json); its activate spell (Spell4 1817) is Activate only. Where it leads is read from the Exile twin (16478): no recording of the Dominion's side was found. For anyone who sees the portal, also after the quest."
   },
   {
    "objective": 16478,
-   "creature": 60193,
+   "creature": 52961,
    "quest": 9122,
-   "label": "Psychic Rescue in Progress (9122): the Psionic Portal Dynamo in the Uncanny Advance opens the Psionic Portal into the Mind of the Globellum",
-   "to": {
-    "world_location": 41631
+   "from": {
+    "world_location": 42126
    },
-   "provenance": "derived",
-   "derived": "As 16364, for the Exile quest: the dynamo (Creature2 60193, Spell4 56247) stands 5.3 m from the portal step's marker (16478, WorldLocation2 42126) and its activation credits 16477. Lands on the same zone-2890 marker inside the Mind (WorldLocation2 41631, the first of 16579's directions there), crediting the EnterZone step 16478. Only while 9122 is in the log."
+   "label": "Psychic Rescue in Progress (9122): the Psionic Portal the dynamo opened in the Uncanny Advance, into the Mind of the Globellum",
+   "to": {
+    "world_location": 42116
+   },
+   "provenance": "reference",
+   "derived": "Two recordings of the retail servers: the dynamo (60193) opens a portal over the couch, at the step's own marker (WorldLocation2 42126), and it is the portal that takes the player in (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=492). They come out beside the portal at the north end of the Mind (42113), which is to their right, and look into the cave, in that recording and twice in the other (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1357 and t=1440, a player long done with the quest). WorldLocation2 42116 is there with that facing, 7.7 m from the portal, as 42125 is beside the camp's portal 42126. It is in zone 2890, which credits the EnterZone step 16478. For anyone who sees the portal, also after the quest."
   },
   {
    "objective": 16623,
@@ -944,10 +1076,10 @@
    "quest": 9063,
    "label": "Psychic Rescue in Progress (9063): the Psionic Portal out of the Mind of the Globellum, back to the Perilous Annex",
    "to": {
-    "world_location": 41667
+    "world_location": 41632
    },
    "provenance": "derived",
-   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). WorldLocation2 41667 is the step's own marker (EnterArea 7021) beside the Dominion dynamo, so arriving credits it. One creature serves both factions: this entry is the Dominion quest's."
+   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). The step's own marker 41667 (EnterArea 7021) is where the portal in stands, 0.75 m over the floor; 41632, 3.6 m from it, is on the floor with the same facing, as 42125 is beside the Exiles' 42126, where a recording has the player come out. The step counts there. One creature serves both factions: this entry is the Dominion quest's."
   },
   {
    "objective": 16579,
@@ -957,18 +1089,23 @@
    "to": {
     "world_location": 42125
    },
-   "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
+   "provenance": "reference",
+   "derived": "The same portal as 16623 (Creature2 52961). A recording of the retail quest (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=884) has the player come out on the carpet beside the couch, looking away from it to the swamp: WorldLocation2 42125, on open floor 3.2 m from the step's own marker (16579, EnterArea 7021) WorldLocation2 42126, where the portal in stands over the couch. The step counts there."
   },
   {
    "creature": 52961,
    "quest": null,
    "label": "The Mind of the Globellum, the way back for anyone else: the Psionic Portal",
    "to": {
-    "world_location": 41667
+    "world_location": 41632
+   },
+   "to_faction": {
+    "167": {
+     "world_location": 42125
+    }
    },
    "provenance": "derived",
-   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind): WorldLocation2 41667, the place both quests' way-out steps (16623, 16579) direct a player to outside the Mind (their QuestDirection entry for zone 2227, Blighthaven). No quest gate, so nobody is kept inside."
+   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind, or back there after the quest): out to the camp of their own faction, the Dominion's (WorldLocation2 41632, see 16623) or the Exiles' (167, 42125, see 16579). An Exile long done with the quest comes out there twice in a recording (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1430). No quest gate, so nobody is kept inside."
   },
   {
    "objective": 15134,
@@ -979,24 +1116,6 @@
    },
    "provenance": "derived",
    "derived": "The client's own spell for this trip, Spell4 42795 'To the Alternator's Ship' (the activate spell of 'Enter the Transport Ship', Creature2 42432, which has no capture and no marker), teleports to WorldLocation2 34086 in Lady Lugwrench's Main Corridor (zone 2315). The step is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159, 5.9 m from where the way back lands, 34085). The way back is the designed spawn of 'Enter the Transport Ship' 42433 at WorldLocation2 34087, 7.2 m from this landing, whose own Spell4 42796 teleports to 34085."
-  },
-  {
-   "creature": 60247,
-   "quest": null,
-   "note": "no quest gate: the hoverbike is usable (prerequisiteIdAnimState 29911, OR) by a player who has taken 6659 or completed Preyfinder's Demise 6622, and the client offers it only then",
-   "label": "A Visit to the Doctor: the Exile Hoverbike from Woodhaven to Grimveil (Celestion; its activation, Spell4 70672, is a ClientSideInteraction whose only effect is Activate)",
-   "to": {
-    "world_id": 51,
-    "zone_id": 1577,
-    "position": [
-     1656.851,
-     -908.621,
-     -1845.818
-    ],
-    "yaw": -44.2
-   },
-   "provenance": "derived",
-   "derived": "the end of Spline2 20065, which nothing else uses (no TaxiRoute, no captured creature, no vehicle route): it starts 5 m from the hoverbike's spawn (6021, 1260.1 -948.0 -2344.8) and ends 13 m from the quest's receiver (WorldLocation2 23404, Grimveil Enclave, zone 1577) after 808 m, the ride of the quest's Taxi hoverbike (Creature2 60248, no spawn); the yaw is the spline's last heading (atan2(-dx, -dz) of its last two nodes). The ride itself is not flown: the player is moved to its end. Production report 830."
   },
   {
    "creature": 45102,
@@ -1088,6 +1207,28 @@
    "derived": "The same recording, 2:07 to 2:10: the player presses the panel and stands on the ledge a few metres from the panel in (26475), in sight of it; WorldLocation2 19748 is the one marker there that is not the panel itself (3.9 m from it, zone 2878)."
   },
   {
+   "creature": 39084,
+   "quest": null,
+   "label": "EXPLORATION: Rotted Depths (path mission 2210, Dominion): the Putrid Teleport Panel in the Command Center, into the caves below",
+   "to": {
+    "world_location": 31084
+   },
+   "provenance": "derived",
+   "pressed": true,
+   "derived": "Creature2 39084 is \"Explorer Door - Activate Teleporter\" of m2210, and its cast text is \"Activating Teleport Pad\". The mission's PathExplorerDoor 72 has no target and WorldZone 4241 inside; WorldLocation2 31084 is that zone's exit marker, on the one teleport pad the client's map draws there. No recording of the trip was found. Used by the Explorer's own click only (`pressed`): the client offers it under prerequisite 2967, the Explorer path."
+  },
+  {
+   "creature": 40717,
+   "quest": null,
+   "label": "EXPLORATION: Rotted Depths (path mission 2379, Exile): the Putrid Teleport Panel in the Command Center, into the caves below",
+   "to": {
+    "world_location": 32545
+   },
+   "provenance": "derived",
+   "pressed": true,
+   "derived": "Creature2 40717 is \"Explorer Door - Activate Teleporter\" of m2379, and its cast text is \"Activating Teleport Pad\". The mission's PathExplorerDoor 79 has no target and WorldZone 4242 inside; WorldLocation2 32545 is that zone's exit marker, on the one teleport pad the client's map draws there. No recording of the trip was found. Used by the Explorer's own click only (`pressed`): the client offers it under prerequisite 2967, the Explorer path."
+  },
+  {
    "creature": 40754,
    "quest": null,
    "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
@@ -1156,17 +1297,6 @@
    "derived": "the step's own text links WorldLocation2 41564 (Enter the Harmonious Portal to get to the Keeper's Sanctuary, world 1061, zone 4297): the portal the step names is Creature2 59643 (CreationTypeEnum 10, a prompt with no activate spell, named for quest 9068, in no capture); using it leads there (bez-933)."
   },
   {
-   "objective": 16419,
-   "quest": 9086,
-   "label": "Power by Proxy: 'Enter $p(creature=48664) portal in Thayd'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is shown only under prerequisite 39034, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
-  },
-  {
    "objective": 16422,
    "quest": 9088,
    "label": "The Lone Guardian: 'Enter $p(creature=48664) portal in Thayd'",
@@ -1175,18 +1305,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
-  },
-  {
-   "objective": 16425,
-   "quest": 9089,
-   "label": "Power by Proxy: 'Enter $p(creature=48664) Portal in Illium'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is shown only under prerequisite 39035, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 107); Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)), shown on this quest (prerequisite 26094), has no spawn and no destination the server knows (InstancePortal 108)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50377 (Mysterious Portal - Drusera Instance 1 - w2173 (Exile)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50431 (Mysterious Portal - Drusera Instance 2 - w2189 (Exile)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50853 (Mysterious Portal - Drusera Instance 3 - w2352 (Exile)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 56259 (Mysterious Portal - Drusera Instance 4 - w2967 (Exile)) is shown only under prerequisite 26094, not to a player on this quest; Creature2 71609 (Alpha Sanctum Access Control -  Galeras - Instance Portal - STH) is shown only under prerequisite 39034, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "objective": 16428,
@@ -1197,7 +1316,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
+   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 56258 (Mysterious Portal - Drusera Instance 4 - w2967 (Dominion)) is shown only under prerequisite 26094, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
    "creature": 19149,
@@ -1756,6 +1875,87 @@
    "provenance": "guess",
    "derived": "The same prompt as Special Agent Boyd inside the lair (21971), for a player who has completed Escape from Junction Snowshadow (5112; the unit's own gate, prerequisite 12212), which is handed in to Avra in the lair. Its text 'Returning to Whitevale' (296115) does not say where.",
    "basis": "that the Exit Guide leads out is the client's (the prompt, see derived); that it leads to Thermock Hold is our choice, as for Boyd: 5112's player comes in from there"
+  },
+  {
+   "creature": 51343,
+   "quest": null,
+   "label": "Explorer door 57: the Rusted Vent (Creature2 51343, 'm1848 - Explorer Door - Alternate Exit'), the second way out of the laboratory under Alizar, Celestion",
+   "to": {
+    "world_location": 29603
+   },
+   "provenance": "guess",
+   "derived": "The prompt's spell (Spell4 1817) is Activate only. PathExplorerDoorEntrance 135 gives the vent to the same PathExplorerDoor 57 as the Ladder to Surface (33546, row 79) and names no surface marker of its own; it lands on row 79's, WorldLocation2 29603, beside the Locked Door (33529). No quest gate.",
+   "basis": "that the vent leads outside is the client's (its name and its row); that it comes out at the front door is our choice, because no row names another place"
+  },
+  {
+   "creature": 23718,
+   "quest": null,
+   "label": "The Lost Caverns (Deradune): 'To the Surface' (Explorer M897 Micro Exit to Pumera Cave, Creature2 23718), up beside the floor 23263",
+   "to": {
+    "world_id": 22,
+    "zone_id": 495,
+    "position": [
+     -5416.525,
+     -982.75,
+     -276.76
+    ],
+    "yaw": 180.0
+   },
+   "provenance": "derived",
+   "derived": "PathExplorerDoorEntrance row 24 pairs this exit with the cracked floor Creature2 23263 on the surface. Its activate spell (Spell4 1817) is Activate only, so nothing moved the player; the fourth exit, 23719, has a teleport of its own (Spell4 34511). The landing is the open ground 12 units from the middle of the floor and past its edge, facing away from it: ours, checked against the client's map geometry (GitHub #2915). Its prerequisite (4992, level 1 or more) lets anyone use it, so no quest gate."
+  },
+  {
+   "creature": 23264,
+   "quest": null,
+   "label": "The Lost Caverns (Deradune): 'To the Surface' (Explorer M897 Micro Exit to Secret Plateau, Creature2 23264), up beside the floor 23716",
+   "to": {
+    "world_id": 22,
+    "zone_id": 1529,
+    "position": [
+     -4912.92,
+     -947.8,
+     -680.5
+    ],
+    "yaw": 270.0
+   },
+   "provenance": "derived",
+   "derived": "The marker of PathExplorerDoorEntrance row 38, whose exit this is, WorldLocation2 17471, lies on the cracked floor Creature2 23716 on the surface (2.3 units from its middle), so it is that floor's exit, though the row names 23715: rows 38 and 39 name the two floors the other way round than the captures have them. Its activate spell (Spell4 1817) is Activate only, so nothing moved the player; the fourth exit, 23719, has a teleport of its own (Spell4 34511). The landing is the open ground 12 units from the middle of the floor and past its edge, facing away from it: ours, on the line to a captured creature 20 units away (9591) and at that creature's height, half a unit over the line; not yet checked against the client's map geometry (GitHub #2915, #3251). Its prerequisite (4992, level 1 or more) lets anyone use it, so no quest gate."
+  },
+  {
+   "creature": 23720,
+   "quest": null,
+   "label": "The Lost Caverns (Deradune): 'To the Surface' (Explorer M897 Micro Exit to Deadwind Hollow, Creature2 23720), up beside the floor 23717",
+   "to": {
+    "world_id": 22,
+    "zone_id": 494,
+    "position": [
+     -5381.34,
+     -950.58,
+     -1441.31
+    ],
+    "yaw": 180.0
+   },
+   "provenance": "derived",
+   "derived": "PathExplorerDoorEntrance row 40 pairs this exit with the cracked floor Creature2 23717 on the surface. Its activate spell (Spell4 1817) is Activate only, so nothing moved the player; the fourth exit, 23719, has a teleport of its own (Spell4 34511). The landing is the open ground 12 units from the middle of the floor and past its edge, facing away from it: ours, checked against the client's map geometry (GitHub #2915). Its prerequisite (4992, level 1 or more) lets anyone use it, so no quest gate."
+  },
+  {
+   "creature": 54352,
+   "quest": 9086,
+   "achieved": true,
+   "label": "Power by Proxy (9086): the Escape Rift at the end, into the Secret Ops Center under Thayd, before Professor Rhoda",
+   "to": {
+    "world_id": 51,
+    "zone_id": 4368,
+    "position": [
+     3757.754,
+     -1108.6,
+     -1249.9
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "guess",
+   "derived": "No table names where the rift (Creature2 54352, activate spell 70176, a yes/no window and an Activate effect only) leads. A retail recording of the Exile quest shows the player arrive inside the Secret Ops Center (WorldZone 4368) next to the quest's receiver, Professor Rhoda (61412, WorldLocation2 45982). The spot is ours: on the platform's floor (-1108.67 on the client's geometry), 2 m before her and facing her. The Dominion player of another recording arrives outdoors in Illium, where the portal stands, which is what the rift does without an entry.",
+   "basis": "the hall and the giver's side are the recording's, the exact spot is ours"
   }
  ],
  "skipped": [
@@ -1858,7 +2058,7 @@
    "quest": 5905,
    "by": "eldan",
    "ids": [
-    "wl24941-wl20223:in"
+    "wl24941-wl24942:in"
    ]
   },
   {
@@ -2087,9 +2287,9 @@
   {
    "objective": 16355,
    "quest": 9063,
-   "by": "own_unit",
+   "by": "opens_portal",
    "creatures": [
-    60192
+    52961
    ]
   },
   {
@@ -2119,11 +2319,27 @@
    ]
   },
   {
+   "objective": 16419,
+   "quest": 9086,
+   "by": "unit",
+   "creatures": [
+    56259
+   ]
+  },
+  {
+   "objective": 16425,
+   "quest": 9089,
+   "by": "unit",
+   "creatures": [
+    56258
+   ]
+  },
+  {
    "objective": 16477,
    "quest": 9122,
-   "by": "own_unit",
+   "by": "opens_portal",
    "creatures": [
-    60193
+    52961
    ]
   },
   {

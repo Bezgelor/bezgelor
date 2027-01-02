@@ -163,7 +163,7 @@ the elementals and Avatus.
 | Desert Call / Wormsign / Wormquake! | 46358/78281, 72996 (cast 21s), 74591 | - | Worms erupt | derived; reference |
 | Thrash | 46561 (cast 6s, circle r50) | circle | Antlion; interrupt for a MoO | derived; reference |
 | Consume → Gastric Juices | 46408/46648 → 46364 | - | The worm swallows a group; break the intestinal wall | derived; reference |
-| Sand Trap / Awaken Matrix / Summon Remnants / Desert Swarm / Dehydrate | 66419 (r5) / 66431 (3 x 18) / 66439 / 74376 (r3.3), 74377/74378 spin / 46353 | - | Keeper abilities | derived; reference |
+| Sand Trap / Awaken Matrix / Summon Remnants / Desert Swarm / Dehydrate | 66419 (r5) / 66431 (3 x 18) / 66439 / 74376 (r3.3), 74377/74378 spin / 46353 | - | Keeper abilities. Desert Swarm is **not cast yet:** the unit that marks its area for 2 s (67771) is not built | derived; reference |
 
 - Challenge "Havok in Limbo": kill 9+ Antlions (2521). Dehydration meter: objective 2609 (640 points). Patch 03/03/2015: 2 Antlions per cycle (was 3); Desert Swarm and Sand Trap damage −30%. **derived + reference**
 
@@ -205,9 +205,9 @@ the elementals and Avatus.
 | Disintegration Sequence / Mark of Enmity | **46725**/46727 (cast 3s, circle r5) / 47160 | moving circle | beam 44s / 58s | "Avatus sets his focus on X!" | derived; reference (RaidCore) |
 | Null and Void | **69485** (cast 10s, circle r150) | - | pillars every 45-75s, 10s timeout | "Avatus prepares to delete all data!" Turn off 4 pillars or wipe. | derived; reference |
 | Data Devour | **47012** (cast 10s) | square 5 | devourers every 10-68s | Destroys a floor block. Challenge "Malware Byter" (2522). | derived; reference |
-| Format C:\ | **47023** (cast 15s) | square 60 x 60 | 40% and 80% Exit Power | Shield intermission | derived; reference |
+| Format C:\ | **47023** (cast 15s) | square 60 x 60 | 40% and 80% Exit Power | Shield intermission; the floor goes on some 12 m beyond the square on every side, and who runs there is safe | derived; reference |
 | Vertical Locomotion / Omega Laser | 46838/70715 / **47161**/47162/47431 (rect 25 x 200) | - | 20% and 60% Exit Power | Jump-pad laser walls | derived; reference |
-| Obliterate | **46870**/72778 (cast 5s, rect 270 x 230) | - | after each intermission | Hide behind the Logic Wall | derived; reference |
+| Obliterate | **46870**/72778 (cast 5s, rect 270 x 230) | - | after each intermission | Hide behind the Logic Wall, or behind Avatus: the field is the half of the room he looks at | derived; reference; designed (7 m round a wall is safe) |
 | Nullify / Data Buffer | 46925/46929/70611 (circle r35) / 46909 | - | adds | - | derived; reference |
 
 - **Exit Power** (objective 1817): 100 points to escape. **Enrage: 576s.** **derived + reference (RaidCore)**
@@ -256,7 +256,7 @@ the elementals and Avatus.
 | Water + Fire | Drenched 52874 / Engulfed 52876, Raging Rapid 47326, Geyser 47067, Watery Grave 53192 / Funeral Pyre 53196, Flame Wave, Lava Mine | Bombs every 30s (explode after 10s); Ice Tomb 26s, then 15s | Heat Transfer (2510; ≤13 stacks) |
 | Water + Air | Geyser, Raging Rapid, **Tsunami 53243** (cast 30s), **Glacial Icestorm 46307/46308/79338**, Frozen Shard 47104, Twirl, Surging Wind | Midphase 60s, then 88s; tombs every 30s; icestorm 15s | Whiteout (2509) |
 | Water + Logic | Imprison 51744/51745, Defragment, Alphanumeric Hash, Derez 47741, Electrolyzed Defragmentation 47757, Memory Buffer 70017 | Logic starts with 500 interrupt armor, −20 per Hydro orb; midphase 75s, then 85s; Imprison 33s, then 25s | Escaping the Crystalline (2511) |
-| Life + Fire | Blinding Light 47593 (cast 8.5s, 5 cones), Life Orbs 48518, Detonate 48520, Thorns 70455 / Primal Entanglement 73178, Hives 74391-74394, Meteor 70702, **Inferno Wave 73185/73215/73216**, Wildfire 53029 | Midphase every 90s | Fire Dancer (2524) |
+| Life + Fire | Blinding Light 47593 (cast 8.5s, 5 cones; in the client they turn by a third, ours stand still), Life Orbs 48518, Detonate 48520, Thorns 70455 / Primal Entanglement 73178, Hives 74391-74394, Meteor 70702, **Inferno Wave 73185/73215/73216**, Wildfire 53029 | Midphase every 90s | Fire Dancer (2524) |
 | Life + Air | Blinding Light, Life Orbs, Thorns, Healing Presence 74619, Annihilation Orb 53769, Twirl | Midphase 90s (lasts 35s); thorns 15-35s; healing tree 30-35s | Annihilation Averted (2523) |
 | Life + Logic | Blinding Light, Snake, Defragment, Alphanumeric Hash, **Combinatorial Genomics 47900-47902**, Vibromatic Synthesis 47543/47544, Derezzify 47739 | Defrag 21s, then 50s; thorns 30s | Combinatorial Genomics (2525; midphase ≤40s) |
 
@@ -280,20 +280,20 @@ the elementals and Avatus.
 
 | Ability | Spell4 | Telegraph (derived) | Timing | Notes | Label |
 |---|---|---|---|---|---|
-| Obliteration Beam | **45892**/45897; spin 46172 CCW / 46173 CW | rotating beams | first 26s, then ~37s | Two big rotating cannon beams | derived; reference (RaidCore) |
-| Gun Grid / Laser Grid / Threat Deterrent Grid | 45321 (cast 8s, square 250 x 250) / 46047, 46066 | grid | first 21s; interval 112 / 112 / 81s by main phase | "SECURITY PROTOCOL: Gun Grid Activated." Targeted, Trampoline, Grid and Spew variants. | derived; reference |
+| Obliteration Beam | **45892**/45897; spin 46172 CCW / 46173 CW | rotating beams | first 26s, then ~37s | Two big rotating cannon beams. **Not built yet, so he does not cast it:** 45897 draws the strips for 4 s, then 45892 burns in them for 12 s while he turns a third of a circle. | derived; reference (RaidCore) |
+| Gun Grid / Laser Grid / Threat Deterrent Grid | 44498 (cast 0.4s, lane 5 x 90), 44799 (2s, 8 x 100), 44582 and 44583 (channels) / 46047, 46066 | grid | first 21s; interval 112 / 112 / 81s by main phase | "SECURITY PROTOCOL: Gun Grid Activated." Targeted, Trampoline, Grid and Spew variants. **The Gun Grid is not built yet**: phase 1 has no grid. (45321, cast for it before, is the client's "Explorer Phase Laser Grid": it covers the whole floor for eight seconds.) The names of 46047 ("Medic Clone Telegraph") and 46066 ("Medic Clone Proxy Move") say that they are not the grids of phases 2 and 3 either. | derived; reference |
 | Annihilation | **44785** (cast 2.8s, circle r12) | - | - | Huge hit on top threat | derived; reference |
 | Burning Exhaust | 44726/44727 | rear circle | - | Lasers behind him | derived; reference |
 | Binding Strike | **45051**/45055/45061 | cone 13-55, 100° | - | Big stun; one player CC-breaking frees all | derived; reference |
 | Disruption Beam | 44545/44546/44649 | square 6 | - | Narrow targeted beams | derived; reference |
 | Phase Punch | **45371**/69858 (cast 1.8s; 3.3s after 01/20/2015) | - | - | Sends a player to the maze; never the tank | derived; reference |
 | Holo Hands: Smack / Crushing Blow / Strikethrough / Electric Field / Holo-Crush | 46747-46753 / 44537, 45859, 64886 (circle r5, interrupt) / 44519, 44522 (rect 6 x 32) / 44473, 44474 / 44452 | - | Hands or Cannons 22s after the phase start | Hand HP 6M → 5.5M | derived; reference |
-| Holo Cannons: Shock Bola / Energized Bombardment / Energized Shrapnel / Cannon Blast | 45222-45235 / 45113-45176 / 45119-45134 (8 angles) / 45265 | circles | active 93 / 93 / 64s | Cannon HP 2M → 1.85M | derived; reference |
+| Holo Cannons: Shock Bola / Energized Bombardment / Energized Shrapnel / Cannon Blast | 45222-45235 / 45113-45176 / 45119-45134 (8 angles) / 45265 | circles | active 93 / 93 / 64s | Cannon HP 2M → 1.85M. **Not built yet:** Shock Bola with its cast (45236, 9 s). The Shrapnel comes only with the Bombardment (45113), not by itself: 45222 and 45119 are hits without a warning. | derived; reference |
 | Portals | 44704 Giant Red Beam, 44707 Giant Green Beam, matrices 44858-44985 | - | **75% and 50%** | "Avatus' power begins to surge! Portals have opened!" Max 10 players per colour. | derived; reference |
 | Final Showdown | Clashing Forces 45779; Caretaker 32378 | - | **25%** | Avatus vs the Caretaker. Destroy cannons every 23s. Don't kill Fragmented Data Chunks (challenge 2512). | derived; reference |
 
 - **Colour rooms (reference: OJ Avatus):**
-  - **Yellow:** Mobius Physics Constructor. Sinking platforms; blind every 29s. Challenge "Treading Carefully" (2513).
+  - **Yellow:** Mobius Physics Constructor. Sinking platforms; blind every 29s. Challenge "Treading Carefully" (2513). His Laser Grid (45321) is held back until the room with its platforms is built.
   - **Green:** Unstoppable Object Simulation. Tower defence. Challenge "The Best Defense": fewer than 18 towers (2516).
   - **Red:** Excessive Force Protocol. Clones; time limit 135000 ms. Challenge "Tactical Strike" (2515).
   - **Blue:** Infinite Logic Loop. Matrix dispels in order. Challenge "Reduced Row Echelon" (2514).
@@ -314,7 +314,7 @@ All Raid Prime 20, tier 11 (est. 19.4M), **derived**. Mechanics are
 | Logic Guided Rockslide (Earth) | 48171 | 39124 (3585, -792, 3544) | Fissure Challenge "Seismic Stomper": plug 3 fissures in 60s (2517, 60000 ms) |
 | Frost-Boulder Avalanche ×2 (Water) | 31677, 56200 | 23451 (3463, -723, -3532) | Frost Bite, Clobber, Icicle Storm, Cyclone at ~80/50%. "Cool Running": kill in <2 min (2518). |
 | Frostbringer Warlock (Water) | 31674 | 23451 | Exploding Ice, Piercing Ice, Frost Waves, Glaciate |
-| Warmongers Agratha / Chuna / Talarii (Fire) | 48295, 48916, 48917 | 39125 / 39126 / 39127 (around -4013…-4353, -906, 2401-2583) | Bombs, Conflagration, Totems, Incinerate, Fire Elementals. Heat meter. |
+| Warmongers Agratha / Chuna / Talarii (Fire) | 48295, 48916, 48917 | 39125 / 39126 / 39127 (around -4013…-4353, -906, 2401-2583) | Bombs, Conflagration, Totems, Incinerate, Fire Elementals. Heat meter. **Not built yet:** Conflagration (47663, 2.9 s cast, then circles drawn for 2 s, 72275, then their fire 47664), the Totems, the Heat meter and Incinerate (71436, 6.5 s cast: roots up to six players 71464, then the beams 71438 and their hit 71467). |
 | Grand Warmonger Tar'gresh (Fire) | 48177, 49665 | 39128 (-4369, -825, 2683); boss teleports 39785/39784 | Meteor Storm, Pulverize. "Firewalker" (2519). |
 | Abstract Augmentation Algorithm / Hyper-Accelerated Skeledroid / Augmented Herald of Avatus (Logic, "Escher room") | 49985, 48065, 48374 | - | Data Deconstruction, Amplify, Quantum Scramble / Crush, Devastating Smash / Cube Smash, Essence Siphon. "Defy Perspective": all three in 25 min (2526, 1500000 ms). "Timed Out": the wing in 50 min (2520, 3000000 ms). |
 
@@ -347,10 +347,11 @@ Built from this doc (`docs/research/2026-10-13-datascape.md`): `Scripts.Datascap
 (map 1333) and the encounter modules `Datascape.SystemDaemons / MaelstromAuthority /
 LimboInfomatrix / Gloomclaw / VolatilityLattice / ElementalGuardian / Avatus` with the
 `script` blocks of `datascape.json` (written by `tools/research/datascape.py`). Simulated
-with 20 bots (`docs/community/test-reports/datascape-sim-2026-10-14.md`, #331): Gloomclaw (7,000,000,
-7:53, no deaths) and the Maelstrom Authority (4,500,000, 5:27, 6 deaths) are Level 3; the System Daemons, the
-Volatility Lattice and Avatus were not killed by the bot raid and are not tuned; the Limbo Infomatrix and
-the elemental pairs were not simulated.
+with 20 bots (`docs/community/test-reports/datascape-sim-2026-10-14.md`, #331): Gloomclaw (at 7,000,000 health,
+7:53, no deaths) and the Maelstrom Authority (at 4,500,000, 5:27, 6 deaths) are Level 3; the System Daemons, the
+Volatility Lattice and Avatus were not killed by the bot raid; the Limbo Infomatrix and
+the elemental pairs were not simulated. Since 1.2.14 everything has the original game's health (21,000,014 and
+28,350,000 for those two; "Datascape" in docs/design/designed-values.md).
 
 | Encounter | Level | Built | Not built |
 |---|---|---|---|

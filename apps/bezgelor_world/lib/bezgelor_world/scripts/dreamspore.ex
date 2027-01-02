@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
       magic damage (0.5 x support power a second) and a hallucination: an **Impossibly Large Vegetable** (57055)
       comes for him. The vegetable is fixated on him for 30 s, dashes (Veggie Dash 80088) 6 s in and swings Carrot
       Crush (80083, a 9.1 s cast) 12 s in, which hurts him and whoever stands within 6 m of him (5.0 x assault
-      power: designed, the spell's telegraph shape is the client's own and unknown to the server).
+      power: designed, the spell's telegraph shape is the client's own and unknown to the server). All of it is for
+      her group alone (`BossKit.group/2`), and none of it happens once the vegetable is dead.
 
   Not built: the heal of the medicinal spores, the poison's disorient, a hallucination only its victim sees,
   Carrot Crush's real shape (#276), a warning before the instant casts (#273), a simulator run (#278).
@@ -55,13 +56,15 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
   @allergic 63_816
   @psychotropic 63_652
   @vegetable 57_055
+  # How near its victim Carrot Crush hurts (m).
+  @carrot_range 6.0
   @veggie_ms 30_000
   @veggie_dash 80_088
   @carrot_crush 80_083
   @carrot_power 5.0
   @hazard_unit 26_762
   @boss_faction 239
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(30_921)
 
   @boss_name "Dreamspore"
@@ -122,7 +125,7 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
 
   # The hallucination: the vegetable comes for the victim.
   def on_timer({:hallucinate, victim}, _data, ctx) do
-    with true <- state(ctx).phase != nil, %{position: {x, y, z}} <- Context.player(ctx, victim) do
+    with true <- state(ctx).phase != nil, %{position: {x, y, z}} <- in_group(ctx, victim) do
       [
         {:spawn, @vegetable, {x + 4.0, y, z}, tag: :vegetable, count: 1, level: 50, faction: @boss_faction, aggro: true},
         {:set_damage_scale, {:spawned, :vegetable}, @add_scale},
@@ -137,22 +140,27 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
   end
 
   def on_timer({:veggie, :dash, victim}, _data, ctx) do
-    if state(ctx).phase != nil and Context.spawned(ctx, :vegetable) != [],
+    if prey(ctx, victim),
       do: [{:cast, {:spawned, :vegetable}, @veggie_dash, victim}],
       else: :ok
   end
 
   def on_timer({:veggie, :crush, victim}, _data, ctx) do
-    if state(ctx).phase != nil and Context.spawned(ctx, :vegetable) != [],
+    if prey(ctx, victim),
       do: [{:cast, {:spawned, :vegetable}, @carrot_crush, victim}, {:timer, {:veggie, :crush_hit, victim}, 9_100}],
       else: :ok
   end
 
   def on_timer({:veggie, :crush_hit, victim}, _data, ctx) do
-    with true <- state(ctx).phase != nil, %{position: at} <- Context.player(ctx, victim) do
-      BossKit.hurt_at(ctx, at, 6.0, @carrot_power, BossKit.physical())
-    else
-      _ -> :ok
+    case prey(ctx, victim) do
+      %{position: at} ->
+        beside =
+          for p <- BossKit.group(ctx), Context.distance(p.position, at) <= @carrot_range, do: p
+
+        BossKit.hurt_list(ctx, beside, @carrot_power, BossKit.physical())
+
+      nil ->
+        :ok
     end
   end
 
@@ -248,6 +256,20 @@ defmodule BezgelorWorld.Scripts.Dreamspore do
   end
 
   # -- helpers -------------------------------------------------------------------------
+
+  # The vegetable's victim (a view) while the fight goes on, the vegetable lives and the victim is in the group
+  # (`BossKit.group/2`); else nil. Who has woken in a town is not followed there.
+  defp prey(ctx, victim) do
+    if state(ctx).phase != nil and vegetable?(ctx), do: in_group(ctx, victim)
+  end
+
+  defp vegetable?(ctx) do
+    ctx
+    |> Context.spawned(:vegetable)
+    |> Enum.any?(&match?(%{alive?: true}, Context.creature(ctx, &1)))
+  end
+
+  defp in_group(ctx, guid), do: Enum.find(BossKit.group(ctx), &(&1.guid == guid))
 
   # The player a result aimed `spell` at (a view), or nil.
   defp aimed(result, spell, ctx) do

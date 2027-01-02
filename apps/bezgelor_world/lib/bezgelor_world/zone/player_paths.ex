@@ -47,6 +47,14 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   player came near or met the contact NPC; there is no proximity system yet.
   A mission's progress is saved once it changes.
 
+  ## A Settler hub's bars
+
+  The Expansion mission's window draws the hub's avenues from ServerPathSettlerHubUpdate and never asks
+  for them. They are the player's own (`BezgelorWorld.Path.Settler.avenues/2`), sent after each of the
+  player's builds. The client sets them to 0 with its episodes on a map entry, and with the old path
+  object on a ServerPathInitialise (the destructor at `0x14056e2c0`), so they follow both, even for an
+  episode that isn't sent again.
+
   ## Rewards (designed where NexusForever has nothing)
 
     * Mission complete: path XP (`Missions.reward_xp/2`).
@@ -58,6 +66,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       and spells (the path abilities, added to the spell book now). Titles
       are published to `BezgelorWorld.Progress` (`{:title_grant, id}`);
       NexusForever's level-up spell 53234 isn't cast.
+    * An item of either that does not fit the bags comes by mail, as a quest's reward outside a
+      turn-in does (`BezgelorWorld.Quest.ItemRewards`): nobody can take it again (GitHub #1185).
+    * The titles of the levels a character already has are asked for at each map entry
+      (`{:titles_due, ids}`); the tracker gives the ones it has no record of.
   """
 
   import Bitwise
@@ -75,18 +87,20 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     ServerPathExplorerPowerMapFailed,
     ServerPathMissionUpdate,
     ServerPathSetCurrentEpisode,
+    ServerPathSettlerHubUpdate,
     ServerPathSoldierTriggerOrdersTextOnUnit,
     ServerPathUnlockResult,
     ServerPathUpdateXp,
     ServerQuestSpellShortcut,
-    ServerSetUnitPathType
+    ServerSetUnitPathType,
+    ServerSpellUpdate
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence}
   alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
-  alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.Path.{Missions, Scientist, Settler, Store}
   alias BezgelorWorld.Storefront.Mode
   alias BezgelorWorld.SupplySatchel
 
@@ -97,6 +111,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   # PathMission.pathMissionTypeEnum: an Explorer's power map (tracking).
   @power_map 18
+  # The Soldier's Assassinate, Demolition, Rescue and SWAT missions, which a beacon starts.
+  @soldier_targets [4, 5, 6, 7]
 
   # GenericError
   @ok 0x00
@@ -156,8 +172,25 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @spec entered(map(), non_neg_integer() | nil) :: {map(), outbound()}
   def entered(info, zone_id) do
     info = ensure_loaded(info)
+    titles_due(info)
     # The map entry's ServerChangeWorld emptied the client's episodes.
     episodes(%{info | path: Map.put(info.path, :sent_episodes, MapSet.new())}, zone_id)
+  end
+
+  # The titles of every path level reached, on all four paths: the faction titles were not given
+  # before 1.2.0 (reports 1415, 1770). A title is had or not, so asking again gives nothing twice.
+  # The items of those levels are not made up for: a sold or destroyed one looks like one never given.
+  defp titles_due(info) do
+    ids =
+      for {path, _entry} <- info.path.entries,
+          level <- 1..level(info, path)//1,
+          reward <- level_rows(info, path, level),
+          reward.characterTitleId > 0,
+          uniq: true,
+          do: reward.characterTitleId
+
+    if ids != [], do: publish(info, {:titles_due, ids})
+    :ok
   end
 
   # The active path's episodes in WorldZone `zone_id` and those it has progress in,
@@ -201,9 +234,41 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     # needs the mission known); a repeated add is harmless.
     {info, removals, additions} = sync_shortcuts(info, :all)
     shortcut_out = removals ++ additions
+    {info, finished} = finish_datacubes(info)
 
-    {info, others ++ current_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: episode_id})] ++ shortcut_out}
+    {info,
+     others ++
+       current_out ++
+       [player(%ServerPathSetCurrentEpisode{episode_id: episode_id})] ++
+       shortcut_out ++ finished ++ hub_avenues(info)}
   end
+
+  # The avenues of every hub the player has built at, for a client that has just set them all to 0.
+  defp hub_avenues(info) do
+    info.path.missions
+    |> Enum.sort()
+    |> Enum.flat_map(fn {id, progress} -> hub_avenues(info, PathData.mission(id), progress) end)
+  end
+
+  defp hub_avenues(%{path: %{active: path}}, %{pathTypeEnum: path} = row, progress) do
+    with true <- row.pathMissionTypeEnum == Settler.hub_type(),
+         %{} = hub <- PathData.row(:settler_hub, row.objectId),
+         {economy, security, quality_of_life} = avenues when avenues != {0, 0, 0} <-
+           Settler.avenues(progress, hub) do
+      [
+        player(%ServerPathSettlerHubUpdate{
+          path_settler_hub_id: hub.id,
+          avenue_economy: economy,
+          avenue_security: security,
+          avenue_quality_of_life: quality_of_life
+        })
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp hub_avenues(_info, _row, _progress), do: []
 
   @doc """
   The player crossed into WorldZone `zone_id` (ClientZoneChange): when that
@@ -228,10 +293,37 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           end
 
         info = info |> put_in([:path, :episode], id) |> put_in([:path, :zone_id], zone_id)
-        {info, failed ++ progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
+        {info, finished} = finish_datacubes(info)
+
+        {info,
+         failed ++
+           progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})] ++ finished}
 
       _ ->
         {put_in(info.path.zone_id, zone_id), []}
+    end
+  end
+
+  # The datacube discoveries of the current episode count what the character has read, on another path too. One with every
+  # datacube found, but open (its need once counted the other faction's datacubes too), is done now, as there is none left
+  # to find.
+  defp finish_datacubes(info) do
+    faction = Map.get(info.character, :faction_id)
+
+    case open_missions(info, [Scientist.datacube_type()]) do
+      [] ->
+        {info, []}
+
+      open ->
+        read = Scientist.read_datacubes(Map.get(info.character, :id))
+
+        Enum.reduce(open, {info, []}, fn {row, progress}, {info, out} ->
+          cubes = Scientist.zone_datacubes(row.objectId, faction)
+          count = Enum.count(cubes, &MapSet.member?(read, &1))
+          step = {:count, count, Missions.needed_for(row, faction)}
+          {info, more} = save_progress(info, row, progress, Missions.advance(progress, row, step))
+          {info, out ++ more}
+        end)
     end
   end
 
@@ -301,6 +393,40 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
+  A spell of the player's took hold of a unit of `creature_id`: a SWAT mission that is counted by its tool adds one when
+  the spell is that tool. The tool itself keeps a unit from counting again: the client's prerequisite of 42385 refuses it
+  at a unit still under it.
+  """
+  @spec tool_landed(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def tool_landed(info, spell4_id, creature_id) do
+    progress_missions(info, fn row, progress ->
+      with {:tool, target} <- Missions.driver(row),
+           true <-
+             Missions.tool_spell(row) == spell4_id and Missions.targets?(target, creature_id) do
+        {:update, Missions.add_one(progress, target)}
+      else
+        _ -> :skip
+      end
+    end)
+  end
+
+  @doc """
+  A spell of the player's went off: a SWAT mission that counts the uses of its tool (`{:use, target}`) adds one when the
+  spell is that tool.
+  """
+  @spec tool_used(map(), non_neg_integer()) :: {map(), outbound()}
+  def tool_used(info, spell4_id) do
+    progress_missions(info, fn row, progress ->
+      with {:use, target} <- Missions.driver(row),
+           true <- Missions.tool_spell(row) == spell4_id do
+        {:update, Missions.add_one(progress, target)}
+      else
+        _ -> :skip
+      end
+    end)
+  end
+
+  @doc """
   The player activated (ClientActivateUnitCast) unit `unit_guid` of creature
   `creature_id`: Demolition / Rescue / ActivateChecklist missions. A checklist
   counts each unit once, in the unit's own bit (`checklist_bit`, its spawn's QuestChecklistIdx)
@@ -362,7 +488,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   @doc """
   Is `creature_id` the target of an open activation mission (Demolition, Rescue,
-  ActivateChecklist) of the player's current episode? The zone keeps such a unit in
+  ActivateChecklist) that counts here (`counting_missions/2`)? The zone keeps such a unit in
   view for the player even when their quests are done with it.
   """
   @spec uses_unit?(map(), non_neg_integer()) :: boolean()
@@ -371,8 +497,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     case info.path.episode do
       id when is_integer(id) and id > 0 ->
-        id
-        |> PathData.episode_missions(Map.get(info.character, :faction_id))
+        info
+        |> counting_missions(id)
         |> Enum.any?(fn row ->
           progress = Map.get(info.path.missions, row.id) || Missions.new(row)
 
@@ -386,16 +512,39 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     end
   end
 
-  # Run `fun` over the current episode's open missions of the active path;
+  # The missions a kill or an activation counts for: those of the current episode `id`, and the Soldier's started ones of
+  # the world's other episodes that the client holds. A target can stand across the border of its mission's zone: the
+  # Munchking (33439) of Celestion's "ASSASSINATION: The Munchking" (1837) is in Whitevale, whose episode is current there.
+  defp counting_missions(info, id) do
+    here = PathData.episode_missions(id, Map.get(info.character, :faction_id))
+    here ++ started_elsewhere(info, PathData.episode(id))
+  end
+
+  defp started_elsewhere(info, %{id: current, worldId: world}) do
+    for {mission_id, %{completed: false} = progress} <- info.path.missions,
+        Missions.started?(progress),
+        %{pathMissionTypeEnum: type, pathEpisodeId: episode} = row when type in @soldier_targets <-
+          [
+            PathData.mission(mission_id)
+          ],
+        row.pathTypeEnum == info.path.active and episode != current and
+          episode_sent?(info, episode),
+        match?(%{worldId: ^world}, PathData.episode(episode)),
+        do: row
+  end
+
+  defp started_elsewhere(_info, nil), do: []
+
+  # Run `fun` over the open missions a kill or an activation counts for (`counting_missions/2`);
   # apply the updates it returns.
   defp progress_missions(info, fun) do
     info = ensure_loaded(info)
 
     case info.path.episode do
       id when is_integer(id) and id > 0 ->
-        rows = PathData.episode_missions(id, Map.get(info.character, :faction_id))
-
-        Enum.reduce(rows, {info, []}, fn row, {info, out} ->
+        info
+        |> counting_missions(id)
+        |> Enum.reduce({info, []}, fn row, {info, out} ->
           progress = Map.get(info.path.missions, row.id) || Missions.new(row)
 
           # A Soldier mission with a beacon counts nothing until the beacon started it.
@@ -440,16 +589,19 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   faction whose type is in `types` (PathMission rows), with their progress.
   """
   @spec open_missions(map(), [non_neg_integer()]) :: [{map(), Missions.progress()}]
-  def open_missions(info, types) do
+  def open_missions(info, types),
+    do: for({_row, %{completed: false}} = mission <- missions(info, types), do: mission)
+
+  @doc "As `open_missions/2`, with the completed ones: a Settler project takes parts past the player's own mission."
+  @spec missions(map(), [non_neg_integer()]) :: [{map(), Missions.progress()}]
+  def missions(info, types) do
     info = ensure_loaded(info)
 
     case info.path.episode do
       id when is_integer(id) and id > 0 ->
         for row <- PathData.episode_missions(id, Map.get(info.character, :faction_id)),
             row.pathMissionTypeEnum in types,
-            progress = Map.get(info.path.missions, row.id) || Missions.new(row),
-            not progress.completed,
-            do: {row, progress}
+            do: {row, Map.get(info.path.missions, row.id) || Missions.new(row)}
 
       _ ->
         []
@@ -608,7 +760,14 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     with %{} = row <- PathData.mission(mission_id),
          progress = Map.get(info.path.missions, mission_id) || Missions.new(row),
          false <- progress.completed do
-      {info, out} = save_progress(info, row, progress, Missions.complete(progress, row))
+      {info, out} =
+        save_progress(
+          info,
+          row,
+          progress,
+          Missions.complete(progress, row, Map.get(info.character, :faction_id))
+        )
+
       episode_id = row.pathEpisodeId
 
       if episode_id == info.path.episode or episode_sent?(info, episode_id) do
@@ -630,7 +789,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     update = player(struct(ServerPathMissionUpdate, wire(new)))
     {info, removals, additions} = sync_shortcuts(info, :changes)
-    update = removals ++ [update | additions]
+    update = removals ++ [update | additions] ++ hub_avenues(info, row, new)
 
     if new.completed and not old.completed do
       Logger.info("[Path] Character #{character_id(info)} completed path mission #{row.id}")
@@ -733,7 +892,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       out =
         for reward <- PathData.episode_rewards(episode_id),
             reward.item2Id > 0,
-            packet <- give_item(info, reward.item2Id, max(reward.count, 1)),
+            packet <-
+              give_item(
+                info,
+                reward.item2Id,
+                max(reward.count, 1),
+                {:mail, %{episode_id: episode_id}}
+              ),
             do: player(packet)
 
       {info, out}
@@ -782,10 +947,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     {info, out, spells} =
       Enum.reduce(levels, {info, [], []}, fn level, {info, out, spells} ->
-        rewards = for r <- PathData.level_rewards(path, level), reward_met?(info, r.prerequisiteId), do: r
+        rewards = level_rows(info, path, level)
 
         items =
-          for r <- rewards, r.item2Id > 0, packet <- give_item(info, r.item2Id, 1), do: player(packet)
+          for r <- rewards,
+              r.item2Id > 0,
+              packet <- give_item(info, r.item2Id, 1, {:mail, %{level: level}}),
+              do: player(packet)
 
         new_spells = for r <- rewards, r.spell4Id > 0, do: r.spell4Id
 
@@ -800,6 +968,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     {info, ability_out} = add_abilities(info, spells)
     {info, out ++ ability_out}
   end
+
+  # The PathReward rows of a path level that are this player's.
+  defp level_rows(info, path, level),
+    do: for(r <- PathData.level_rewards(path, level), reward_met?(info, r.prerequisiteId), do: r)
 
   # NexusForever GrantLevelUpReward: a row with a prerequisite is granted when the player meets it.
   # The level rows' prerequisites are the player's faction (BaseFaction 250).
@@ -826,11 +998,33 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     if new == [] or not is_integer(character_id(info)) do
       {info, []}
     else
-      {slots, added, packets} = AbilityPackets.grant_abilities(info.character, known, new)
+      {slots, _added, packets} = AbilityPackets.grant_abilities(info.character, known, new)
       info = if Map.has_key?(info, :spells), do: put_in(info.spells.abilities, slots), else: info
-      {info, if(added == [], do: [], else: [{:ability_slots, slots, packets}])}
+      packets = packets ++ tier_updates(info, new)
+      {info, if(packets == [], do: [], else: [{:ability_slots, slots, packets}])}
     end
   end
+
+  # A path ability granted again at a higher tier (`PathData.ability_tiers/2`): its book entry's new
+  # tier. A new ability at tier 1 has it from its grant.
+  defp tier_updates(info, bases) do
+    tiers = ability_tiers(info)
+
+    for base <- bases, tier = Map.get(tiers, base, 1), tier > 1 do
+      AbilityPackets.encode(%ServerSpellUpdate{
+        spell4_base_id: base,
+        tier_index: tier,
+        activated: true
+      })
+    end
+  end
+
+  @doc "The tier of each ability of the player's active path, by Spell4Base id."
+  @spec ability_tiers(map()) :: %{non_neg_integer() => pos_integer()}
+  def ability_tiers(%{path: %{active: path, entries: _}} = info),
+    do: PathData.ability_tiers(path, level(info, path))
+
+  def ability_tiers(_info), do: %{}
 
   defp spell_bases(spell4_ids) do
     spell4_ids
@@ -870,10 +1064,15 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   defp path_only(lost, character, amps),
     do: lost -- AbilityPackets.class_abilities(character, amps)
 
-  defp path_book_packet(%{character: character, spec: spec}, slots, true),
+  defp path_book_packet(%{character: character, spec: spec} = info, slots, true),
     do: [
       AbilityPackets.encode(
-        AbilityPackets.book_packet(character, AbilityPackets.present(slots), spec)
+        AbilityPackets.book_packet(
+          character,
+          AbilityPackets.present(slots),
+          spec,
+          ability_tiers(info)
+        )
       )
     ]
 
@@ -1244,7 +1443,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           done =
             case Missions.style(row) do
               :bits -> "#{Missions.popcount(progress.objective_flags)}/#{Missions.needed_for(row)}"
-              :count -> "#{progress.objective_flags}/#{Missions.needed_for(row)}"
+              :count -> "#{progress.objective_flags}/#{Missions.needed_for(row, Map.get(info.character, :faction_id))}"
               :flag -> "open"
             end
 
@@ -1377,7 +1576,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       give_item(info, item_id, count)
   end
 
-  defp give_item(info, item_id, count) do
+  # `on_full`: what becomes of an item the bags have no room for. `:refuse` tells the player so and
+  # gives nothing; `{:mail, for}` is for a reward, which is given once and must not be lost (`for`: the
+  # `level` or the `episode_id` it belongs to, for the record).
+  defp give_item(info, item_id, count, on_full \\ :refuse) do
     case character_id(info) do
       nil ->
         []
@@ -1389,16 +1591,70 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
              {:ok, packets} <- Inventory.commit(model) do
           packets
         else
-          {:error, :item_inventory_full} -> [%ServerItemError{error_code: :item_inventory_full}]
+          {:error, :item_inventory_full} ->
+            bags_full(info, item_id, count, on_full)
+
           {:error, reason} ->
-            Logger.warning("[Path] Reward item #{item_id} failed: #{inspect(reason)}")
+            Logger.warning(
+              "[Path] #{about(info, item_id, count, on_full)} failed: #{inspect(reason)}"
+            )
+
             []
         end
     end
   rescue
     error ->
-      Logger.warning("[Path] Reward item #{item_id} failed: #{Exception.message(error)}")
+      Logger.warning(
+        "[Path] #{about(info, item_id, count, on_full)} failed: #{Exception.message(error)}"
+      )
+
       []
+  end
+
+  # Whose item it is and what for, so that one that was not given can be sent afterwards.
+  defp about(info, item_id, count, on_full) do
+    reward = if match?({:mail, _}, on_full), do: ", #{inspect(elem(on_full, 1))}", else: ""
+    "Reward item #{item_id} x#{count} of character #{character_id(info)} (path #{info.path.active}#{reward})"
+  end
+
+  defp bags_full(info, item_id, count, {:mail, reward} = on_full) do
+    about = about(info, item_id, count, on_full)
+
+    case mail_reward(character_id(info), item_id, count) do
+      {:ok, _mail} ->
+        Logger.info("[Path] #{about} went by mail: the bags were full")
+
+        emit(
+          info,
+          :path_reward_mailed,
+          Map.merge(reward, %{path: info.path.active, item_id: item_id, count: count})
+        )
+
+        []
+
+      {:error, reason} ->
+        Logger.warning(
+          "[Path] #{about} was not given: the bags were full and the mail failed: #{inspect(reason)}"
+        )
+
+        bags_full(info, item_id, count, :refuse)
+    end
+  end
+
+  defp bags_full(_info, _item_id, _count, :refuse),
+    do: [%ServerItemError{error_code: :item_inventory_full}]
+
+  # (a database that doesn't answer raises before the mail's own transaction)
+  defp mail_reward(character_id, item_id, count) do
+    BezgelorWorld.Mail.send_system(character_id,
+      sender: {:name, "Path Rewards"},
+      subject: "Your path reward",
+      message: "Your bags were full, so your reward was sent to you by mail.",
+      items: [{item_id, count}],
+      source: "path_overflow"
+    )
+  rescue
+    error -> {:error, Exception.message(error)}
   end
 
   defp ensure_loaded(%{path: %{active: _}} = info), do: info
@@ -1432,13 +1688,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     end
   end
 
-  # Mission progress as the path packets take it.
+  # Mission progress as the path packets take it (the state flags above 32 bits are ours: `Missions`).
   defp wire(progress) do
     %{
       path_mission_id: progress.mission_id,
       completed: progress.completed,
       objective_completion_flags: progress.objective_flags,
-      state_flags: progress.state_flags
+      state_flags: band(progress.state_flags, 0xFFFF_FFFF)
     }
   end
 

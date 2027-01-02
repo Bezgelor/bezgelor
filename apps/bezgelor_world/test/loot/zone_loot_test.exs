@@ -11,9 +11,11 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   import BezgelorWorld.MailFixtures, only: [player: 2, give: 4]
 
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorData.RandomStats
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorProtocol.{ClientOracle, PacketReader}
-  alias BezgelorWorld.CreatureManager
+  alias BezgelorProtocol.Packets.World.NetworkItem
+  alias BezgelorWorld.{CreatureManager, RandomStatTable}
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{DropLog, Settings}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -257,6 +259,61 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     {:ok, count, r} = PacketReader.read_bits(r, 32)
     {rolls, _r} = Enum.map_reduce(List.duplicate(nil, count), r, fn _, r -> roll.(r) end)
     {winner, rolls}
+  end
+
+  # The RandomCircuitData of an entry of ServerLootNotify, by its LootUnitId, or nil.
+  defp decode_notify(data, unit) do
+    {:ok, _owner, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+    {:ok, _parent, r} = PacketReader.read_bits(r, 32)
+    {:ok, _explosion, r} = PacketReader.read_bits(r, 1)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+
+    {found, _r} =
+      Enum.reduce(List.duplicate(nil, count), {nil, r}, fn _, {found, r} ->
+        {id, stats, r} = decode_loot_item(r)
+        {if(id == unit, do: stats, else: found), r}
+      end)
+
+    found
+  end
+
+  # LootItem: LootUnitId, Type, ItemId, Amount 32 each, four flags, RollTime 32, RandomCircuitData 64,
+  # RandomGlyphData, ItemQuality2Id, MasterListCount 32 each, then the Identities (14 and 64).
+  defp decode_loot_item(r) do
+    {:ok, id, r} = PacketReader.read_bits(r, 32)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, _, r} = PacketReader.read_bits(r, 4)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, stats, r} = PacketReader.read_bits(r, 64)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, _, r} = PacketReader.read_bits(r, 32)
+    {:ok, masters, r} = PacketReader.read_bits(r, 32)
+
+    r =
+      Enum.reduce(List.duplicate(nil, masters), r, fn _, r ->
+        {:ok, _, r} = PacketReader.read_bits(r, 14)
+        {:ok, _, r} = PacketReader.read_bits(r, 64)
+        r
+      end)
+
+    {id, stats, r}
+  end
+
+  # What a loot window that has `unit` in it shows of its stats.
+  defp shown_stats(tag, unit),
+    do: decode_notify(packet(tag, :server_loot_notify), unit) || shown_stats(tag, unit)
+
+  # Kill until a green with random stats has dropped (most of its level have them).
+  defp kill_for_random_gear(ctx, by) do
+    Enum.find_value(1..40, fn _ ->
+      kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), by)
+
+      Enum.find(drops(ctx.pid), fn d ->
+        d.drop.source == :gear and RandomStats.slots(d.drop.item_id) != []
+      end)
+    end) || flunk("no gear with random stats in 40 kills")
   end
 
   # -- tests --------------------------------------------------------------------
@@ -568,7 +625,7 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     end
   end
 
-  test "a new group's defaults: the grey item is free for all, the green is rolled; a rule change applies to the next kill (bez-uooz)",
+  test "a new group's defaults: the grey item goes in turn, the green is rolled; a rule change applies to the next kill (bez-uooz, #1167)",
        ctx do
     p1 = player("Fresh", level: 10)
     p2 = player("Party", level: 10)
@@ -580,7 +637,11 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     ds = drops(ctx.pid)
     [junk] = Enum.filter(ds, &(&1.drop.source == :junk))
     [green] = Enum.filter(ds, &(&1.drop.source == :gear))
-    assert junk.state == :open and junk.can_loot == MapSet.new([a.guid, b.guid])
+    assert junk.state == :open and junk.rule == :round_robin
+
+    assert MapSet.size(junk.can_loot) == 1 and
+             MapSet.subset?(junk.can_loot, MapSet.new([a.guid, b.guid]))
+
     assert green.state == :rolling
 
     # The leader now rolls everything: the next kill's grey item is rolled too.
@@ -768,7 +829,9 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     [%{id: id}] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear))
 
     :sys.replace_state(ctx.pid, fn state ->
-      drops = Map.update!(state.loot.drops, id, &%{&1 | drop: Map.merge(&1.drop, %{item_id: 81_821, count: count})})
+      # (a material has no number for random stats, as the gear it takes the place of may have)
+      iron = &(&1 |> Map.delete(:random_seed) |> Map.merge(%{item_id: 81_821, count: count}))
+      drops = Map.update!(state.loot.drops, id, &%{&1 | drop: iron.(&1.drop)})
       %{state | loot: %{state.loot | drops: drops}}
     end)
 
@@ -811,11 +874,44 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert gear.id in Enum.map(drops(ctx.pid), & &1.id)
     refute_packet(:a, :server_loot_grant)
 
+    # (Asked again at once: the zone waits some seconds after a read that failed, `Zone.Stored`.)
+    Application.put_env(:bezgelor_world, :database_retry_ms, 0)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :database_retry_ms) end)
     AwayDatabase.set(ctx.pid, BezgelorDb.Repo)
     Instance.loot(ctx.zone, a.guid, {:loot_item, gear.id})
     packet(:a, :server_loot_grant)
     refute gear.id in Enum.map(drops(ctx.pid), & &1.id)
     assert Enum.count(bag(a.cid), &(&1.item_id == gear.drop.item_id)) == 1
+  end
+
+  test "pinatas off while the database is away: a drop waits on the ground for the member whose turn it was", ctx do
+    alias BezgelorWorld.AwayDatabase
+
+    a = join(ctx.zone, player("Turnone", level: 10), :a)
+    b = join(ctx.zone, player("Turntwo", level: 10), :b)
+    group_up(a, b, nil)
+    {:ok, false} = Settings.set_pinatas(false)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    away = AwayDatabase.options()
+    start_supervised!({BezgelorDb.Repo, away})
+    AwayDatabase.set(ctx.pid, away[:name])
+    kill(ctx.world_id, creature, a)
+
+    Application.put_env(:bezgelor_world, :database_retry_ms, 0)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :database_retry_ms) end)
+    AwayDatabase.set(ctx.pid, BezgelorDb.Repo)
+    assert [_ | _] = waiting = Enum.filter(drops(ctx.pid), &(&1.drop.kind == :item))
+
+    for %{id: id, drop: %{item_id: item_id}, can_loot: can_loot} <- waiting do
+      assert [guid] = MapSet.to_list(can_loot)
+      {theirs, other} = if guid == a.guid, do: {a, b}, else: {b, a}
+      Instance.loot(ctx.zone, other.guid, {:loot_item, id})
+      assert id in Enum.map(drops(ctx.pid), & &1.id)
+      Instance.loot(ctx.zone, theirs.guid, {:loot_item, id})
+      refute id in Enum.map(drops(ctx.pid), & &1.id)
+      :ok = BezgelorDb.WriteBehind.flush(theirs.cid)
+      assert Enum.any?(bag(theirs.cid), &(&1.item_id == item_id))
+    end
   end
 
   test "a vacuum with full bags mails the item and counts the quest's pieces from all bags at once", ctx do
@@ -850,6 +946,107 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.any?(BezgelorDb.Mail.list_all(cid), fn m ->
              Enum.any?(m.attachments, &(&1.item_id == gear.drop.item_id))
            end)
+  end
+
+  describe "gear with random stats" do
+    setup do
+      RandomStatTable.put()
+    end
+
+    test "the loot window shows the stats it has in the bags", ctx do
+      p = player("Lucky", level: 10)
+      a = join(ctx.zone, p, :a)
+      flush(:a)
+      gear = kill_for_random_gear(ctx, a)
+      shown = shown_stats(:a, gear.id)
+      assert shown != 0
+
+      Instance.loot(ctx.zone, a.guid, {:loot_item, gear.id})
+      packet(:a, :server_loot_grant)
+      :ok = BezgelorDb.WriteBehind.flush(p.character.id)
+      assert [row] = Enum.filter(bag(p.character.id), &(&1.item_id == gear.drop.item_id))
+      assert row.random_seed == gear.drop.random_seed
+
+      # (the bags' message has the item's rune slots marked in the top byte too)
+      seven = &Bitwise.band(&1, 0x00FF_FFFF_FFFF_FFFF)
+      assert seven.(NetworkItem.from_db(row).random_circuit_data) == seven.(shown)
+    end
+
+    test "with full bags the mail has the same item", ctx do
+      p = player("Packrat", level: 10)
+      for _ <- 1..16, do: give(p, 1, 1, 1)
+      a = join(ctx.zone, p, :a)
+      gear = kill_for_random_gear(ctx, a)
+      Instance.loot(ctx.zone, a.guid, {:loot_item, gear.id})
+      packet(:a, :server_loot_grant)
+
+      assert [attachment] =
+               p.character.id
+               |> BezgelorDb.Mail.list_all()
+               |> Enum.flat_map(& &1.attachments)
+               |> Enum.filter(&(&1.item_id == gear.drop.item_id))
+
+      assert attachment.random_seed == gear.drop.random_seed
+    end
+
+    # The roll of one who leaves stands and brings the item by mail.
+    test "what a roll gives is what was rolled for, also when a player who rolled has left",
+         ctx do
+      p1 = player("Rollgone", level: 10)
+      p2 = player("Rollstays", level: 10)
+      a = join(ctx.zone, p1, :a)
+      b = join(ctx.zone, p2, :b)
+      group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+      gear = kill_for_random_gear(ctx, a)
+
+      Instance.loot(ctx.zone, a.guid, {:roll, gear.id, :need})
+      {:ok, _} = Instance.leave(ctx.zone, a.guid)
+      Instance.loot(ctx.zone, b.guid, {:roll, gear.id, :greed})
+      packet(:b, :server_loot_winner)
+      packet(:b, :server_loot_grant)
+
+      given =
+        for p <- [p1, p2], cid = p.character.id, :ok = BezgelorDb.WriteBehind.flush(cid) do
+          mailed = cid |> BezgelorDb.Mail.list_all() |> Enum.flat_map(& &1.attachments)
+          Enum.filter(bag(cid) ++ mailed, &(&1.item_id == gear.drop.item_id))
+        end
+
+      assert [item] = List.flatten(given)
+      assert item.random_seed == gear.drop.random_seed
+    end
+
+    test "the winner has left and the database is away: the drop stays, and the zone runs on", ctx do
+      alias BezgelorWorld.AwayDatabase
+
+      p1 = player("Rollaway", level: 10)
+      p2 = player("Rollhere", level: 10)
+      a = join(ctx.zone, p1, :a)
+      b = join(ctx.zone, p2, :b)
+      group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+      gear = kill_for_random_gear(ctx, a)
+      Instance.loot(ctx.zone, a.guid, {:roll, gear.id, :greed})
+      {:ok, _} = Instance.leave(ctx.zone, a.guid)
+      away = AwayDatabase.options()
+      start_supervised!({BezgelorDb.Repo, away})
+
+      AwayDatabase.set(ctx.pid, away[:name])
+      Instance.loot(ctx.zone, b.guid, {:roll, gear.id, :pass})
+      assert gear.id in Enum.map(drops(ctx.pid), & &1.id)
+      assert Process.alive?(ctx.pid)
+      AwayDatabase.set(ctx.pid, BezgelorDb.Repo)
+    end
+
+    test "both members who may roll for it see the same stats", ctx do
+      p1 = player("Rollone", level: 10)
+      p2 = player("Rolltwo", level: 10)
+      a = join(ctx.zone, p1, :a)
+      b = join(ctx.zone, p2, :b)
+      group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+      gear = kill_for_random_gear(ctx, a)
+      shown = shown_stats(:a, gear.id)
+      assert shown != 0
+      assert shown_stats(:b, gear.id) == shown
+    end
   end
 
   test "logging out mid-roll counts as a pass; time up decides the roll", ctx do

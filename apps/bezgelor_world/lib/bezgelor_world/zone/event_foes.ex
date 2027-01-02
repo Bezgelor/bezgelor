@@ -44,8 +44,8 @@ defmodule BezgelorWorld.Zone.EventFoes do
     wanted = Map.get(PublicEvent.wanted_kills(event), objective_id, [])
 
     foes =
-      for c <- Creatures.list(state.zone_creatures),
-          c.entity.creature_id in wanted and turns?(c),
+      for {_guid, c} <- Creatures.units_among(state.zone_creatures, wanted),
+          turns?(c),
           do: c
 
     turn(state, foes, event)

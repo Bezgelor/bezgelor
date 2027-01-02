@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Tradeskills.Modifiers do
   | 3 | circuit: charge range + 1 step per point | sum | reference (client) |
   | 4 | summon a personal station | - | not applied (spell driven) |
   | 5 | XP from a successful craft x value (output type in secondary, 0 = any) | product | reference (tooltip) |
-  | 6 | material of type `material_type_id` costs `value` less per craft (output type in secondary) | sum | reference (tooltip); never below 1 (guess) |
+  | 6 | material of type `material_type_id` costs `value` less per craft (output type in secondary) | sum | reference (tooltip, client); a material saved whole is not needed |
   | 8 | circuit: failure chance reduced by value/100 | sum | reference (client) |
   | 9 | circuit: charge precision, one step finer per point | sum | reference (client) |
   | 10 | output count x value (output type in secondary) | product | reference (tooltip); rounded to nearest (guess) |
@@ -149,17 +149,20 @@ defmodule BezgelorWorld.Tradeskills.Modifiers do
 
   @doc """
   The materials of one craft after the type 6 reductions: each `{item_id, n}`
-  loses the sum of the matching reductions, never going below 1 (designed:
-  a craft always uses something of what it is made from).
+  loses the sum of the matching reductions, and one whose reduction reaches its
+  count is not needed at all (the client's CraftItem, 0x1405a1970, skips it).
   `material_type` maps an item id to its Item2Type id.
   """
   @spec reduce_materials([{non_neg_integer(), pos_integer()}], [entry()], non_neg_integer(), non_neg_integer(), (non_neg_integer() -> non_neg_integer())) ::
           [{non_neg_integer(), pos_integer()}]
   def reduce_materials(materials, entries, tradeskill_id, item_type_id, material_type) do
-    Enum.map(materials, fn {item, n} ->
-      cut = entries |> sum(6, tradeskill_id, item_type: item_type_id, material_type: material_type.(item)) |> trunc()
-      {item, max(n - cut, 1)}
-    end)
+    for {item, n} <- materials,
+        cut =
+          entries
+          |> sum(6, tradeskill_id, item_type: item_type_id, material_type: material_type.(item))
+          |> trunc(),
+        cut < n,
+        do: {item, n - cut}
   end
 
   @doc """

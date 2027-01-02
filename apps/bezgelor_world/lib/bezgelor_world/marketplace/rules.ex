@@ -15,8 +15,11 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   import Bitwise, only: [band: 2]
 
-  alias BezgelorData.Store
+  alias BezgelorCore.ItemClass
+  alias BezgelorData.{ScaledItems, Store}
+  alias BezgelorDb.ItemNumber
   alias BezgelorDb.Marketplace.Settings
+  alias BezgelorDb.Schema.MarketAuction
   alias BezgelorWorld.Account.Rewards
   alias BezgelorWorld.ItemProperties
 
@@ -228,8 +231,8 @@ defmodule BezgelorWorld.Marketplace.Rules do
   can decide (quality, level, buyout) and, for the rest (property range, rune
   slots, equippable by) and for the property sort, functions over the auction.
 
-  A property filter or sort uses the item's base properties
-  (`BezgelorWorld.ItemProperties`); a rune slot filter matches nothing but a
+  A property filter or sort uses the properties of the listed item, with its level, its crafted
+  and its random stats (`BezgelorWorld.ItemProperties`); a rune slot filter matches nothing but a
   minimum of 0 (counting the slots of the listed item is not built).
   """
   @spec search_opts(map()) :: keyword()
@@ -261,7 +264,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
     base =
       if request.sort == :property,
-        do: Keyword.put(base, :sort_key, fn auction -> property_value(auction.item_id, request.sort_property) end),
+        do: Keyword.put(base, :sort_key, fn auction -> property_value(auction, request.sort_property) end),
         else: base
 
     base ++ db
@@ -269,28 +272,39 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   defp post_filters(filters) do
     Enum.flat_map(filters, fn
-      {:property_min, property, value} -> [fn a -> property_value(a.item_id, property) >= value end]
-      {:property_max, property, value} -> [fn a -> property_value(a.item_id, property) <= value end]
+      {:property_min, property, value} -> [fn a -> property_value(a, property) >= value end]
+      {:property_max, property, value} -> [fn a -> property_value(a, property) <= value end]
       {:rune_slot, _kind, min} when min > 0 -> [fn _ -> false end]
       {:equippable_by, race, class, faction, level} -> [fn a -> equippable_by?(a.item_id, race, class, faction, level) end]
       _ -> []
     end)
   end
 
-  defp property_value(item_id, property), do: Map.get(ItemProperties.properties(item_id), property, 0.0)
+  # Of the item that is listed. (Its runes are left out, as before.)
+  defp property_value(auction, property) do
+    %{item_id: item_id, circuit: circuit} = item = MarketAuction.attachment(auction)
+
+    item_id
+    |> ItemProperties.properties(circuit, nil, ScaledItems.saved(item), ItemNumber.of(item))
+    |> Map.get(property, 0.0)
+  end
 
   @doc "Could a character of this race, class and faction at this level equip the item? 0 means any."
   @spec equippable_by?(non_neg_integer(), integer(), integer(), integer(), integer()) :: boolean()
   def equippable_by?(item_id, race, class, faction, level) do
     case Store.get(:items, item_id) do
       {:ok, item} ->
-        requirement_met?(Map.get(item, :class_required, 0), class) and requirement_met?(Map.get(item, :race_required, 0), race) and
+        class_met?(class, Map.get(item, :class_required, 0)) and requirement_met?(Map.get(item, :race_required, 0), race) and
           requirement_met?(Map.get(item, :faction_required, 0), faction) and Map.get(item, :required_level, 0) <= level
 
       :error ->
         false
     end
   end
+
+  # The item's class requirement is a mask (BezgelorCore.ItemClass); a filter value of 0 is no class filter.
+  defp class_met?(0, _mask), do: true
+  defp class_met?(class, mask), do: ItemClass.allows?(mask, class)
 
   # A requirement of 0 is none; a filter value of 0 is none too.
   defp requirement_met?(0, _), do: true

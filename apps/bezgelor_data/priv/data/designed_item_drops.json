@@ -1,5 +1,5 @@
 {
- "_comment": "Items a kill drops that no table names: a creature an archived Jabbithole NPC page saw dropping the item. Each entry is a designed value (docs/design/designed-values.md, \"Creature item drops\"): `chance` is the page's recorded share of drops (not a per-kill rate), used as the chance per kill; the item drops only while the player holds none. `basis` names the page and its snapshot.",
+ "_comment": "Items a kill drops that no table names. Each entry is a designed value (docs/design/designed-values.md, \"Creature item drops\"), and the item drops only while the player holds none. The Humanoid Skull (6200): the creatures an archived Jabbithole NPC page saw dropping it; `chance` is the page's recorded share of drops (not a per-kill rate), used as the chance per kill, and `basis` names the page and its snapshot. The Animal Skull (6167): the animals of Deradune by their Creature2 family, a guess.",
  "drops": [
   {
    "item_id": 6200,
@@ -56,6 +56,293 @@
    "chance": 0.5,
    "provenance": "reference",
    "basis": "Jabbithole NPC page ullana-shadeleaf-15 (snapshot 2022-05-22T19:37:53Z) lists item 6200 (Humanoid Skull, a quest item) with a 50.0% drop chance"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9570,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Gnarlfoot Climber: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9573,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Gnarlfoot Slasher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9578,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Zomclaw Buzzard: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9579,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Zomclaw Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9591,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Slasher: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9592,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Pouncer: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9593,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Prowler: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9596,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Stalker: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9603,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Ungala Shocker: an animal of Deradune (Creature2 family 187); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9606,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coastal Tusker: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9608,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coastal Hookjaw: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9609,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coastal Hunter: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9610,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Stonetusk Charger: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9613,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swifthart Elder: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9614,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swifthart Calf: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9615,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swifthart Stag: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9616,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coarsehair Bellower: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9619,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coarsehair Wanderer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9620,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coarsehair Bull: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9751,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Kivuli: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 9752,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Kifo: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 10106,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Ook: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 10356,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Mursu: an animal of Deradune (Creature2 family 188); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 23319,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Gnarlfoot Screecher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 23416,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swifthart Grazer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 23469,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Zomclaw Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 24147,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swiftwood Elder: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 24148,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swiftwood Calf: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 24149,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swiftwood Stag: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 24150,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Swiftwood Grazer: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 29441,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Coarsehair Buck: an animal of Deradune (Creature2 family 190); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 50859,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Wrath of Niwha: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 51811,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Feralplain Climber: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 51812,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Feralplain Slasher: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 51813,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Feralplain Scavenger: an animal of Deradune (Creature2 family 184); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61478,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Fierce Ungala Shocker: an animal of Deradune (Creature2 family 187); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61480,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Pride Guard: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61494,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Gnarlfoot Brute: an animal of Deradune (Creature2 family 183); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61503,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Whitepaw Predator: an animal of Deradune (Creature2 family 185); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61580,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Stonetusk Earthshaker: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
+  },
+  {
+   "item_id": 6167,
+   "creature_id": 61581,
+   "chance": 0.43,
+   "provenance": "guess",
+   "basis": "Stonetusk Veteran: an animal of Deradune (Creature2 family 189); that it drops the Animal Skull and the chance are guesses (the humanoids' median share)"
   }
  ]
 }

@@ -282,11 +282,19 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
   end
 
   defp unsampled(client) do
-    %{client | sample: nil, oracle_skip: []}
-    |> TestClient.record_failures()
+    %{client | sample: nil, oracle_skip: [], oracle?: false}
     |> TestClient.timestamps()
     |> TestClient.clear()
   end
+
+  defp rejected({opcode, payload}) when is_atom(opcode) do
+    case ClientOracle.accepts?(opcode, payload) do
+      :ok -> nil
+      why -> why
+    end
+  end
+
+  defp rejected({opcode, _payload}), do: {:error, "unknown opcode #{inspect(opcode)}"}
 
   test "five clients matched into Stormtalon's Lair: every message from the kill to twelve seconds after it is read whole, and nobody is dropped",
        ctx do
@@ -476,7 +484,9 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
       for {c, n} <- Enum.with_index(rest, 2),
           do: if(n == @outside, do: c, else: move(c, {x + 5.0, y, z}))
 
-    # -- the kill: from here every message is checked, for every client. What each client has not
+    # -- the kill: from here every message is checked, for every client, but only after the twelve
+    # seconds: the oracle answers one at a time, and a client waiting for it leaves the rest of its
+    # messages unread when the time is up, the event's end among them. What each client has not
     # read yet (the fight so far) is read first, so the kill's messages are the ones after it.
     all =
       [leader | rest]
@@ -503,8 +513,7 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
     sequences =
       for {c, p} <- Enum.zip(all, players), into: %{} do
         {c, arrivals} = TestClient.take_arrivals(c)
-        {_c, failures} = TestClient.take_failures(c)
-        {p.character.id, %{inbox: c.inbox, arrivals: arrivals, failures: failures}}
+        {p.character.id, %{inbox: c.inbox, arrivals: arrivals}}
       end
 
     # The event ended in success, silver for all five.
@@ -513,13 +522,9 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
     assert Enum.all?(Map.values(medals), &(&1 == 2)), "each one's medal: #{inspect(medals)}"
 
     for p <- players do
-      %{inbox: inbox, failures: failures} = sequences[p.character.id]
+      %{inbox: inbox} = sequences[p.character.id]
       name = p.character.name
       opcodes = Enum.map(inbox, &elem(&1, 0))
-
-      # Read whole by the client's own parser, every one.
-      assert failures == [],
-             "#{name}: the client rejects #{inspect(Enum.map(failures, fn {op, bin, why} -> {op, byte_size(bin), why} end))}"
 
       # The kill's messages: the event's end at tier 2, MatchFinished.
       assert [end_payload] = for({:server_public_event_end, b} <- inbox, do: b),
@@ -555,6 +560,22 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
                BezgelorWorld.WorldManager.get_session_by_character(p.character.id)
 
       assert Process.alive?(pid), "#{p.character.name}'s connection closed"
+    end
+
+    # Every one of the kill's messages is read whole by the client's own parser. Asked here, after
+    # everything that looks at a clock; identical bytes are asked once.
+    verdicts =
+      for packet <- all |> Enum.flat_map(& &1.inbox) |> Enum.uniq(), into: %{} do
+        {packet, rejected(packet)}
+      end
+
+    for {c, p} <- Enum.zip(all, players) do
+      failures =
+        for {op, bin} = packet <- Enum.uniq(c.inbox),
+            why = verdicts[packet],
+            do: {op, byte_size(bin), why}
+
+      assert failures == [], "#{p.character.name}: the client rejects #{inspect(failures)}"
     end
 
     # The zone already paid this period's bonus at the kill (or had none to pay): a second

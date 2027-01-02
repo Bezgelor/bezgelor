@@ -62,6 +62,78 @@
    "basis": "designed: the capture hangs the datacube 20.8 m above flat ground (client terrain -793.09 under it, level within 1 m for 12 m round) over a Water Geyser (31598, 'C1691 - Water Geyser', an object with no spline and no activate spell) that presumably carried the player up in retail; the server has no such launch, so no player could reach it (player report 2081). Set on the ground 3 m east of the geyser at the terrain's height there. A guess at a reachable place, not retail evidence; take it out if the geyser launch is ever implemented."
   },
   {
+   "world_id": 22,
+   "creature_id": 23789,
+   "from": [
+    -2544.011,
+    -770.5861,
+    -3440.064
+   ],
+   "label": "Building effect - Lightreach Mission, Ellevar (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. Builder Lana, a Settler builder, stands 22 m away: read as a Settler building. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 23789,
+   "from": [
+    -1616.313,
+    -732.3633,
+    -3792.208
+   ],
+   "label": "Building effect - Eastern Ellevar (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. It stands on the marker of De-Probing Time (WorldLocation2 40661): perhaps the quest's building. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23789,
+   "from": [
+    4207.949,
+    -1044.97,
+    -4047.984
+   ],
+   "label": "Building effect - Gallow Fields, Algoroc (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. Builder Arkoz, a Settler builder, stands 28 m away: read as a Settler building. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23789,
+   "from": [
+    2477.539,
+    -931.0091,
+    -2576.381
+   ],
+   "label": "Building effect - Sylvan Hills, Celestion (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. Builder Versak, a Settler builder, stands 23 m away: read as a Settler building. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 23789,
+   "from": [
+    2847.848,
+    -962.3421,
+    -5982.952
+   ],
+   "label": "Building effect - Blighthaven (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. It stands in open ground; what was built there is not known. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 23789,
+   "from": [
+    4080.844,
+    -997.6384,
+    -4815.031
+   ],
+   "label": "Building effect - Sonic Plaza, the Defile (retired: it never ends)",
+   "basis": "designed: Creature2 23789 (model PRP_BuildAnim_Generic_1x1) is the effect of a building going up, 30 m wide. The capture took it while it played; as a spawn it never ends. No quest objective, target group, public event, path mission, challenge or summon effect of the client tables names 23789. A Settler improvement (Eldan Conduit) stands 31 m away: read as a Settler building. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
    "world_id": 51,
    "creature_id": 62909,
    "from": [
@@ -182,6 +254,138 @@
    ],
    "label": "Pristine Snow (quest 5588 A Frosty Request, objective 8392, Wigwalli Playgrounds)",
    "basis": "designed: player report 1898 (issue 1530). The nearest captured Pristine Snow to the report stands beneath snowy tree map prop 51855 in the build 16042 client. The tree mesh blocks all 25 sampled sightlines from above the captured snow. The new point is 14.4 m away on measured terrain in the same WorldZone (1831), with those sightlines clear. The placement is a local correction, not a retail capture."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22594,
+   "from": [
+    4736.143,
+    -853.6867,
+    -2481.381
+   ],
+   "label": "Exile Trooper - Algoroc, the copy at the end of a walk (retired: the walker arrives there)",
+   "basis": "designed: The capture has one unit twice: spawn 3889 walks Spline2 19273 once (mode 0) and stays where it ends, and spawn 3884 stands 0.5 m from that end, so two stood in each other. The standing copy is taken out; the walker stays. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65536,
+   "from": [
+    4105.933,
+    -928.0089,
+    -4308.421
+   ],
+   "label": "Grimvault human, corrupted - the copy at the end of a walk (retired: the walker arrives there)",
+   "basis": "designed: The capture has one unit twice: spawn 2634 walks Spline2 21109 once (mode 0) and stays where it ends, and spawn 2641 stands 0.5 m from that end, so two stood in each other. The standing copy is taken out; the walker stays. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 47167,
+   "from": [
+    -2323.325,
+    -975.7179,
+    -5108.011
+   ],
+   "label": "Levian Expedition Soldier - Levian Bay, the copy at the end of a walk (retired: the walker arrives there)",
+   "basis": "designed: The capture has one unit twice: spawn 1140 (Creature2 47165, the same soldier's other race; 1142 is its twin) walks Spline2 14413 once (mode 0) and stays where it ends, and spawn 1146 stands 0.9 m from that end, so two stood in each other. The standing copy is taken out; the walker stays. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1198.234,
+    -972.0922,
+    3235.163
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3551 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3551 is 0.1 m from Spline2 11317, which spawn 3548 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1152.685,
+    -979.5825,
+    3151.271
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3552 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3552 is 0.0 m from Spline2 11312, which spawn 3555 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1376.535,
+    -915.8527,
+    2975.605
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3553 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3553 is 0.3 m from Spline2 11310, which spawn 3559 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1624.14,
+    -879.8185,
+    2727.175
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3554 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3554 is 0.7 m from Spline2 11294, which spawn 3561 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1193.771,
+    -972.0921,
+    3233.554
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3556 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3556 is 0.0 m from Spline2 11316, which spawn 3547 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1385.119,
+    -912.3404,
+    2938.416
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3558 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3558 is 0.0 m from Spline2 11295, which spawn 3560 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1685.46,
+    -890.6342,
+    3049.98
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3562 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3562 is 0.4 m from Spline2 11316, which spawn 3547 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35988,
+   "from": [
+    1625.41,
+    -880.2144,
+    2730.715
+   ],
+   "label": "Raging Rapids avalanche - Malgrave, spawn 3563 (retired: a still copy of one that runs)",
+   "basis": "designed: The capture has 17 of these avalanches: nine run down a client spline and eight have none. Spawn 3563 is 0.6 m from Spline2 11295, which spawn 3560 runs: read as an avalanche caught on its run. Placed, it plays on one spot for good. A designed removal, not retail evidence.",
+   "retire": true
   },
   {
    "world_id": 51,
@@ -356,6 +560,30 @@
    "basis": "designed: the capture's facing (-2.846428) is that of the Shindig Hollow festival group on its deck, whose props the client's world lacks, and the owner's test of 1.2.7 saw Maestro Mundus facing away from the plaza. Turned half a turn, in place (the same turn as Doctor Pryzraka and Lyratha Pricklethorn above). The place is the capture's."
   },
   {
+   "world_id": 2979,
+   "creature_id": 59707,
+   "from": [
+    218.0,
+    -971.71,
+    217.0
+   ],
+   "label": "Artemis Zin Hologram - Star-Comm Basin (challenge 1091 Eldan Echoes)",
+   "basis": "designed: players' sightings hold the hologram beside its antenna, but a retail recording (https://www.youtube.com/watch?v=wtyHikQiJ0c&t=1465) shows it only for about ten seconds after the antenna is tuned. The antennas' script (BezgelorWorld.Scripts.EldanEchoes) shows it then, at this same place.",
+   "retire": true
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 59709,
+   "from": [
+    -242.0,
+    -1080.88,
+    -290.0
+   ],
+   "label": "Lieutenant Marcellus Hologram - Star-Comm Basin (challenge 1091 Eldan Echoes)",
+   "basis": "designed: players' sightings hold the hologram beside its antenna, but a retail recording (https://www.youtube.com/watch?v=wtyHikQiJ0c&t=1465) shows it only for about ten seconds after the antenna is tuned. The antennas' script (BezgelorWorld.Scripts.EldanEchoes) shows it then, at this same place.",
+   "retire": true
+  },
+  {
    "world_id": 22,
    "creature_id": 16585,
    "from": [
@@ -455,6 +683,18 @@
    ],
    "label": "Vigilant Petitioner - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
    "basis": "derived: Creature2 40266 (\"Vigilant Petitioner - Wilderrun - Dominion Camp 1 - Q6340\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 23138,
+   "from": [
+    -5674.268,
+    -981.2174,
+    -501.4494
+   ],
+   "label": "Sacrificial Warpig - Bloodfire Altar, Deradune (quest 5420 Fights of Passage), captured during a rite (retired: the rite brings it)",
+   "basis": "derived: Creature2 23138 (\"Sacrificial Warpig\") stands at the foot of the Bloodfire Altar's stairs only as the countdown of public event 577 ends, and runs up to the middle of the altar: 5fkQ21Vykeg (2015, https://www.youtube.com/watch?v=5fkQ21Vykeg, 7:49 to 7:53; the altar without it 7:32 to 7:49), jGewJWCcj5Q (2016), -DUw6GjDXHQ (2017), MkdfebpfmLI (2015), mv78y3pdZhI (2016), gRe74TbG27I (2014). The world capture holds it at that place. Taken out: BezgelorWorld.Scripts.FightsOfPassage spawns it for each rite.",
    "retire": true
   },
   {
@@ -1210,6 +1450,420 @@
    "stand_state": 9,
    "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
    "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1246.681,
+    -944.3568,
+    3850.582
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2378, number 44 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1244.269,
+    -944.3387,
+    3851.043
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2381, number 47 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1061.254,
+    -972.9718,
+    3954.366
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2382, number 29 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    996.777,
+    -969.7031,
+    4032.859
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2390, number 20 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    995.0206,
+    -969.8515,
+    4033.611
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2391, without a number (it was dead))",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    997.4839,
+    -969.6218,
+    4031.922
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2392, number 21 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    866.2383,
+    -967.7999,
+    3970.05
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2398, without a number (it was dead))",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    863.5716,
+    -967.7144,
+    3973.279
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2400, number 0 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1244.104,
+    -943.9971,
+    3843.875
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2413, number 46 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1161.967,
+    -948.3384,
+    3872.349
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2415, number 42 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1161.217,
+    -948.4542,
+    3870.592
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2419, number 41 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1240.643,
+    -944.1503,
+    3849.499
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2420, without a number (it was dead))",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    984.5639,
+    -971.3368,
+    4041.751
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2421, number 21 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1174.01,
+    -946.9567,
+    3880.659
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2422, number 43 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1164.917,
+    -947.9769,
+    3877.23
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2423, without a number (it was dead))",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    983.5224,
+    -970.7625,
+    4036.803
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2425, number 20 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    986.0281,
+    -970.8789,
+    4039.296
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2426, number 23 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    984.5485,
+    -970.8094,
+    4038.26
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2428, number 22 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1068.09,
+    -973.0901,
+    3951.981
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2430, number 31 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1059.518,
+    -973.1432,
+    3949.281
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2431, number 30 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1064.269,
+    -973.1512,
+    3957.186
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2432, number 28 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1105.55,
+    -970.5419,
+    3831.45
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2433, number 37 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    1104.831,
+    -970.6419,
+    3833.21
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2434, number 38 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    868.4317,
+    -966.2697,
+    3818.486
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2435, number 14 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    891.7742,
+    -970.1286,
+    3889.932
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2437, number 16 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    889.2849,
+    -969.6857,
+    3892.437
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2438, number 18 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    865.2489,
+    -966.6903,
+    3822.224
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2439, number 15 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    868.1142,
+    -966.0222,
+    3817.268
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2440, number 13 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    861.0645,
+    -968.1564,
+    3970.958
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2441, number 0 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35312,
+   "from": [
+    861.9405,
+    -968.2775,
+    3967.698
+   ],
+   "label": "Witherdust Creeper - Witherdust Plains, a pack recorded more than once (retired: spawn 2442, number 1 of its pack a second time)",
+   "basis": "derived: the capture numbers the Creepers from 0 to 47 through the map, four to a pack, and holds the numbers of eight packs two or three times, each time within 20 m, many of them hurt or dead: the packs were recorded again while somebody fought there. One unit of each number stays, the one with the most health. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 3460,
+   "creature_id": 73435,
+   "from": [
+    1344.0,
+    -495.32764,
+    336.0
+   ],
+   "label": "Under Construction 2x1 - Protostar's Model Skyplot (quests 10525/10526 A Claim to Stake; retired: a talk to the Landscape Architect spawns it)",
+   "basis": "derived: a retail recording (youtu.be/uv02rcsRDSE, 0:40-0:47) has no frame on the plot before the talk; it builds itself up at the talk and is gone once the next building stands. The capture was taken between the two. scripts/model_skyplot.ex spawns it at the same place.",
+   "retire": true
+  },
+  {
+   "world_id": 3460,
+   "creature_id": 73437,
+   "from": [
+    1392.0,
+    -495.32764,
+    272.0
+   ],
+   "label": "Under Construction 1x1 - Protostar's Model Skyplot (quests 10525/10526 A Claim to Stake; retired: a talk to the Landscape Architect spawns it)",
+   "basis": "derived: a retail recording (youtu.be/uv02rcsRDSE, 0:40-0:47) has no frame on the plot before the talk; it builds itself up at the talk and is gone once the next building stands. The capture was taken between the two. scripts/model_skyplot.ex spawns it at the same place.",
+   "retire": true
   }
  ]
 }

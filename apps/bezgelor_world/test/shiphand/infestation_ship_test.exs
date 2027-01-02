@@ -399,7 +399,76 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     # 231 done: the button goes.
     advance(zone, @event, 231, 3)
     await_status(zone, @event, 231, :succeeded)
-    assert_action(zone, {:event_ability, :players, 29_487, 231, false})
+    assert {29_487, 3, 231, 0} = medicine_button()
+  end
+
+  # The next ServerQuestSpellShortcut: {spell, reason, source, added?}.
+  defp medicine_button do
+    r = PacketReader.new(await_packet(:server_quest_spell_shortcut))
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, reason, r} = PacketReader.read_bits(r, 3)
+    {:ok, source, r} = PacketReader.read_uint32(r)
+    {:ok, add, _} = PacketReader.read_bits(r, 1)
+    {spell, reason, source, add}
+  end
+
+  # The medical supplies found: "Heal Contaminated Shiphands" (231) is open, the player aboard has the medicine and the
+  # five shiphands are contaminated.
+  defp shiphands_wait do
+    {zone, player} = aboard()
+    await_status(zone, @event, 1438, :active)
+    move(zone, player, @medbay_door)
+    await_status(zone, @event, 230, :active)
+    advance(zone, @event, 230)
+    await_status(zone, @event, 231, :active)
+    assert {29_487, 3, 231, 1} = medicine_button()
+    assert eventually(fn -> count_of(zone, 23_837) == 5 end, 10_000)
+    shiphands = creatures_of(zone, 23_837, {-60.0, -505.0, 130.0}, 120.0)
+
+    assert eventually(
+             fn -> Enum.all?(shiphands, &contaminated?(zone, &1.entity.guid)) end,
+             3_000
+           )
+
+    flush()
+    {zone, player, shiphands}
+  end
+
+  # The player's medicine heals the shiphand, which counts once: the ship's script counts it, the event's own ability
+  # rule names no creature.
+  defp assert_heals(zone, player, shiphand) do
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: 29_487,
+      target_id: shiphand,
+      client_cast_id: 9,
+      confirm_cast: true
+    })
+
+    assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 231)) end, 6_000)
+    assert eventually(fn -> dead?(zone, shiphand) end, 3_000)
+    assert %{count: 1} = objective(zone, @event, 231)
+  end
+
+  # The button was sent once, to whoever was aboard when 231 opened: a player who came back or came later had nothing to
+  # heal the shiphands with, and their cast was refused (found while reading the steps for issue 2423).
+  test "a player who logs out and back in while the shiphands wait gets the medicine again" do
+    {zone, player, [%{entity: %{guid: shiphand, position: at}} | _]} = shiphands_wait()
+
+    # (the logout's and a lost connection's way out of the zone, then the same character on a new connection)
+    assert {:ok, _entity, _airborne} = Instance.leave_status(zone, player)
+    assert :error = Instance.get_entity(zone, player)
+    flush()
+
+    assert ^player = enter_sturdy(zone, connection(), position: at, id: 7_721)
+    assert {29_487, 3, 231, 1} = medicine_button()
+    assert_heals(zone, player, shiphand)
+  end
+
+  test "a player who comes aboard for the first time while the shiphands wait gets the medicine too" do
+    {zone, _player, [%{entity: %{guid: shiphand, position: at}} | _]} = shiphands_wait()
+    late = enter_sturdy(zone, connection(), position: at, id: 7_724)
+    assert {29_487, 3, 231, 1} = medicine_button()
+    assert_heals(zone, late, shiphand)
   end
 
   test "seven seconds after the supplies the six Lumbering Parasites appear on the way back, four of them walking" do
@@ -508,5 +577,15 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     # At 100 (40 steps of 0.5 s) three more come at the player, once.
     assert eventually(fn -> MapSet.member?(Map.get(script_state(zone, "InfestationShip"), :overflowed, MapSet.new()), player) end, 25_000)
     assert eventually(fn -> count_of(zone, 36_505) + count_of(zone, 36_506) >= 12 end, 3_000)
+
+    # (they run over the ship's floors after a player who flees up the stairs)
+    three =
+      for id <- [36_505, 36_506],
+          c <- creatures_of(zone, id, {-5.154, -500.0, 30.836}, 60.0),
+          c.ai.state == :combat,
+          do: c
+
+    assert length(three) >= 3
+    assert Enum.all?(three, &is_list(&1.spawn_def[:floor_plan]))
   end
 end

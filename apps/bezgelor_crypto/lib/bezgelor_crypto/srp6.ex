@@ -155,6 +155,15 @@ defmodule BezgelorCrypto.SRP6 do
   end
 
   @doc """
+  Whether these bytes can be a client's public key: A = g^a mod N, so above 0 and below N.
+  """
+  @spec public_key?(binary()) :: boolean()
+  def public_key?(client_a_bytes) when is_binary(client_a_bytes) do
+    a = :binary.decode_unsigned(client_a_bytes, :little)
+    a > 0 and a < @n
+  end
+
+  @doc """
   Process client's public key A and calculate shared secret.
 
   Returns error if A mod N == 0 (invalid).

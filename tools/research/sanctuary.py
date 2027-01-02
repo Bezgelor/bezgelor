@@ -281,8 +281,9 @@ def ondu():
             'abilities': [
                 ab('Plague Smash', nv(42420, 63384), 9000, 24000, 'target', phases=fight, jitter=2000,
                    extra='a line 6 m x 60 m ("3 lines in front" on veteran: 63384), knockdown'),
+                # (the ground it leaves, 43316, pulses from 1.5 to 11.5 s)
                 ab('Plague Splatter', nv(42424, 63324), 15000, 30000, 'random_player', phases=fight, jitter=3000,
-                   hazard={'creature': HAZARD, 'linger_ms': 3300, 'level': LEVEL, 'faction': HOSTILE},
+                   hazard={'creature': HAZARD, 'linger_ms': 12000, 'level': LEVEL, 'faction': HOSTILE},
                    extra='a clover of five 5 m circles (Blighted Ground) placed by a hazard creature on a player, because the telegraph is placed where the caster stands; leaves the 10 s field 43316. Challenge 2385 is lost when the first pulse hits'),
                 ab('Life Weave', 42828, 20000, 40000, 'self', phases=fight, difficulty=V, jitter=3000,
                    extra='the heal totem (56813): a 5 s cast heal that the group interrupts (script OnduTotem cancels it when the totem dies)'),
@@ -510,7 +511,7 @@ def minibosses():
         ab("Warrior's Charge", 43365, 18000, 32000, 'random_player', extra='a leap with a 3 m telegraph and a 7 m landing; leaves a Corruption Pool'),
     ], 2, 'Dareia: objective 500; her client text calls the normal creature "Koroll" (' + W + ')', oid=500, auto=[80195, 80196]))
     out.append(mini('moldjaw', 'Hammerfist Moldjaw', nv(41219, 41220), 650000, [
-        ab('Mighty Leap', 43423, 6000, 30000, 'random_player', burst={'count': 3, 'every_ms': 5500}, extra='three leaps (4.5 s cast each, 8 m landing, knockdown)'),
+        ab('Mighty Leap', 43423, 6000, 30000, 'random_player', extra="one cast is three leaps, 1.5 s apart (4.5 s in all: the spell's own phases; 8 m landing, knockdown)"),
         ab('Mesmerize', 43430, 20000, 36000, 'self', extra='a 30 m circle, 3 s cast, stun 5 s: interrupt'),
         ab('Foul Scourge', 43440, 12000, 22000, 'target', extra='five 3 m circles in a row (1 s casts)'),
     ], 2, 'Moldjaw: objective 1366 (' + W + '); his Moment of Opportunity is Splorged! (54408: Vulnerability 10 s, "Strain Mauler MoO - 8s", derived)', oid=1366, extra={'moo_spell': 54408}))
@@ -789,6 +790,9 @@ EVENT_166 = {
     'bonus': [3204, 613, 614, 615] + OPTIONAL + HOLD,
     'hold_unless_failed': HOLD,
     'enter': [613, 614, 615],
+    # The bosses of the three wings stand from the start, and their steps open with Shallaos' death (479): one killed
+    # before her counts when its step opens. It does not come back.
+    'early_kills': [480, 483, 486],
     'counts': {'3204': 1, '655': 1, '481': 3, '482': 3},
     'credit': {
         '493': {'kill': [28985, 28986]},

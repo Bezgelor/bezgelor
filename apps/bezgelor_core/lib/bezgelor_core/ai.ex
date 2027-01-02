@@ -68,7 +68,9 @@ defmodule BezgelorCore.AI do
           patrol_spline_done: boolean(),
           # fn x, z -> y: the height of the ground a patrol walks on (nil: the legs run between
           # the waypoints' own heights)
-          patrol_ground: (float(), float() -> float()) | nil
+          patrol_ground: (float(), float() -> float()) | nil,
+          # the floors and stairs of its place, over which the legs run (nil: straight, or on the ground)
+          patrol_floors: [BezgelorCore.FloorPlan.floor()] | nil
         }
 
   defstruct state: :idle,
@@ -102,7 +104,8 @@ defmodule BezgelorCore.AI do
             patrol_spline: nil,
             patrol_spline_elapsed: 0.0,
             patrol_spline_done: false,
-            patrol_ground: nil
+            patrol_ground: nil,
+            patrol_floors: nil
 
   @doc """
   Create new AI state for a creature.
@@ -123,6 +126,7 @@ defmodule BezgelorCore.AI do
     start, whether or not anybody ticks it (default: it sets out on its first tick)
   - `:patrol_ground` - `fn x, z -> y end`, the ground height a waypoint patrol follows: each point of
     a leg takes its height from it (default: legs run between the waypoints' own heights)
+  - `:patrol_floors` - a `BezgelorCore.FloorPlan`: a leg between two of its floors goes by the stairs (default: straight)
   """
   @spec new(position :: {float(), float(), float()}, opts :: keyword()) :: t()
   def new(spawn_position, opts \\ []) do
@@ -146,7 +150,8 @@ defmodule BezgelorCore.AI do
       patrol_always: is_integer(Keyword.get(opts, :patrol_started_at)),
       patrol_spline: patrol_spline,
       patrol_spline_elapsed: Keyword.get(opts, :patrol_spline_elapsed, 0.0) / 1,
-      patrol_ground: Keyword.get(opts, :patrol_ground)
+      patrol_ground: Keyword.get(opts, :patrol_ground),
+      patrol_floors: Keyword.get(opts, :patrol_floors)
     }
     |> under_way(Keyword.get(opts, :patrol_started_at))
   end
@@ -746,7 +751,7 @@ defmodule BezgelorCore.AI do
       path =
         targets
         |> Enum.reduce([start], fn target, [last | _] = acc ->
-          case BezgelorCore.Movement.direct_path(last, target, ai.patrol_ground) do
+          case patrol_way(ai, last, target) do
             [_ | rest] -> Enum.reverse(rest) ++ acc
             _ -> acc
           end
@@ -783,6 +788,15 @@ defmodule BezgelorCore.AI do
     end
   end
 
+  # The points from one waypoint to the next: by the stairs between two floors of its `patrol_floors`, else the straight
+  # line, on the ground if it follows that. (`Map.get`: a creature from before this code was loaded has no such field.)
+  defp patrol_way(ai, from, to) do
+    floors = Map.get(ai, :patrol_floors)
+
+    (floors && BezgelorCore.FloorPlan.path(floors, from, to)) ||
+      BezgelorCore.Movement.direct_path(from, to, ai.patrol_ground)
+  end
+
   # A patrol that follows the ground starts its leg on it.
   defp on_ground(position, nil), do: position
   defp on_ground({x, _y, z}, ground), do: {x, ground.(x, z), z}
@@ -813,7 +827,7 @@ defmodule BezgelorCore.AI do
   defp patrol_leg(ai, start, run, targets) do
     {distances, _} =
       Enum.map_reduce(targets, {start, 0.0}, fn target, {from, travelled} ->
-        path = BezgelorCore.Movement.direct_path(from, target, ai.patrol_ground)
+        path = patrol_way(ai, from, target)
         travelled = travelled + BezgelorCore.Movement.path_length(path)
         {travelled, {List.last(path) || target, travelled}}
       end)

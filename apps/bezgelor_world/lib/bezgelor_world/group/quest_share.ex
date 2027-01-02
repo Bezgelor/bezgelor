@@ -33,6 +33,10 @@ defmodule BezgelorWorld.Group.QuestShare do
     * 28 "$1n accepts your quest." / 27 "$1n rejects your quest.": the answer,
       28 only once the quest is in the recipient's log.
 
+  The packet names the friend by its unit, and the client only knows the units in view: for any other it puts the
+  sharer's own name in the line. A friend who is out of view (`Zone.PlayerViews`) is named in a System chat line
+  instead, with the client's own text and the friend's name (`told/5`, #3714).
+
   Not sent yet (each needs the accept checks run for the recipient at share time):
   3 (level), 7/8/11/12 (prerequisites), 30 (quest log full), 19 (waiting to
   accept another quest), 31 (too far away), nor anything to the recipient
@@ -43,9 +47,20 @@ defmodule BezgelorWorld.Group.QuestShare do
   """
 
   alias BezgelorCore.EntityId
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.Manager
-  alias BezgelorWorld.Quest.{Info, LiveEventGivers, QuestLog, TaskHandIn, UncountedSteps}
+
+  alias BezgelorWorld.Quest.{
+    Info,
+    LiveEventGivers,
+    QuestLog,
+    TaskHandIn,
+    UncountedSteps,
+    UnservedDailies
+  }
+
+  alias BezgelorWorld.Zone.PlayerViews
 
   @offer_ms 5 * 60 * 1000
 
@@ -60,6 +75,16 @@ defmodule BezgelorWorld.Group.QuestShare do
   @offered 26
   @rejected 27
   @accepted 28
+
+  # The texts of the results that name the friend (the client's sharer table, 0x14079f070), for a friend its client
+  # does not have.
+  @texts %{
+    @on_quest => 99_851,
+    @completed => 99_854,
+    @offered => 99_905,
+    @rejected => 99_890,
+    @accepted => 99_849
+  }
 
   @doc "The result ids sent, by name (tests and diagnostics)."
   def results do
@@ -112,11 +137,12 @@ defmodule BezgelorWorld.Group.QuestShare do
 
     told =
       for player <- skipped, held = holds(state, player, quest_id), held != :unknown do
-        {guid, result(quest_id, if(held == :active, do: @on_quest, else: @completed), player)}
+        told(state, guid, quest_id, if(held == :active, do: @on_quest, else: @completed), player)
       end
 
     out =
-      Enum.flat_map(recipients, &[{&1, offers}, {guid, result(quest_id, @offered, &1)}]) ++ told
+      Enum.flat_map(recipients, &[{&1, offers}, told(state, guid, quest_id, @offered, &1)]) ++
+        told
 
     {Map.put(state, :quest_shares, shares), out}
   end
@@ -166,12 +192,13 @@ defmodule BezgelorWorld.Group.QuestShare do
   """
   def accepted(state, sharer, guid, quest_id) do
     if holds(state, guid, quest_id) == :active,
-      do: [{sharer, result(quest_id, @accepted, guid)}],
+      do: [told(state, sharer, quest_id, @accepted, guid)],
       else: []
   end
 
   @doc "After a declined share: 27 to the sharer."
-  def rejected(sharer, guid, quest_id), do: [{sharer, result(quest_id, @rejected, guid)}]
+  def rejected(state, sharer, guid, quest_id),
+    do: [told(state, sharer, quest_id, @rejected, guid)]
 
   @doc """
   Quest.CanShare: shareable quest (questShareEnum, and its live event on if it has one) the player has
@@ -182,15 +209,47 @@ defmodule BezgelorWorld.Group.QuestShare do
 
   # Not a quest nobody takes in (`Info.unreceived?/1`, "Torine Battlecall" 6558 alone): it is withdrawn, its giver
   # not placed, and a shared quest needs no giver, so a player who still holds it could pass it on (#3001). Nor a task
-  # that is not handed out any more (`Quest.TaskHandIn`): the other player's accept would be refused.
+  # or a quest that is not handed out any more (`Quest.TaskHandIn`, `Quest.UnservedDailies`): the other player's
+  # accept would be refused.
   defp shareable?(quest_id) do
     case Info.get(quest_id) do
       {:ok, info} ->
         Info.field(info, :questShareEnum) != 0 and LiveEventGivers.offerable?(quest_id) and
-          not Info.unreceived?(info) and TaskHandIn.offered?(info) and UncountedSteps.offered?(info)
+          not Info.unreceived?(info) and TaskHandIn.offered?(info) and
+          UncountedSteps.offered?(info) and
+          not UnservedDailies.unserved?(quest_id) and
+          not UnservedDailies.unserved_story?(quest_id)
 
       _ -> false
     end
+  end
+
+  # What the sharer is told about `friend`: the client's result packet when its client has the friend, else the same
+  # line with the friend's name in it.
+  defp told(state, sharer, quest_id, result, friend) do
+    with false <- in_view?(state, sharer, friend),
+         %{character: %{name: name}} when is_binary(name) <- state.player_info[friend],
+         text when is_binary(text) <- BezgelorData.text_or_nil(@texts[result]) do
+      {sharer, ServerChat.system(line(text, name, quest_id))}
+    else
+      _ -> {sharer, result(quest_id, result, friend)}
+    end
+  end
+
+  defp line(text, name, quest_id) do
+    title =
+      case BezgelorData.get_quest_with_title(quest_id) do
+        {:ok, %{title: title}} -> title
+        _ -> ""
+      end
+
+    text |> String.replace("$1n", name) |> String.replace("$2n", title)
+  end
+
+  # With the view range off, every client has every player of the zone.
+  defp in_view?(state, sharer, friend) do
+    PlayerViews.settings() == nil or
+      MapSet.member?(PlayerViews.seen(Map.get(state, :player_views, %{}), sharer), friend)
   end
 
   defp result(quest_id, result, unit_id),
@@ -226,11 +285,12 @@ defmodule BezgelorWorld.Group.QuestShare do
     end
   end
 
-  # Whether a player has the quest: :active, :completed, :no, or :unknown (no quest log, or it could not be read).
+  # Whether a player has the quest: :active (also one that is set aside, `QuestLog.set_aside/2`), :completed, :no, or
+  # :unknown (no quest log, or it could not be read).
   defp holds(state, guid, quest_id) do
     case state.player_info[guid] do
       %{quests: %QuestLog{} = log} ->
-        case QuestLog.quest_state(log, quest_id) do
+        case QuestLog.known_state(log, quest_id) do
           quest_state when quest_state in [1, 2] -> :active
           3 -> :completed
           _ -> if QuestLog.loaded?(log, quest_id), do: :no, else: :unknown

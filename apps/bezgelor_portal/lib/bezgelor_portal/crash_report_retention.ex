@@ -20,6 +20,16 @@ defmodule BezgelorPortal.CrashReportRetention do
   leaves in `.removed` counts as kept, and the new report is not kept then. It is tried again with the next report and by
   `purge/2`, and until it is gone no more go. The bug reports forget the name of every report that got there.
 
+  A store that holds more than its limits, after files were copied in for example, takes a new report for the room of
+  an old one, and `purge/2` brings it down to them by the same rule: the oldest report of the crash with the most
+  reports goes, and so on, never the last one of a crash. When only last ones are left it stays that much over, and
+  the run's line in the log says so. One that cannot be moved or deleted stays too, and no other goes in its place in
+  that run; the next one works it out again. While another server instance is at work on the folder, none goes for the
+  limits until the next run.
+
+  For the limits only what is named as the plug names it counts and goes, `<hash>/<date and time>-<number>`; other
+  folders go only by their age.
+
   When a report is kept and the store is then four fifths full or more, one line in the log says so, at most once a day
   (and again after a restart).
 
@@ -41,12 +51,13 @@ defmodule BezgelorPortal.CrashReportRetention do
   @nearly_full 0.8
   # Where a report goes on its way out; no crash's folder, whose name has letters and digits only.
   @removed ".removed"
-  # So many that cannot be moved, and no more are tried for one new report.
+  # So many that cannot be moved, and no more are tried for one new report; the daily run names so many in the log.
   @max_failed 3
 
   @typedoc """
   `:may_make_room`: whether so many older reports may go for this one (default: yes). The others are for tests: other
-  limits, how to set a mode, to move a folder and to delete one, and the process that logs the level.
+  limits, how to set a mode, to move a folder and to delete one, what happens between the daily run's two looks at the
+  store, and the process that logs the level.
   """
   @type option ::
           {:may_make_room, (pos_integer() -> boolean())}
@@ -55,6 +66,7 @@ defmodule BezgelorPortal.CrashReportRetention do
           | {:chmod, ClientFiles.chmod()}
           | {:rename, (Path.t(), Path.t() -> :ok | {:error, File.posix()})}
           | {:rm_rf, rm_rf()}
+          | {:between, (-> any())}
           | {:server, GenServer.server()}
 
   @typedoc "Deletes a folder, as `File.rm_rf/1` does."
@@ -80,7 +92,7 @@ defmodule BezgelorPortal.CrashReportRetention do
   def handle_cast({:level, reports, bytes, now}, %{said_at: said_at} = state) do
     if said_at == nil or now - said_at >= @interval_ms do
       Logger.warning(
-        "[CrashReport] nearly full: #{reports} reports, #{div(bytes, 1_000_000)} MB. When it is full, the oldest " <>
+        "[CrashReport] full or nearly full: #{reports} reports, #{div(bytes, 1_000_000)} MB. When it is full, the oldest " <>
           "reports of the most frequent crash make room for new ones"
       )
 
@@ -100,44 +112,136 @@ defmodule BezgelorPortal.CrashReportRetention do
   def handle_info(_message, state), do: {:noreply, state}
 
   @doc """
-  Delete the reports older than #{@days} days at `now`, and what is still in `.removed`. Returns how many were deleted and how many could not be.
+  Delete the reports older than #{@days} days at `now` and what is still in `.removed`, then bring the store down to its
+  limits. Returns how many went for their age (`:old`), how many for the limits (`:over`, with those in `.removed`,
+  which were taken out for them) and how many could not be deleted (`:failed`).
   """
-  @spec purge(DateTime.t(), rm_rf()) :: %{deleted: non_neg_integer(), failed: non_neg_integer()}
-  def purge(now \\ DateTime.utc_now(), rm_rf \\ &File.rm_rf/1) do
+  @spec purge(DateTime.t(), [option()]) :: %{
+          old: non_neg_integer(),
+          over: non_neg_integer(),
+          failed: non_neg_integer()
+        }
+  def purge(now \\ DateTime.utc_now(), opts \\ []) do
     cutoff = DateTime.add(now, -@days * 86_400, :second)
     root = ClientFiles.crash_reports_dir()
+    rename = Keyword.get(opts, :rename, &File.rename/2)
+    rm_rf = Keyword.get(opts, :rm_rf, &File.rm_rf/1)
 
-    {results, removed} =
+    {old, over, removed} =
       locked(fn ->
-        removed = removed(root)
+        left = removed(root)
+        left_results = delete_removed(root, rm_rf)
 
-        results =
+        old =
           for hash <- list(root),
-              report <- list(Path.join(root, hash)),
-              hash == @removed or old?(root, hash, report, cutoff) do
-            delete(root, Path.join(hash, report), rm_rf)
+              hash != @removed,
+              name <- list(Path.join(root, hash)),
+              old?(root, hash, name, cutoff) do
+            report = Path.join(hash, name)
+            {delete(root, report, rm_rf), report}
           end
+
+        stuck = for {:error, report} <- old, do: report
+        reports = reports(root)
+        Keyword.get(opts, :between, fn -> :ok end).()
+
+        # What could not be deleted counts as kept, and until it is gone no more go. None go either while another
+        # server instance on this folder is at work: what one look finds may then be half of it from before. (It can
+        # still begin after the second look, which is a moment before the moves.)
+        {moved, gone, not_moved} =
+          if :error in left_results or reports(root) != reports do
+            {[], [], []}
+          else
+            reports = Enum.reject(reports, &(&1.hash == @removed or &1.dir in stuck))
+            move_surplus(root, surplus(reports, limits(opts)), rename)
+          end
+
+        # Only its own: what else is in `.removed` by now is another server instance's.
+        over = for report <- moved, do: delete(root, out(report), rm_rf)
+        File.rmdir(Path.join(root, @removed))
 
         # A folder of a crash without reports: rmdir leaves one that still has any.
         for hash <- list(root), do: File.rmdir(Path.join(root, hash))
-        {results, removed}
+
+        {Enum.map(old, &elem(&1, 0)), left_results ++ over ++ not_moved,
+         left ++ Enum.map(moved ++ gone, & &1.dir)}
       end)
 
     forget(removed)
     forget_names(cutoff)
 
     result = %{
-      deleted: Enum.count(results, &(&1 == :ok)),
-      failed: Enum.count(results, &(&1 == :error))
+      old: Enum.count(old, &(&1 == :ok)),
+      over: Enum.count(over, &(&1 == :ok)),
+      failed: Enum.count(old ++ over, &(&1 == :error))
     }
 
-    if result != %{deleted: 0, failed: 0},
-      do:
-        Logger.info(
-          "[CrashReport] #{result.deleted} old reports deleted, #{result.failed} could not be"
-        )
+    Logger.info(
+      "[CrashReport] daily clean-up: reports deleted: #{result.old} for their age (over #{@days} days), " <>
+        "#{result.over} for the store's limits; could not be deleted: #{result.failed}" <>
+        still_over(reports(root), limits(opts))
+    )
 
     result
+  end
+
+  defp still_over(reports, {max_reports, max_bytes}) do
+    {over, bytes_over} = {length(reports) - max_reports, bytes(reports) - max_bytes}
+
+    [
+      if(over > 0, do: "#{over} reports"),
+      if(bytes_over > 0, do: "#{ceil(bytes_over / 1_000_000)} MB")
+    ]
+    |> Enum.filter(& &1)
+    |> case do
+      [] -> ""
+      parts -> "; still over the limits by #{Enum.join(parts, " and ")}"
+    end
+  end
+
+  # What is over the limits, by the rule for a new report; as much of it as there is besides the last ones.
+  defp surplus(reports, limits) do
+    {count, bytes} = {length(reports), bytes(reports)}
+
+    case choose(crashes(reports, []), count, bytes, limits, []) do
+      {:ok, chosen} -> only_needed(chosen, count - length(chosen), bytes - bytes(chosen), limits)
+      {:full, chosen} -> chosen
+    end
+  end
+
+  # Moves them to `.removed`: `{moved, gone, an :error for each that stays}`. No other goes for one that stays, and none
+  # for one that is gone: another server instance took it.
+  defp move_surplus(_root, [], _rename), do: {[], [], []}
+
+  defp move_surplus(root, surplus, rename) do
+    make_removed(root)
+
+    results = for report <- surplus, do: {report, take_out(root, report, rename)}
+    stuck = for {report, {:error, reason}} <- results, do: {report, reason}
+
+    for {report, reason} <- Enum.take(stuck, @max_failed),
+        do:
+          Logger.warning(
+            "[CrashReport] could not take out #{report.dir}: #{:file.format_error(reason)}"
+          )
+
+    moved = for {report, :ok} <- results, do: report
+    gone = for {report, :gone} <- results, do: report
+    {moved, gone, for(_ <- stuck, do: :error)}
+  end
+
+  defp take_out(root, report, rename) do
+    from = Path.join(root, report.dir)
+
+    with {:error, :enoent} <- rename.(from, Path.join(root, out(report))) do
+      if File.exists?(from) do
+        # Another server instance was done and took `.removed` away.
+        make_removed(root)
+        rename.(from, Path.join(root, out(report)))
+      else
+        :gone
+      end
+    end
   end
 
   @doc """
@@ -149,10 +253,7 @@ defmodule BezgelorPortal.CrashReportRetention do
           :ok | :full | :refused | {:error, term()}
   def keep(dir, files, opts \\ []) do
     root = ClientFiles.crash_reports_dir()
-
-    limits =
-      {Keyword.get(opts, :max_reports, @max_reports), Keyword.get(opts, :max_bytes, @max_bytes)}
-
+    limits = limits(opts)
     may? = Keyword.get(opts, :may_make_room, fn _reports -> true end)
     rename = Keyword.get(opts, :rename, &File.rename/2)
     rm_rf = Keyword.get(opts, :rm_rf, &File.rm_rf/1)
@@ -170,7 +271,7 @@ defmodule BezgelorPortal.CrashReportRetention do
         end
 
         stored =
-          case move_out(root, reports, new_bytes, limits, may?, rename, 0, []) do
+          case move_out(root, reports, new_bytes, at_least(limits, reports), may?, rename, 0, []) do
             {:ok, []} ->
               store.([])
 
@@ -213,13 +314,19 @@ defmodule BezgelorPortal.CrashReportRetention do
       else: :ok
   end
 
+  defp limits(opts),
+    do: {Keyword.get(opts, :max_reports, @max_reports), Keyword.get(opts, :max_bytes, @max_bytes)}
+
   # One at a time on this server instance; the lock goes with the process that holds it.
   defp locked(fun), do: :global.trans({__MODULE__, self()}, fun, [node()])
 
-  # The reports kept: folder, crash, age and size of each.
+  # The reports kept: folder, crash, age and size of each. Those on their way out are among them, of the crash
+  # `.removed`. What is not named as the plug names a report is somebody else's.
   defp reports(root) do
     for hash <- list(root),
         name <- list(Path.join(root, hash)),
+        hash == @removed or
+          Path.join(hash, name) =~ ~r/\A[A-Za-z0-9]+\/\d{8}T\d{6}Z-\d+\z/,
         path = Path.join([root, hash, name]),
         changed_at = changed_at(path) do
       sizes =
@@ -253,16 +360,19 @@ defmodule BezgelorPortal.CrashReportRetention do
             :refused
 
           true ->
+            allowed = max(number, allowed)
+
             case move_all(root, chosen, rename, []) do
               :ok ->
                 {:ok, chosen}
 
-              {:error, report} when length(failed) + 1 < @max_failed ->
-                allowed = max(number, allowed)
+              {:gone, report} ->
+                reports = List.delete(reports, report)
+                move_out(root, reports, new_bytes, limits, may?, rename, allowed, failed)
 
-                move_out(root, reports, new_bytes, limits, may?, rename, allowed, [
-                  report | failed
-                ])
+              {:error, report} when length(failed) + 1 < @max_failed ->
+                failed = [report | failed]
+                move_out(root, reports, new_bytes, limits, may?, rename, allowed, failed)
 
               _ ->
                 :full
@@ -271,30 +381,34 @@ defmodule BezgelorPortal.CrashReportRetention do
     end
   end
 
-  # All of them or none: `{:error, the one that could not be moved}`, or `:error` when another could not be moved back.
+  # All of them or none: `{:error, the one that could not be moved}`, `{:gone, the one}` when another server instance
+  # took it, or `:error` when another could not be moved back.
   defp move_all(_root, [], _rename, _moved), do: :ok
 
   defp move_all(root, [report | chosen], rename, moved) do
-    File.mkdir(Path.join(root, @removed))
-    File.chmod(Path.join(root, @removed), 0o700)
+    make_removed(root)
 
-    case rename.(Path.join(root, report.dir), out(root, report)) do
+    case rename.(Path.join(root, report.dir), Path.join(root, out(report))) do
       :ok ->
         move_all(root, chosen, rename, [report | moved])
 
       {:error, reason} ->
-        Logger.warning(
-          "[CrashReport] could not make room with #{report.dir}: #{:file.format_error(reason)}"
-        )
+        why = if File.exists?(Path.join(root, report.dir)), do: :error, else: :gone
+
+        if why == :error,
+          do:
+            Logger.warning(
+              "[CrashReport] could not make room with #{report.dir}: #{:file.format_error(reason)}"
+            )
 
         back = for report <- moved, do: move_back(root, report, rename)
         File.rmdir(Path.join(root, @removed))
-        if Enum.all?(back, &(&1 == :ok)), do: {:error, report}, else: :error
+        if Enum.all?(back, &(&1 == :ok)), do: {why, report}, else: :error
     end
   end
 
   defp move_back(root, report, rename) do
-    with {:error, reason} <- rename.(out(root, report), Path.join(root, report.dir)) do
+    with {:error, reason} <- rename.(Path.join(root, out(report)), Path.join(root, report.dir)) do
       Logger.warning(
         "[CrashReport] could not move #{report.dir} back: #{:file.format_error(reason)}"
       )
@@ -303,7 +417,13 @@ defmodule BezgelorPortal.CrashReportRetention do
     end
   end
 
-  defp out(root, report), do: Path.join([root, @removed, String.replace(report.dir, "/", "-")])
+  defp make_removed(root) do
+    File.mkdir(Path.join(root, @removed))
+    File.chmod(Path.join(root, @removed), 0o700)
+  end
+
+  # A report's folder in `.removed`.
+  defp out(report), do: Path.join(@removed, String.replace(report.dir, "/", "-"))
 
   # The reports in `.removed`, by the folders they had. A crash's folder has no `-` in its name.
   defp removed(root),
@@ -314,28 +434,40 @@ defmodule BezgelorPortal.CrashReportRetention do
       )
 
   # `:ok` when nothing is left in `.removed`.
-  defp empty_removed(root, rm_rf) do
+  defp empty_removed(root, rm_rf),
+    do: if(:error in delete_removed(root, rm_rf), do: :error, else: :ok)
+
+  # `:ok` or `:error` for each report in `.removed`.
+  defp delete_removed(root, rm_rf) do
     removed = Path.join(root, @removed)
     results = for report <- list(removed), do: delete(root, Path.join(@removed, report), rm_rf)
     File.rmdir(removed)
-    if :error in results, do: :error, else: :ok
+    results
   end
+
+  # A store that already holds more than its limits (files copied in, a lower limit in a later version) stays as full
+  # as it is: a new report takes the room of an old one, and the daily `purge/2` brings the store down.
+  defp at_least({max_reports, max_bytes}, reports),
+    do: {max(max_reports, length(reports)), max(max_bytes, bytes(reports))}
 
   # Which reports go for a new one of `new_bytes`: the oldest of the crash with the most reports (of several such
   # crashes the oldest report of all), then the same again for what is left, until the new one fits. Then each of
   # them, in that order, stays if the others make room enough. A crash with one report is no choice.
   defp to_delete(reports, new_bytes, limits, failed) do
-    crashes =
-      for {_hash, of_crash} <- Enum.group_by(reports, & &1.hash) do
-        choices = of_crash |> Enum.sort_by(&{&1.time, &1.dir}) |> Enum.reject(&(&1 in failed))
-        {length(of_crash), choices}
-      end
-
     count = length(reports) + 1
     bytes = bytes(reports) + new_bytes
 
-    with chosen when is_list(chosen) <- choose(crashes, count, bytes, limits, []) do
-      only_needed(chosen, count - length(chosen), bytes - bytes(chosen), limits)
+    case choose(crashes(reports, failed), count, bytes, limits, []) do
+      {:ok, chosen} -> only_needed(chosen, count - length(chosen), bytes - bytes(chosen), limits)
+      {:full, _too_few} -> :full
+    end
+  end
+
+  # For each crash how many reports it has, and those that may go, the oldest first.
+  defp crashes(reports, failed) do
+    for {_hash, of_crash} <- Enum.group_by(reports, & &1.hash) do
+      choices = of_crash |> Enum.sort_by(&{&1.time, &1.dir}) |> Enum.reject(&(&1 in failed))
+      {length(of_crash), choices}
     end
   end
 
@@ -348,14 +480,15 @@ defmodule BezgelorPortal.CrashReportRetention do
       else: [report | only_needed(chosen, count, bytes, limits)]
   end
 
+  # `{:full, chosen}` when only last reports are left and it is still too much.
   defp choose(_crashes, count, bytes, {max_reports, max_bytes}, chosen)
        when count <= max_reports and bytes <= max_bytes,
-       do: Enum.reverse(chosen)
+       do: {:ok, Enum.reverse(chosen)}
 
   defp choose(crashes, count, bytes, limits, chosen) do
     case Enum.filter(crashes, fn {number, choices} -> number > 1 and choices != [] end) do
       [] ->
-        :full
+        {:full, Enum.reverse(chosen)}
 
       several ->
         crash =

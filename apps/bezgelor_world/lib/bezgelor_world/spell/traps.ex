@@ -88,6 +88,12 @@ defmodule BezgelorWorld.Spell.Traps do
   @row_on_caster 0x1
   @row_at_field 0x8
 
+  # Target type 8, a spell another one casts at a point; a row on the cast's target, and the telegraphDamageFlags that fix
+  # a row where the server says (0x1000 the InitialPositions, 0x4000 the TelegraphPositions).
+  @target_type_field 8
+  @row_on_target 0x2
+  @row_stays 0x5000
+
   # Designed: terrain this far (m) over the caster's feet, or a floor this far (`Zone.CorpseFall`), is still under them.
   # From there the way to the point ahead goes up or down by at most @way_step for each metre (56 degrees), and at its
   # end to a surface at most @ground_snap away (further is a cliff).
@@ -109,7 +115,9 @@ defmodule BezgelorWorld.Spell.Traps do
           prerequisite: non_neg_integer(),
           for: :foes | :allies,
           duration_ms: non_neg_integer(),
-          pickup: boolean()
+          pickup: boolean(),
+          cast_id: pos_integer() | nil,
+          lays_field: boolean()
         }
 
   @doc "The SummonTrap effect type."
@@ -118,16 +126,20 @@ defmodule BezgelorWorld.Spell.Traps do
 
   @doc """
   The `{:summon_trap, caster_guid, trap}` actions of a SummonTrap `effect` on the targets whose
-  flags match its targetFlags: one trap at each such target's position. Pure.
+  flags match its targetFlags: one trap at each such target's position. `cast_id` is the cast that places it. Pure.
   """
-  @spec actions(map(), [map()], map(), map()) :: [{:summon_trap, non_neg_integer(), trap()}]
-  def actions(effect, targets, caster, spell4) do
+  @spec actions(map(), [map()], map(), map(), pos_integer() | nil) :: [
+          {:summon_trap, non_neg_integer(), trap()}
+        ]
+  def actions(effect, targets, caster, spell4, cast_id \\ nil) do
     flags = Map.get(effect, :targetFlags, 0) || 0
 
     for t <- targets,
         Bitwise.band(t.flags, flags) != 0,
         (Map.get(effect, :dataBits00) || 0) > 0,
-        do: {:summon_trap, caster.guid, trap(effect, t.unit, caster, spell4)}
+        do:
+          {:summon_trap, caster.guid,
+           effect |> trap(t.unit, caster, spell4) |> Map.put(:cast_id, cast_id)}
   end
 
   @doc "The trap a SummonTrap `effect` of `spell4` places at `at` (a Spell.Unit) for `caster`."
@@ -145,8 +157,34 @@ defmodule BezgelorWorld.Spell.Traps do
       prerequisite: Map.get(effect, :dataBits05) || 0,
       for: set_off_by(Map.get(effect, :dataBits01) || 0),
       duration_ms: Map.get(effect, :durationTime) || 0,
-      pickup: pickup?(Map.get(effect, :dataBits01) || 0)
+      pickup: pickup?(Map.get(effect, :dataBits01) || 0),
+      # The cast that placed it (`actions/5`), and whether its spell is a field on the ground.
+      cast_id: nil,
+      lays_field: lays_field?(Map.get(effect, :dataBits01) || 0)
     }
+  end
+
+  @doc """
+  Does `spell4_id`, cast by a trap, lie on the ground where the trap is? A spell for a point (target type 8) whose base
+  names a positional unit, with a telegraph on its primary target that has no flag to fix it: the client draws that row on
+  the primary target and moves it with that unit (WildStar64.exe 0x140547f77 -> 0x140549b90, spell +0x158). So the target
+  must be the invisible unit at the point (`Spell.FieldUnit`), not who set the trap off. Rejuvenator's field (every tier)
+  and the Snare (35%, 1 s per pulse, up to 4 s) of a tier 4 Tether Mine (70814).
+  """
+  @spec lays_field?(non_neg_integer()) :: boolean()
+  def lays_field?(spell4_id) do
+    with {:ok, spell4} <- Store.get(:spells, spell4_id),
+         @target_type_field <- Store.spell4_target_type(spell4),
+         unit when is_integer(unit) <- Store.spell4_positional_unit(spell4) do
+      Enum.any?(Store.get_spell4_telegraphs(spell4_id), &drawn_on_target?/1)
+    else
+      _ -> false
+    end
+  end
+
+  defp drawn_on_target?(row) do
+    Bitwise.band(Map.get(row, :targetTypeFlags) || 0, @row_on_target) != 0 and
+      Bitwise.band(Map.get(row, :telegraphDamageFlags) || 0, @row_stays) == 0
   end
 
   @doc "Does `spell4` place its trap at a point ahead of its caster that its own rows give (see the moduledoc)?"

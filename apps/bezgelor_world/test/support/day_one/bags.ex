@@ -20,6 +20,7 @@ defmodule BezgelorWorld.DayOne.Bags do
   Currency is not an item on this server (`character_currencies`), so it is never in the bags.
   """
 
+  alias BezgelorCore.ItemClass
   alias BezgelorData.{Loot, Store}
   alias BezgelorWorld.Quest.Info
 
@@ -280,14 +281,15 @@ defmodule BezgelorWorld.DayOne.Bags do
   end
 
   @doc """
-  Can a class use a piece of gear: the item's `class_required` is none or the class, and the
+  Can a class use a piece of gear: `BezgelorCore.ItemClass` says whether the item's `class_required`
+  mask allows the class, and the
   ItemProficiency its category needs (light/medium/heavy armour, a weapon kind: `BezgelorData.Loot`
   gear tables, from Item2Category `itemProficiencyId`) is one the class has
   (Class `startingItemProficiencies`).
   """
   @spec usable_by_class?(map(), non_neg_integer()) :: boolean()
   def usable_by_class?(data, class) do
-    data.class_required in [0, nil, class] and
+    ItemClass.allows?(data.class_required, class) and
       case category_proficiency(data.category_id) do
         nil ->
           true

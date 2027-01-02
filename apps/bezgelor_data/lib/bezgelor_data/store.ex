@@ -54,7 +54,7 @@ defmodule BezgelorData.Store do
 
   require Logger
 
-  alias BezgelorData.{AddedCreations, Compiler, DataDir}
+  alias BezgelorData.{AddedCreations, Compiler, DataDir, JsonCache}
 
   @tables [
     :creatures,
@@ -133,6 +133,8 @@ defmodule BezgelorData.Store do
     :quest_hubs,
     # Quest-gated items nothing supplies, by the quest that makes them usable
     :quest_activation_items,
+    # The items whose use starts a quest, by quest
+    :quest_started_by,
     # The creature that drops a quest's starter item, by creature (designed)
     :quest_starter_drops,
     # The creatures that drop a CollectItem objective's item beyond its TargetGroup, by creature (designed)
@@ -332,6 +334,7 @@ defmodule BezgelorData.Store do
     :item_slots,
     :item_budgets,
     :item_stats,
+    :item_random_stats,
     :item_support_power,
     # Salvage, item qualities and rune sockets (BezgelorData.Tradeskills)
     :salvage,
@@ -369,6 +372,9 @@ defmodule BezgelorData.Store do
     # Account layer (NexusForever Account/*): currencies, account items,
     # entitlements, generic unlocks (dyes), reward properties
     :account_currency_types,
+    # The Convert window: exchanges, and the ones a creature offers (Creature2 resourceConversionGroupId)
+    :resource_conversions,
+    :resource_conversion_groups,
     :account_items,
     :entitlements,
     :generic_unlock_entries,
@@ -2196,6 +2202,28 @@ defmodule BezgelorData.Store do
   @spec get_account_currency_type(non_neg_integer()) :: {:ok, map()} | :error
   def get_account_currency_type(id), do: get(:account_currency_types, id)
 
+  @doc """
+  ResourceConversion row by id: `resourceConversionTypeEnum`, `sourceId`, `sourceCount`, `targetId`,
+  `targetCount`, `surchargeId`, `surchargeCount`, `flags` (`BezgelorWorld.ResourceConversion`).
+  """
+  @spec get_resource_conversion(non_neg_integer()) :: {:ok, map()} | :error
+  def get_resource_conversion(id), do: get(:resource_conversions, id)
+
+  @doc "The ResourceConversion ids of a ResourceConversionGroup (Creature2 `resourceConversionGroupId`)."
+  @spec resource_conversion_group(non_neg_integer()) :: [non_neg_integer()]
+  def resource_conversion_group(id) do
+    case get(:resource_conversion_groups, id) do
+      {:ok, row} ->
+        for i <- 0..5,
+            conversion = Map.get(row, :"resourceConversionId0#{i}", 0),
+            conversion != 0,
+            do: conversion
+
+      :error ->
+        []
+    end
+  end
+
   @doc "AccountItem row (item2Id, entitlement, currency, prerequisite, ...) by id."
   @spec get_account_item(non_neg_integer()) :: {:ok, map()} | :error
   def get_account_item(id), do: get(:account_items, id)
@@ -2230,6 +2258,18 @@ defmodule BezgelorData.Store do
     case get(:item_quest_activations, item_id) do
       {:ok, %{quest2IdActivation: id}} -> id
       _ -> 0
+    end
+  end
+
+  @doc """
+  The items whose use starts `quest_id` (`item_quest_activation/1` the other way round), sorted. Computed once at
+  load (`load_quest_started_by/0`).
+  """
+  @spec quest_started_by(non_neg_integer()) :: [non_neg_integer()]
+  def quest_started_by(quest_id) do
+    case get(:quest_started_by, quest_id) do
+      {:ok, %{item_ids: item_ids}} -> item_ids
+      _ -> []
     end
   end
 
@@ -2592,15 +2632,40 @@ defmodule BezgelorData.Store do
   what ServerEntityCreate's DisplayInfo carries; 0 for group 0 or an unknown group. With
   several entries one is picked by weight using `pick` (a float in [0, 1); 0.0, the
   default, takes the first entry). NexusForever's PetEntity does the same lookup.
+
+  An entry whose Creature2DisplayInfo row the client does not have is left out
+  (`display_info_or_none/1`), so a group with no other entry gives 0.
   """
   @spec display_info_for_group(non_neg_integer(), float()) :: non_neg_integer()
   def display_info_for_group(group_id, pick \\ 0.0),
-    do: pick_group_entry(:creature_display_groups, group_id, pick)
+    do: pick_group_entry(:creature_display_groups, group_id, pick, &display_info?/1)
+
+  @doc """
+  Whether the client has a Creature2DisplayInfo row `display_info_id`. True for any id when that table is not
+  loaded, as in a clone without client tables: then there is nothing to check against.
+  """
+  @spec display_info?(non_neg_integer()) :: boolean()
+  def display_info?(display_info_id) do
+    table = table_name(:creature_display_infos)
+    :ets.member(table, display_info_id) or :ets.info(table, :size) == 0
+  end
+
+  @doc """
+  `display_info_id` as it can be sent: 0, "no display", in place of one the client does not have.
+
+  The client looks the display of a unit up as it makes the unit or changes its look (0x14047c210). For an id that is
+  not in its table it writes an error report with a memory dump, and sends it, before it draws the next frame: the
+  game stood still for 0.9 s in a recording. It does so up to three times a session. It looks nothing up for 0. Some of
+  the client's own Creature2DisplayGroupEntry rows name displays that its Creature2DisplayInfo does not have.
+  """
+  @spec display_info_or_none(non_neg_integer()) :: non_neg_integer()
+  def display_info_or_none(display_info_id),
+    do: if(display_info?(display_info_id), do: display_info_id, else: 0)
 
   @doc "A Creature2OutfitInfo id of a Creature2 outfit group (like `display_info_for_group/2`)."
   @spec outfit_info_for_group(non_neg_integer(), float()) :: non_neg_integer()
   def outfit_info_for_group(group_id, pick \\ 0.0),
-    do: pick_group_entry(:creature_outfit_groups, group_id, pick)
+    do: pick_group_entry(:creature_outfit_groups, group_id, pick, fn _outfit_info -> true end)
 
   @doc """
   The item visuals of a Creature2OutfitInfo as `{item_slot_id, item_display_id, item_color_set_id}` (the slot from the display's
@@ -2616,12 +2681,18 @@ defmodule BezgelorData.Store do
 
   def outfit_visuals(_outfit_info_id), do: []
 
-  defp pick_group_entry(_table, group_id, _pick) when not is_integer(group_id) or group_id <= 0,
+  defp pick_group_entry(_table, group_id, _pick, _usable?) when not is_integer(group_id) or group_id <= 0,
     do: 0
 
-  defp pick_group_entry(table, group_id, pick) do
-    case get(table, group_id) do
-      {:ok, %{entries: [_ | _] = entries}} ->
+  defp pick_group_entry(table, group_id, pick, usable?) do
+    entries =
+      case get(table, group_id) do
+        {:ok, %{entries: entries}} -> Enum.filter(entries, fn [info, _weight] -> usable?.(info) end)
+        _ -> []
+      end
+
+    case entries do
+      [_ | _] ->
         total = entries |> Enum.map(fn [_, w] -> max(w, 0) end) |> Enum.sum()
         target = pick * total
 
@@ -3755,6 +3826,9 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:item_budgets, "ItemBudget.json", "itembudget") end,
       fn -> load_client_table(:item_stats, "ItemStat.json", "itemstat") end,
       fn ->
+        load_client_table(:item_random_stats, "ItemRandomStat.json", "itemrandomstat")
+      end,
+      fn ->
         load_client_table(:item_support_power, "Item2SupportPower.json", "item2supportpower")
       end,
       fn -> load_client_table(:salvage, "Salvage.json", "salvage") end,
@@ -3784,6 +3858,16 @@ defmodule BezgelorData.Store do
           :account_currency_types,
           "AccountCurrencyType.json",
           "accountcurrencytype"
+        )
+      end,
+      fn ->
+        load_client_table(:resource_conversions, "ResourceConversion.json", "resourceconversion")
+      end,
+      fn ->
+        load_client_table(
+          :resource_conversion_groups,
+          "ResourceConversionGroup.json",
+          "resourceconversiongroup"
         )
       end,
       fn -> load_client_table(:account_items, "AccountItem.json", "accountitem") end,
@@ -3935,6 +4019,7 @@ defmodule BezgelorData.Store do
 
     # Quest-gated items nothing else supplies, for the quest that makes them usable
     load_quest_activation_items()
+    load_quest_started_by()
 
     # Enrich creature spawns with pre-computed spline data
     # This must happen AFTER indexes are built because get_spline_nodes requires spline_nodes_by_spline index
@@ -3951,6 +4036,8 @@ defmodule BezgelorData.Store do
 
     total_time = System.monotonic_time(:millisecond) - start_time
     report_unarmed()
+    report_no_random_stats()
+    report_no_conversions()
     Logger.info("Game data loaded in #{total_time}ms: #{inspect(stats())}")
   end
 
@@ -3962,6 +4049,24 @@ defmodule BezgelorData.Store do
   def reload_quest_activation_items do
     load_quest_activation_items()
     :ok
+  end
+
+  # The items whose use starts a quest, by quest (`quest_started_by/1`).
+  defp load_quest_started_by do
+    table = table_name(:quest_started_by)
+    :ets.delete_all_objects(table)
+
+    by_quest =
+      Enum.group_by(
+        :ets.tab2list(table_name(:item_quest_activations)),
+        fn {_item_id, activation} -> Map.get(activation, :quest2IdActivation, 0) end,
+        fn {item_id, _activation} -> item_id end
+      )
+
+    :ets.insert(
+      table,
+      for({quest_id, ids} <- by_quest, quest_id != 0, do: {quest_id, %{item_ids: Enum.sort(ids)}})
+    )
   end
 
   # Quest-gated items nothing else supplies (a design, see `quest_activation_items/1`):
@@ -4102,6 +4207,40 @@ defmodule BezgelorData.Store do
           "python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <data dir>"
       )
     end
+  end
+
+  @doc false
+  # Tables extracted before the server read ItemRandomStat lack it: every item with random slots goes without the stats.
+  def report_no_random_stats do
+    if list(:item_stats) != [] and list(:item_random_stats) == [] do
+      Logger.error(
+        "ItemRandomStat.json is missing or empty: dropped gear has no secondary stats. Extract the tables again: " <>
+          "python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <data dir>"
+      )
+    end
+  end
+
+  @conversion_tables [
+    resource_conversions: "ResourceConversion.json",
+    resource_conversion_groups: "ResourceConversionGroup.json"
+  ]
+
+  @doc """
+  Log each of the Convert button's two tables that is missing, by its name: extractions made before it lack them.
+  Without either one no creature converts anything (data the client's tables were not extracted for is not told).
+  """
+  @spec report_no_conversions() :: :ok
+  def report_no_conversions do
+    if list(:model_hits) != [] do
+      for {table, file} <- @conversion_tables, list(table) == [] do
+        Logger.error(
+          "#{file} is missing or empty: the Convert button works nowhere. Extract it again: " <>
+            "python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <data dir>"
+        )
+      end
+    end
+
+    :ok
   end
 
   # Load client table that needs a foreign key index (e.g., quest_rewards by quest_id)
@@ -4314,63 +4453,7 @@ defmodule BezgelorData.Store do
     end
   end
 
-  # Load JSON with ETF caching for faster subsequent loads
-  defp load_json_raw(path) do
-    etf_path = etf_cache_path(path)
-
-    # Try loading from ETF cache first
-    case load_etf_cache(path, etf_path) do
-      {:ok, data} ->
-        {:ok, data}
-
-      :stale ->
-        # Parse JSON and cache to ETF
-        with {:ok, content} <- File.read(path),
-             {:ok, data} <- Jason.decode(content, keys: :atoms) do
-          cache_to_etf(etf_path, data)
-          {:ok, data}
-        end
-    end
-  end
-
-  # Get the compiled/cached ETF directory path
-  defp compiled_directory do
-    DataDir.cache_dir()
-  end
-
-  # Generate ETF cache path for a JSON file
-  defp etf_cache_path(json_path) do
-    compiled_dir = compiled_directory()
-    basename = Path.basename(json_path, ".json") <> ".etf"
-    Path.join(compiled_dir, basename)
-  end
-
-  # Load from ETF cache if fresh, returns :stale if cache is missing or outdated
-  defp load_etf_cache(json_path, etf_path) do
-    with {:ok, json_stat} <- File.stat(json_path),
-         {:ok, etf_stat} <- File.stat(etf_path),
-         true <- etf_stat.mtime >= json_stat.mtime,
-         {:ok, content} <- File.read(etf_path) do
-      try do
-        {:ok, :erlang.binary_to_term(content)}
-      rescue
-        _ -> :stale
-      end
-    else
-      _ -> :stale
-    end
-  end
-
-  # Cache parsed data to ETF file
-  defp cache_to_etf(etf_path, data) do
-    compiled_dir = Path.dirname(etf_path)
-    File.mkdir_p!(compiled_dir)
-    etf_content = :erlang.term_to_binary(data, [:deterministic, :compressed])
-    File.write(etf_path, etf_content)
-  rescue
-    # Silently ignore cache write failures
-    _ -> :ok
-  end
+  defp load_json_raw(path), do: JsonCache.load(path)
 
   defp load_warplot_plugs do
     table_name = table_name(:warplot_plugs)
@@ -4783,141 +4866,23 @@ defmodule BezgelorData.Store do
     :ets.insert(index_name, tuples)
   end
 
+  @doc """
+  Load the placed creatures and objects, with the patrol paths of their splines, from the data files (in tests that
+  point the Store at other files; the tables of the splines have to be loaded). Safe to call again.
+  """
+  @spec reload_creature_spawns() :: :ok
+  def reload_creature_spawns do
+    load_creature_spawns()
+    enrich_creature_spawns_with_splines()
+    :ok
+  end
+
   defp load_creature_spawns do
     table_name = table_name(:creature_spawns)
 
     # Clear existing data
     :ets.delete_all_objects(table_name)
 
-    # Try loading from pre-enriched ETF cache first
-    enriched_etf_path = Path.join(compiled_directory(), "creature_spawns_enriched.etf")
-
-    Logger.info(
-      "Creature spawns: checking ETF at #{enriched_etf_path}, exists? #{File.exists?(enriched_etf_path)}"
-    )
-
-    is_fresh = enriched_etf_cache_fresh?(enriched_etf_path)
-    Logger.info("Creature spawns: enriched ETF fresh? #{is_fresh}")
-
-    if is_fresh do
-      result = load_creature_spawns_from_etf(enriched_etf_path, table_name)
-      Logger.info("Loaded creature spawns from enriched ETF cache: #{result}")
-      result
-    else
-      Logger.info("Enriched ETF not fresh, loading from JSON and will re-enrich")
-      load_creature_spawns_from_json(table_name)
-    end
-  end
-
-  # Check if enriched ETF cache is newer than all source files
-  # Must check ALL files that contribute to enriched data:
-  # - creature_spawns.json and creature_spawns_jabbithole.json (spawn positions)
-  # - entity_splines.json (creature->spline mappings)
-  # - Spline2.json (spline definitions)
-  # - Spline2Node_part1..4.json (spline waypoints)
-  defp enriched_etf_cache_fresh?(etf_path) do
-    Logger.debug("Checking enriched ETF cache freshness")
-    Logger.debug("  ETF path: #{etf_path}")
-
-    json_path = DataDir.resolve("creature_spawns.json")
-    jabbithole_path = DataDir.resolve("creature_spawns_jabbithole.json")
-    entity_splines_path = DataDir.resolve("entity_splines.json")
-    spline2_path = DataDir.resolve("Spline2.json")
-
-    spline2_nodes_paths =
-      for part <- 1..4, do: DataDir.resolve("Spline2Node_part#{part}.json")
-
-    result =
-      with {:ok, etf_stat} <- File.stat(etf_path),
-           {:ok, json_stat} <- File.stat(json_path),
-           true <- etf_stat.mtime >= json_stat.mtime,
-           # Check all optional source files
-           true <- file_not_newer?(jabbithole_path, etf_stat.mtime),
-           true <- file_not_newer?(entity_splines_path, etf_stat.mtime),
-           true <- file_not_newer?(spline2_path, etf_stat.mtime),
-           true <- Enum.all?(spline2_nodes_paths, &file_not_newer?(&1, etf_stat.mtime)) do
-        true
-      else
-        {:error, :enoent} ->
-          Logger.debug("Enriched ETF cache check: file not found (#{etf_path})")
-          false
-
-        {:error, reason} ->
-          Logger.debug("Enriched ETF cache check failed: #{inspect(reason)}")
-          false
-
-        false ->
-          Logger.debug("Enriched ETF cache check: source file newer than ETF")
-          false
-
-        other ->
-          Logger.debug("Enriched ETF cache check failed: #{inspect(other)}")
-          false
-      end
-
-    Logger.debug("Enriched ETF cache fresh? #{result}")
-    result
-  end
-
-  # Returns true if file doesn't exist or is not newer than reference mtime
-  defp file_not_newer?(path, reference_mtime) do
-    case File.stat(path) do
-      {:ok, stat} -> stat.mtime <= reference_mtime
-      {:error, :enoent} -> true
-      _ -> false
-    end
-  end
-
-  # Load pre-enriched creature spawns directly from ETF cache
-  defp load_creature_spawns_from_etf(etf_path, table_name) do
-    case File.read(etf_path) do
-      {:ok, content} ->
-        try do
-          zone_data_list = :erlang.binary_to_term(content)
-
-          for {world_id, zone_data} <- zone_data_list do
-            :ets.insert(table_name, {world_id, zone_data})
-          end
-
-          total_creatures =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + length(z.creature_spawns)
-            end)
-
-          total_resources =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + length(z.resource_spawns)
-            end)
-
-          total_objects =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc -> acc + length(z.object_spawns) end)
-
-          # Count enriched spawns for debugging
-          total_enriched =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + Enum.count(z.creature_spawns, &Map.has_key?(&1, :patrol_waypoints))
-            end)
-
-          Logger.info(
-            "Loaded #{length(zone_data_list)} zones from enriched cache " <>
-              "(#{total_creatures} creatures, #{total_enriched} enriched with patrol, #{total_resources} resources, #{total_objects} objects)"
-          )
-
-          :from_cache
-        rescue
-          e ->
-            Logger.warning("Failed to parse enriched ETF cache: #{inspect(e)}, loading from JSON")
-            load_creature_spawns_from_json(table_name)
-        end
-
-      {:error, reason} ->
-        Logger.warning("Failed to read enriched ETF cache: #{inspect(reason)}, loading from JSON")
-        load_creature_spawns_from_json(table_name)
-    end
-  end
-
-  # Load creature spawns from JSON (non-enriched)
-  defp load_creature_spawns_from_json(table_name) do
     json_path = DataDir.resolve("creature_spawns.json")
 
     case load_json_raw(json_path) do
@@ -4965,25 +4930,9 @@ defmodule BezgelorData.Store do
   end
 
   # Enrich creature spawns with pre-computed spline data from entity_splines
-  # This runs once at data load time, not per-creature at spawn time
-  # Results are cached to ETF for fast subsequent loads
+  # This runs once at data load time, not per-creature at spawn time. The result is not kept on disk: it depends on
+  # several files and on this code, and working it out takes a fraction of a second.
   defp enrich_creature_spawns_with_splines do
-    enriched_etf_path = Path.join(compiled_directory(), "creature_spawns_enriched.etf")
-
-    # Skip if ETF cache is fresh (data was already loaded enriched)
-    is_fresh = enriched_etf_cache_fresh?(enriched_etf_path)
-    Logger.info("Spawn enrichment: ETF fresh? #{is_fresh}")
-
-    if is_fresh do
-      Logger.info("Spawn enrichment: skipping (using cached data)")
-      :skipped
-    else
-      Logger.info("Spawn enrichment: running enrichment process")
-      do_enrich_creature_spawns_with_splines(enriched_etf_path)
-    end
-  end
-
-  defp do_enrich_creature_spawns_with_splines(etf_path) do
     creature_table = table_name(:creature_spawns)
     spline_table = table_name(:entity_splines)
 
@@ -5048,32 +4997,7 @@ defmodule BezgelorData.Store do
         acc + count
       end)
 
-    # Save enriched data to ETF cache for fast subsequent loads
-    save_enriched_spawns_to_etf(etf_path, enriched_zones)
-
-    Logger.info("Enriched #{total_enriched} creature spawns with patrol paths (cached)")
-  end
-
-  # Save enriched creature spawn data to ETF cache
-  defp save_enriched_spawns_to_etf(etf_path, enriched_zones) do
-    # Convert to list of {world_id, zone_data} tuples (without count)
-    zone_data_list =
-      Enum.map(enriched_zones, fn {world_id, zone_data, _count} ->
-        {world_id, zone_data}
-      end)
-
-    # A release has no writable compiled directory: the enrichment is then recomputed at each start
-    compiled_dir = Path.dirname(etf_path)
-
-    if Compiler.writable?(compiled_dir) do
-      etf_content = :erlang.term_to_binary(zone_data_list, [:deterministic, :compressed])
-      File.write!(etf_path, etf_content)
-    else
-      Logger.debug("Not caching enriched creature spawns: #{compiled_dir} is not writable")
-    end
-  rescue
-    error ->
-      Logger.warning("Failed to save enriched spawn cache: #{inspect(error)}")
+    Logger.info("Enriched #{total_enriched} creature spawns with patrol paths")
   end
 
   # Build a lookup structure for efficient spline matching

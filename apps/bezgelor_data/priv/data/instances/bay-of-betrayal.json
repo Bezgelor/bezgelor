@@ -83,13 +83,13 @@
    "world_id": 3176,
    "creature_id": 36869,
    "position": [
-    -3299.86,
-    -968.17,
-    -5931.95
+    -3300.5,
+    -967.83,
+    -5938.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Creature2 36869 \"Exit Simulation - Adventure - Exits Instance\" (derived: the exit every adventure shares), beside the arrival (guess)"
+   "basis": "Creature2 36869 \"Exit Simulation - Adventure - Exits Instance\" (derived: the exit every adventure shares), behind the arrival, on the floor of the client's map (the place is a guess)."
   }
  ],
  "objectives": [
@@ -2528,9 +2528,9 @@
    },
    "name": "Exit Simulation",
    "position": [
-    -3299.86,
-    -968.17,
-    -5931.95
+    -3300.5,
+    -967.83,
+    -5938.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
@@ -2538,7 +2538,7 @@
    "phase": 0,
    "entity_type": 14,
    "display_info": 22237,
-   "basis": "Creature2 36869 \"Exit Simulation - Adventure - Exits Instance\" (derived: the exit every adventure shares), beside the arrival (guess)"
+   "basis": "Creature2 36869 \"Exit Simulation - Adventure - Exits Instance\" (derived: the exit every adventure shares), behind the arrival, on the floor of the client's map (the place is a guess)."
   },
   {
    "id": "bay-sigma-0",
@@ -2642,13 +2642,13 @@
    },
    "name": "Augmented Darkclaw",
    "position": [
-    -3265.67,
-    -968.3,
-    -5949.88
+    -3266.17,
+    -967.63,
+    -5949.38
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "The mob that attacks Herald Anku'mar: kill it to start the event, then talk to him ([QT]; Exterminate 4564 \"Protect Herald Anku'mar\"); event 672, step 0 of the chain. Creature2 69994 (derived). The place is an anchor of the client's (derived), the offset ours (guess)",
+   "basis": "Augmented Darkclaw (Creature2 69994, derived); event 672. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "enemy",
    "phase": 6720,
    "event": 672,
@@ -2699,13 +2699,13 @@
    },
    "name": "Hill Runner",
    "position": [
-    -3306.57,
-    -968.15,
-    -5953.0
+    -3283.5,
+    -968.25,
+    -5944.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Hill Runner (Stage 1, Group Superior) at the cave mouth; event 674, step 0 of the chain. Creature2 67694 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Hill Runner (Creature2 67694, derived); event 674. Place: seen in retail 12 times within 5 m of (-3283, -5944) (reference: https://datacube.nexus/#/creatures/31322; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "miniboss",
    "phase": 6740,
    "event": 674,
@@ -2718,13 +2718,13 @@
    },
    "name": "Mottled Fur Beta",
    "position": [
-    -3290.81,
-    -968.15,
-    -5950.83
+    -3295.5,
+    -968.32,
+    -5944.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Mottled Fur Beta (Stage 1); event 674, step 0 of the chain. Creature2 67697 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Mottled Fur Beta (Creature2 67697, derived); event 674. Place: seen in retail once within 5 m of (-3295, -5944) (reference: https://datacube.nexus/#/creatures/31443; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6740,
    "event": 674,
@@ -2738,12 +2738,12 @@
    "name": "Mottled Fur Beta",
    "position": [
     -3296.33,
-    -968.15,
+    -967.78,
     -5953.17
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Mottled Fur Beta (Stage 1); event 674, step 0 of the chain. Creature2 67697 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Mottled Fur Beta (Creature2 67697, derived); event 674. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "trash",
    "phase": 6740,
    "event": 674,
@@ -2756,13 +2756,13 @@
    },
    "name": "Mottled Fur Alpha",
    "position": [
-    -3290.57,
-    -968.15,
-    -5948.0
+    -3291.5,
+    -968.62,
+    -5941.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Mottled Fur Alpha (Stage 1); event 674, step 0 of the chain. Creature2 67696 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Mottled Fur Alpha (Creature2 67696, derived); event 674. Place: seen in retail once within 5 m of (-3291, -5941) (reference: https://datacube.nexus/#/creatures/31438; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6740,
    "event": 674,
@@ -2813,13 +2813,13 @@
    },
    "name": "Seaside Crusher",
    "position": [
-    -3302.22,
-    -968.16,
-    -5933.48
+    -3293.5,
+    -967.76,
+    -5945.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Seaside Crusher (Stage 1); event 674, step 0 of the chain. Creature2 67692 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Seaside Crusher (Creature2 67692, derived); event 674. Place: seen in retail once within 5 m of (-3293, -5945) (reference: https://datacube.nexus/#/creatures/31341; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6740,
    "event": 674,
@@ -2889,13 +2889,13 @@
    },
    "name": "Unstable Node",
    "position": [
-    -3302.57,
-    -968.15,
-    -5958.0
+    -3303.5,
+    -966.78,
+    -5951.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Unstable Node: a bomb ([QT]); event 674, step 0 of the chain. Creature2 67602 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Unstable Node (Creature2 67602, derived); event 674. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6740,
    "event": 674,
@@ -2908,13 +2908,13 @@
    },
    "name": "Unstable Node",
    "position": [
-    -3286.57,
-    -968.15,
-    -5946.0
+    -3286.5,
+    -968.32,
+    -5944.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Unstable Node: a bomb; event 674, step 0 of the chain. Creature2 67602 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Unstable Node (Creature2 67602, derived); event 674. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6740,
    "event": 674,
@@ -2927,13 +2927,13 @@
    },
    "name": "Fauna Subjugator",
    "position": [
-    -3307.22,
-    -968.16,
-    -5942.48
+    -3303.5,
+    -967.33,
+    -5940.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Fauna Subjugator: the tether rod ([QT]); event 674, step 0 of the chain. Creature2 67601 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Fauna Subjugator (Creature2 67601, derived); event 674. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6740,
    "event": 674,
@@ -2947,12 +2947,12 @@
    "name": "Inactive Construct",
    "position": [
     -3257.53,
-    -968.31,
-    -5936.22
+    -967.29,
+    -5936.72
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Inactive Construct: the sentry ([QT]); event 674, step 0 of the chain. Creature2 67599 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Inactive Construct (Creature2 67599, derived); event 674. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6740,
    "event": 674,
@@ -3117,13 +3117,13 @@
    },
    "name": "Fogtalon Flayer",
    "position": [
-    -3212.01,
-    -966.68,
-    -5975.94
+    -3303.5,
+    -957.06,
+    -6070.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 1 of the second hallway (Fogtalon Flayer); event 675, step 0 of the chain. Creature2 67748 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Flayer (Creature2 67748, derived); event 675. Place: seen in retail 5 times within 5 m of (-3303, -6070) (reference: https://datacube.nexus/#/creatures/31355; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3136,13 +3136,13 @@
    },
    "name": "Fogtalon Flayer",
    "position": [
-    -3204.77,
-    -966.68,
-    -5976.7
+    -3305.5,
+    -957.72,
+    -6069.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 1 of the second hallway (Fogtalon Flayer); event 675, step 0 of the chain. Creature2 67748 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Flayer (Creature2 67748, derived); event 675. Place: seen in retail 4 times within 5 m of (-3305, -6069) (reference: https://datacube.nexus/#/creatures/31355; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3155,13 +3155,13 @@
    },
    "name": "Fogtalon Thresher",
    "position": [
-    -3207.73,
-    -966.68,
-    -5970.05
+    -3303.5,
+    -957.69,
+    -6066.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 1 of the second hallway (Fogtalon Thresher); event 675, step 0 of the chain. Creature2 67749 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Thresher (Creature2 67749, derived); event 675. Place: seen in retail 4 times within 5 m of (-3303, -6066) (reference: https://datacube.nexus/#/creatures/31390; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3174,13 +3174,13 @@
    },
    "name": "Augmented Deathcap",
    "position": [
-    -3117.24,
-    -964.22,
-    -6028.74
+    -3239.5,
+    -956.62,
+    -6097.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 2 of the second hallway (Augmented Deathcap); event 675, step 0 of the chain. Creature2 67750 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Deathcap (Creature2 67750, derived); event 675. Place: seen in retail 5 times within 5 m of (-3239, -6097) (reference: https://datacube.nexus/#/creatures/31382; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3193,13 +3193,13 @@
    },
    "name": "Augmented Deathcap",
    "position": [
-    -3115.61,
-    -964.22,
-    -6035.83
+    -3239.5,
+    -956.5,
+    -6095.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 2 of the second hallway (Augmented Deathcap); event 675, step 0 of the chain. Creature2 67750 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Deathcap (Creature2 67750, derived); event 675. Place: seen in retail 4 times within 5 m of (-3239, -6095) (reference: https://datacube.nexus/#/creatures/31382; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3212,13 +3212,13 @@
    },
    "name": "Augmented Rootflayer",
    "position": [
-    -3110.29,
-    -964.22,
-    -6030.87
+    -3247.5,
+    -956.25,
+    -6091.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 2 of the second hallway (Augmented Rootflayer); event 675, step 0 of the chain. Creature2 67751 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Rootflayer (Creature2 67751, derived); event 675. Place: seen in retail 5 times within 5 m of (-3247, -6091) (reference: https://datacube.nexus/#/creatures/31353; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3231,13 +3231,13 @@
    },
    "name": "Augmented Ravager",
    "position": [
-    -3018.62,
-    -961.75,
-    -6085.69
+    -3187.5,
+    -957.0,
+    -6103.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 2 pack 3 of the second hallway (Augmented Ravager); event 675, step 0 of the chain. Creature2 67747 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Augmented Ravager (Creature2 67747, derived); event 675. Nobody recorded it. It stands where another beast of that road was seen in retail 21 times within 5 m of (-3187, -6103) (reference: https://datacube.nexus/#/creatures/31355, https://datacube.nexus/#/creatures/31382, https://datacube.nexus/#/creatures/31390; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3250,13 +3250,13 @@
    },
    "name": "Augmented Ravager",
    "position": [
-    -3024.79,
-    -961.75,
-    -6089.55
+    -3184.5,
+    -957.0,
+    -6104.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 2 pack 3 of the second hallway (Augmented Ravager); event 675, step 0 of the chain. Creature2 67747 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Augmented Ravager (Creature2 67747, derived); event 675. Nobody recorded it. It stands where another beast of that road was seen in retail 20 times within 5 m of (-3184, -6104) (reference: https://datacube.nexus/#/creatures/31355, https://datacube.nexus/#/creatures/31390; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3269,13 +3269,13 @@
    },
    "name": "Fogtalon Flayer",
    "position": [
-    -3018.36,
-    -961.75,
-    -6092.96
+    -3185.5,
+    -956.91,
+    -6101.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 3 of the second hallway (Fogtalon Flayer); event 675, step 0 of the chain. Creature2 67748 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Flayer (Creature2 67748, derived); event 675. Place: seen in retail 5 times within 5 m of (-3185, -6101) (reference: https://datacube.nexus/#/creatures/31355; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3288,13 +3288,13 @@
    },
    "name": "Augmented Deathcap",
    "position": [
-    -2911.23,
-    -990.33,
-    -6079.92
+    -3134.5,
+    -956.53,
+    -6088.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 4 of the second hallway (Augmented Deathcap); event 675, step 0 of the chain. Creature2 67750 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Deathcap (Creature2 67750, derived); event 675. Place: seen in retail 4 times within 5 m of (-3134, -6088) (reference: https://datacube.nexus/#/creatures/31382; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3307,13 +3307,13 @@
    },
    "name": "Fogtalon Thresher",
    "position": [
-    -2915.22,
-    -990.33,
-    -6074.43
+    -3135.5,
+    -956.25,
+    -6092.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 4 of the second hallway (Fogtalon Thresher); event 675, step 0 of the chain. Creature2 67749 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Thresher (Creature2 67749, derived); event 675. Place: seen in retail 4 times within 5 m of (-3135, -6092) (reference: https://datacube.nexus/#/creatures/31390; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3326,13 +3326,13 @@
    },
    "name": "Fogtalon Thresher",
    "position": [
-    -2920.71,
-    -990.33,
-    -6078.42
+    -3136.5,
+    -956.12,
+    -6094.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 4 of the second hallway (Fogtalon Thresher); event 675, step 0 of the chain. Creature2 67749 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Fogtalon Thresher (Creature2 67749, derived); event 675. Place: seen in retail 4 times within 5 m of (-3136, -6094) (reference: https://datacube.nexus/#/creatures/31390; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3345,13 +3345,13 @@
    },
    "name": "Augmented Rootflayer",
    "position": [
-    -2916.72,
-    -990.33,
-    -6083.91
+    -3137.5,
+    -956.59,
+    -6091.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 4 of the second hallway (Augmented Rootflayer); event 675, step 0 of the chain. Creature2 67751 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Rootflayer (Creature2 67751, derived); event 675. Place: seen in retail 5 times within 5 m of (-3137, -6091) (reference: https://datacube.nexus/#/creatures/31353; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3364,13 +3364,13 @@
    },
    "name": "Augmented Ravager",
    "position": [
-    -2808.18,
-    -1025.89,
-    -6057.82
+    -3040.5,
+    -956.81,
+    -6087.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 2 pack 5 of the second hallway (Augmented Ravager); event 675, step 0 of the chain. Creature2 67747 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Augmented Ravager (Creature2 67747, derived); event 675. Nobody recorded it. It stands where an Augmented Rootflayer was seen in retail 5 times within 5 m of (-3040, -6087) (reference: https://datacube.nexus/#/creatures/31353; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3383,13 +3383,13 @@
    },
    "name": "Augmented Deathcap",
    "position": [
-    -2805.69,
-    -1025.89,
-    -6050.98
+    -3041.5,
+    -956.62,
+    -6085.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 5 of the second hallway (Augmented Deathcap); event 675, step 0 of the chain. Creature2 67750 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Deathcap (Creature2 67750, derived); event 675. Place: seen in retail 5 times within 5 m of (-3041, -6085) (reference: https://datacube.nexus/#/creatures/31382; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3402,13 +3402,13 @@
    },
    "name": "Augmented Deathcap",
    "position": [
-    -2812.86,
-    -1025.89,
-    -6052.24
+    -3047.5,
+    -956.44,
+    -6087.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 2 pack 5 of the second hallway (Augmented Deathcap); event 675, step 0 of the chain. Creature2 67750 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Deathcap (Creature2 67750, derived); event 675. Place: seen in retail 3 times within 5 m of (-3047, -6087) (reference: https://datacube.nexus/#/creatures/31382; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3422,12 +3422,12 @@
    "name": "Fogtalon Flayer",
    "position": [
     -2685.98,
-    -1067.72,
+    -1066.97,
     -6015.27
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Fogtalon Flayers at the hall's entry; event 675, step 0 of the chain. Creature2 67748 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Fogtalon Flayer (Creature2 67748, derived); event 675. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3440,13 +3440,13 @@
    },
    "name": "Fogtalon Flayer",
    "position": [
-    -2691.92,
-    -1067.72,
-    -6016.11
+    -2692.5,
+    -1066.47,
+    -6016.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Fogtalon Flayers at the hall's entry; event 675, step 0 of the chain. Creature2 67748 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Fogtalon Flayer (Creature2 67748, derived); event 675. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "trash",
    "phase": 6750,
    "event": 675,
@@ -3459,13 +3459,13 @@
    },
    "name": "Unstable Node",
    "position": [
-    -3049.69,
-    -962.62,
-    -6066.08
+    -3236.5,
+    -956.62,
+    -6104.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Unstable Node: a bomb for the hallway's packs ([QT]); event 675, step 0 of the chain. Creature2 67602 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Unstable Node (Creature2 67602, derived); event 675. Place: seen in retail once within 5 m of (-3236, -6104) (reference: https://datacube.nexus/#/creatures/31446; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6750,
    "event": 675,
@@ -3478,13 +3478,13 @@
    },
    "name": "Unstable Node",
    "position": [
-    -2812.91,
-    -1025.89,
-    -6050.68
+    -3044.5,
+    -956.41,
+    -6085.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Unstable Node; event 675, step 0 of the chain. Creature2 67602 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Unstable Node (Creature2 67602, derived); event 675. Place: seen in retail once within 5 m of (-3044, -6085) (reference: https://datacube.nexus/#/creatures/31446; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6750,
    "event": 675,
@@ -3497,13 +3497,13 @@
    },
    "name": "Eldan Pylon",
    "position": [
-    -3108.86,
-    -964.07,
-    -6040.2
+    -3216.5,
+    -955.5,
+    -6096.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Eldan Pylon; event 675, step 0 of the chain. Creature2 67481 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Eldan Pylon (Creature2 67481, derived); event 675. Nobody recorded it. It stands where an Eldan Battery was seen in retail once within 5 m of (-3216, -6096) (reference: https://datacube.nexus/#/creatures/31433; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "interactable",
    "phase": 6750,
    "event": 675,
@@ -3517,12 +3517,12 @@
    "name": "Eldan Battery{p:Eldan Batteries}",
    "position": [
     -2678.95,
-    -1067.72,
+    -1066.44,
     -6027.69
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Eldan Battery at the entry of the hall; event 675, step 0 of the chain. Creature2 67482 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Eldan Battery (Creature2 67482, derived); event 675. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6750,
    "event": 675,
@@ -3611,13 +3611,13 @@
    },
    "name": "Augmented Star-Comm Brawler",
    "position": [
-    -1919.37,
-    -1003.4,
-    -6195.81
+    -1859.5,
+    -993.45,
+    -6193.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 1 of the third hallway (Augmented Star-Comm Brawler); event 676, step 0 of the chain. Creature2 68471 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Brawler (Creature2 68471, derived); event 676. Place: seen in retail 4 times within 5 m of (-1859, -6193) (reference: https://datacube.nexus/#/creatures/31345; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3630,13 +3630,13 @@
    },
    "name": "Augmented Star-Comm Brawler",
    "position": [
-    -1920.13,
-    -1003.4,
-    -6188.57
+    -1864.5,
+    -993.64,
+    -6185.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 1 of the third hallway (Augmented Star-Comm Brawler); event 676, step 0 of the chain. Creature2 68471 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Brawler (Creature2 68471, derived); event 676. Place: seen in retail 2 times within 5 m of (-1864, -6185) (reference: https://datacube.nexus/#/creatures/31345; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3649,13 +3649,13 @@
    },
    "name": "Augmented Star-Comm Shaman",
    "position": [
-    -1926.02,
-    -1003.4,
-    -6192.85
+    -1854.5,
+    -994.35,
+    -6187.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 1 of the third hallway (Augmented Star-Comm Shaman); event 676, step 0 of the chain. Creature2 68473 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Shaman (Creature2 68473, derived); event 676. Place: seen in retail 3 times within 5 m of (-1854, -6187) (reference: https://datacube.nexus/#/creatures/31369; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3668,13 +3668,13 @@
    },
    "name": "Elder Augmentor",
    "position": [
-    -1876.74,
-    -988.83,
-    -6210.56
+    -1866.5,
+    -991.82,
+    -6209.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 3 pack 2 of the third hallway (Elder Augmentor); event 676, step 0 of the chain. Creature2 67755 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Elder Augmentor (Creature2 67755, derived); event 676. Nobody recorded it. It stands where an Elder Sentinel was seen in retail 6 times within 5 m of (-1866, -6209) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3687,13 +3687,13 @@
    },
    "name": "Elder Augmentor",
    "position": [
-    -1879.23,
-    -988.83,
-    -6203.72
+    -1863.5,
+    -992.48,
+    -6207.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 3 pack 2 of the third hallway (Elder Augmentor); event 676, step 0 of the chain. Creature2 67755 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Elder Augmentor (Creature2 67755, derived); event 676. Nobody recorded it. It stands where an Elder Sentinel was seen in retail 6 times within 5 m of (-1863, -6207) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3706,13 +3706,13 @@
    },
    "name": "Elder Sentry",
    "position": [
-    -1883.91,
-    -988.83,
-    -6209.3
+    -1868.5,
+    -992.48,
+    -6209.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 3 pack 2 of the third hallway (Elder Sentry); event 676, step 0 of the chain. Creature2 67754 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Elder Sentry (Creature2 67754, derived); event 676. Nobody recorded it. It stands where an Elder Sentinel was seen in retail 5 times within 5 m of (-1868, -6209) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3725,13 +3725,13 @@
    },
    "name": "Elder Sentinel",
    "position": [
-    -1833.76,
-    -974.25,
-    -6225.4
+    -1910.5,
+    -972.01,
+    -6265.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 3 of the third hallway (Elder Sentinel); event 676, step 0 of the chain. Creature2 67756 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Elder Sentinel (Creature2 67756, derived); event 676. Place: seen in retail 5 times within 5 m of (-1910, -6265) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3744,13 +3744,13 @@
    },
    "name": "Augmented Star-Comm Shaman",
    "position": [
-    -1838.4,
-    -974.25,
-    -6218.51
+    -1905.5,
+    -972.18,
+    -6260.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 3 of the third hallway (Augmented Star-Comm Shaman); event 676, step 0 of the chain. Creature2 68473 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Shaman (Creature2 68473, derived); event 676. Place: seen in retail 6 times within 5 m of (-1905, -6260) (reference: https://datacube.nexus/#/creatures/31369; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3763,13 +3763,13 @@
    },
    "name": "Augmented Star-Comm Brawler",
    "position": [
-    -1842.05,
-    -974.25,
-    -6225.98
+    -1907.5,
+    -971.7,
+    -6268.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 3 of the third hallway (Augmented Star-Comm Brawler); event 676, step 0 of the chain. Creature2 68471 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Brawler (Creature2 68471, derived); event 676. Place: seen in retail 6 times within 5 m of (-1907, -6268) (reference: https://datacube.nexus/#/creatures/31345; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3782,13 +3782,13 @@
    },
    "name": "Augmented Star-Comm Brawler",
    "position": [
-    -1792.08,
-    -959.67,
-    -6239.61
+    -1830.5,
+    -955.82,
+    -6225.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 4 of the third hallway (Augmented Star-Comm Brawler); event 676, step 0 of the chain. Creature2 68471 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Brawler (Creature2 68471, derived); event 676. Place: seen in retail 9 times within 5 m of (-1830, -6225) (reference: https://datacube.nexus/#/creatures/31345; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3801,13 +3801,13 @@
    },
    "name": "Augmented Star-Comm Brawler",
    "position": [
-    -1795.32,
-    -959.67,
-    -6234.63
+    -1833.5,
+    -955.56,
+    -6223.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Stage 3 pack 4 of the third hallway (Augmented Star-Comm Brawler); event 676, step 0 of the chain. Creature2 68471 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Augmented Star-Comm Brawler (Creature2 68471, derived); event 676. Place: seen in retail 8 times within 5 m of (-1833, -6223) (reference: https://datacube.nexus/#/creatures/31345; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3820,13 +3820,13 @@
    },
    "name": "Elder Sentry",
    "position": [
-    -1800.3,
-    -959.67,
-    -6237.87
+    -1829.5,
+    -956.83,
+    -6232.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 3 pack 4 of the third hallway (Elder Sentry); event 676, step 0 of the chain. Creature2 67754 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Elder Sentry (Creature2 67754, derived); event 676. Nobody recorded it. It stands where an Elder Sentinel was seen in retail 6 times within 5 m of (-1829, -6232) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3839,13 +3839,13 @@
    },
    "name": "Elder Sentry",
    "position": [
-    -1797.06,
-    -959.67,
-    -6242.85
+    -1832.5,
+    -956.41,
+    -6230.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Stage 3 pack 4 of the third hallway (Elder Sentry); event 676, step 0 of the chain. Creature2 67754 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Elder Sentry (Creature2 67754, derived); event 676. Nobody recorded it. It stands where an Elder Sentinel was seen in retail 5 times within 5 m of (-1832, -6230) (reference: https://datacube.nexus/#/creatures/31375; whole metres, no height), on the floor of the client's map (derived); that it does is our choice.",
    "role": "trash",
    "phase": 6760,
    "event": 676,
@@ -3996,12 +3996,12 @@
    "name": "Unstable Node",
    "position": [
     -1907.33,
-    -1006.01,
+    -1006.49,
     -6184.65
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Unstable Node; event 676, step 0 of the chain. Creature2 67602 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Unstable Node (Creature2 67602, derived); event 676. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6760,
    "event": 676,
@@ -4014,13 +4014,13 @@
    },
    "name": "Inactive Construct",
    "position": [
-    -1899.33,
-    -1006.01,
-    -6187.65
+    -1900.5,
+    -1000.41,
+    -6188.5
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Inactive Construct; event 676, step 0 of the chain. Creature2 67599 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Inactive Construct (Creature2 67599, derived); event 676. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "interactable",
    "phase": 6760,
    "event": 676,
@@ -4052,13 +4052,13 @@
    },
    "name": "Security Control Panel Alpha",
    "position": [
-    -2703.14,
-    -1328.12,
-    -6109.03
+    -2711.5,
+    -1330.77,
+    -6061.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Control Panel Alpha (Creature2 68625; its activation is Spell4 77819 \"Disable Security\", range 3); event 676, step 1 of the chain. Creature2 68625 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Control Panel Alpha (Creature2 68625, derived); event 676. Place: seen in retail once within 5 m of (-2711, -6061) (reference: https://datacube.nexus/#/creatures/31465; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4071,13 +4071,13 @@
    },
    "name": "Security Control Panel Beta",
    "position": [
-    -2693.43,
-    -1329.23,
-    -6072.58
+    -2686.5,
+    -1330.38,
+    -6031.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Control Panel Beta (68626); event 676, step 1 of the chain. Creature2 68626 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Control Panel Beta (Creature2 68626, derived); event 676. Place: seen in retail once within 5 m of (-2686, -6031) (reference: https://datacube.nexus/#/creatures/31562; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4090,13 +4090,13 @@
    },
    "name": "Security Control Panel Gamma",
    "position": [
-    -2684.33,
-    -1330.27,
-    -6038.4
+    -2737.5,
+    -1330.38,
+    -6032.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Control Panel Gamma (68628); event 676, step 1 of the chain. Creature2 68628 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Control Panel Gamma (Creature2 68628, derived); event 676. Place: seen in retail once within 5 m of (-2737, -6032) (reference: https://datacube.nexus/#/creatures/31505; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4109,13 +4109,13 @@
    },
    "name": "Grapple Beam Receptacle",
    "position": [
-    -2709.25,
-    -1327.08,
-    -6137.2
+    -2711.5,
+    -1329.09,
+    -6126.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Grapple Beam Receptacle (68606; its activation is Spell4 77804 \"Grapple\": a forced move to the first panel; [QT]); event 676, step 1 of the chain. Creature2 68606 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Grapple Beam Receptacle (Creature2 68606, derived); event 676. Place: seen in retail once within 5 m of (-2711, -6126) (reference: https://datacube.nexus/#/creatures/31317; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4128,13 +4128,13 @@
    },
    "name": "Security Plate",
    "position": [
-    -2707.69,
-    -1327.6,
-    -6126.11
+    -2684.5,
+    -1330.53,
+    -6117.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Plate (68615, \"v2 - Interactable\"): the pillar that holds the first red floor ([QT]); event 676, step 1 of the chain. Creature2 68615 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Plate (Creature2 68615, derived); event 676. Place: seen in retail once within 5 m of (-2684, -6117) (reference: https://datacube.nexus/#/creatures/31332; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4147,13 +4147,13 @@
    },
    "name": "Security Plate",
    "position": [
-    -2698.28,
-    -1328.67,
-    -6090.81
+    -2684.5,
+    -1330.77,
+    -6091.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Plate: the pillar of the second red floor; event 676, step 1 of the chain. Creature2 68615 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Plate (Creature2 68615, derived); event 676. Place: seen in retail once within 5 m of (-2684, -6091) (reference: https://datacube.nexus/#/creatures/31332; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4166,13 +4166,13 @@
    },
    "name": "Security Plate",
    "position": [
-    -2688.88,
-    -1329.75,
-    -6055.49
+    -2684.5,
+    -1330.56,
+    -6061.5
    ],
    "yaw": 0.0,
-   "provenance": "guess",
-   "basis": "Security Plate: the pillar of the third red floor; event 676, step 1 of the chain. Creature2 68615 (derived). The place is placed along the route between derived anchors (guess)",
+   "provenance": "reference",
+   "basis": "Security Plate (Creature2 68615, derived); event 676. Place: seen in retail once within 5 m of (-2684, -6061) (reference: https://datacube.nexus/#/creatures/31332; whole metres, no height), the middle of the metre, on the floor of the client's map (derived). Our choice: which of its places, and its direction.",
    "role": "interactable",
    "phase": 6761,
    "event": 676,
@@ -4186,12 +4186,12 @@
    "name": "Force Field",
    "position": [
     -2681.9,
-    -1330.55,
+    -1328.09,
     -6019.29
    ],
    "yaw": 0.0,
    "provenance": "guess",
-   "basis": "Force Field (68647, \"Hazard Room\"): closes the room until the three panels are disabled; event 676, step 1 of the chain. Creature2 68647 (derived). The place is placed along the route between derived anchors (guess)",
+   "basis": "Force Field (Creature2 68647, derived); event 676. Nobody recorded it here. A free floor of the client's map (derived) near the marker it belongs to; the place is our choice.",
    "role": "npc",
    "phase": 6761,
    "event": 676,
@@ -6390,11 +6390,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 178930,
+       "health": 205630,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 178930
+       "health": 205630
       }
      }
     },
@@ -6674,11 +6674,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 329980,
+       "health": 227020,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 329980
+       "health": 227020
       }
      }
     },
@@ -6869,11 +6869,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 197988,
+       "health": 5000,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 197988
+       "health": 5000
       }
      }
     },
@@ -7113,11 +7113,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 158300,
+       "health": 153230,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 158300
+       "health": 153230
       }
      }
     },
@@ -7274,11 +7274,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 106574,
+       "health": 217832,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 106574
+       "health": 217832
       }
      }
     },
@@ -7325,11 +7325,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 146539,
+       "health": 235737,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 146539
+       "health": 235737
       }
      }
     },
@@ -7476,11 +7476,11 @@
      ],
      "tuning": {
       "normal": {
-       "health": 213148,
+       "health": 151430,
        "damage_scale": 1.0
       },
       "veteran": {
-       "health": 213148
+       "health": 151430
       }
      }
     },
@@ -7894,19 +7894,19 @@
    ],
    "panels": {
     "A": [
-     -2703.14,
-     -1328.12,
-     -6109.03
+     -2711.5,
+     -1330.77,
+     -6061.5
     ],
     "B": [
-     -2693.43,
-     -1329.23,
-     -6072.58
+     -2686.5,
+     -1330.38,
+     -6031.5
     ],
     "C": [
-     -2684.33,
-     -1330.27,
-     -6038.4
+     -2737.5,
+     -1330.38,
+     -6032.5
     ]
    },
    "provenance": "derived",
@@ -7919,9 +7919,9 @@
     -6191.83
    ],
    "breach": [
-    -2712.25,
-    -1327.08,
-    -6143.2
+    -2712.35,
+    -1326.58,
+    -6201.06
    ],
    "panel": [
     -1766.58,
@@ -7929,7 +7929,7 @@
     -5827.36
    ],
    "provenance": "guess",
-   "basis": "The tunnel's activation is Spell4 76680 (Teleport to WorldLocation2 48412, derived); the pads of Theta and the Elder Vault (Creature2 67904-67906) and the Teleporter Control Panel (77386) are the other two: their targets are the next stage's first anchor (guess)"
+   "basis": "The tunnel's activation is Spell4 76680 (Teleport to WorldLocation2 48412, derived). For the pads of Theta and the Elder Vault (Creature2 67904-67906) and the Teleporter Control Panel (77386) the target is in no table: the vault's is WorldLocation2 48419, which lies on a teleport pad of the client's map (prp_floor_pod_teleport_002) at the far end of the vault and looks into it, and the hub's is WorldLocation2 48408, its first marker (both a guess)"
   },
   "volumes_provenance": "derived",
   "volumes_basis": "The WorldLocation2 anchors the objectives and quest directions name: the cave (49582, objective 4362), the hall (49584, 4365), the tunnel (48411, 4368), the breach (49575, direction 2379), the race (49578, 4367) and the confrontation (49579, 4652)",
@@ -8007,107 +8007,268 @@
    "basis": "Objective 4364 has a count of 3 (derived); a wave is the Setpiece 1 creatures (Augmented Darkclaw Alpha / Beta / Runt, Swiftfang Beta: derived rows); sizes ours"
   },
   "technopathy": {
+   "spell": 76094,
+   "drain": 76096,
+   "expend": 76099,
+   "hazard": 245,
+   "max": 100,
+   "pulse": 10,
    "full_ms": 20000,
-   "decay_ms": 60000,
-   "aura": 79388,
+   "decay_per_s": 2,
    "drain_range": 15.0,
-   "drain_ms": 5000,
    "expend_range": 45.0,
    "after_drain": 76100,
    "after_expend": 76105,
+   "aura": 79388,
+   "obey_pulses": 3,
+   "stack_ms": 5000,
+   "tell_ms": 5000,
+   "units": {
+    "67481": {
+     "kind": "source",
+     "name": "Eldan Pylon",
+     "spell": 79088,
+     "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the pylon is Creature2 67481 \"Eldan Pylon - Charger\"",
+     "provenance": "guess"
+    },
+    "67482": {
+     "kind": "source",
+     "name": "Eldan Battery",
+     "spell": 79089,
+     "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the battery is Creature2 67482 \"Eldan Battery - Charger\"",
+     "provenance": "guess"
+    },
+    "68600": {
+     "kind": "room_battery",
+     "name": "Overcharged Battery",
+     "spell": 79089,
+     "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the room's battery is Creature2 68600 (Setpiece 2); [QT] two drainers because it regains slowly",
+     "provenance": "guess"
+    },
+    "68997": {
+     "kind": "siphon_battery",
+     "name": "Overcharged Battery",
+     "spell": 79089,
+     "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); Calidor's four batteries are Creature2 68997; [QT]",
+     "provenance": "guess"
+    },
+    "67602": {
+     "kind": "bomb",
+     "name": "Unstable Node",
+     "spell": 76218,
+     "expend": 79092,
+     "delay_ms": 3000,
+     "radius": 10.0,
+     "creature_pct": 100.0,
+     "boss_pct": 4.0,
+     "player_pct": 100.0,
+     "basis": "Unstable Explosion (Spell4 76218: 3 s cast, circle r10, knockdown) and [QT]; the numbers are ours",
+     "provenance": "guess"
+    },
+    "67599": {
+     "kind": "sentry",
+     "name": "Inactive Construct",
+     "aura": 76253,
+     "expend": 79090,
+     "duration_ms": 25000,
+     "tick_ms": 1500,
+     "range": 14.0,
+     "pct": 5.0,
+     "boss_pct": 0.4,
+     "basis": "Activated Construct (Spell4 76253: a faction change) and [QT]; stationary here, the numbers ours",
+     "provenance": "guess"
+    },
+    "67601": {
+     "kind": "beacon",
+     "name": "Fauna Subjugator",
+     "spell": 76227,
+     "expend": 79091,
+     "radius": 40.0,
+     "hold_ms": 12000,
+     "basis": "Homing Beacon (Spell4 76227: a circle r40) and [QT]: the mobs in the circle stand still for 12 s (ours)",
+     "provenance": "guess"
+    },
+    "67603": {
+     "kind": "analyzer",
+     "name": "Vulnerability Analyzer",
+     "aura": 77704,
+     "expend": 79093,
+     "radius": 10.0,
+     "duration_ms": 20000,
+     "tick_ms": 3000,
+     "basis": "Exposed Weakness (Spell4 76225 / 77704: a circle r10, Vulnerability and UnitPropertyModifier 100 for 3.5 s every 3 s) and [QT]; the 20 s are ours",
+     "provenance": "guess"
+    },
+    "68565": {
+     "kind": "thumper",
+     "name": "Malfunctioning Thumper",
+     "expend": 79096,
+     "basis": "Thumping (Spell4 77745 / 77746) and Cease Thumping (77766: a 2 s cast); [QT] the thumper hallway",
+     "provenance": "guess"
+    },
+    "68615": {
+     "kind": "pillar",
+     "name": "Security Plate",
+     "expend": 79095,
+     "basis": "Defense Plate (Spell4 77814 / 77809 / 77820 / 77839 / 78213: a 30 m square that damages, \"bad\" and \"remove\" rows); [QT]",
+     "provenance": "guess"
+    },
+    "67933": {
+     "kind": "pack",
+     "name": "Battery Pack",
+     "basis": "Battery Pack (Creature2 67933) dropped by Security Sentinels: objective 4433 / 4440",
+     "provenance": "guess"
+    },
+    "67937": {
+     "kind": "teleporter",
+     "name": "Teleporter Control Panel",
+     "expend": 79097,
+     "provenance": "guess",
+     "basis": "Objective 4440; Expend Target (Teleporter Control Panel) 79097 (derived)"
+    },
+    "68206": {
+     "kind": "canimid",
+     "name": "Varmintron",
+     "expend": 79099,
+     "provenance": "guess",
+     "basis": "no published value, extrapolated (kind=canimid, name=Varmintron, expend=79099)"
+    },
+    "68207": {
+     "kind": "canimid",
+     "name": "Gopherzoid",
+     "expend": 79099,
+     "provenance": "guess",
+     "basis": "no published value, extrapolated (kind=canimid, name=Gopherzoid, expend=79099)"
+    },
+    "68325": {
+     "kind": "augmented",
+     "name": "Augmented Darkclaw Alpha",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "68326": {
+     "kind": "augmented",
+     "name": "Augmented Darkclaw Beta",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "68337": {
+     "kind": "augmented",
+     "name": "Augmented Darkclaw Runt",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "67747": {
+     "kind": "augmented",
+     "name": "Augmented Ravager",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "67750": {
+     "kind": "augmented",
+     "name": "Augmented Deathcap",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "67751": {
+     "kind": "augmented",
+     "name": "Augmented Rootflayer",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "68471": {
+     "kind": "augmented",
+     "name": "Augmented Star-Comm Brawler",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "68473": {
+     "kind": "augmented",
+     "name": "Augmented Star-Comm Shaman",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "67945": {
+     "kind": "augmented",
+     "name": "Augmented Stalker",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    },
+    "67752": {
+     "kind": "augmented",
+     "name": "Augmented Rockpaw",
+     "expend": 79098,
+     "max_ms": 30000,
+     "tick_ms": 1500,
+     "range": 12.0,
+     "pct": 4.0,
+     "boss_pct": 0.4,
+     "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
+     "provenance": "guess"
+    }
+   },
+   "units_basis": "The units of the client's TargetGroups 12167 (drained) and 12168 (controlled); none of them has an activate spell but the teleporter's panel, whose own one is for the way to Sigma",
+   "units_provenance": "derived",
    "provenance": "derived",
-   "basis": "Technopathy (Spell4 76094, range 45): Draining Energies (76096, a 5 s channel, range 15, \"SapVital\") fills the player from an Eldan Pylon or Battery and Communing (76099, a 5 s channel, range 45) spends it on Eldan tech and augmented creatures; each ends with a 2 s Stun, \"Overcharged\" (76100) after the drain and \"Exhausted\" (76105) after the spend; Drain Energies (76190) is the charge's decay: nothing for 20 s, then a tick every second for 60 s; Logic Aura (79388) is the charge's visual. [QT]. Designed (guess): the client has no action bar for Technopathy here (ActionBarSet is not built), so a player drains or spends by activating the unit (the channels are a 5 s wait to drain, and the spend is at once); a spend lasts as long as the charge would have (up to 80 s), as the walkthrough has the second person re-control a thumper"
+   "basis": "Technopathy (Spell4 76094, range 45) casts through its Proxy rows Draining Energies (76096: a 5 s channel of ten pulses, range 15) on a unit of TargetGroup 12167 and Communing (76099: the same, range 45) on one of 12168. Each pulse moves Hazard 245 \"Logic Charge\" (a meter of 100) by 10 up or down (HazardModify, effect 87); Drain Energies (76190) starts anew with each and takes 2 a second after 20 s. At 100 \"Overcharged\" (76100) and at 0 \"Exhausted\" (76105) stun for 2 s; Logic Aura (79388) is the visual. The canimids obey under more than two Charged Particles (76205, one a pulse; Creature2 68206 / 68207, prerequisite 36115): the third pulse.",
+   "chosen_provenance": "guess",
+   "chosen_basis": "The button stands on the event tracker beside \"Survive the Trials\" (4358) for the whole run; that every other unit obeys at the third pulse too, the 5 s in which pulses count as one row and the 5 s between two lines to a player are ours. A thumper or a pillar is held for as long as what it was given would have lasted in the meter ([QT], as the walkthrough has the second person re-control a thumper)"
   },
   "interactables": {
-   "67481": {
-    "kind": "source",
-    "name": "Eldan Pylon",
-    "spell": 79088,
-    "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the pylon is Creature2 67481 \"Eldan Pylon - Charger\"",
-    "provenance": "guess"
-   },
-   "67482": {
-    "kind": "source",
-    "name": "Eldan Battery",
-    "spell": 79089,
-    "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the battery is Creature2 67482 \"Eldan Battery - Charger\"",
-    "provenance": "guess"
-   },
-   "68600": {
-    "kind": "room_battery",
-    "name": "Overcharged Battery",
-    "spell": 79089,
-    "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); the room's battery is Creature2 68600 (Setpiece 2); [QT] two drainers because it regains slowly",
-    "provenance": "guess"
-   },
-   "68997": {
-    "kind": "siphon_battery",
-    "name": "Overcharged Battery",
-    "spell": 79089,
-    "basis": "Draining Energies (Spell4 76096) and Charge Target (79088 pylon, 79089 battery): a 5 s channel within 15 m fills the player ([DD], [QT]); Calidor's four batteries are Creature2 68997; [QT]",
-    "provenance": "guess"
-   },
-   "67602": {
-    "kind": "bomb",
-    "name": "Unstable Node",
-    "spell": 76218,
-    "expend": 79092,
-    "delay_ms": 3000,
-    "radius": 10.0,
-    "creature_pct": 100.0,
-    "boss_pct": 4.0,
-    "player_pct": 100.0,
-    "basis": "Unstable Explosion (Spell4 76218: 3 s cast, circle r10, knockdown) and [QT]; the numbers are ours",
-    "provenance": "guess"
-   },
-   "67599": {
-    "kind": "sentry",
-    "name": "Inactive Construct",
-    "aura": 76253,
-    "expend": 79090,
-    "duration_ms": 25000,
-    "tick_ms": 1500,
-    "range": 14.0,
-    "pct": 5.0,
-    "boss_pct": 0.4,
-    "basis": "Activated Construct (Spell4 76253: a faction change) and [QT]; stationary here, the numbers ours",
-    "provenance": "guess"
-   },
-   "67601": {
-    "kind": "beacon",
-    "name": "Fauna Subjugator",
-    "spell": 76227,
-    "expend": 79091,
-    "radius": 40.0,
-    "hold_ms": 12000,
-    "basis": "Homing Beacon (Spell4 76227: a circle r40) and [QT]: the mobs in the circle stand still for 12 s (ours)",
-    "provenance": "guess"
-   },
-   "67603": {
-    "kind": "analyzer",
-    "name": "Vulnerability Analyzer",
-    "aura": 77704,
-    "expend": 79093,
-    "radius": 10.0,
-    "duration_ms": 20000,
-    "tick_ms": 3000,
-    "basis": "Exposed Weakness (Spell4 76225 / 77704: a circle r10, Vulnerability and UnitPropertyModifier 100 for 3.5 s every 3 s) and [QT]; the 20 s are ours",
-    "provenance": "guess"
-   },
-   "68565": {
-    "kind": "thumper",
-    "name": "Malfunctioning Thumper",
-    "expend": 79096,
-    "basis": "Thumping (Spell4 77745 / 77746) and Cease Thumping (77766: a 2 s cast); [QT] the thumper hallway",
-    "provenance": "guess"
-   },
-   "68615": {
-    "kind": "pillar",
-    "name": "Security Plate",
-    "expend": 79095,
-    "basis": "Defense Plate (Spell4 77814 / 77809 / 77820 / 77839 / 78213: a 30 m square that damages, \"bad\" and \"remove\" rows); [QT]",
-    "provenance": "guess"
-   },
    "68606": {
     "kind": "grapple",
     "name": "Grapple Beam Receptacle",
@@ -8139,249 +8300,12 @@
     "provenance": "guess",
     "basis": "no published value, extrapolated (kind=panel, key=C, name=Security Control Panel Gamma, spell=77819)"
    },
-   "67933": {
-    "kind": "pack",
-    "name": "Battery Pack",
-    "basis": "Battery Pack (Creature2 67933) dropped by Security Sentinels: objective 4433 / 4440",
-    "provenance": "guess"
-   },
    "67937": {
     "kind": "teleporter",
     "name": "Teleporter Control Panel",
     "spell": 77386,
-    "expend": 79097,
-    "provenance": "guess",
-    "basis": "no published value, extrapolated (kind=teleporter, name=Teleporter Control Panel, spell=77386, expend=79097)"
-   },
-   "68206": {
-    "kind": "canimid",
-    "name": "Varmintron",
-    "expend": 79099,
-    "provenance": "guess",
-    "basis": "no published value, extrapolated (kind=canimid, name=Varmintron, expend=79099)"
-   },
-   "68207": {
-    "kind": "canimid",
-    "name": "Gopherzoid",
-    "expend": 79099,
-    "provenance": "guess",
-    "basis": "no published value, extrapolated (kind=canimid, name=Gopherzoid, expend=79099)"
-   },
-   "68325": {
-    "kind": "augmented",
-    "name": "Augmented Darkclaw Alpha",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "68326": {
-    "kind": "augmented",
-    "name": "Augmented Darkclaw Beta",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "68337": {
-    "kind": "augmented",
-    "name": "Augmented Darkclaw Runt",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67700": {
-    "kind": "augmented",
-    "name": "Augmented Swiftfang Beta",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "69994": {
-    "kind": "augmented",
-    "name": "Augmented Darkclaw",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67747": {
-    "kind": "augmented",
-    "name": "Augmented Ravager",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67750": {
-    "kind": "augmented",
-    "name": "Augmented Deathcap",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67751": {
-    "kind": "augmented",
-    "name": "Augmented Rootflayer",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "68471": {
-    "kind": "augmented",
-    "name": "Augmented Star-Comm Brawler",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "68473": {
-    "kind": "augmented",
-    "name": "Augmented Star-Comm Shaman",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67754": {
-    "kind": "augmented",
-    "name": "Elder Sentry",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67755": {
-    "kind": "augmented",
-    "name": "Elder Augmentor",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67756": {
-    "kind": "augmented",
-    "name": "Elder Sentinel",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67932": {
-    "kind": "augmented",
-    "name": "Security Sentinel",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67945": {
-    "kind": "augmented",
-    "name": "Augmented Stalker",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67752": {
-    "kind": "augmented",
-    "name": "Augmented Rockpaw",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67691": {
-    "kind": "augmented",
-    "name": "Seaside Tunneler",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
-   },
-   "67692": {
-    "kind": "augmented",
-    "name": "Seaside Crusher",
-    "expend": 79098,
-    "max_ms": 30000,
-    "tick_ms": 1500,
-    "range": 12.0,
-    "pct": 4.0,
-    "boss_pct": 0.4,
-    "basis": "Technopathy ([DD]); Communing on a creature is a FactionSet (Spell4 79242 / 79433 \"Vignette Technopathy\"; Expend Target (Augmented Creature) 79098; Clear Head 79487 / 78324 end it); [QT]: the creature takes the group's side for as long as the charge lasts (at most 30 s) and hurts what is hostile within 12 m every 1.5 s (a share of its health: ours)",
-    "provenance": "guess"
+    "provenance": "derived",
+    "basis": "Teleporter Activate (Spell4 77386). The client offers it while event 676 runs and 695 does not (prerequisite 36123), and with none of the objectives 4360, 4361 and 4638 active (36881)"
    }
   },
   "corridors": [
@@ -8478,14 +8402,14 @@
     "kind": "red_floor",
     "points": [
      [
-      -2709.97,
-      -1327.34,
-      -6134.66
+      -2702.5,
+      -1330.77,
+      -6115.5
      ],
      [
-      -2705.42,
-      -1327.86,
-      -6117.57
+      -2722.5,
+      -1330.77,
+      -6105.5
      ]
     ],
     "every_ms": 3200,
@@ -8497,29 +8421,29 @@
      "creature": 68615,
      "at": [
       [
-       -2707.69,
-       -1327.6,
-       -6126.11
+       -2684.5,
+       -1330.53,
+       -6117.5
       ]
      ],
      "need": "all"
     },
     "provenance": "guess",
-    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until the pillar between the panels is controlled; [QT]; drawn as the Defense Grid strip (derived, 77722) every 3.2 s on the stretch's points (guess)"
+    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until its pillar is controlled. Places: where players saw the unit \"Security Grid\" (reference: https://datacube.nexus/#/creatures/31372, five of them between the two rows of pillars), on the floor of the client's map (derived). Ours: which pillar holds which floor, and that it is drawn as the Defense Grid strip (77722) every 3.2 s (guess)"
    },
    {
     "id": "r2",
     "kind": "red_floor",
     "points": [
      [
-      -2700.71,
-      -1328.4,
-      -6099.92
+      -2702.5,
+      -1330.77,
+      -6095.5
      ],
      [
-      -2695.86,
-      -1328.95,
-      -6081.69
+      -2722.5,
+      -1330.77,
+      -6085.5
      ]
     ],
     "every_ms": 3200,
@@ -8531,29 +8455,24 @@
      "creature": 68615,
      "at": [
       [
-       -2698.28,
-       -1328.67,
-       -6090.81
+       -2684.5,
+       -1330.77,
+       -6091.5
       ]
      ],
      "need": "all"
     },
     "provenance": "guess",
-    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until the pillar between the panels is controlled; [QT]; drawn as the Defense Grid strip (derived, 77722) every 3.2 s on the stretch's points (guess)"
+    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until its pillar is controlled. Places: where players saw the unit \"Security Grid\" (reference: https://datacube.nexus/#/creatures/31372, five of them between the two rows of pillars), on the floor of the client's map (derived). Ours: which pillar holds which floor, and that it is drawn as the Defense Grid strip (77722) every 3.2 s (guess)"
    },
    {
     "id": "r3",
     "kind": "red_floor",
     "points": [
      [
-      -2691.15,
-      -1329.49,
-      -6064.03
-     ],
-     [
-      -2686.61,
-      -1330.01,
-      -6046.94
+      -2702.5,
+      -1330.77,
+      -6075.5
      ]
     ],
     "every_ms": 3200,
@@ -8565,15 +8484,15 @@
      "creature": 68615,
      "at": [
       [
-       -2688.88,
-       -1329.75,
-       -6055.49
+       -2684.5,
+       -1330.56,
+       -6061.5
       ]
      ],
      "need": "all"
     },
     "provenance": "guess",
-    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until the pillar between the panels is controlled; [QT]; drawn as the Defense Grid strip (derived, 77722) every 3.2 s on the stretch's points (guess)"
+    "basis": "A red floor of the security room: the Defense Plate squares (Spell4 77809 / 77820 / 77839) burn until its pillar is controlled. Places: where players saw the unit \"Security Grid\" (reference: https://datacube.nexus/#/creatures/31372, five of them between the two rows of pillars), on the floor of the client's map (derived). Ours: which pillar holds which floor, and that it is drawn as the Defense Grid strip (77722) every 3.2 s (guess)"
    }
   ],
   "rivals": {
@@ -8714,11 +8633,11 @@
    "posts": {
     "alpha": {
      "at": [
-      -3003.36,
-      -961.3,
-      -6099.98
+      -3506.8,
+      -997.29,
+      -5915.43
      ],
-     "basis": "Seaspine Point (zone 4610, WorldLocation2 48641), the one anchor of the walkway above the hall's approach (derived); Team Alpha's place there is ours (guess)"
+     "basis": "The centre of the six markers WorldLocation2 48602-48607 (derived), as Team Beta's is of 48608-48613. Of the 263 sightings of the twenty acolytes 126 lie around the first six and 93 around the second, the others in the vault and at the far beginning of the valley (reference: https://datacube.nexus, such as https://datacube.nexus/#/creatures/31301, https://datacube.nexus/#/creatures/31328, https://datacube.nexus/#/creatures/31381). It is a walk of 256 m from the den; the walkway they stood on before is 492 m away, too far for the 45 s of \"Quickly Engage Your Competition\" (4629); that Team Alpha is the one that waits there is ours (guess)"
     },
     "beta": {
      "at": [
@@ -8817,7 +8736,7 @@
    ],
    "listen_ms": 18000,
    "provenance": "guess",
-   "basis": "[QT]; objective 4433 and 4440 \"Charge the Teleporter Control Panel\" (count 100: derived). Guess: two Sentinels and a Stalker every 9 s while fewer than seven stand, and a Battery Pack fills a fifth of the panel"
+   "basis": "[QT]; objective 4433 and 4440 \"Charge the Teleporter Control Panel\" (count 100: derived). Guess: two Sentinels and a Stalker every 9 s while fewer than seven stand, and the charge of one Battery Pack fills a fifth of the panel"
   },
   "sigma": {
    "arrival": [
@@ -8965,5 +8884,69 @@
  "expected_completion_provenance": "derived",
  "notes": [
   "Level 2 (docs/research/2026-10-13-bay-of-betrayal.md): the map script, the events, Technopathy, the rival teams, the bosses and kits: tools/research/bay.py"
- ]
+ ],
+ "routes": {
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "Levian Bay",
+     "position": [
+      -3295.86,
+      -968.17,
+      -5936.95
+     ],
+     "yaw": -1.6685,
+     "until": 4714
+    },
+    {
+     "name": "Sublevel Theta",
+     "position": [
+      -1957.79,
+      -1004.21,
+      -6191.83
+     ],
+     "yaw": -1.5708,
+     "after": 4714,
+     "until": [
+      4435,
+      4715
+     ]
+    },
+    {
+     "name": "the Elder Vault",
+     "position": [
+      -2712.35,
+      -1326.58,
+      -6201.06
+     ],
+     "yaw": 3.1416,
+     "after": 4435,
+     "until": 4369
+    },
+    {
+     "name": "Security Hub Sigma",
+     "position": [
+      -1766.58,
+      -1042.22,
+      -5827.36
+     ],
+     "yaw": 0.0,
+     "after": 4369,
+     "until": 4715
+    },
+    {
+     "name": "Security Hub Sigma",
+     "position": [
+      -1766.58,
+      -1042.22,
+      -5827.36
+     ],
+     "yaw": 0.0,
+     "after": 4715
+    }
+   ],
+   "provenance": "guess",
+   "basis": "Where a player who dies wakes: where the part of the run the group is in begins (`after`: the objective that opens the part, `until`: the one that opens the next, or the first of several). The places are the client's arrival markers of the parts (WorldLocation2 49003, 48412, 48419, 48408 with their directions; derived), the ones the group is teleported to. That a player wakes there is our choice: no source shows a death in this adventure. No walk leads from the start to Sublevel Theta, the Elder Vault or Security Hub Sigma, so a player who woke at the start was out of the run. No Holo-Crypt unit stands there."
+  }
+ }
 }

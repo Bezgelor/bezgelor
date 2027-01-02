@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       (Spell4TargetMechanics `flags` 0x10 foes, else 0x8 allies), else any unit;
     * only units that meet the spell's `prerequisiteIdAoeTarget`, when every condition of it has a rule
       (`Prerequisite.handled?/1`), for a creature's cast (a player's keeps the units it took before, but
-      for Magnum's void casing): Super-Invulnotron's Pillar - Damage 77139 takes players only;
+      for Magnum's void casing and Pounce's leap): Super-Invulnotron's Pillar - Damage 77139 takes players only;
     * the preferred units first, then by `targetSelection` (`order/3`); a tie goes to the nearer
       unit, then the lower guid; distances are from the cast's point, else the caster;
     * at most `targetCount` different units; a unit in two hit areas keeps both entries;
@@ -80,8 +80,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   alias BezgelorWorld.Spell.{
     DesignedLinks,
     FieldUnit,
-    MentalBoon,
     Prerequisite,
+    ProxyRow,
     SupportEffects,
     Transfusion,
     Unit
@@ -108,7 +108,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # Effect types that harm (Damage, DistanceDependentDamage, Transference) and that heal (Heal,
   # Absorption, HealShields); Proxy rows are followed into the spell they cast.
   @harm_effects [0x08, 0x0C, 0x05]
-  @heal_effects [0x0A, 0x1D, 0x76]
+  @effect_heal 0x0A
+  @heal_effects [@effect_heal, 0x1D, 0x76]
   @effect_proxy 0x1A
   # UnitPropertyModifier and Proc, the rows of a buff (`ally_buff?/1`).
   @effect_property_modifier 0x0B
@@ -139,6 +140,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     group 2329, the Ascendancy factions; its ally mechanic would leave them out.
   #   * The Covert-A-Tron Detection Device 28343 (base 14825): group 2266, the hidden units of "Bug Sweep" (5074) and "Spy
   #     Hunter" (5075); without it the cast hit the people round the player.
+  #   * Tear Gas 40527 (quest 5489's patrol copter, base 24743): group 4607, the inmates its step counts.
   #   * The SuperMall's thrown and cast objective abilities: the Ferris Wheel's catcher 77191 (group 12344, the
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
@@ -155,12 +157,27 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
   #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
   #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
+  #   * Focused Totality of Willpower 56427 and 60935 (9063, 9122; bases 36097 and 39221): groups 8007 and 8374, the captives
+  #     of the player's own side, whom its foes' mechanic would leave out.
+  #   * The fire extinguisher of "SWAT: Emberwood Extinguisher" 34673 (path mission 1711): group 3562, the burning plants it
+  #     puts out, whom its ally mechanic would leave out.
+  #   * The powers of world 2967 ("Power by Proxy", 9086 and 9089, GitHub #2436), whose ally mechanics (11, 7) would leave
+  #     out the plain objects they are for: Grow Plants 57636 (8099: seed pod, seedling, tree), Move Exanite Pillar 57704
+  #     (8139), Create Sentient Life 58856 (9007: shrub, boulder), Grow Building 58824 (8254), Voluminous Bloom 58706 and
+  #     its proxy 58715 (8233), the garden's Propelling Pillar 60515 and its proxy 58857 (8259), the Wind Blast 57598 that
+  #     takes the bug swarms (8086).
+  #   * The Medical Grenade of the Malgrave Trail 35834 (base 21454): group 2051, of 1951 (the factions 170 and 171, the
+  #     people of both sides), 2008 and 3881 (two creatures), so it cures a Caravan Member whichever side the player is on.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
   # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
     28_343 => 2266,
     31_757 => 2329,
+    35_834 => 2051,
+    40_527 => 4607,
     46_792 => 6786,
+    56_427 => 8007,
+    60_935 => 8374,
     77_191 => 12_344,
     77_323 => 12_373,
     80_254 => 12_373,
@@ -181,7 +198,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     40_913 => 4763,
     41_754 => 12_175,
     65_242 => 8865,
-    42_792 => 5540
+    42_792 => 5540,
+    34_673 => 3562,
+    57_598 => 8086,
+    57_636 => 8099,
+    57_704 => 8139,
+    58_706 => 8233,
+    58_715 => 8233,
+    58_824 => 8254,
+    58_856 => 9007,
+    58_857 => 8259,
+    60_515 => 8259
   }
   # A group of groups (type 11) is followed this deep.
   @group_depth 3
@@ -190,6 +217,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # neither allies nor foes) and its tier 8 collapse (63239, text 768389, mechanic 29: 0x20 beside the foes' 0x10).
   # Each takes one unit, the closest, which was a foe standing in the circle (GitHub #2911).
   @caster_areas [63_010, 63_239]
+
+  # The Spell4ValidTargets rows whose `targetBitmask` has 0x10, the caster's group: 3 (0x10) and 18 (0x114).
+  @group_targets [3, 18]
 
   @typedoc "Whom an area spell's limit counts."
   @type disposition ::
@@ -212,15 +242,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     case Store.spell4_aoe_target_constraints(spell4.id) do
       %{maxRange: max} = constraints when is_number(max) and max > 0 ->
         min = Map.get(constraints, :minRange) || 0.0
-        # (Transfusion's constraints name an angle of 0 for its circle.)
+        # (Transfusion's constraints name an angle of 0 for its circle, and so do those of `whole_circle?/1`.)
         angle =
-          if Transfusion.area_spell?(spell4),
+          if Transfusion.area_spell?(spell4) or whole_circle?(spell4),
             do: 360.0,
             else: Map.get(constraints, :angle) || 360.0
 
         world
         |> units_near(point, max + @search_margin, fn u ->
-          u.guid != caster.guid and u.guid != Map.get(cast, :chained_from) and
+          u.guid != caster.guid and u.guid != Map.get(cast, :excluded_from_circle) and
             not FieldUnit.field_unit?(u) and Unit.shown_to_caster?(u, caster) and
             within?(point, u, min, max) and
             in_arc?(point, u, caster, angle)
@@ -234,6 +264,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   def select(_cast, _caster, _world, _can_hurt), do: []
+
+  # The arc of the "Electro-Crowd Control 7000" (SWAT: Chain Lightning, path mission 1720): "Deals damage to your target,
+  # and jumps to nearby targets ... Hits up to 3 targets". Its constraints (134) are 3 targets within 8 m and an angle of 0.
+  @whole_circles [34_694]
+
+  @doc "Do the spell's constraints mean a whole circle though the angle they name is 0? (Listed: others are not looked at.)"
+  @spec whole_circle?(map()) :: boolean()
+  def whole_circle?(%{id: id}), do: id in @whole_circles
 
   @doc """
   The units of an execution's hit areas that the spell takes: `units` (Spell.Unit snapshots, a
@@ -277,6 +315,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
         spell4.id == 34_573 -> :horn
         is_map_key(@aoe_groups, spell4.id) -> disposition(spell4)
         telegraph_effect?(spell4, [@effect_threat_transfer]) -> :threat_givers
+        owner_heal?(spell4, caster) -> :owner
         true -> disposition(spell4)
       end
 
@@ -299,10 +338,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite
   # with no rule keeps the units it took before. Super-Invulnotron's Pillar - Damage 77139 hurt his own
   # Energized Generator (Protogames Academy playtest, 2026-12-09: 5,880).
-  # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Pounce and Nano
-  # Field, Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before
-  # until that is tested on its own (review of 2026-12-12).
-  # The exception is Magnum's void casing, whose prerequisite says who may catch it: a unit that carries the
+  # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Nano Field,
+  # Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before until
+  # that is tested on its own (review of 2026-12-12). Two player spells are exceptions: Pounce's leap (26865), whose
+  # prerequisite 29445 leaves out eight target groups, the Esper's and the Stalker's class pets, and Magnum's
+  # void casing (below).
+  defp required_prerequisite(%{base_spell_id: 26_865} = spell4, _caster), do: handled_prerequisite(spell4)
+
+  # Magnum's void casing: its prerequisite says who may catch it, a unit that carries the
   # marker a Magnum shot puts on its shooter (`DesignedLinks.casing/1`). It does not ask whose shot it was, so
   # another Spellslinger with a marker of their own may catch this casing; an ally without one may not.
   defp required_prerequisite(spell4, caster) do
@@ -330,6 +373,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # give. The Engineer's own bots stand nearest and would take both places.
   defp for?(:threat_givers, unit, caster, _can_hurt),
     do: Map.get(unit, :type) == :player and SupportEffects.healable?(unit, caster)
+
+  # A class pet's lifesteal is its owner's, whoever stands nearer (`owner_heal?/2`).
+  defp for?(:owner, unit, %{heals_as: %{guid: owner}} = caster, _can_hurt),
+    do: unit.guid == owner and SupportEffects.healable?(unit, caster)
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
 
@@ -411,6 +458,47 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def counts_caster(_spell4, _caster), do: false
 
   @doc """
+  Is the spell's area for the caster's party alone? Its Spell4Base names a Spell4ValidTargets row with the bit 0x10
+  (`@group_targets`) and its area starts at the caster (Spell4TargetMechanics targetType 2).
+
+  What the bit means is the client's (reference): it copies it into its spell record (WildStar64.exe 0x140569179), tests
+  it when it checks a cast (0x1403b0960), and refuses a target outside the group with cast result 286,
+  TargetNotInSameGroup, "Target must be a group member" (text 418248). Its test spells 42834 and 42835 say "AE Spell
+  that only hits Group Members" and "Targeted Spell that only hits group members" (390941, 390942). That code checks the
+  one target of a cast; that the server holds the units of an area to the bit is derived. The tooltips of these areas
+  say "party members" or "group mates": Reverie, Protection and Empowering Probes, Extricate, Transfusion, Volatile
+  Injection, Bloodthirst, Void Pact, Sentinel, Power Link, Emergency Reserves from Tier 4, Explorer's Safe Fall, Bail Out.
+
+  Bail Out moves nobody yet: its row is a RavelSignal, which the server only lists for the client.
+
+  The bit says nothing of a member's pet. That pets are no members here rests on the retail logs, which have none of
+  these areas on a pet.
+
+  `false` for:
+
+    * the Warrior's Defense Grid (54475), which has the bit, but whose area is a field of its own (targetType 7). Left
+      alone by choice: its text says "allies", and the logs, which have no player outside the group, can't settle it;
+    * areas whose text says "party member" or "your group" without the bit (Mental Boon 36562, Cellular Regeneration
+      60940, Medispray 35008): they take any ally, as those of Mending Probes ("allies") do;
+    * spells cast at one unit (Critical Priority's 79900, Pyrokinetic Flame's 80479): no area chooses their target.
+
+  The caster's telegraph targets are held to it (`Spell.Caster`). Of the spells with the bit and no telegraph only
+  Transfusion's is cast (`Spell.Transfusion.eligible/4`).
+  """
+  @spec for_party?(map()) :: boolean()
+  def for_party?(%{base_spell_id: base}) do
+    with {:ok, %{spell4ValidTargetId: id, spell4TargetMechanicId: mechanic_id}} when id in @group_targets <-
+           Store.get_spell4_base(base),
+         {:ok, %{targetType: @target_type_self}} <- Store.get(:spell4_target_mechanics, mechanic_id) do
+      true
+    else
+      _ -> false
+    end
+  end
+
+  def for_party?(_spell4), do: false
+
+  @doc """
   Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself
   (Spell4TargetMechanics targetType 2), and every row aimed at its telegraph targets (0x4) harms, heals or controls
   them (`@area_effects`): From the Grave 57807, Final Salvo 61169, Meltdown 60796. `false` for a spell with a
@@ -445,10 +533,45 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def starts_at_caster?(_spell4), do: false
 
   @doc """
+  Does the count of a circle round the unit the spell was cast at leave that unit out? It does when a row is aimed at
+  the primary target and the telegraph together (targetFlags 0x6): the primary target is hit as itself, and the count
+  is of the units beside it ("the target and 4 foes": Explosive Ammo 70812, Detonation 81821, Unstable Anomaly 35272;
+  Crush 42297). In retail logs such spells reach their count plus one, and almost never more: Crush and Shrapnel Rounds
+  43147 show 6 once each, which two casts can do. A spell whose rows are aimed at the telegraph alone (0x4: the Burrow
+  Buster Grenade 28564, Restraint's root 54550) takes that unit as one of its count.
+  """
+  @spec counts_others?(map()) :: boolean()
+  def counts_others?(%{id: id}) do
+    both = bor(@target_primary, @target_telegraph)
+    Enum.any?(Store.get_spell4_effects(id), &(band(Map.get(&1, :targetFlags, 0) || 0, both) == both))
+  end
+
+  @doc """
+  Is the spell a class pet's heal for its owner? The Geist's from its Tier 4 (55912 to 55916, "gains ... Lifesteal
+  and that health is transferred to you") and the Phantoms' (55707 to 55711), which each strike proxies at the pet:
+  an area that starts at the pet (`starts_at_caster?/1`), whose telegraph rows are all Heal and whose constraints
+  take one unit. The constraints say the closest; the tooltips say whose it is. Only for a pet that heals as its
+  owner (`:heals_as`, `Zone.Pets.with_owner_power/2`). The Repairbot's shield (HealShields 70622) has the same
+  shape and is cast at the owner already (`Zone.Pets.pet_owner_heal/1`).
+  """
+  @spec owner_heal?(map(), map()) :: boolean()
+  def owner_heal?(%{id: id} = spell4, %{type: :creature, heals_as: %{guid: _}}) do
+    match?(%{targetCount: 1}, Store.spell4_aoe_target_constraints(id)) and
+      starts_at_caster?(spell4) and
+      Enum.all?(
+        Store.get_spell4_effects(id),
+        &(band(Map.get(&1, :targetFlags, 0) || 0, @target_telegraph) == 0 or
+            Map.get(&1, :effectType) == @effect_heal)
+      )
+  end
+
+  def owner_heal?(_spell4, _caster), do: false
+
+  @doc """
   Is the spell one hit of a chain that "bounces between foes"? A Proxy row of its own casts a second spell at a
   telegraph target, and a Proxy row of that spell casts the first one back at a telegraph target: Chain Lightning
   (70410 and 80424; the weapon rune's 81816 and 81818) and the healers' Rejuvenating Bonds (81906 and 81909).
-  The unit it hit is its primary target, and the next is another one (`:chained_from` in `select/4`'s cast).
+  The unit it hit is its primary target, and the next is another one (`:excluded_from_circle` in `select/4`'s cast).
   """
   @spec chain?(map()) :: boolean()
   def chain?(%{id: id}),
@@ -606,17 +729,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     end
   end
 
-  # A row without a spell in dataBits00 names spell 0, whose rows harm.
-  defp proxied_spell4_id(effect),
-    do: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00) || 0
-
   # A general rule: an area may name its heal only as the spell each tick casts (dataBits01, with a tickTime and
   # no dataBits00). Read by dataBits00 alone such a row led to Spell4 0, whose rows harm, so the area took foes.
   # In the client's tables it changes 62 spells, and the target mechanic of every one says allies: Rejuvenator's
   # fields (40664, 60378-60385), Field Probes' at tier 8 (60461), the Dawngrazer heal auras, 30791, 57412, 60923
   # and 61234. For buff-only ticks below tier 8 the field's own mechanic decides.
   defp proxy_kinds(effect, depth) do
-    once = proxied_spell4_id(effect)
+    # (0 for a row that names no spell to cast once: spell 0, whose rows harm)
+    once = ProxyRow.spell(effect)
     ticked = Map.get(effect, :dataBits01) || 0
 
     if once == 0 and ticked > 0 and (Map.get(effect, :tickTime) || 0) > 0 do

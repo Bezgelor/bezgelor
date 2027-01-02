@@ -65,6 +65,10 @@ defmodule BezgelorWorld.Spell.FissureStacksTest do
     assert %{cap: 3, grouped: true} = Auras.rule(@fissure_t8)
   end
 
+  test "the first rank still deals all three direct hits without a probe" do
+    assert hits(41_844, [true, true, true]) == [1, 1, 1]
+  end
+
   describe "Fissure's proxy" do
     test "Tier 8: the third tick deals the extra hit when all three land" do
       assert hits(@fissure_t8, [true, true, true]) == [1, 1, 2]

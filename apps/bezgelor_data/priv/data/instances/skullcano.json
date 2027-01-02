@@ -9512,7 +9512,7 @@
       },
       {
        "name": "Ink Bomb",
-       "spell4_id": 36613,
+       "spell4_id": 36614,
        "first_ms": 14000,
        "every_ms": 16000,
        "jitter_ms": 1500,
@@ -9537,7 +9537,7 @@
         },
         "every_ms": 1500
        },
-       "basis": "derived (spell: a 2.5 m circle that leaves Noxious Ink 36614, 10 s; Blind 10 s on veteran) / reference (ink trails) / guess (cadence); Spell4 36613 / 36614 \"e323 - Bosun Octog - Ink Bomb\"",
+       "basis": "derived (spell: Noxious Ink, a 2.5 m circle, 10 s, a hit every half second) / reference (ink trails) / designed (one pool, no trail and no Blind) / guess (cadence); Spell4 36614 \"e323 - Bosun Octog - Ink Bomb N\", the pool 36613 drops under the player who carries it, a new one every half second while Octog holds his Ink Shield",
        "provenance": "guess"
       }
      ]

@@ -154,7 +154,7 @@ when it is filed (never text from the add-on), in the context under `"tracker"`.
 
 `ClientIncidentReport` (0x06C5) is the **Report Player** window, not a bug report (spam, bot,
 cheat, AFK about another player). It is decoded and put on the event stream as `player.reported`
-for staff; the "ignore this player" box is read but not acted on yet.
+for staff; with the "ignore this player" box ticked the reported player goes on the ignore list.
 
 ## What the client has
 

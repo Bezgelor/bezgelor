@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
+  alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.SupplySatchel.Moves
@@ -128,8 +129,12 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def run(ctx, :client_tradeskill_reset_talents, %{tradeskill_id: ts}),
     do: Tradeskills.reset_talents(ctx.character, ts)
 
-  def run(ctx, :client_crafting_craft_item_auto_craft, message), do: ctx |> Crafting.auto_craft(message) |> or_fail_work_order(message)
-  def run(ctx, :client_crafting_craft_item, message), do: Crafting.start(ctx, message)
+  def run(ctx, :client_crafting_craft_item_auto_craft, message),
+    do: ctx |> Crafting.auto_craft(message) |> or_fail_work_order(ctx, message)
+
+  def run(ctx, :client_crafting_craft_item, message),
+    do: ctx |> Crafting.start(message) |> or_refuse_start(ctx)
+
   def run(ctx, :client_crafting_additive, message), do: Crafting.add_additive(ctx, message)
   def run(ctx, :client_crafting_simple_craft, message), do: ctx |> Crafting.complete(:grid, station(message)) |> or_fail(ctx, message)
   def run(ctx, :client_crafting_complex_craft, message), do: ctx |> Crafting.complete(:circuit, station(message)) |> or_fail(ctx, message)
@@ -138,7 +143,17 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def run(ctx, :client_crafting_rune_slot_clear, message), do: ctx |> Runecrafting.clear(message) |> rune_reply(ctx)
   def run(ctx, :client_crafting_rune_slot_add, message), do: ctx |> Runecrafting.add_slot(message) |> rune_reply(ctx)
   def run(ctx, :client_crafting_rune_slot_reroll, message), do: ctx |> Runecrafting.reroll(message) |> rune_reply(ctx)
-  def run(ctx, :client_item_move_to_supply_satchel, message), do: Moves.to_satchel(ctx.character, message)
+
+  def run(ctx, :client_item_move_to_supply_satchel, message) do
+    case Access.check_item(ctx.session, ctx.character.id, message.item_guid) do
+      :ok ->
+        Moves.to_satchel(ctx.character, message)
+
+      {:error, reason} ->
+        {:ok, [%ServerItemError{item_guid: message.item_guid, error_code: reason}]}
+    end
+  end
+
   def run(ctx, :client_item_move_from_supply_satchel, message), do: Moves.from_satchel(ctx.character, message)
 
   def run(ctx, :client_item_use_loot_bag, message),
@@ -207,14 +222,21 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     do: {:ok, Crafting.refused_completion(ctx.character.id, message.schematic_id, reason)}
 
   # A refused work order (an auto-craft or rune craft, whose bar filled) ends the client's craft too
-  # (reports 2463, 2462); a refused circuit or grid start is unchanged.
-  defp or_fail_work_order({:error, reason} = error, %{schematic_id: schematic_id}) do
+  # (reports 2463, 2462); any other schematic here is the start of a circuit craft.
+  defp or_fail_work_order({:error, reason} = error, ctx, %{schematic_id: schematic_id}) do
     if Crafting.work_order?(schematic_id),
       do: {:ok, Crafting.refused_auto_craft(schematic_id, reason)},
-      else: error
+      else: or_refuse_start(error, ctx)
   end
 
-  defp or_fail_work_order(ok, _message), do: ok
+  defp or_fail_work_order(ok, _ctx, _message), do: ok
+
+  # A refused start gives the client the craft the server has, or none, and says why
+  # (`Crafting.refused_start/2`).
+  defp or_refuse_start({:error, reason}, ctx),
+    do: {:ok, Crafting.refused_start(ctx.character.id, reason)}
+
+  defp or_refuse_start(ok, _ctx), do: ok
 
   # Rune messages answer with ServerTradeskillSigilResult (the refusal's reason, or Success after the
   # item's new state); a changed equipped item changes the character's properties.
@@ -223,7 +245,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     {:ok, packets}
   end
 
-  defp rune_reply({:error, reason}, _ctx), do: {:ok, [Runecrafting.result_packet(reason)]}
+  defp rune_reply({:error, reason}, _ctx), do: {:ok, Runecrafting.refusal(reason)}
 
   defp refresh_equipment(session) do
     with world_id when not is_nil(world_id) <- session[:world_id],
@@ -261,7 +283,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
   end
 
-  # A craft's start, a salvage or a satchel move.
+  # A salvage or a satchel move.
   defp reply({:error, :timeout}, state), do: reply({:ok, [InventoryHandler.still_saving()]}, state)
 
   defp reply({:error, _reason}, state), do: {:ok, state}

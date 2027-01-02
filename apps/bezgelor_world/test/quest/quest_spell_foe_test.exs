@@ -75,12 +75,13 @@ defmodule BezgelorWorld.Quest.QuestSpellFoeTest do
     refute hidden?(hit)
   end
 
-  test "Flush the Ambush: a Suspicious Bush, which no player can hurt, goes when it is searched" do
+  test "Flush the Ambush: a Suspicious Bush, which no player can hurt, is destroyed by the search itself" do
     # Its steps, in order: the searches (12521) and the kills (10299); the bush is 31054, faction 219.
     hit = cast(6625, [0, 0], 34_684, {31_054, 219})
-    assert eventually(fn -> hidden?(hit) end, 10_000)
-    target = hit.target
-    assert_receive {:sent, :server_entity_destroy, <<^target::little-32, _::binary>>, _}, 10_000
+    # (for everybody: it is not taken out of the one player's view before)
+    assert eventually(fn -> dead?(hit) end, 10_000)
+    assert objectives(hit) == [1, 0]
+    refute hidden?(hit)
   end
 
   test "Timely Observations: a dead Augmented goes once its sample is taken" do

@@ -67,6 +67,8 @@ defmodule BezgelorWorld.PublicEvent do
   @credit_points 10
   @kill_points 10
   @default_thresholds [25, 50, 100]
+  # The one medal of an event with `medal: :took_part`.
+  @took_part_medal 3
 
   @kill_types [:kill_target_group, :kill_cluster_target_group]
   @health_bar_types [
@@ -94,6 +96,12 @@ defmodule BezgelorWorld.PublicEvent do
             fought: false,
             # who is rewarded, %{character_id => unit id}, when a script names them (`reward_only/2`)
             rewarded: nil,
+            # who took part in the kill of the event's unit, %{character_id => unit id} (`took_part_in_kill/2`)
+            fighters: %{},
+            # those of them the kill is paid to (one of each account), the same map as `fighters` unless told otherwise
+            paid: %{},
+            # the medal each character was given at the end, %{character_id => tier} (the 0 of who was given none is not kept)
+            medals: %{},
             units: %{},
             ability_units: %{},
             virtual_items: %{},
@@ -356,6 +364,7 @@ defmodule BezgelorWorld.PublicEvent do
 
         {e,
          [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++
+           Enum.map(medal_points_packets(e), &{:send, player.guid, &1}) ++
            ability_shortcuts(e, player.guid, true) ++ music(e, player.guid, true) ++ rookie_out}
     end
   end
@@ -631,6 +640,13 @@ defmodule BezgelorWorld.PublicEvent do
         %{def: %{type: type, type_flags: tf}} = o when type in @health_bar_types ->
           o = %{o | dynamic_max: dynamic_units(e, objective_id, o)}
 
+          # A defend objective counts the units still alive, from the first one placed: the client's tracker writes
+          # what may still be lost from it ("Remaining", GetCount - needed + 1).
+          o =
+            if type == :defend_objective_unit,
+              do: %{o | count: standing(e, objective_id)},
+              else: o
+
           # Only an objective whose type flag says "health bar" shows a unit's health (as in `damaged/5`): without
           # the flag the client's counter is the kills (The Last Resistance read 594/594, a Contractor's health,
           # where it should read 0/5).
@@ -681,13 +697,16 @@ defmodule BezgelorWorld.PublicEvent do
     {e, ops}
   end
 
+  @doc "Units that left the map without dying are not the event's any more (their marker went with them)."
+  @spec forget_units(t(), [non_neg_integer()]) :: t()
+  def forget_units(%__MODULE__{} = e, guids), do: %{e | units: Map.drop(e.units, guids)}
+
   # Exterminate and the event-unit kill objectives without a table count count
   # their units: the dynamic max.
   defp dynamic_units(e, objective_id, o) do
     if o.def.count == 0 do
       killed = Map.get(o, :killed, 0)
-      alive = Enum.count(e.units, fn {_g, u} -> u.objective == objective_id end)
-      alive + killed
+      standing(e, objective_id) + killed
     else
       o.dynamic_max
     end
@@ -785,6 +804,24 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def unit_killed(e, _unit_guid, _creature_id, _groups, _killer, _now, _called_by), do: {e, []}
+
+  @doc """
+  A creature died and nobody killed it (a script took its last health, or damage without a source did). No kill
+  counts, but a unit the players were to keep alive (a DefendObjectiveUnit objective) is lost all the same.
+  """
+  @spec unit_lost(t(), non_neg_integer(), integer()) :: {t(), out()}
+  def unit_lost(%__MODULE__{status: :active} = e, unit_guid, now) do
+    with %{objective: id} when not is_nil(id) <- e.units[unit_guid],
+         %{def: %{type: :defend_objective_unit}} <- e.objectives[id] do
+      %{e | units: Map.delete(e.units, unit_guid)}
+      |> update_objective(id, &Map.update(&1, :killed, 1, fn k -> k + 1 end))
+      |> defend_lost([], id, now)
+    else
+      _ -> {e, []}
+    end
+  end
+
+  def unit_lost(e, _unit_guid, _now), do: {e, []}
 
   # A kill of an `early_kills` objective's unit while the objective is still closed is kept (`:early` on the
   # objective) and counted when it opens (`apply_early/3`): the unit does not come back (Fragment Zero's prototypes).
@@ -1569,6 +1606,18 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  @doc """
+  A fight of the event was lost and its unit healed: nothing anybody did in the event so far counts any more, for those
+  who left it neither. The members stay in it.
+  """
+  @spec start_over(t()) :: t()
+  def start_over(%__MODULE__{status: :active} = e) do
+    forget = fn p -> p |> Map.put(:stats, %{}) |> Map.delete(:deed) end
+    %{e | participants: Map.new(e.participants, fn {cid, p} -> {cid, forget.(p)} end)}
+  end
+
+  def start_over(e), do: e
+
   @doc "A member's contribution so far."
   def contribution(%__MODULE__{} = e, character_id) do
     case e.participants[character_id] do
@@ -1593,6 +1642,38 @@ defmodule BezgelorWorld.PublicEvent do
       _ -> tier(e, contribution)
     end
   end
+
+  @doc """
+  The medal of character `cid`. For a world boss (`medal: :took_part`) everybody who took part in the kill has the same
+  one, whatever their share, and nobody else has any: "Reward bags will be given to all players of the appropriate level
+  that participate in the event" (patch notes of 2015-10-21, about the world bosses). That it is gold is designed.
+  """
+  @spec medal_of(t(), non_neg_integer()) :: 0..3
+  def medal_of(%__MODULE__{definition: %{medal: :took_part}} = e, cid),
+    do: if(is_map_key(e.fighters, cid), do: @took_part_medal, else: 0)
+
+  def medal_of(%__MODULE__{} = e, cid), do: medal_tier(e, contribution(e, cid))
+
+  @doc """
+  The event's unit is being killed, and `characters` (`%{character_id => unit id}`) took part: they hit it, or healed or
+  shielded somebody it fought. Only an event with `medal: :took_part` asks. Those of them who are not members at the end
+  (they died and are on their way back) are rewarded too. `keep` says who of all who took part in its kills so far is
+  paid for it; the medal is every fighter's own.
+  """
+  @spec took_part_in_kill(t(), fighters, (fighters -> fighters)) :: t()
+        when fighters: %{non_neg_integer() => non_neg_integer()}
+  def took_part_in_kill(e, characters, keep \\ & &1)
+
+  def took_part_in_kill(
+        %__MODULE__{status: :active, definition: %{medal: :took_part}} = e,
+        characters,
+        keep
+      ) do
+    fighters = Map.merge(e.fighters, characters)
+    %{e | fighters: fighters, paid: keep.(fighters)}
+  end
+
+  def took_part_in_kill(e, _characters, _keep), do: e
 
   @doc """
   The group's medal points: the `medalPointValue` of every objective that
@@ -1621,16 +1702,17 @@ defmodule BezgelorWorld.PublicEvent do
     do: Map.has_key?(characters, character_id)
 
   # Those a script named who are not members any more (`reward_only/2`): no end window, the same reward.
-  defp rewarded_outside(%{rewarded: nil}), do: []
-
+  # So are those who took part in the kill (`took_part_in_kill/2`).
   defp rewarded_outside(e) do
     members = Map.values(e.members)
 
-    for {cid, guid} <- Enum.sort(e.rewarded), cid not in members do
-      contribution = contribution(e, cid)
-      {:reward, guid, cid, medal_tier(e, contribution), contribution}
-    end
+    for {cid, guid} <- Enum.sort(e.rewarded || e.paid),
+        cid not in members,
+        do: {:reward, guid, cid, medal_of(e, cid), contribution(e, cid)}
   end
+
+  # Took part in the kill, which is paid to another character of the account.
+  defp unpaid?(e, cid), do: is_map_key(e.fighters, cid) and not is_map_key(e.paid, cid)
 
   defp bonus_tier(e) do
     bonus =
@@ -1868,9 +1950,11 @@ defmodule BezgelorWorld.PublicEvent do
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
         # A spec with `if_missing` spawns only when no unit of the objective is standing (the final boss a player
-        # already killed while the earlier steps ran, which would leave the step unwinnable).
+        # already killed while the earlier steps ran, which would leave the step unwinnable). One with `at_count` waits
+        # for the count (`reinforcements/4`).
         spawns =
           for spec <- e.definition |> Map.get(:objective_spawns, %{}) |> Map.get(id, []),
+              Map.get(spec, :at_count) == nil,
               not (Map.get(spec, :if_missing, false) and
                      Enum.any?(e.units, fn {_g, u} -> u.objective == id end)),
               do: {:spawn, id, spec}
@@ -1953,8 +2037,8 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp then_progress({e, out}, id, amount, guid, now) do
     case e.objectives[id] do
-      %{status: :active, busy: false} = o ->
-        count = max(o.count + amount, 0)
+      %{status: :active, busy: false, count: before} = o ->
+        count = max(before + amount, 0)
         o = %{o | count: count, ratio: ratio(o, count)}
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
@@ -1977,11 +2061,17 @@ defmodule BezgelorWorld.PublicEvent do
 
         if req > 0 and count >= req,
           do: then_status({e, out}, id, :succeeded, now),
-          else: {e, out}
+          else: {e, out ++ reinforcements(e, id, before, count)}
 
       _ ->
         {e, out}
     end
+  end
+
+  # The units that come only when the objective has counted so many (`at_count`): the count has just passed it.
+  defp reinforcements(e, id, before, count) do
+    for %{at_count: at} = spec when is_integer(at) and at > before and at <= count <- e.definition |> Map.get(:objective_spawns, %{}) |> Map.get(id, []),
+        do: {:spawn, id, spec}
   end
 
   defp ratio(o, count) do
@@ -2003,6 +2093,12 @@ defmodule BezgelorWorld.PublicEvent do
            %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
           {:transition, {:objective, id, status, o.count}}
         ]
+
+    # (the group's medal points went up: the client's dungeon bar)
+    out =
+      if status == :succeeded and (o.def.medal_points || 0) > 0,
+        do: out ++ Enum.map(medal_points_packets(e), &{:members, &1}),
+        else: out
 
     {e, out} = if status == :succeeded, do: then_succeed_with({e, out}, id, now), else: {e, out}
     out = out ++ ability_shortcut_change(e, id, false)
@@ -2139,15 +2235,24 @@ defmodule BezgelorWorld.PublicEvent do
       (o.def.flags &&& @flag_completes) != 0 and o.def.category == :main and
         o.id not in Map.get(e.definition, :no_complete, [])
 
+  # A defend objective whose table names a count is lost when fewer than that many of its units are left ("Keep at least
+  # 5 of the 8 Combat Medics alive": objective 679, count 5). One that never had that many units (a single one, a count
+  # of 0) is lost with its last unit.
   defp defend_lost(e, out, id, now) do
     o = e.objectives[id]
-    alive = Enum.count(e.units, fn {_g, u} -> u.objective == id end)
+    alive = standing(e, id)
+    placed = alive + Map.get(o, :killed, 0)
+    needed = if placed >= o.def.count, do: max(o.def.count, 1), else: 1
     e = e |> update_objective(id, &%{&1 | count: alive}) |> mark(id)
 
-    if alive == 0 and o.status == :active,
+    if alive < needed and o.status == :active,
       do: then_status({e, out}, id, :failed, now),
       else: {e, out}
   end
+
+  # The units of the objective the event still has.
+  defp standing(e, objective_id),
+    do: Enum.count(e.units, fn {_guid, u} -> u.objective == objective_id end)
 
   # -- finishing ----------------------------------------------------------------------
 
@@ -2222,13 +2327,13 @@ defmodule BezgelorWorld.PublicEvent do
         contribution = trunc(Map.get(p.stats, :contributions, 0))
         # (who did nothing for a `takes_part: :by_deed` event sees no medal either)
         rewarded? = result == :success and took_part?(e, guid) and rewarded?(e, cid)
-        tier = if rewarded?, do: medal_tier(e, contribution), else: 0
+        tier = if rewarded?, do: medal_of(e, cid), else: 0
 
         end_packet = %World.ServerPublicEventEnd{
           event_id: e.id,
           reason: reason,
           elapsed_ms: elapsed(e, now),
-          personal_stats: int_stats(p.stats),
+          personal_stats: shown_stats(e, p),
           team_stats: team_stats,
           participants: participants,
           objective_statuses: statuses,
@@ -2238,10 +2343,25 @@ defmodule BezgelorWorld.PublicEvent do
         }
 
         [{:send, guid, end_packet} | music(e, guid, false)] ++
-          if(rewarded?, do: [{:reward, guid, cid, tier, contribution}], else: [])
+          if(rewarded? and not unpaid?(e, cid),
+            do: [{:reward, guid, cid, tier, contribution}],
+            else: []
+          )
       end
 
+    ends = List.flatten(ends)
     outside = if result == :success, do: rewarded_outside(e), else: []
+
+    medals =
+      for {:reward, _guid, cid, tier, _contribution} <- ends ++ outside,
+          into: %{},
+          do: {cid, tier}
+
+    medals =
+      if result == :success,
+        do:
+          for({cid, _} <- e.fighters, unpaid?(e, cid), into: medals, do: {cid, medal_of(e, cid)}),
+        else: medals
 
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
 
@@ -2249,9 +2369,9 @@ defmodule BezgelorWorld.PublicEvent do
     # their own scripts hear the end through the event the end names, and a unit the event did not
     # spawn (the festival's Snowtron) is left standing. A player's virtual items belong to the
     # event: they go when it ends.
-    {%{e | virtual_items: %{}},
+    {%{e | virtual_items: %{}, medals: medals},
      out ++
-       List.flatten(ends) ++
+       ends ++
        outside ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
   end
 
@@ -2319,6 +2439,29 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp int_stats(stats), do: Map.new(stats, fn {k, v} -> {k, trunc(v)} end)
 
+  # A member's stats as the client is told them. In an event whose medal comes from the group's points the medal points
+  # are the group's total, not the member's own credit: the client's dungeon bar and end window hold them against
+  # the medal thresholds.
+  defp shown_stats(e, p), do: p.stats |> int_stats() |> with_group_points(e)
+
+  defp with_group_points(stats, %{definition: %{medal: :points}} = e),
+    do: Map.put(stats, :medal_points, medal_points(e))
+
+  defp with_group_points(stats, _e), do: stats
+
+  # The group's medal points for the client's dungeon bar (the addon DungeonMedals). It reads the member's own stat
+  # (`GetStat`), which ServerPublicEventStatsUpdate (the scoreboard) does not fill. Empty for the other events.
+  defp medal_points_packets(%{definition: %{medal: :points}} = e),
+    do: [
+      %World.ServerPublicEventPersonalStatUpdate{
+        event_id: e.id,
+        stat: :medal_points,
+        value: medal_points(e)
+      }
+    ]
+
+  defp medal_points_packets(_e), do: []
+
   defp team_stats(e) do
     e.participants
     |> Map.values()
@@ -2329,7 +2472,8 @@ defmodule BezgelorWorld.PublicEvent do
           Map.merge(acc, int_stats(p.stats), fn _k, a, b -> a + b end)
         end)
 
-      %{team: team, stats: stats}
+      # (the group's points once, not once for each member)
+      %{team: team, stats: with_group_points(stats, e)}
     end)
   end
 
@@ -2347,7 +2491,7 @@ defmodule BezgelorWorld.PublicEvent do
         character_id: cid,
         class: p.class,
         path: p.path,
-        stats: int_stats(p.stats)
+        stats: shown_stats(e, p)
       }
     end
   end
@@ -2627,14 +2771,10 @@ defmodule BezgelorWorld.PublicEvent do
         Map.new(e.participants, fn {cid, p} ->
           {cid, trunc(Map.get(p.stats, :contributions, 0))}
         end),
+      # (as given at the end: who had left by then was given none)
       medals:
         if(e.status == :success,
-          do:
-            Map.new(e.participants, fn {cid, p} ->
-              points = trunc(Map.get(p.stats, :contributions, 0))
-              paid? = did_something?(e, p) and rewarded?(e, cid)
-              {cid, if(paid?, do: medal_tier(e, points), else: 0)}
-            end),
+          do: Map.merge(Map.new(e.participants, fn {cid, _p} -> {cid, 0} end), e.medals),
           else: %{}
         ),
       bonus:

@@ -22,6 +22,8 @@ import wotw_events as WE  # noqa: E402
 import wotw_bosses as WB  # noqa: E402
 import wotw_kits as WK  # noqa: E402
 
+START_BASIS = ('WorldLocation2 38048, the middle of the line 38046-38050 in the Coldburrow Cavern (derived rows: five places 3 to 5 m apart with one facing, as a party arrives; '
+               'a contributed world database starts the group there): where the group arrives (guess). Not 20275, where the direction arrow of "Kill Rootbrutes" ends (QuestDirection 702)')
 EXIT_BASIS = ('Creature2 36869 "Exit Simulation - Adventure - Exits Instance" (derived: the exit that every adventure shares): beside the way in and beside the Skeech base (guess)')
 
 
@@ -36,31 +38,40 @@ def static_spawn(sid, cid, name, pos, basis, faction=None, role='npc', **extra):
 
 # -- the places ---------------------------------------------------------------------------------------------------------------------------------
 
+PLACE_BASIS = ('Place: the archived Jabbithole pages of the Energy Node, the Moodie Totem and the Skeech Totem all show it (whole metres; reference); height: the floor of the '
+               'adventure\'s own map there (derived). Its number in the order is ours. ')
+STATE_BASIS = ('Whose it is at the start and whether it is guarded are ours: neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: the guardians at 4, 5 and 6 are left '
+               'alone to keep neutral nodes for "Capture 3 Energy Nodes"); a Moodie Guardian and two minions stand at every one but the first [TTH] - ours')
+
+
 def places():
     ts = []
     for i, (pos, why) in enumerate(WE.TOTEMS, start=1):
         ts.append({'index': i, 'position': pos, 'initial': 'moodie' if i >= 8 else 'neutral', 'guarded': i >= 2,
-                   'provenance': 'derived' if i == 1 else 'guess',
-                   'basis': ('Control point %d of 13 ([TTH]: "a total of 13 Totems you can capture"): %s. Neutral (an Energy Node, Creature2 25429) for the first seven, held by the Moodies (Moodie Totem 26292) from the eighth ([OC]: '
-                             'the guardians at 4, 5 and 6 are left alone to keep neutral nodes for "Capture 3 Energy Nodes"); a Moodie Guardian and two minions stand at every one but the first [TTH] ("1-6: kill the enemies next to the totems") - ours' % (i, why))})
+                   'provenance': 'guess',
+                   'field_provenance': {'index': 'guess', 'position': 'derived' if i == 1 else 'reference', 'initial': 'guess', 'guarded': 'guess'},
+                   'basis': 'Control point %d of 13 ([TTH]): %s. %s%s' % (i, why, '' if i == 1 else PLACE_BASIS, STATE_BASIS)})
     shrines = {}
     for key, sh in WB.SHRINES.items():
         p = A(sh['wl'])
         shrines[key] = {'boss': sh['creature'], 'shrine': sh['shrine'], 'line': sh['line'], 'position': p, 'wl': sh['wl'], 'provenance': 'guess',
-                        'basis': ('%s: the Ancient Shrine anchor WorldLocation2 %d (derived: objective 569 / 575 "Capture one of the three Ancient Shrines" names 37995; 37996 and 37997 are the other two in "Glaciax\'s Rise" '
+                        'basis': ('%s: the Ancient Shrine anchor WorldLocation2 %d (derived: objective 569 / 575 names 37995; 37996 and 37997 are the other two in "Glaciax\'s Rise" '
                                   'and "Icefury Canyon"; [TTH]: the three bosses are in the north, the middle and the south). Which shrine gives which upgrade line is ours: the Frost Giant, the Crystal Guardian and the spider '
                                   'are the Battle, Magic and Hunt shrines (Creature2 26317 / 26319 / 26318) - the client\'s HUD shows the three lines (%s)' % (sh['zone'], sh['wl'], UI))}
     base = {
-        'skeech': {'totem': SKEECH(), 'queen': off(SKEECH(), 9.0, -7.0), 'huts': {'battle': off(SKEECH(), -12.0, 5.0), 'hunt': off(SKEECH(), -12.0, 12.0), 'magic': off(SKEECH(), -12.0, 19.0)},
-                   'spawn': lerp(SKEECH(), WE.VILLAGE_GATE, 0.2), 'commander': off(SKEECH(), 6.0, 10.0), 'provenance': 'guess',
-                   'basis': 'The Skeech base is QuestDirectionEntry 3694 in the Coldburrow Cavern (derived anchor, r8); the Queen beside the totem, the three huts (Warrior 26704, Hunter 26705, Shaman 26706; derived rows) and the commander who announces the strategy objectives (Breza or Rakaar, who stay after the intro) are placed round it (guess)'},
-        'moodie': {'totem': WE.MOODIE_BASE, 'chieftain': off(WE.MOODIE_BASE, 0.0, 3.5, 3.0), 'spawn': off(WE.MOODIE_BASE, 14.0, 10.0), 'champions': off(WE.MOODIE_BASE, 18.0, 14.0), 'provenance': 'derived',
-                   'basis': 'The Giant Moodie Totem stands at WorldLocation2 19299 (derived: PublicEvent 158, objectives 408 and 1659, r10); the Chieftain stands on it ([AW], [TTH]); the Moodies spawn and the champions arrive near it (guess; [TTH]: "Moodies spawn from the lair")'},
+        'skeech': {'totem': SKEECH(), 'queen': off(SKEECH(), 9.0, -4.0, -0.55), 'huts': {'battle': off(SKEECH(), -9.0, 5.0, 1.65), 'hunt': off(SKEECH(), -12.0, 12.0, 1.4), 'magic': off(SKEECH(), -12.0, 19.0, 1.35)},
+                   'spawn': off(SKEECH(), -23.0, 38.0, 3.3), 'commander': off(SKEECH(), 6.0, 10.0, -1.5), 'provenance': 'guess',
+                   'basis': 'The Skeech base is QuestDirectionEntry 3694 in the Coldburrow Cavern (derived anchor, r8); the Queen beside the totem, the three huts (Warrior 26704, Hunter 26705, Shaman 26706; derived rows) and the commander who announces the strategy objectives (Breza or Rakaar, who stay after the intro) are placed round it, and the Skeech appear 44 m down the road from it (guess), all on the floor of the cavern (derived heights)'},
+        'moodie': {'totem': WE.MOODIE_BASE, 'chieftain': off(WE.MOODIE_BASE, 0.0, 3.5, 3.0), 'spawn': off(WE.MOODIE_BASE, 14.0, 10.0), 'champions': off(WE.MOODIE_BASE, 18.0, 14.0, 1.1), 'provenance': 'derived',
+                   'basis': 'The Giant Moodie Totem stands at WorldLocation2 19299 (derived: PublicEvent 158, objectives 408 and 1659, r10); the Chieftain stands on it ([AW], [TTH]); the Moodies spawn and the champions arrive near it (guess; [TTH])'},
     }
-    return {'start': WE.START, 'skeech_base': base['skeech'], 'moodie_base': base['moodie'], 'totems': ts, 'shrines': shrines, 'route': WE.ROUTE, 'intro': WE.INTRO,
+    roads = dict(json.load(open(os.path.join(HERE, 'wotw_routes.json'))), provenance='derived',
+                 basis='The ways on foot between the places, over the floor of the adventure\'s own map (tools/research/wotw_routes.py, derived); which way an army takes where there are several is ours: the shortest that is not steep')
+    return {'start': WE.START, 'skeech_base': base['skeech'], 'moodie_base': base['moodie'], 'totems': ts, 'shrines': shrines, 'route': WE.ROUTE, 'intro': WE.INTRO, 'roads': roads,
             'village_gate': WE.VILLAGE_GATE, 'provenance': 'guess',
-            'basis': ('The way in is WorldLocation2 20275 (derived, QuestDirectionEntry 1417 in "Northern Wilds"); the intro\'s places are the objectives\' anchors (WL20285, 20336, 20341, 20344, derived); the Skeech and Moodie '
-                      'bases, the Totem and the shrines are derived anchors; the 13 control points are laid along the route between them ([TTH]\'s snake from the north down and up again) - ours: the map\'s terrain is not extracted (#313)')}
+            'basis': ('The way in is WorldLocation2 38048, the middle of a line of five in the Coldburrow Cavern (derived rows, their use is a guess); the intro\'s places are the objectives\' anchors (WL20285, 20336, 20341, 20344, derived) and the ends of their direction arrows (20262, 20275, QuestDirection 701 / 702, derived); the Skeech and Moodie '
+                      'bases, the Totem and the shrines are derived anchors; the first control point is the intro\'s retake point, the other twelve are places of the retail totems (archived Jabbithole pages, reference; '
+                      'heights from the map, derived); their order, and the route through them, is ours (#313)')}
 
 
 def SKEECH():
@@ -159,7 +170,7 @@ def adventure():
                       'huts': {'battle': 26704, 'hunt': 26705, 'magic': 26706}, 'pad_player': 26482, 'pad_ai': 26485, 'guard': {'skeech': 54646, 'moodie': 54647},
                       'rootbrute': 25961, 'yeti': 25960, 'shadowling': 46709},
         'spells': {'build': [31568, 54657, 32230, 55248], 'capture': [43691, 33822], 'promote_tier2': {'battle': 31725, 'magic': 31726, 'hunt': 31727},
-                   'promote_tier3': {'battle': [31728, 31729], 'magic': [31730, 31731], 'hunt': [31732, 31733]}, 'promote_tier3_b': [31785, 31786, 31787, 31788, 31789, 31790],
+                   'promote_tier3': {'battle': [31728, 31729], 'magic': [31730, 31731], 'hunt': [31732, 31733]}, 'shrine_picks': {'battle': [31785, 31786], 'magic': [31787, 31788], 'hunt': [31789, 31790]},
                    'request_assist': 31967, 'assist_ally': 31962, 'hero_point': 32061, 'ai_request_assist': 32069, 'explosion': 62931, 'guardian_aura': {'skeech': 54646, 'moodie': 54647},
                    'shrine_bars': {'battle': 31783, 'magic': 31782, 'hunt': 31784}, 'activate': 1817},
         'timeout_ms': 5_400_000,
@@ -170,8 +181,8 @@ def adventure():
         'creatures_basis': ('Creature2 rows: Energy Node 25429 / 52464 (TargetGroup 2727), Skeech Totem 26291, Moodie Totem 26292, Giant Skeech Totem 25956, Giant Moodie Totem 25952, Coldburrow Queen 25957, '
                             'Samu-Samu Chieftain 25958, the huts 26704-26706, the pads 26482 / 26485, the Guardian auras 54646 / 54647, Rootbrute Deathcap 25961, Yeti Snowstalker 25960, Wilds Shadowling 46709'),
         'spells_provenance': 'derived',
-        'spells_basis': ('Spell4 rows: Building Skeech Totem 31568 / 54657 / 32230 / 55248, Capture Control Point 43691 / 33822, Promote to ... 31725-31733 and 31785-31790, Request Assistance 31967 (player) / 32069 (AI), '
-                         'Assist Ally 31962, Capture Hero Point 32061, Giant Moodie Totem Explosion 62931, the shrine action bar auras 31782-31784, the generic Activate 1817'),
+        'spells_basis': ('Spell4 rows: Building Skeech Totem 31568 / 54657 / 32230 / 55248, Capture Control Point 43691 / 33822, Promote to ... 31725-31733, Request Assistance 31967 (player) / 32069 (AI), '
+                         'Assist Ally 31962, Capture Hero Point 32061, Giant Moodie Totem Explosion 62931, the shrine action bar auras 31782-31784 (ActionBarSet 247, 246, 248) and their buttons 31785-31790 (each takes its bar\'s aura off, SpellForceRemove, and sends RavelSignal 9402 Battle, 9403 Magic or 9404 Hunt with 1 or 2: the choice of the line\'s upgrade, no cost), the generic Activate 1817'),
         'events': {},
     }
     for side in WE.SIDES:
@@ -181,7 +192,7 @@ def adventure():
         d['events'][str(sp['intro'])] = {
             'name': 'The Short Straw (%s)' % side, 'side': side,
             'variants': [{'label': 'the intro', 'chain': i['chain'], 'phases': {str(s): WE.phase_of(sp['intro'], s) for s in stages}}], 'deadline_ms': {},
-            'provenance': 'guess', 'basis': 'Chain: the intro\'s objectives in id order (the story\'s); units and credit: tools/research/wotw_events.py'}
+            'provenance': 'guess', 'basis': 'Chain: the intro\'s objectives in the order of their texts (guess: out of the cave with the professor before the control point beyond); units and credit: tools/research/wotw_events.py'}
     d['provenance'] = 'guess'
     d['basis'] = ('The tables give the events with their objectives (counts, failure times, texts), the creatures and their spells, and the HUD addon the shape of the state (army level, totem counts, shrine upgrades, '
                   'kill / death ratio); the guides give the route, the champions, the bosses and the medals. Where the control points are, how big an army is and how the sides fight, nobody published: those are ours and labelled.')
@@ -219,15 +230,15 @@ def main():
         for j, p in enumerate(ring(sh["position"], 9.0, 4, 31)):
             cid = 25960 if j % 2 == 0 else 25961
             spawns.append(static_spawn('wotw-guard-%s-%d' % (key, j), cid, cname(cid), p, 'A neutral guard of the %s shrine (the zone\'s Yeti Snowstalkers and Rootbrutes, Creature2 25960 / 25961, derived: Jabbithole lists them in "War of the Wilds"); two of each round the boss is ours (guess)' % key, faction=892, role='trash'))
-    spawns.append(static_spawn('wotw-exit-start', 36869, 'Exit Simulation', off(WE.START, 6.0, 4.0), EXIT_BASIS, faction=219, role='portal', entity_type=14, display_info=22237))
+    spawns.append(static_spawn('wotw-exit-start', 36869, 'Exit Simulation', off(WE.START, -6.0, 4.0), EXIT_BASIS, faction=219, role='portal', entity_type=14, display_info=22237))
     spawns.append(static_spawn('wotw-exit-base', 36869, 'Exit Simulation', off(sk['totem'], 14.0, -10.0), EXIT_BASIS, faction=219, role='portal', entity_type=14, display_info=22237))
     doc['spawns'] = spawns
     doc['adventure'] = adventure()
     doc['entrances'] = [e for e in doc['entrances'] if e.get('kind') not in ('start', 'exit_portal')] + [
-        {'kind': 'start', 'position': WE.START, 'yaw': 90.0, 'world_location_id': 20275, 'world_id': 1393, 'provenance': 'guess',
-         'basis': 'WorldLocation2 20275 (derived: QuestDirectionEntry 1417 in "Northern Wilds", r7), east of the Coldburrow Cavern: where the group arrives (guess)'}] + [
+        {'kind': 'start', 'position': WE.START, 'yaw': -64.6, 'world_location_id': 38048, 'world_id': 1393, 'provenance': 'guess',
+         'basis': START_BASIS}] + [
         {'kind': 'exit_portal', 'label': 'Exit Simulation (%s)' % where, 'world_id': 1393, 'creature_id': 36869, 'position': pos, 'yaw': 0.0, 'provenance': 'guess', 'basis': EXIT_BASIS}
-        for where, pos in (('the way in', off(WE.START, 6.0, 4.0)), ('the Skeech base', off(sk['totem'], 14.0, -10.0)))]
+        for where, pos in (('the way in', off(WE.START, -6.0, 4.0)), ('the Skeech base', off(sk['totem'], 14.0, -10.0)))]
     doc['medals'] = {'event_id': 158, 'carriers': [5228, 5229, 5230], 'provenance': 'reference', 'timer_minutes': None, 'basis': medals()['basis']}
     doc['expected_completion_minutes'] = 30
     doc['expected_completion_basis'] = '"At least 20 minutes for silver and 30 for gold" ([OC], after the 2014-06-17 notes the objectives came sooner)'

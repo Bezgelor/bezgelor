@@ -122,6 +122,27 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   defp moves(timed, guid), do: for({t, {:forced_move, ^guid, to}} <- timed, do: {t, to})
   defp successes(timed), do: for({_t, {:spell_success, id, _hit}} <- timed, do: id)
 
+  # The units a landing snares, cast by the server at `target`.
+  defp snared(spell, target, units) do
+    request = %{spell4_id: spell, target_id: target, user_initiated: false}
+    timed = run(request, player(5), units)
+    Enum.sort(for {_, {:apply_aura, guid, %{spell4_id: ^spell}}} <- timed, do: guid)
+  end
+
+  # A creature of no faction that a quest, a challenge or an event has the player kill, and that a player can hurt.
+  defp neutral_kill_target do
+    BezgelorData.Store.list(:creatures_full)
+    |> Enum.filter(&((Map.get(&1, :factionId) || 0) == 0))
+    |> Enum.map(&(Map.get(&1, :ID) || Map.get(&1, :id)))
+    |> Enum.sort()
+    |> Enum.find(fn id ->
+      unit = Map.put(%{creature(1, @pos) | faction: 0}, :creature_id, id)
+
+      BezgelorWorld.Faction.kill_target?(id) and BezgelorWorld.Spell.Unit.attackable?(unit) and
+        BezgelorWorld.Faction.units_hostile?(player(5), unit)
+    end)
+  end
+
   defp flat({x, _, z}, {px, _, pz}), do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
 
   describe "Pounce with no foe in reach" do
@@ -149,6 +170,106 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   end
 
   describe "controls" do
+    test "the leap skips a neutral bystander, a harvest node and a creature excluded by 29445" do
+      neutral = %{creature(1, ahead(3.0)) | faction: 0}
+      node = %{creature(2, ahead(4.0)) | entity_type: 5}
+      excluded = Map.put(creature(3, ahead(5.0)), :creature_id, 23_207)
+      foe = creature(4, ahead(12.0))
+      unit = player(5)
+      timed = run(%{spell4_base_id: @pounce}, unit, [neutral, node, excluded, foe])
+      assert [{_, to}] = moves(timed, unit.guid)
+      assert flat(to, foe.position) <= 1.51
+    end
+
+    test "both landings snare foes within 5 m; the foe leapt to needs only the spell's range" do
+      close = creature(1, ahead(4.0))
+      far = creature(2, ahead(12.0))
+      neutral = %{creature(3, ahead(2.0)) | faction: 0}
+      node = %{creature(4, ahead(3.0)) | entity_type: 5}
+
+      # 12 m from the foe leapt to: a late position report put the Stalker back at the start.
+      for {spell, target, snared} <- [
+            {42_683, 0, [close.guid]},
+            {80_204, far.guid, [close.guid, far.guid]},
+            {80_204, close.guid, [close.guid]}
+          ] do
+        assert snared(spell, target, [close, far, neutral, node]) == snared
+      end
+
+      # Beyond the spell's 25 m and the margins it is out of reach.
+      gone = creature(5, ahead(40.0))
+      assert snared(80_204, gone.guid, [close, gone]) == [close.guid]
+    end
+
+    test "the reach runs to the edge of a large foe" do
+      large = &%{creature(1, ahead(&1)) | hit_radius: 5.0}
+
+      assert snared(42_683, 0, [large.(9.5)]) == [0x4000_0001]
+      assert snared(42_683, 0, [large.(10.5)]) == []
+
+      # Beside the foe leapt to
+      close = creature(2, ahead(4.0))
+      assert snared(80_204, close.guid, [close, large.(9.5)]) == [0x4000_0001, close.guid]
+      assert snared(80_204, close.guid, [close, large.(10.5)]) == [close.guid]
+    end
+
+    test "a neutral creature some content asks the player to kill is a foe" do
+      id = neutral_kill_target()
+      wanted = Map.put(%{creature(1, ahead(3.0)) | faction: 0}, :creature_id, id)
+      bystander = %{creature(2, ahead(2.0)) | faction: 0}
+
+      assert BezgelorWorld.Faction.client_disposition(166, 0) == :neutral
+      assert snared(42_683, 0, [bystander, wanted]) == [wanted.guid]
+      assert 42_677 in successes(run(%{spell4_base_id: @pounce}, player(5), [wanted]))
+      refute 42_677 in successes(run(%{spell4_base_id: @pounce}, player(5), [bystander]))
+    end
+
+    test "a neutral creature the player has selected is leapt to; one beside it is not" do
+      chosen = %{creature(1, ahead(10.0)) | faction: 0}
+      beside = %{creature(2, ahead(3.0)) | faction: 0}
+      unit = player(5)
+
+      timed = run(%{spell4_base_id: @pounce, target_id: chosen.guid}, unit, [beside, chosen])
+      assert [{_, to}] = moves(timed, unit.guid)
+      assert flat(to, chosen.position) <= 1.51
+      assert 42_677 in successes(timed)
+
+      assert snared(80_204, chosen.guid, [beside, chosen]) == [chosen.guid]
+      refute 42_677 in successes(run(%{spell4_base_id: @pounce}, unit, [beside, chosen]))
+    end
+
+    test "neutral target dummies are foes: by their Creature2 and by their spawn" do
+      # Everstar Grove's (faction 1277), a global one (no faction) and a home's Punching Bag.
+      grove = Map.put(%{creature(1, ahead(2.0)) | faction: 1277}, :creature_id, 30_006)
+      global = Map.put(%{creature(2, ahead(3.0)) | faction: 0}, :creature_id, 2_958)
+      bag = %{creature(3, ahead(4.0)) | faction: 0} |> Map.merge(%{creature_id: 65_243, spawn_def: %{training_dummy: true}})
+      # The Normal Group TPS Tester (63362) has the dummies' faction and is none.
+      other = Map.put(%{creature(4, ahead(1.0)) | faction: 1277}, :creature_id, 63_362)
+
+      for faction <- [0, 1277], do: assert(BezgelorWorld.Faction.client_disposition(166, faction) == :neutral)
+      for %{creature_id: id} <- [grove, global, bag, other], do: refute(BezgelorWorld.Faction.kill_target?(id), "#{id}")
+
+      assert snared(42_683, 0, [other, grove, global, bag]) == [grove.guid, global.guid, bag.guid]
+      assert 42_677 in successes(run(%{spell4_base_id: @pounce}, player(5), [grove]))
+    end
+
+    test "the zone tells the spell that a unit is a training dummy" do
+      entity = %BezgelorCore.Entity{guid: 1, type: :creature, creature_id: 65_243, position: @pos, health: 10, max_health: 10}
+      ai = BezgelorCore.AI.new(@pos)
+      unit = &BezgelorWorld.Spell.Unit.from_creature(%{entity: entity, ai: ai, spawn_def: &1})
+
+      assert BezgelorWorld.Faction.target_dummy?(unit.(%{training_dummy: true}))
+      refute BezgelorWorld.Faction.target_dummy?(unit.(%{}))
+    end
+
+    test "the primary takes no place among the four other foes" do
+      foes = for i <- 1..5, do: creature(i, ahead(i * 0.9))
+      request = %{spell4_id: 80_204, target_id: hd(foes).guid, user_initiated: false}
+      timed = run(request, player(5), foes)
+      snares = for {_, {:apply_aura, guid, %{spell4_id: 80_204}}} <- timed, do: guid
+      assert Enum.sort(snares) == Enum.map(foes, & &1.guid)
+    end
+
     test "Pounce with a foe in reach leaps to the foe, never also forward" do
       foe = creature(1, ahead(10.0))
       unit = player(5)

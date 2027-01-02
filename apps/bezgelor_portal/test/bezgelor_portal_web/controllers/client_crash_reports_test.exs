@@ -235,6 +235,23 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     assert [%{context: %{"client_crash" => %{"hash" => "AB12cd34"}}}] = crash_reports()
   end
 
+  test "a storing that raises is answered all the same, and says so in one line without the report" do
+    # An address no code can write: the sender's key is worked out once the answer is out.
+    conn = %{
+      build_conn(:post, "/errors.php", %{"Id" => "Hash=RAISES\r\n"})
+      | remote_ip: {1, 2, 3}
+    }
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert CrashReport.call(conn, CrashReport.init([])).status == 200
+      end)
+
+    assert log =~ "[CrashReport] not kept"
+    refute log =~ "RAISES"
+    assert crash_reports() == []
+  end
+
   # A report from the address that the front web server names, over loopback.
   defp post_from(address, hash) do
     build_conn()
@@ -290,21 +307,40 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   test "for one upload no more reports go than its sender may still delete" do
     root = ClientFiles.crash_reports_dir()
     address = network() <> "::1"
-    for n <- 1..1_005, do: File.mkdir_p!(Path.join(root, "FREQ/20261219T101010Z-#{n}"))
 
-    # Six go for the first; the second would need six more.
-    assert post_from(address, "CRASH1").status == 200
-    assert length(File.ls!(Path.join(root, "FREQ"))) == 999
-    for n <- 1..5, do: File.mkdir_p!(Path.join(root, "FREQ/20261220T101010Z-#{n}"))
-    assert post_from(address, "CRASH2").status == 200
-    assert length(File.ls!(Path.join(root, "FREQ"))) == 1_004
-    refute File.exists?(Path.join(root, "CRASH2"))
+    # 2 GB, all but 40 bytes in one report (a file with a hole), and two bytes in each of 20.
+    File.mkdir_p!(Path.join(root, "OLD/20261101T101010Z-1"))
+    {:ok, file} = :file.open(Path.join(root, "OLD/20261101T101010Z-1/dump.dmp"), [:write, :raw])
+    {:ok, _} = :file.position(file, 2_000_000_000 - 40)
+    :ok = :file.truncate(file)
+    :ok = :file.close(file)
+
+    for n <- 11..30 do
+      File.mkdir_p!(Path.join(root, "FREQ/20261219T1010#{n}Z-1"))
+      File.write!(Path.join(root, "FREQ/20261219T1010#{n}Z-1/id.txt"), "xx")
+    end
+
+    left = fn -> length(File.ls!(Path.join(root, "FREQ"))) end
+
+    # Eleven bytes: six go, and one byte stays free. The second would need five more.
+    assert post_from(address, "AAAA").status == 200
+    assert left.() == 14
+    assert post_from(address, "BBBB").status == 200
+    assert left.() == 14
+    refute File.exists?(Path.join(root, "BBBB"))
 
     # What was refused is not counted: one that needs four finds them.
-    for n <- 1..2, do: File.rm_rf!(Path.join(root, "FREQ/20261220T101010Z-#{n}"))
-    assert post_from(address, "CRASH3").status == 200
-    assert length(File.ls!(Path.join(root, "FREQ"))) == 998
-    assert [_] = File.ls!(Path.join(root, "CRASH3"))
+    assert post_from(address, "C").status == 200
+    assert left.() == 10
+    assert [_] = File.ls!(Path.join(root, "C"))
+  end
+
+  test "a store with far more reports than its limit still takes a new one, for one old one" do
+    root = ClientFiles.crash_reports_dir()
+    for n <- 1..1_050, do: File.mkdir_p!(Path.join(root, "FREQ/20261219T101010Z-#{n}"))
+    assert post_from(network() <> "::1", "NEW").status == 200
+    assert [_] = File.ls!(Path.join(root, "NEW"))
+    assert length(File.ls!(Path.join(root, "FREQ"))) == 1_049
   end
 
   # Its one report is the last of its crash, so it makes no room.
