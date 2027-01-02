@@ -25770,8 +25770,8 @@
    "level": 1,
    "respawn_time_ms": 0,
    "quest_id": 4825,
-   "role": "receiver",
-   "basis": "quest 4825 receiver location (WorldLocation2 16973): no receiver of the quest within 50 m of it; corrected by hand: where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/7647, whole metres); where in that metre and how it is turned: matched in the client against a recording of the quest (#3602)",
+   "role": "giver",
+   "basis": "quest 4825 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 16973), after quest 4987; corrected by hand: where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/7647, whole metres); where in that metre and how it is turned: matched in the client against a recording of the quest (#3602)",
    "provenance": "reference"
   },
   {
@@ -65910,6 +65910,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 52586,
+   "entity_type": 8,
+   "position": [
+    1345.5,
+    -1277.58,
+    -5601.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2977,
+   "display_info": 30465,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9004,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 27605): where its users saw this unit; the height is the floor's of the client's map",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 54338,
    "entity_type": 10,
    "position": [
@@ -66107,31 +66132,6 @@
    "role": "activate",
    "basis": "objective 16559 marker WorldLocation2 42410 is the way in: QuestDirection 2017 entry 3138, WorldLocation2 42888 (activate of 1); corrected by hand: at the height of the platform under it in the client's map",
    "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 52586,
-   "entity_type": 8,
-   "position": [
-    1345.5,
-    -1277.58,
-    -5601.5
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2977,
-   "display_info": 30465,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 9004,
-   "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27605): where its users saw this unit; the height is the floor's of the client's map",
-   "provenance": "reference"
   },
   {
    "world_id": 1061,
