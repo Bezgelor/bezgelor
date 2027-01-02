@@ -8224,7 +8224,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # The actions of a creature's cast (update_creature_caster/3), and the hits its missiles land
   # later (`{:creature_spell_impact, ...}`).
   defp perform_creature_actions(state, guid, actions) do
-    Enum.reduce(actions, state, fn
+    # (a cast that takes its own caster away: the unit leaves last, or the cast's Finish would find nobody who sees it)
+    {leaves, actions} = Enum.split_with(actions, &match?({:despawn_unit, ^guid, _}, &1))
+
+    Enum.reduce(actions ++ leaves, state, fn
       {:spawn_field_unit, field}, state ->
         spawn_field_unit(state, field)
 
