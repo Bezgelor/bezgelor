@@ -150,14 +150,15 @@ defmodule BezgelorWorld.Spell.DamageInterruptsZoneTest do
     end)
 
     _enemy = spawn_creature(ctx.world_id, @near, health: 1_000_000)
-    shield = fn -> zone_state(ctx.zone).player_info[guid].shield end
+    # When the shield was last hit: its amount does not tell, it is full again 2.5 s after a hit.
+    hit_at = fn -> zone_state(ctx.zone).player_info[guid][:shield_hit_at] end
     # (it has noticed the player and swings)
-    eventually(fn -> shield.() < 1_000_000 end, 15_000, "the enemy did not hit")
+    eventually(hit_at, 15_000, "the enemy did not hit")
 
     cast_id = start(ctx.zone, guid, @recall)
-    left = shield.()
+    last = hit_at.()
     health = player(ctx.zone, guid).health
-    eventually(fn -> shield.() < left end, 9_000, "no hit during the cast")
+    eventually(fn -> hit_at.() != last end, 9_000, "no hit during the cast")
     assert player(ctx.zone, guid).health == health
     assert [{^cast_id, _}] = pending(ctx.zone, guid, @recall)
 
