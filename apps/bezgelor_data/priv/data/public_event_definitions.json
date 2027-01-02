@@ -443,6 +443,21 @@
       }
     },
     {
+      "id": 287,
+      "name": "Lancer Intercept (Southern Auroria, Gold Legion Listening Post)",
+      "provenance": "guess",
+      "basis": "no capture or recording of the event is known (GitHub #369). derived: the two objectives with their order, counts and places (1114's flag 0x10 wins the event, its five minutes lose it), the twelve captured Decryption Stations 37767 whose use is open only while 1096 is, Lancer Stonework 37764 where he was captured, and the Starlance under the post. designed: that who is in the Gold Legion Listening Post (WorldZone 2019) or aboard sees the event (scope: the script names them) and that only who does something for it takes part (takes_part), that quest 7660 is the call that starts it, and everything BezgelorWorld.Scripts.LancerIntercept does (docs/design/designed-values.md, Lancer Intercept).",
+      "start": {"kind": "script"},
+      "scope": "script",
+      "takes_part": "by_deed",
+      "idle_reset_ms": 300000,
+      "anchor": [-955.28833, -919.340576, -1325.929199],
+      "radius": 150,
+      "sequence": [[1096], [1114]],
+      "script_counts": [1096],
+      "units": [{"objective": 1114, "creature_ids": [37764]}]
+    },
+    {
       "id": 448,
       "name": "The Strain (Straining to be Heard, world 2189)",
       "provenance": "guess",
