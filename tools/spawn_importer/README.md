@@ -45,7 +45,9 @@ Step 11 thins out units that shared their places and got a spawn each, and puts 
 (`share_places`, `SHARED_PLACES`). Step 12, which runs before step 5, leaves out what an ability makes for a while: tether
 anchors, mines, vortexes, and the plants a harvest brings out now and then (`leave_out_transients`). Step 13 leaves out the
 units of the Beryl Forest that the minimaps of four recordings do not show (`leave_out_unseen`, `UNSEEN`).
-`--share-only` runs step 12 and steps 5 to 8, 10, 11 and 13 on the file as it is.
+Step 14 spreads units of one name that a quest step counts alike over their places (`spread_kinds`, `KINDS`). Step 15 has
+units that float on deep water keep the height they were seen at (`keep_afloat`, `AFLOAT`).
+`--share-only` runs step 12 and steps 5 to 8, 10, 11 and 13 to 15 on the file as it is.
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit

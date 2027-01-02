@@ -157,6 +157,13 @@ units per captured spawn there):
       which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
       stood round its beacon for good; the holdout brings them itself.
 
+  14. Several units of one name that a quest step counts alike, and nothing tells which the archive saw where: step 3
+      gives every place the one with the lowest id. `KINDS` names them; `spread_kinds` picks the unit of each place from
+      the place, as the display is picked, so every import gives the same. It runs after step 11.
+
+  15. The client takes a unit without `keep_height` down to the ground below it, about 2 m at most. `AFLOAT` names the
+      units that float on deep water; `keep_afloat` has them keep the height they were seen at.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -167,7 +174,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8, 10, 11 and 13 to 15 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -946,6 +953,8 @@ WRONG_ROWS = [
     (2997, 36401, None, None, "\"Holdout\": the same"),
     (2997, 36402, None, None, "\"Holdout\": the same"),
     (2997, 36403, None, None, "\"Daily Rations - Holdout\": the crates the same defences bring"),
+    (2997, 36010, None, None, "\"Bone Snare - q7455/q7458\": the trap in a booby-trapped corpse. All 35 places are a "
+                              "corpse's, and a recording shows none there before it springs (BezgelorWorld.Scripts.BurningWaters)"),
     (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
                               "recording shows none on either overlook before the use"),
     (1421, 27759, None, None, "\"Vicious Vlogg's Ship\" of 6181 and 6518: the archive saw it in flight, along the client's "
@@ -1063,6 +1072,55 @@ EMPTY_PLACES = [
 ]
 
 
+# Step 14: (world, units of one name, why).
+KINDS = [
+    (2997, (36526, 36557, 36558, 36559), "Waterlogged Victim: an Exile man, a Draken woman, a Chua and an Aurin man, all "
+     "four in the TargetGroup of 7455 and 7458 (4466); a recording shows more than one kind on the coast"),
+]
+
+# Step 15: (world, unit, why).
+AFLOAT = [
+    (2997, 35981, "Palehusk Skiff: seen 1002.5 m down, the sea bed is 7 to 68 m below; a recording shows its hull and its "
+     "wheels on the water"),
+]
+
+
+def spread_kinds(zone, tables, kinds=KINDS):
+    """Step 14 on `zone` (changed in place). Returns [(units, how many spawns changed)]."""
+    done = []
+    for world, units, _why in kinds:
+        if world != zone["world_id"]:
+            continue
+        changed = 0
+        for s in zone["creature_spawns"]:
+            if s["creature_id"] not in units:
+                continue
+            x, z = int(s["position"][0]), int(s["position"][2])
+            unit = units[(x * 73856093 ^ z * 19349663) // 8 % len(units)]
+            if unit == s["creature_id"]:
+                continue
+            s["creature_id"] = unit
+            s["display_info"] = display({"display_infos": tables["displays"](unit)}, s["position"])
+            s["faction1"] = s["faction2"] = tables["creatures"][unit].get("factionId") or 0
+            changed += 1
+        if changed:
+            done.append((units, changed))
+    return done
+
+
+def keep_afloat(zone, afloat=AFLOAT):
+    """Step 15 on `zone` (changed in place). Returns [(unit, how many spawns changed)]."""
+    done = []
+    for world, unit, _why in afloat:
+        sunk = [s for s in zone["creature_spawns"]
+                if world == zone["world_id"] and s["creature_id"] == unit and not s.get("keep_height")]
+        for s in sunk:
+            s["keep_height"] = True
+        if sunk:
+            done.append((unit, len(sunk)))
+    return done
+
+
 def clear_places(zone, places=EMPTY_PLACES):
     """Step 8 on `zone` (changed in place): no creature spawn at a place of EMPTY_PLACES. Returns how many went."""
     before = len(zone["creature_spawns"])
@@ -1118,7 +1176,9 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
         if world != zone["world_id"]:
             continue
         for listed in (zone["creature_spawns"], zone["object_spawns"]):
-            spawns = [s for s in listed if s["creature_id"] == unit]
+            # (step 14 may have put another of the same name on the unit's places)
+            same = next((units for w, units, _why in KINDS if w == world and unit in units), (unit,))
+            spawns = [s for s in listed if s["creature_id"] in same]
             if not spawns:
                 continue
             free = [p for p in spots
@@ -1129,7 +1189,7 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
                 if "id" in new:
                     new["id"] = max(s["id"] for s in listed) + 1
                 if displays:
-                    new["display_info"] = display({"display_infos": displays(unit)}, p)
+                    new["display_info"] = display({"display_infos": displays(new["creature_id"])}, p)
                 listed.append(new)
             if free:
                 done.append((unit, len(free)))
@@ -1495,9 +1555,14 @@ def right_units(world_id, wrong=WRONG_ROWS):
                      for unit in ([u for u, _ in new] if isinstance(new, list) else [new]))
 
 
+def kind_units(world_id, kinds=KINDS):
+    """The Creature2 ids step 14 gives their places: step 5 looks for none of its own for them either."""
+    return frozenset(unit for world, units, _why in kinds if world == world_id for unit in units)
+
+
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
-    placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
+    """Steps 5, 7, 8, 6, 10, 11 and 13 to 15 on `zone`, with a line for each change."""
+    placed = designed_units(zone["world_id"]) | right_units(zone["world_id"]) | kind_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
@@ -1515,13 +1580,17 @@ def finish(zone, tables):
               % (zone["world_id"], list(units), n, moved))
     for unit, n in sorted(leave_out_unseen(zone).items()):
         print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
+    for units, n in spread_kinds(zone, tables):
+        print("world %d: %s stand in for each other: %d spawn(s) changed" % (zone["world_id"], list(units), n))
+    for unit, n in keep_afloat(zone):
+        print("world %d: %d %s: %d spawn(s) keep their height" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13 to 15, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

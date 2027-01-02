@@ -15008,6 +15008,41 @@ first; everything after them is ours and gives way to any recording of the event
   so the rules that go by the step hold there too: a step its script does (the Escaped Ravenok 33483), an escort or a
   ride (Sera Melfield 19720) makes no kill target of its unit, and a step that says to defeat its unit (Mercenary Arkos
   33767, the Augmented Kevo 36265) does.
+- **Burning Waters (7455 Exile, 7458 Dominion; GitHub #3886).** Evidence: a retail recording of the whole Exile quest
+  (January 2015, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1210, to 25:10) and of some strikes of the Dominion's (June 2014,
+  https://www.youtube.com/watch?v=rqEOnaL9mio&t=238). Where: `Scripts.BurningWaters`, `Spell.LateStrike`.
+  - **The strike counts when it lands**, 5 s after the cast (Spell4 39797's one row), for the units it was called on. The rule:
+    every row of the step's spell is damage and comes more than 2 s late. Of the spells the client's objectives name only
+    39797 is such a one. Who has left the zone by then gets nothing; a wake at a Holo-Crypt counts as
+    leaving. Status: reference (the tracker goes up with the last explosion), designed (the 2 s, leaving the zone).
+  - **A skiff's wreck goes at once** (the client fades it over about a second), and it gives no loot and no experience. In the recording it is gone 1 s
+    after the last explosion, and ten strikes bring no loot line and no experience text, where a Dreg the same player kills
+    brings both. The Jabbithole archive lists drops for the skiff; no recording shows one, and the
+    recording is followed here. Status: reference (the wreck, no experience), designed (no loot).
+  - **The skiffs (35981) keep the height they were seen at** (-1002.5): the client would take them 2 m down
+    (`AFLOAT` of `tools/spawn_importer/jabbithole_spawns.py`). Status: reference (hull and wheels on the water).
+  - **The four kinds of Waterlogged Victims** (36526, 36557, 36558, 36559) share the 52 places by a rule over the place
+    (`KINDS`, the same tool), so each import gives the same. Status: reference (more than one kind lies there), designed (which
+    lies where).
+  - **A Bone Snare (36010) in one corpse of five.** In the recording two of ten have one; the archive saw it on 35 of the 52
+    places, each a corpse's. It is drawn once for each player who comes within **1.5 m** of a corpse on foot with the step to do,
+    and again when the corpse has come back for them. Status: reference (that it is there, that nothing is seen of it before,
+    that breaking out blows up cage and corpse and counts the corpse), designed (the share, the reach, whom it catches).
+  - **The way out of the snare** is the rapid-tap window of Spell4 63146 (ClientSideInteraction 1036: 1,800 to fill, 300 a tap,
+    600 lost a second, 15 s, no text, so the client writes "Rapidly tap key", as in the recording). It has no
+    picture of its own and no effect beside the use of its target. More than 2 taps a second fill it; a key that repeats 30 times a second fills it in 0.23 s, which is how long the recorded one is open. Row 364, of the same
+    numbers, is the rapid tap of the designer whose mark ("twh") the quest's own spells have. The snare's own spell (39704: Disable and 4 % of the health a second, 10 s; the server takes the 4 %
+    once, as the snare lands) opens none. The time bar of the recorded window falls by about 1.5 % in 0.22 s, which fits 15 s. Who does not
+    break out is let go after the 10 s with the corpse still to disarm. Status: reference (spell and window text), designed
+    (which of the client's windows, what follows when nobody taps).
+  - **The window opens once the player is held** (looked at after 0.1 s; a hold that begins closes an open window), **and the cage
+    comes 0.25 s after it**, where the player has come to a stop (0.15 s in the recording). The hold is looked at every 0.25 s:
+    when it is over for any reason, or the player stands beyond the window's 5 m, or another's disarming has taken the corpse
+    away, the window closes and the cage goes. A window the client gives up is opened again while the hold lasts, no sooner than
+    1 s after it was last opened. A player who is still not held 1 s after the snare went off gets no window. Broken, the cage stays 1.5 s for its
+    pieces, the fire, gibs and sound of the disarming (Spell4 39706: VisualEffects 18157, 18154 and 42280) play on it, and the
+    corpse goes for everybody until it comes back, as the disarming takes it. Status: reference (cage and corpse blow up
+    together, with fire and gibs), designed (the times).
 - **Garbage Collection (8059 Exile, 7669 Dominion; GitHub #3661, player report 4012).** Evidence: retail recordings of the
   whole Exile quest (2015, https://www.youtube.com/watch?v=9ut0rawRCrw&t=1384 and
   https://www.youtube.com/watch?v=xMQViTcDIos&t=34) and of two bodies of the Dominion's (2017,
