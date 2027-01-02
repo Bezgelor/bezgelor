@@ -5218,6 +5218,62 @@
    "yaw": -2.6536,
    "provenance": "derived",
    "basis": "Transmat Terminal on the Eldan gate 4696039 of the map (PRP_RezStone_EldanGate_000.m3): bound to it and turned as it is, as the 44 captured terminals on such a gate are"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38061,
+   "position": [
+    3265.0,
+    -819.0723,
+    -3975.261
+   ],
+   "active_prop_id": 1397895,
+   "prop": 1397895,
+   "prop_model": "PRP_Vent_Osun_HeatVent_000.m3",
+   "provenance": "derived",
+   "basis": "capture spawn 1867 stands 0.000 m from the map prop 1397895 (PRP_Vent_Osun_HeatVent_000.m3) and names no prop; the capture binds 18 of its creature to the map prop each stands on"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 35261,
+   "position": [
+    1856.669,
+    -936.6918,
+    3656.994
+   ],
+   "active_prop_id": 144791,
+   "prop": 144791,
+   "prop_model": "PRP_Bones_Skull_RhinoWithTeath_Tan_000.m3",
+   "provenance": "derived",
+   "basis": "capture spawn 2285 stands 0.000 m from the map prop 144791 (PRP_Bones_Skull_RhinoWithTeath_Tan_000.m3) and names no prop; the capture binds 19 of its creature to the map prop each stands on"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64946,
+   "position": [
+    3980.711,
+    -977.5615,
+    -5079.671
+   ],
+   "active_prop_id": 6665435,
+   "prop": 6665435,
+   "prop_model": "PRP_Quest_Teleporter_Eldan_000.m3",
+   "provenance": "derived",
+   "basis": "capture spawn 2542 stands 0.000 m from the map prop 6665435 (PRP_Quest_Teleporter_Eldan_000.m3) and names no prop; the capture binds 2 of its creature to the map prop each stands on"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64946,
+   "position": [
+    4625.853,
+    -942.8999,
+    -4426.348
+   ],
+   "active_prop_id": 6665523,
+   "prop": 6665523,
+   "prop_model": "PRP_Quest_Teleporter_Eldan_000.m3",
+   "provenance": "derived",
+   "basis": "capture spawn 2543 stands 0.001 m from the map prop 6665523 (PRP_Quest_Teleporter_Eldan_000.m3) and names no prop; the capture binds 2 of its creature to the map prop each stands on"
   }
  ],
  "designed_units": [
