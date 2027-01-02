@@ -189,7 +189,8 @@ in a player's own view and export; "staff" types never do.
 | `player.reported` | social | 1 |  | staff | A player used the client's Report Player window (ClientIncidentReport). `reason` (spam, bot, cheat, afk), `source`, `target_character_id`, `ignore`. |
 | `public_event.joined` | content | 1 | public_event | player | A character joined a public event. |
 | `public_event.finished` | content | 1 | public_event | player | A public event ended for a character. `tier` (medal 0-3), `outcome`. |
-| `challenge.completed` | content | 1 | challenge | player | A challenge was completed. `tier` (medal), `first_gold`. |
+| `challenge.completed` | content | 1 | challenge | player | A challenge was completed: once a run, with its first medal (a time-tiered one: with its only one). `tiers` (that medal), `first_gold`. |
+| `challenge.medal` | content | 1 | challenge | player | A later medal of the same run of a challenge. `tiers` (that medal), `first_gold`. |
 | `loot.roll` | content | 1 | item | player | A need/greed roll resolved. The actor is the winner (none if all passed); participants are every roller. `rolls`, `mode`. |
 | `instance.lockout` | content | 1 |  | player | A character got an instance lockout. `encounter`, `expires_at`. |
 | `instance.completed` | content | 1 |  | player | A character finished a dungeon run (its last boss died). `world_id`, `difficulty`, `duration_s`, `medal` (0-3), `medal_points`, `deaths`, `challenges` (won). |

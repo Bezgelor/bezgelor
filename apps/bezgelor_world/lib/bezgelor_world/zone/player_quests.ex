@@ -2537,11 +2537,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp source_label(quest_id), do: "quest #{quest_id}"
 
   # The chat line of the money a quest pays, "You receive 74 Silver, 84 Copper", which the client writes for looted
-  # money too (ServerChannelUpdateLoot). Not for what public events, challenges and matches pay (`reward/2`) nor for
-  # another currency: no recording of their lines was found.
+  # money too (ServerChannelUpdateLoot). Not for what public events and matches pay (`reward/2`) nor for another currency:
+  # no recording of their lines was found. A challenge's medal has the line, before its experience
+  # (`{:medal_currency, ...}`; https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1789).
   @credits 1
   defp paid_line(info, @credits, amount) when amount > 0 do
-    if Map.get(info, :reward_source, :quest) == :quest,
+    if Map.get(info, :reward_source, :quest) in [:quest, :medal],
       do: [player(%ServerChannelUpdateLoot{currency_id: @credits, amount: amount})],
       else: []
   end
@@ -3078,6 +3079,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:run_currency, currency_type, amount}) do
     amount = run_amount(Map.get(info.character, :account_id), amount)
     perform(info, {:currency, currency_type, amount})
+  end
+
+  # The money of a challenge's medal: paid as another system's reward, with a quest's chat line.
+  defp perform(info, {:medal_currency, currency_type, amount}) do
+    case perform(info, {:currency, currency_type, amount}) do
+      {info, []} -> {info, []}
+      {info, out} -> {info, paid_line(Map.put(info, :reward_source, :medal), currency_type, amount) ++ out}
+    end
   end
 
   defp perform(info, {:currency, currency_type, amount}) do

@@ -107,6 +107,17 @@ defmodule BezgelorWorld.Loot.DecorFinds do
     end
   end
 
+  @doc """
+  `challenge/4` for one medal of a run that pays each medal when it is reached: once in the run, with the medal that
+  gives it. `first?`: is it the run's first medal?
+  """
+  @spec challenge_medal(non_neg_integer(), pos_integer(), boolean(), (-> float())) :: [tuple()]
+  def challenge_medal(id, tier, first?, rand) do
+    if first? or match?(%{tier: ^tier}, DecorSources.challenge(id)),
+      do: challenge(id, tier, rand),
+      else: []
+  end
+
   @doc "The reward actions of a finished battleground or arena match."
   @spec match((-> float()), number()) :: [tuple()]
   def match(rand \\ &:rand.uniform/0, scale \\ scale()) do

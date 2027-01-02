@@ -26,6 +26,9 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
     |> PlayerChallenges.tick(effect)
   end
 
+  @doc "`{:challenge_clock, guid, at}`: a challenge's clock ends."
+  def challenge_clock(state, guid, at, effect), do: PlayerChallenges.clock(state, guid, at, effect)
+
   defp schedule, do: Process.send_after(self(), :activity_tick, PublicEvents.tick_ms())
 
   @doc "A player entered the zone."

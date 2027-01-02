@@ -56,6 +56,14 @@ defmodule BezgelorWorld.Account.RewardsTest do
     assert {1, 12} = Rewards.values(0, %{account: %{12 => 10}, character: %{}})[{@character_slots, 0}]
   end
 
+  test "a challenge track's points are multiplied by 1 and the Signature quarter; the client takes 1 without a row" do
+    assert %{{4, 3} => {0, 1.25}} = Rewards.values(1, @none)
+    refute Map.has_key?(Rewards.values(0, @none), {4, 3})
+    assert Rewards.challenge_track_points(1, 100) == 125
+    assert Rewards.challenge_track_points(1, 300) == 375
+    assert Rewards.challenge_track_points(0, 100) == 100
+  end
+
   test "the packet lists every property, in id order" do
     packet = Rewards.packet(0, @none)
     ids = Enum.map(packet.properties, & &1.id)

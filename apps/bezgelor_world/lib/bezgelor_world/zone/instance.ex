@@ -5413,6 +5413,9 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info(:activity_tick, state),
     do: {:noreply, ActivityHooks.tick(state, &script_effect/2)}
 
+  def handle_info({:challenge_clock, guid, at}, state),
+    do: {:noreply, ActivityHooks.challenge_clock(state, guid, at, &script_effect/2)}
+
   def handle_info({:stuck_fire, guid, token}, state),
     do: {:noreply, CommandHooks.stuck_fire(state, guid, token)}
 

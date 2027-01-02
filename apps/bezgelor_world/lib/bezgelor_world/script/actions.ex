@@ -266,6 +266,7 @@ defmodule BezgelorWorld.Script.Actions do
       does not know yet, `{:advance, n}` adds `n` to it while it runs, `:restart` begins its row again at 0 (a medal won
       stays), `:fail` ends it with no cooldown
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
+      unless it has won a medal, which begins the cooldown
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:leave_loot, player, who, drops}` - `who` leaves loot where it stands, for the player alone, to be picked up as a

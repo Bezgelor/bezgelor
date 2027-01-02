@@ -153,6 +153,80 @@ defmodule BezgelorWorld.ChallengeTest do
     assert results(out) == [{11, 0}]
   end
 
+  defp rewards(out), do: for({:reward, _id, medal, first_gold?} <- out, do: {medal, first_gold?})
+  defp saves(out), do: for({:save, _id, attrs} <- out, do: attrs)
+
+  test "each medal is paid once, when it is reached, and the run goes on (retail recordings of 2018)" do
+    {s, out} = Challenge.progress(gronyx_with(0), @gronyx, 3, 1_000)
+    assert rewards(out) == [{1, false}]
+    assert Challenge.active?(s, @gronyx)
+
+    # The record is saved with the medal, as if the run ended here.
+    assert [%{completion_count: 1, best_tier: 1, last_tier: 1, reward_points: 100} = saved] =
+             saves(out)
+
+    assert DateTime.to_unix(saved.cooldown_until, :millisecond) == 1_000 + 1_800_000
+
+    # The client hears of no cooldown and no completion while the run goes on.
+    assert [%{activated: true, on_cooldown: false, completion_count: 0, last_reward_tier: 0}] =
+             updates(out)
+
+    {s, out} = Challenge.progress(s, @gronyx, 1, 2_000)
+    assert {rewards(out), saves(out)} == {[], []}
+
+    {s, out} = Challenge.progress(s, @gronyx, 2, 3_000)
+    assert rewards(out) == [{2, false}]
+    assert [%{completion_count: 1, best_tier: 2, reward_points: 200}] = saves(out)
+
+    {s, out} = Challenge.progress(s, @gronyx, 2, 4_000)
+    assert rewards(out) == [{3, true}]
+    assert [%{completion_count: 1, best_tier: 3, reward_points: 300} = saved] = saves(out)
+    assert DateTime.to_unix(saved.cooldown_until, :millisecond) == 4_000 + 1_800_000
+
+    assert %{completion_count: 1, reward_points: 300, cooldown_until: 1_804_000} =
+             s.records[@gronyx]
+  end
+
+  test "a step that reaches more medals pays each; a later run pays them again, its gold no longer the first" do
+    {s, out} = Challenge.progress(gronyx_with(0), @gronyx, 8, 1_000)
+    assert rewards(out) == [{1, false}, {2, false}, {3, true}]
+
+    {s, _} = Challenge.activate(s, @gronyx, 2_000_000, %{zones: [786]})
+    {s, out} = Challenge.progress(s, @gronyx, 8, 2_001_000)
+    assert rewards(out) == [{1, false}, {2, false}, {3, false}]
+    assert %{completion_count: 2, reward_points: 600} = s.records[@gronyx]
+  end
+
+  test "a record saved with a medal is what a player who left in the run finds: on cooldown, the medal kept" do
+    {_s, out} = Challenge.progress(gronyx_with(0), @gronyx, 3, 1_000)
+    [saved] = saves(out)
+    row = Map.merge(%{unlocked_at: DateTime.utc_now(), failure_count: 0}, saved)
+
+    s = Challenge.load(%{@gronyx => row})
+    {s, out} = Challenge.activate(s, @gronyx, 5_000, %{zones: [786]})
+    assert results(out) == [{11, 0}]
+
+    assert %{on_cooldown: true, current_tier: 1, completion_count: 1} =
+             Challenge.entry(s, @gronyx, 5_000)
+  end
+
+  test "given up after a medal: nothing paid, no banner, the cooldown begins; without one it may start again" do
+    {s, out} = Challenge.abandon(gronyx_with(4), @gronyx, 20)
+    assert results(out) == [{3, 0}]
+    assert rewards(out) == []
+    assert [%{completion_count: 1, last_tier: 1}] = saves(out)
+    assert [%{activated: false, on_cooldown: true}] = updates(out)
+    {_s, out} = Challenge.activate(s, @gronyx, 30, %{zones: [786]})
+    assert results(out) == [{11, 0}]
+
+    # (Without a medal only the try itself is kept: the challenge starts by itself no more.)
+    {s, out} = Challenge.abandon(gronyx_with(2), @gronyx, 20)
+    assert [%{dismissed_at: _} = saved] = saves(out)
+    assert map_size(saved) == 1
+    {s, _} = Challenge.activate(s, @gronyx, 30, %{zones: [786]})
+    assert Challenge.active?(s, @gronyx)
+  end
+
   test "the timer runs out: with a tier it completes (TimerExpired, then Completed); without, it fails" do
     s = unlocked(@gronyx)
     {s, _} = Challenge.activate(s, @gronyx, 0, %{})
@@ -164,7 +238,8 @@ defmodule BezgelorWorld.ChallengeTest do
 
     {s2, out} = Challenge.tick(s, 300_000, %{})
     assert [{4, 0}, {8, 0} | _] = results(out)
-    assert {:reward, @gronyx, 1, false} in out
+    # (bronze was paid when it was reached)
+    assert rewards(out) == []
     refute Challenge.active?(s2, @gronyx)
 
     s = unlocked(@gronyx)
@@ -173,6 +248,31 @@ defmodule BezgelorWorld.ChallengeTest do
     assert {4, 0} in results(out)
     refute Enum.any?(out, &match?({:reward, _, _, _}, &1))
     assert s.records[@gronyx].failure_count == 1
+  end
+
+  test "a player who stands at the finish when the clock ends has reached it" do
+    {:ok, l} = BezgelorData.get_world_location(Challenge.info(@supply_run).indicator)
+    {s, _} = Challenge.activate(unlocked(@supply_run), @supply_run, 0, %{})
+    at = s.active[@supply_run].deadline
+
+    {done, out} = Challenge.tick(s, at, %{position: {l.position0, l.position1, l.position2}})
+    assert [{8, 0}] = results(out)
+    assert [_] = rewards(out)
+    assert %{completion_count: 1, best_tier: 1} = done.records[@supply_run]
+
+    {_, out} = Challenge.tick(s, at, %{position: {l.position0 + 500, l.position1, l.position2}})
+    assert [{4, 0}] = results(out)
+  end
+
+  test "the clock and the area timer of a run each ask for a tick of their own" do
+    s = gronyx_with(0)
+    at = s.active[@gronyx].deadline
+    assert Challenge.ends_within(s, at - 2_001, 2_000) == []
+    assert Challenge.ends_within(s, at - 2_000, 2_000) == [at]
+    assert Challenge.ends_within(s, at, 2_000) == []
+
+    {s, _} = Challenge.tick(s, 1_000, %{zones: [13]})
+    assert Challenge.ends_within(s, 9_500, 2_000) == [11_000]
   end
 
   test "leaving the area: a warning and the 10 s timer; coming back clears it; staying out fails" do
@@ -247,12 +347,12 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
 
     assert copy_at_results(out) == [{:left_area, false, 1}, {:completed, false, 1}]
-    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- out, do: r)
+    assert rewards(out) == []
     assert %{completion_count: 1, failure_count: 0, last_tier: 1} = s.records[@gronyx]
 
-    # What a finish by the timer gives, no more: the same reward, record and cooldown.
+    # As a finish by the timer: the same record and cooldown, and nothing paid again.
     {timed, timed_out} = Challenge.tick(gronyx_with(4), 300_000, %{})
-    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- timed_out, do: r)
+    assert rewards(timed_out) == []
     assert s.records[@gronyx].reward_points == timed.records[@gronyx].reward_points
     assert s.records[@gronyx].cooldown_until == 11_000 + 1_800_000
     assert timed.records[@gronyx].cooldown_until == 300_000 + 1_800_000
@@ -483,8 +583,9 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, _} = Challenge.activate(s, @first_strike, 0, %{force: true})
     {s, out} = Challenge.progress(s, @first_strike, 20, 1_000)
     assert {9, 1} in results(out)
+    assert rewards(out) == [{1, false}, {2, false}]
     {_s, out} = Challenge.tick(s, Challenge.duration_ms(@first_strike), %{})
-    assert {:reward, @first_strike, 2, false} in out
+    assert rewards(out) == []
     assert completed_voice(info, out) == [nil]
 
     # Gold reached: Completed carries the gold line.
@@ -502,7 +603,7 @@ defmodule BezgelorWorld.ChallengeTest do
     {_s, out} =
       Challenge.progress(s, @supply_run, 1, Challenge.duration_ms(@supply_run) - 100_000)
 
-    assert {:reward, @supply_run, 2, false} in out
+    assert rewards(out) == [{2, false}]
     assert completed_voice(info, out) == [:silver]
   end
 

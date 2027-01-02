@@ -36,6 +36,18 @@ defmodule BezgelorWorld.ChallengeQuestCreditTest do
     assert steps(1132) == [21_525, 21_526]
   end
 
+  test "a later medal of a run does the steps that ask for it, and no step of the first again" do
+    # Poaching Pumera and Spirited Snowdrift Sprint's race, both in Arcterra.
+    for id <- [1127, 1134] do
+      assert QuestCredit.medal_objectives(id, 1, true) == QuestCredit.objectives(id, 1)
+      assert QuestCredit.medal_objectives(id, 2, false) == []
+      assert Enum.sort(QuestCredit.medal_objectives(id, 3, false)) == [21_139, 21_140]
+    end
+
+    # A time-tiered run that ends with gold: its one medal does them all.
+    assert QuestCredit.medal_objectives(1134, 3, true) == QuestCredit.objectives(1134, 3)
+  end
+
   test "each step exists, as ActivateEntity (5) or CompleteChallenge (47)" do
     for id <- [1079, 1094, 1134, 1127, 1132], step <- QuestCredit.objectives(id, 3) do
       assert {:ok, %{type: type}} = Store.get(:quest_objectives, step)

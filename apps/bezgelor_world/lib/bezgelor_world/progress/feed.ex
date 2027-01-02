@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Progress.Feed do
   | `social.emote` | `{:emote, creature_id, emote_id}` | actor |
   | `public_event.finished` (with a tier) | `{:public_event, id, tier}` | actor |
   | `challenge.completed` | `{:challenge, id, tiers, first_gold?}` | actor |
+  | `challenge.medal`, the first gold of a challenge | `{:challenge_gold, id}` | actor |
   | `path.mission_completed` (also) | `{:path_mission_done, path_mission_id}` (Galactic Archive) | actor |
   | `guild.joined` | `{:guild_joined, type}` | actor |
   | `housing.plug_placed` by the owner (not a GM command) | `{:housing_plugs, [plug_item_id], different}` | actor |
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Progress.Feed do
 
   @events ~w(combat_kill quest_completed character_level_up zone_entered path_mission_completed
              path_level_up path_changed currency_changed item_acquired taxi_flight group_joined
-             social_emote public_event_finished challenge_completed guild_joined
+             social_emote public_event_finished challenge_completed challenge_medal guild_joined
              housing_plug_placed housing_neighbour_added housing_entered housing_decor_acquired)a
 
   # Currency gains that count as "earned" for achievements (never spending, mail or admin grants).
@@ -126,6 +127,9 @@ defmodule BezgelorWorld.Progress.Feed do
 
   def translate(:challenge_completed, %{character_id: cid, challenge_id: id, tiers: tiers} = m),
     do: [{cid, {:challenge, id, tiers, Map.get(m, :first_gold, false)}}]
+
+  def translate(:challenge_medal, %{character_id: cid, challenge_id: id, first_gold: true}),
+    do: [{cid, {:challenge_gold, id}}]
 
   def translate(:housing_plug_placed, %{source: :owner, character_id: cid, plug_item_id: plug, different: n}),
     do: [{cid, {:housing_plugs, [plug], n}}]

@@ -44,7 +44,7 @@ defmodule Bezgelor.Events.Taxonomy do
   new types freely.
   """
 
-  @version 1
+  @version 2
 
   @categories ~w(session character progression combat economy social content collection system)a
 
@@ -315,7 +315,10 @@ defmodule Bezgelor.Events.Taxonomy do
     {:public_event_finished, "public_event.finished", :content, :event,
      subject: :public_event, doc: "A public event ended for a character. `tier` (medal 0-3), `outcome`."},
     {:challenge_completed, "challenge.completed", :content, :event,
-     subject: :challenge, doc: "A challenge was completed. `tier` (medal), `first_gold`."},
+     subject: :challenge,
+     doc: "A challenge was completed: once a run, with its first medal (a time-tiered one: with its only one). `tiers` (that medal), `first_gold`."},
+    {:challenge_medal, "challenge.medal", :content, :event,
+     subject: :challenge, doc: "A later medal of the same run of a challenge. `tiers` (that medal), `first_gold`."},
     {:loot_roll, "loot.roll", :content, :event,
      subject: :item,
      doc: "A need/greed roll resolved. The actor is the winner (none if all passed); participants are every roller. `rolls`, `mode`."},

@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Quest.RewardChatLinesTest do
 
   alias BezgelorDb.Characters
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Challenge
+  alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.{DbStore, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -67,6 +69,22 @@ defmodule BezgelorWorld.Quest.RewardChatLinesTest do
     assert {:ok, 0, _} = PacketReader.read_uint64(reader)
   end
 
+  # Lifeglade Kills (520) and Licking Lolli-Lopps (531): "You receive 1 Silver, 5 Copper", then "You receive 60 XP"
+  # (https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1789, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1749).
+  test "a challenge's medal tells the money, then the experience", %{character: c} do
+    for id <- [531, 47] do
+      actions = Rewards.for_medal(Challenge.info(id), 1, 20)
+      assert [{:medal_currency, 1, credits}, {:xp, _, _}] = actions
+      {:ok, before} = Characters.get_or_create_currency(c.id)
+      {_info, out} = PlayerQuests.reward(info(c), actions)
+      {:ok, paid} = Characters.get_or_create_currency(c.id)
+
+      assert paid.gold == before.gold + credits
+      assert [:server_channel_update_loot, :server_combat_reward, :server_experience_gained | _] = opcodes(out)
+      assert [_] = for({:player, :server_channel_update_loot, data} <- out, do: data)
+    end
+  end
+
   test "an item reward comes after the completion too", %{character: c} do
     {_info, out} = hand_in(c, @choice_quest, [1], @claws_choice, @choice_giver)
     told = opcodes(out)
@@ -93,7 +111,7 @@ defmodule BezgelorWorld.Quest.RewardChatLinesTest do
              Enum.drop(chat_and_total(out), 2)
   end
 
-  test "money from a public event, a challenge or a match has no line", %{character: c} do
+  test "money from a public event or a match has no line", %{character: c} do
     {_info, out} = PlayerQuests.reward(info(c), [{:xp, 100, 3}, {:currency, 1, 500}])
     assert :server_combat_reward in opcodes(out)
     refute :server_channel_update_loot in opcodes(out)

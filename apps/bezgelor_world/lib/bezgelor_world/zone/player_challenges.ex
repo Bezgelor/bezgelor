@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   left their run's area, nothing there counts for it, and its units do not know of the run (`running/4`).
 
   Logging is tagged `[Challenge]`; telemetry is `[:bezgelor, :challenge,
-  :activated | :completed | :failed | :unlocked]`.
+  :activated | :completed | :medal | :failed | :unlocked]`.
   """
 
   require Logger
@@ -155,7 +155,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   defp load_records(_), do: %{}
 
-  @doc "A player left the zone (logout, teleport): its active challenges end quietly."
+  @doc "A player left the zone (logout, teleport): its active challenges end quietly. Their medals are saved already."
   def removed(state, guid) do
     case players(state)[guid] do
       nil ->
@@ -465,6 +465,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   then timers, areas and share offers of players with something active.
   """
   def tick(state, effect) do
+    clocks(state)
+
     state =
       Enum.reduce(players(state), state, fn {guid, _p}, state ->
         update(state, guid, effect, fn p, now ->
@@ -479,26 +481,42 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     Enum.reduce(players(state), state, fn
       {guid, %{challenges: %{active: a, shares: sh}}}, state
       when map_size(a) > 0 or map_size(sh) > 0 ->
-        update(state, guid, effect, fn p, now ->
-          ctx =
-            Map.put(
-              ctx(state, guid, p),
-              :fall_pending?,
-              Fall.pending?(state.player_info[guid][:fall], System.monotonic_time(:millisecond))
-            )
-
-          {s, out} = Challenge.tick(p.challenges, now, ctx)
-          {%{p | challenges: s}, out}
-        end)
+        tick_player(state, guid, 0, effect)
 
       _, state ->
         state
     end)
   end
 
+  # A run ends at its moment, not at the tick after it: the client's clock would go below zero meanwhile (it then reads
+  # "1193:2:47"). A little before it: the end can take longer to the client
+  # than the update its clock counts from.
+  @clock_lead_ms 100
+  defp clocks(state) do
+    for {guid, %{challenges: s}} <- players(state), at <- Challenge.ends_within(s, now(), 2 * BezgelorWorld.Zone.PublicEvents.tick_ms()),
+        do: Process.send_after(self(), {:challenge_clock, guid, at}, max(at - now() - @clock_lead_ms, 0))
+  end
+
+  @doc "`{:challenge_clock, guid, at}`: a tick for the run whose clock ends at `at`; none when it is over or has another clock."
+  def clock(state, guid, at, effect) do
+    with %{challenges: s} <- players(state)[guid], true <- at in Challenge.ends_within(s, at - 1, 1),
+         do: tick_player(state, guid, at, effect),
+         else: (_ -> state)
+  end
+
+  defp tick_player(state, guid, at, effect) do
+    update(state, guid, effect, fn p, now ->
+      fall = Fall.pending?(state.player_info[guid][:fall], System.monotonic_time(:millisecond))
+      {s, out} = Challenge.tick(p.challenges, max(now, at), Map.put(ctx(state, guid, p), :fall_pending?, fall))
+      {%{p | challenges: s}, out}
+    end)
+  end
+
   # -- scripts --------------------------------------------------------------------------------------
 
   @doc """
+  (`:fail` after a medal: the medal stays and its cooldown begins, `Challenge.abandon/3`.)
+
   A script's `{:challenge, player, op, challenge_id}` (a housing plug's minigame,
   `BezgelorWorld.Scripts.Housing`): `:start` starts it as the client's Activate would, on its area's
   terms (unlocked there first: the player may act before the next tick unlocks it), with its cooldown
@@ -616,7 +634,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
                 case op do
                   :unlock -> Challenge.unlock(p.challenges, id, now)
                   :activate -> Challenge.activate(p.challenges, id, now, %{force: true})
-                  :advance -> Challenge.progress(p.challenges, id, n, now)
+                  # (never back: a medal below the count again would be paid again)
+                  :advance -> Challenge.progress(p.challenges, id, max(n, 0), now)
                   :abandon -> Challenge.abandon(p.challenges, id, now)
                   :clear_cooldown -> Challenge.clear_cooldown(p.challenges, id, now)
                 end
@@ -715,10 +734,16 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   end
 
   defp apply_item(state, guid, {:save, id, attrs}, _effect) do
-    character_id = players(state)[guid] && players(state)[guid].character_id
+    p = players(state)[guid]
+    character_id = p && p.character_id
 
     if is_integer(character_id) do
-      Task.start(fn ->
+      # A run saves its record with each medal and at its end: in that order.
+      before = Map.get(p, :saving)
+
+      {:ok, saving} = Task.start(fn ->
+        await_save(before)
+
         try do
           case BezgelorDb.Challenges.upsert(character_id, id, attrs) do
             {:ok, _} ->
@@ -741,53 +766,75 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
             )
         end
       end)
-    end
 
-    state
+      put_players(state, Map.put(players(state), guid, Map.put(p, :saving, saving)))
+    else
+      state
+    end
   end
 
-  defp apply_item(state, guid, {:reward, id, tiers, first_gold?}, effect) do
+  # A medal of a run, paid when it is reached (`Challenge`): its own amounts. What a run does once comes with its first
+  # medal, and what asks for a higher one with that.
+  defp apply_item(state, guid, {:reward, id, tier, first_gold?}, effect) do
     p = players(state)[guid]
     level = (state.entities[guid] && state.entities[guid].level) || 1
     character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
     class = Map.get(character, :class)
+    info = Challenge.info(id)
+    first? = info.time_tiered or tier == 1
+
+    # The medals this one pays for: a time-tiered challenge has one medal, for all up to it.
+    medals = if first?, do: 1..tier, else: tier..tier
 
     gear =
-      Rewards.loot(
-        :challenge,
-        tiers,
-        level,
-        BezgelorWorld.Loot.Roller.looter(character),
-        BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}),
-        BezgelorWorld.Loot.Place.of_reward(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]))
-      )
+      Enum.flat_map(medals, fn medal ->
+        Rewards.loot(
+          :challenge,
+          medal,
+          level,
+          BezgelorWorld.Loot.Roller.looter(character),
+          BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}),
+          BezgelorWorld.Loot.Place.of_reward(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]))
+        )
+      end)
 
     # What the challenge gave in retail: housing decor or a dye collection (Loot.DecorFinds).
     decor =
-      DecorFinds.challenge(id, tiers, BezgelorWorld.Loot.Seed.rand({:challenge_decor, id, class}))
+      DecorFinds.challenge_medal(
+        id,
+        tier,
+        first?,
+        BezgelorWorld.Loot.Seed.rand({:challenge_decor, id, class})
+      )
 
-    actions = Rewards.for_challenge(tiers, level) ++ gear ++ decor
+    actions = Rewards.for_medal(info, tier, level) ++ gear ++ decor
 
+    # One `challenge.completed` a run, with its first medal; the later ones are `challenge.medal`.
     if p,
       do:
-        Bezgelor.Events.emit(:challenge_completed, %{
+        Bezgelor.Events.emit(if(first?, do: :challenge_completed, else: :challenge_medal), %{
           character_id: p.character_id,
           challenge_id: id,
-          tiers: tiers,
+          tiers: tier,
           first_gold: first_gold?,
           world_id: state.zone_id
         })
 
-    # Points on the reward track the challenge names (Zone.Rewards: off the zone process).
-    if p do
-      track = with %{reward_track: track} <- Challenge.info(id), do: track
-      BezgelorWorld.Rewards.Tracks.challenge_completed(p.character_id, track, id, tiers)
-    end
-
     state = effect.(state, {:reward, guid, actions})
 
+    # Points on the reward track the challenge names (Zone.Rewards: off the zone process), told
+    # after the money and the experience.
+    if p,
+      do:
+        BezgelorWorld.Rewards.Tracks.challenge_completed(
+          p.character_id,
+          Map.get(info, :reward_track),
+          id,
+          Enum.count(medals)
+        )
+
     # The quest steps that ask for it ("Complete the Resonance Runner challenge").
-    Enum.reduce(QuestCredit.objectives(id, tiers), state, fn objective_id, state ->
+    Enum.reduce(QuestCredit.medal_objectives(id, tier, first?), state, fn objective_id, state ->
       effect.(state, {:quest_advance, guid, objective_id, 1})
     end)
   end
@@ -825,6 +872,20 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         :telemetry.execute([:bezgelor, :challenge, event], %{count: 1}, %{zone_id: state.zone_id})
 
     state
+  end
+
+  # Until the save before it is done; not for ever, should the database hang.
+  @save_wait_ms 15_000
+  defp await_save(nil), do: :ok
+
+  defp await_save(pid) do
+    ref = Process.monitor(pid)
+
+    receive do
+      {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
+    after
+      @save_wait_ms -> Process.demonitor(ref, [:flush])
+    end
   end
 
   # Group members in this zone near the sharer who have nothing of the type active get the offer.

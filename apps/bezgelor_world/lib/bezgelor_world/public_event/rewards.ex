@@ -14,7 +14,8 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
 
   Public events, by reward tier: no medal (participation) as difficulty 2
   (half a normal quest), bronze 3 (a normal quest), silver 4, gold 5 (twice a
-  normal quest). Challenges, by tier achieved: bronze 2, silver 3, gold 4.
+  normal quest). Challenges: a run to gold as difficulty 4, in a share for each medal; a time-tiered one by its medal,
+  bronze 2, silver 3, gold 4.
 
   An open-world event has a level of its own, and pays a member at most as one 4 levels above it
   (`pay_level/2`).
@@ -84,11 +85,42 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
     end
   end
 
+  @doc """
+  Reward actions for medal `tier` (1-3) of challenge `info` (`Challenge.info/1`) at `level`, paid when it is reached. A
+  time-tiered challenge has one medal, at its end, and pays by that (`for_challenge/2`).
+  """
+  @spec for_medal(map(), 1..3, pos_integer()) :: [tuple()]
+  def for_medal(%{time_tiered: true}, tier, level), do: for_challenge(tier, level) |> money_first()
+  def for_medal(info, tier, level), do: medal_amounts(info, tier, level) |> amounts() |> money_first()
+
+  # The chat says the money of a medal before its experience (the recordings).
+  defp money_first(actions) do
+    {money, rest} = Enum.split_with(actions, &match?({:currency, _, _}, &1))
+    for({:currency, type, amount} <- money, do: {:medal_currency, type, amount}) ++ rest
+  end
+
+  @doc """
+  `{xp, credits}` of medal `tier` of a challenge that pays each: in the proportions of the retail recordings (experience
+  1:2:3, money 1:3:12), and the three make up the gold of `for_challenge/2`.
+  """
+  @spec medal_amounts(map(), 1..3, pos_integer()) :: {non_neg_integer(), non_neg_integer()}
+  def medal_amounts(_info, tier, level) do
+    {xp, credits} = quest_like(@challenge_difficulty[3], level)
+    {share(xp, [1, 2, 3], tier), share(credits, [1, 3, 12], tier)}
+  end
+
+  # (A medal's share is the difference of the running sums, so that the three are the whole.)
+  defp share(total, parts, tier) do
+    upto = fn n -> div(total * Enum.sum(Enum.take(parts, n)), Enum.sum(parts)) end
+    upto.(tier) - upto.(tier - 1)
+  end
+
   # Gear (F5 loot: open-world drops near the level, usable by the class):
   # {chance of a quality-3 (good) item, chance it is quality 4 (excellent)
   # instead}, by tier.
   @event_gear %{0 => {0.0, 0.0}, 1 => {0.0, 0.0}, 2 => {0.25, 0.0}, 3 => {1.0, 0.2}}
-  @challenge_gear %{0 => {0.0, 0.0}, 1 => {0.0, 0.0}, 2 => {0.25, 0.0}, 3 => {0.75, 0.1}}
+  # (A challenge rolls for each medal: silver and gold together give 0.75 items a run, 0.075 of them excellent.)
+  @challenge_gear %{0 => {0.0, 0.0}, 1 => {0.0, 0.0}, 2 => {0.25, 0.0}, 3 => {0.5, 0.15}}
 
   @doc """
   A gear item for the reward (`:event` or `:challenge`, by tier), from the
@@ -153,9 +185,9 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
 
   def expedition_item(_kind, _tier, _world_id, _instance, _looter, _rand), do: []
 
-  defp actions(difficulty_id, level) do
-    {xp, credits} = quest_like(difficulty_id, level)
+  defp actions(difficulty_id, level), do: amounts(quest_like(difficulty_id, level))
 
+  defp amounts({xp, credits}) do
     if(xp > 0, do: [{:xp, xp, @exp_reason_public_event}], else: []) ++
       if(credits > 0, do: [{:currency, @credits, credits}], else: [])
   end
