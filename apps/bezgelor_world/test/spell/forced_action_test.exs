@@ -146,4 +146,34 @@ defmodule BezgelorWorld.Spell.ForcedActionTest do
     assert ForcedAction.group_crits(auras, 60) == []
     assert ForcedAction.next_crits(auras, 59) == [{88_014, {0, 63_050}}]
   end
+
+  # Shock & Awe's Empower (61345).
+  @shock_and_awe %{
+    id: 149_361,
+    spellId: 61_345,
+    effectType: 24,
+    durationTime: 5_000,
+    dataBits00: 1,
+    dataBits01: 1,
+    dataBits03: 1_065_353_216,
+    dataBits04: 2,
+    dataBits05: 333
+  }
+
+  test "Shock & Awe's Empower names the spell group whose next hit crits, while it lasts" do
+    assert ForcedAction.rule(@shock_and_awe) == {:next_hit_crit, 333}
+
+    # Another row of the shape, a deflect, another chance: not this rule.
+    refute ForcedAction.rule(%{@shock_and_awe | id: 161_556})
+    refute ForcedAction.rule(Map.put(@shock_and_awe, :dataBits02, 1))
+    refute ForcedAction.rule(%{@shock_and_awe | dataBits03: 1_056_964_608})
+
+    auras = %{
+      1 => %{spell4_id: 61_345, forced_action: ForcedAction.rule(@shock_and_awe), expires_at: 60},
+      2 => %{spell4_id: 88_014, forced_action: ForcedAction.rule(@rive), expires_at: 60}
+    }
+
+    assert ForcedAction.hit_crits(auras, 59) == [{61_345, 333}]
+    assert ForcedAction.hit_crits(auras, 60) == []
+  end
 end

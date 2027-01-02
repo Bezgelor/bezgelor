@@ -6466,6 +6466,13 @@
           "ids": [230421],
           "issue": "#2911",
           "reason": "Build 16042 texts 767111 and 767115: the next Rive (Spell4Base 63050, dataBits05) within 5 s is a guaranteed critical hit. It is the only row that names a Spell4Base and limits its hits (dataBits01 10); the cast that uses it ends it."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
+          "match": "@shock_and_awe_row",
+          "ids": [149361],
+          "issue": "#2911",
+          "reason": "Build 16042 texts 525723 and 531698: the next attack within 5 s has a 100% chance to critically hit. One direct hit of group 333 (dataBits05) crits and ends the buff, as its second row 207455 (trigger 145) does. The identical rows of the gadgets Savagery (161556) and Brutality (222706) are not enabled."
         }
       ],
       "next_experiment": "Confirm from a recording when Sentinel spends a deflect across travel, multieffect attacks and ordinary deflection (our choices are in docs/design/designed-values.md).",

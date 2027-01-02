@@ -31,6 +31,12 @@ defmodule BezgelorWorld.Spell.ForcedAction do
       (Prerequisite 44547): Crisis Wave and Flash "have a `$(eff=231975.data03pct)` chance to critically
       heal while you have an active" probe (text 769874). As Surgical's: the groups are 780 (Crisis Wave)
       and 781 (Flash), and dataBits01 is 999, no limit.
+    * The Empower of the Spellslinger's Shock & Awe (row 149361 of 61345): "Your next attack has a 100%
+      chance to critically hit" (texts 525723 and 531698), for 5 s. dataBits04 and 05 name group 333, the
+      direct hits, and dataBits01 is 1. That one is a hit, not a cast: in recorded fights the identical row
+      of the gadget Savagery (161556) made the first direct hit crit, and not its Multi-Hit. The buff's
+      second row (207455, a Proc on trigger 145 for group 333) casts its removal (79067) as a critical hit
+      lands, so a hit that does not crit (a deflected one) leaves it on (`hit_crits/2`).
 
   Other rows are not enabled here.
   """
@@ -49,6 +55,9 @@ defmodule BezgelorWorld.Spell.ForcedAction do
 
   # Medic - Fusion Probe - Active Probe Fluff (88570): Crisis Wave's group and Flash's.
   @fusion_probe_rows [231_975, 231_980]
+
+  # Spellslinger - Shock & Awe - Crit Buff (61345).
+  @shock_and_awe_row 149_361
 
   @doc "The rule carried by a supported effect row, or nil."
   def rule(%{
@@ -136,6 +145,20 @@ defmodule BezgelorWorld.Spell.ForcedAction do
     if (Map.get(effect, :dataBits02) || 0) == 0, do: {:group_crit, group}
   end
 
+  def rule(
+        %{
+          id: @shock_and_awe_row,
+          effectType: 24,
+          dataBits00: 1,
+          dataBits01: 1,
+          dataBits03: @certainty,
+          dataBits04: 2,
+          dataBits05: group
+        } = effect
+      ) do
+    if (Map.get(effect, :dataBits02) || 0) == 0, do: {:next_hit_crit, group}
+  end
+
   def rule(_effect), do: nil
 
   @doc """
@@ -199,6 +222,26 @@ defmodule BezgelorWorld.Spell.ForcedAction do
   def used_next_crits(unit, spell4_id) do
     for {buff, {selector, id}} <- Map.get(unit, :next_crits, []),
         CooldownModifier.matches?(selector, id, spell4_id),
+        uniq: true,
+        do: buff
+  end
+
+  @doc "The live buffs that make their holder's next direct hit crit: `{buff Spell4, spell group}`."
+  @spec hit_crits(map(), integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def hit_crits(auras, now) do
+    for {_id, %{forced_action: {:next_hit_crit, group}} = aura} <- auras,
+        not Auras.expired?(aura, now),
+        do: {aura.spell4_id, group}
+  end
+
+  @doc """
+  The buffs (Spell4 ids) of `hit_crits/2` on `unit` that a direct hit of one of `spells` (its own
+  Spell4 and the one its cast began with) uses.
+  """
+  @spec used_hit_crits(map(), [non_neg_integer()]) :: [non_neg_integer()]
+  def used_hit_crits(unit, spells) do
+    for {buff, group} <- Map.get(unit, :hit_crits, []),
+        Enum.any?(spells, &CooldownModifier.matches?(2, group, &1)),
         uniq: true,
         do: buff
   end
