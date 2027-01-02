@@ -326,8 +326,8 @@ defmodule BezgelorData.Runes do
 
   @doc """
   The slot types of an item and the rune in each (0 for none): the saved ones (`%{"slots" => types,
-  "installed" => runes}`), else its `default_slots/2`. Saved with fewer slots than the client counts
-  (`base_slots/1`), it has the missing ones as a fresh item has them.
+  "installed" => runes}`), else its `default_slots/2`. An item with sockets of its own (instance 140) that was
+  saved with fewer slots than the client counts has the missing ones as a fresh item has them.
   """
   @spec slots(map(), integer(), map() | nil) :: {[1..7], [non_neg_integer()]}
   def slots(item, seed, saved) do
@@ -337,10 +337,8 @@ defmodule BezgelorData.Runes do
         _ -> {[], []}
       end
 
-    missing =
-      if slots == [] or length(slots) < base_slots(item), do: default_slots(item, seed), else: []
-
-    missing = Enum.drop(missing, length(slots))
+    full = if slots == [] or fixed_sockets(item.id) != nil, do: default_slots(item, seed), else: []
+    missing = Enum.drop(full, length(slots))
     {slots ++ missing, installed ++ List.duplicate(0, length(missing))}
   end
 
