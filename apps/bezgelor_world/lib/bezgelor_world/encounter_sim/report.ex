@@ -10,8 +10,10 @@ defmodule BezgelorWorld.EncounterSim.Report do
   `time_to_kill_s`, `wipes`, `attempts` [per pull: `result`, `duration_s`,
   `boss_health_pct_at_end`, `deaths`, `phases`, `mechanic_events`,
   `moments_of_opportunity`, `group` (per bot: damage dealt, DPS, damage
-  taken, healing received, deaths), `mechanics` (per Spell4: hits on the
-  group, players hit, casts), `damage_taken_by_source`], `group`, `settings`),
+  taken, healing received, heals cast, deaths), `mechanics` (per Spell4: hits
+  on the group, players hit, casts and, in reports written since it is counted,
+  the health it took: `damage`), `damage_without_spell`,
+  `damage_taken_by_source`], `group`, `settings`),
   and `summary` (per encounter: runs, kills, median time to kill, wipes,
   deaths, retail reference times).
   """
@@ -175,7 +177,16 @@ defmodule BezgelorWorld.EncounterSim.Report do
     mechanics =
       last.mechanics
       |> Enum.take(12)
-      |> Enum.map_join("\n", &"| #{&1.spell4_id} | #{&1.name} | #{&1.casts} | #{&1.hits} | #{&1.players_hit} |")
+      |> Enum.map_join("\n", fn m ->
+        # (a report written before damage was counted per spell has none)
+        "| #{m.spell4_id} | #{m.name} | #{m.casts} | #{m.hits} | #{m.players_hit} | #{m[:damage] || "-"} |"
+      end)
+
+    no_spell =
+      case Map.get(last, :damage_without_spell, 0) do
+        0 -> ""
+        n -> "\nDamage no spell did (a fall, a drain, a script's own): #{n}.\n"
+      end
 
     """
     ### #{run.name} (#{run.difficulty}): #{run.result}#{if run.time_to_kill_s, do: " in #{fmt_s(run.time_to_kill_s)}", else: ""}, #{run.wipes} wipe(s)
@@ -192,9 +203,10 @@ defmodule BezgelorWorld.EncounterSim.Report do
     #{timeline}#{event}
     Mechanics that hit the group (last pull):
 
-    | Spell4 | Name | Casts | Hits | Players hit |
-    |---|---|---|---|---|
+    | Spell4 | Name | Casts | Hits | Players hit | Damage |
+    |---|---|---|---|---|---|
     #{mechanics}
+    #{no_spell}
     """
   end
 

@@ -144,7 +144,7 @@ in a player's own view and export; "staff" types never do.
 | `encounter.mechanic` | combat | 1 |  | player | A boss mechanic resolved in a dungeon: an interrupt window broken or completed, a wipe mechanic, a challenge lost. `name`, `mechanic`, `outcome`. |
 | `combat.cast` | combat | 2 | spell4 | player | A player cast a spell (client request accepted). Debug rows carry `spell4_id`, `target`. |
 | `combat.damage_dealt` | combat | 2 |  | player | Damage a player dealt (overkill excluded). Debug rows carry `target_type`, `target_id`, `spell4_id`. |
-| `combat.damage_taken` | combat | 2 |  | player | Damage a player took. Debug rows carry `source_type`, `source_id`. |
+| `combat.damage_taken` | combat | 2 |  | player | Damage a player took. Debug rows carry `source_type`, `source_id`, `spell4_id`. |
 | `combat.healing` | combat | 2 |  | player | Healing a player received (effective). |
 | `currency.changed` | economy | 1 | currency | player | A character's or account's currency changed. `amount` (signed), `balance`, `source` (gains: loot, quest, vendor_sell, mail, admin, refund, ...) or `sink` (costs: vendor_buy, repair, mail_postage, cod, bank_slot, taxi, respec, ...). |
 | `item.acquired` | economy | 1 | item | player | Items entered a character's inventory. `amount` (count), `source` (loot, quest, vendor, mail, admin, ...). |

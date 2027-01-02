@@ -29,6 +29,11 @@ defmodule BezgelorWorld.EncounterSim.Kit do
   @heal 0x0A
   @cc_state_set 0x04
   @proxy 0x1A
+  # Spell4TargetMechanics targetType: cast on an ally.
+  @target_ally 1
+  # TelegraphDamage targetTypeFlags: drawn from the caster. Spell4Effects targetFlags: lands on the caster.
+  @at_caster 0x1
+  @effect_on_caster 0x1
 
   # Item2Type: the class's weapon, and its armor's six slot types (chest, legs, head, shoulder, feet, hands).
   @weapon %{1 => 51, 2 => 204, 3 => 46, 4 => 79, 5 => 48, 7 => 45}
@@ -43,7 +48,8 @@ defmodule BezgelorWorld.EncounterSim.Kit do
 
   @doc """
   The class's abilities by kind: `%{damage: [base ids], heal: [...],
-  interrupt: [...], all: [...], spell4: %{base => tier-1 Spell4 id}}`.
+  interrupt: [...], all: [...], spell4: %{base => tier-1 Spell4 id},
+  heal_reach: %{base => heal_reach/1}}`.
   """
   @spec abilities(non_neg_integer(), non_neg_integer()) :: map()
   def abilities(class, level) do
@@ -74,14 +80,74 @@ defmodule BezgelorWorld.EncounterSim.Kit do
       |> Enum.uniq_by(&elem(&1, 0))
 
     kinds = for {base, spell4} <- bases, do: {base, kinds(spell4)}
+    spell4s = Map.new(bases)
 
     %{
       damage: for({b, k} <- kinds, :damage in k, :heal not in k, do: b),
       heal: for({b, k} <- kinds, :heal in k, do: b),
       interrupt: for({b, k} <- kinds, :interrupt in k, do: b),
       all: Enum.map(bases, &elem(&1, 0)),
-      spell4: Map.new(bases)
+      spell4: spell4s,
+      heal_reach: for({b, k} <- kinds, :heal in k, into: %{}, do: {b, heal_reach(spell4s[b])})
     }
+  end
+
+  @doc """
+  Whom a heal reaches, from the client's tables: `rows`, the telegraphs it draws from the caster (of the spells
+  that hold its Heal effects, or its own when those have none); `single?`, it is cast on one ally; `self?`, its
+  caster is healed with the others; `limit`, the most allies it takes at a time (nil: all in the telegraph).
+  """
+  @spec heal_reach(non_neg_integer()) :: %{
+          rows: [map()],
+          single?: boolean(),
+          self?: boolean(),
+          limit: pos_integer() | nil
+        }
+  def heal_reach(spell4_id) do
+    {:ok, spell} = Store.get(:spells, spell4_id)
+    healing = healing_spells(spell4_id)
+
+    rows =
+      case Enum.flat_map(healing, &caster_rows/1) do
+        [] -> caster_rows(spell4_id)
+        rows -> rows
+      end
+
+    %{
+      rows: Enum.uniq(rows),
+      single?: Store.spell4_target_type(spell) == @target_ally,
+      self?: Enum.any?(effects(spell4_id), &on_caster?/1),
+      limit: Enum.find_value([spell4_id | healing], &target_count/1)
+    }
+  end
+
+  defp effects(spell4_id), do: List.wrap(Store.get_spell4_effects(spell4_id))
+
+  defp healing_spells(spell4_id) do
+    proxied =
+      for %{effectType: @proxy, dataBits00: id} <- effects(spell4_id), is_integer(id), id > 0, do: id
+
+    heals? = fn id -> Enum.any?(effects(id), &(&1[:effectType] == @heal)) end
+    Enum.filter([spell4_id | proxied], heals?)
+  end
+
+  # (a telegraph at the target, or at a unit the spell places, says nothing about the caster's place)
+  defp caster_rows(spell4_id) do
+    for row <- Store.get_spell4_telegraphs(spell4_id),
+        Bitwise.band(Map.get(row, :targetTypeFlags) || 0, @at_caster) != 0,
+        do: row
+  end
+
+  defp on_caster?(effect) do
+    effect[:effectType] in [@heal, @proxy] and
+      Bitwise.band(Map.get(effect, :targetFlags) || 0, @effect_on_caster) != 0
+  end
+
+  defp target_count(spell4_id) do
+    case Store.spell4_aoe_target_constraints(spell4_id) do
+      %{targetCount: n} when is_integer(n) and n > 0 -> n
+      _ -> nil
+    end
   end
 
   defp kinds(spell4_id, depth \\ 0) do

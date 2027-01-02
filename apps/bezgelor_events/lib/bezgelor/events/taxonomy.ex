@@ -183,7 +183,7 @@ defmodule Bezgelor.Events.Taxonomy do
      doc: "Damage a player dealt (overkill excluded). Debug rows carry `target_type`, `target_id`, `spell4_id`."},
     {:combat_damage_taken, "combat.damage_taken", :combat, :rollup,
      rollup: [kind: :counter, scopes: [:character, :zone, :global], fields: [:amount]],
-     doc: "Damage a player took. Debug rows carry `source_type`, `source_id`."},
+     doc: "Damage a player took. Debug rows carry `source_type`, `source_id`, `spell4_id`."},
     {:combat_healing, "combat.healing", :combat, :rollup,
      rollup: [kind: :counter, scopes: [:character, :zone, :global], fields: [:amount]],
      doc: "Healing a player received (effective)."},

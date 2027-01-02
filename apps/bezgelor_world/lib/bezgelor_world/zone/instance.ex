@@ -11450,6 +11450,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The Spell4 a hit came from (`Spell.Caster` `source()`), nil for any other loss of health.
+  defp hit_spell(%{spell4_id: spell4_id}), do: spell4_id
+  defp hit_spell(_source), do: nil
+
   # How long the wreck of a destroyed vehicle lies there: the Flank Tanks' are gone 6 to 8 s after the explosion in
   # three recordings.
   @wreck_ms 7_000
@@ -11523,7 +11527,8 @@ defmodule BezgelorWorld.Zone.Instance do
               state,
               guid,
               attacker,
-              entity.health - health
+              entity.health - health,
+              hit_spell(source)
             )
 
             {state, pvp_hit?} = PvpHooks.damaged(state, guid, attacker, entity.health - health)

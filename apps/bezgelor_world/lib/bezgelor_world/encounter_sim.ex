@@ -54,6 +54,9 @@ defmodule BezgelorWorld.EncounterSim do
   event of the scripting layer, the event stream's combat events and the
   encounter events.
 
+  A mechanic's damage is the health its spell took from the bots
+  (`combat.damage_taken`; what a shield or an absorb held is not in it).
+
   The report is a map (see `EncounterSim.Report` for the published JSON and
   Markdown). Time is real: a pull lasts as long as it would in the game.
   """
@@ -449,7 +452,7 @@ defmodule BezgelorWorld.EncounterSim do
 
   defp run_attempt(sim, n) do
     started = now()
-    stats = %{engaged_at: nil, mechanics: %{}, casts: %{}, events: [], phases: [], damage_taken: %{}, damage_dealt: %{}, healing: %{}, deaths: %{}, moo: 0, by_source: %{},
+    stats = %{engaged_at: nil, mechanics: %{}, casts: %{}, events: [], phases: [], damage_taken: %{}, damage_dealt: %{}, healing: %{}, deaths: %{}, moo: 0, by_source: %{}, by_spell: %{}, heal_casts: %{},
               cast_failures: %{}, actions: %{}, ticks: 0, boss_min: 100.0, boss_max_health: nil, timeline: [], next_sample_s: 0}
     {result, stats, _snap, sim} = tick(sim, stats, 0, started)
     duration = (now() - (stats.engaged_at || started)) / 1000
@@ -570,14 +573,22 @@ defmodule BezgelorWorld.EncounterSim do
             if rem(tick, 4) == 0, do: for({vital, amount} <- @resources, do: Instance.change_vital(sim.zone, bot.guid, vital, amount))
             actions = Bot.decide(bot, snap, sim.strategy, opts)
             Enum.each(actions, &apply_action(sim, bot, &1))
-            actions
+            {bot, actions}
           end
 
         stats = %{stats | ticks: stats.ticks + 1}
 
         stats =
+          for {bot, actions} <- decided,
+              {:cast, base, _target} <- actions,
+              base in bot.kit.heal,
+              reduce: stats do
+            st -> update_in(st, [:heal_casts, bot.character_id], &((&1 || 0) + 1))
+          end
+
+        stats =
           decided
-          |> List.flatten()
+          |> Enum.flat_map(&elem(&1, 1))
           |> Enum.reduce(stats, fn a, st -> update_in(st, [:actions], &Map.update(&1, elem(a, 0), 1, fn n -> n + 1 end)) end)
 
         Process.sleep(sim.tick_ms)
@@ -860,6 +871,7 @@ defmodule BezgelorWorld.EncounterSim do
     stats
     |> update_in([:damage_taken], &Map.update(&1, meta.character_id, m.amount, fn x -> x + m.amount end))
     |> update_in([:by_source], &Map.update(&1, meta[:source_id], m.amount, fn x -> x + m.amount end))
+    |> update_in([:by_spell], &spell_damage(&1, meta, m.amount))
   end
 
   defp record(_sim, stats, [:bezgelor, :combat, :damage_dealt], m, meta),
@@ -883,6 +895,47 @@ defmodule BezgelorWorld.EncounterSim do
 
   defp elapsed(%{engaged_at: nil}), do: 0.0
   defp elapsed(%{engaged_at: at}), do: Float.round((now() - at) / 1000, 1)
+
+  @doc """
+  `by_spell` (Spell4 id, nil for damage no spell did, to `%{amount, hits, players, caster}`) with one more
+  `combat.damage_taken` event of `amount` in it.
+  """
+  def spell_damage(by_spell, meta, amount) do
+    players = MapSet.new([meta.character_id])
+    new = %{amount: amount, hits: 1, players: players, caster: meta[:source_id]}
+
+    Map.update(by_spell, meta[:spell4_id], new, fn x ->
+      players = MapSet.union(x.players, players)
+      %{x | amount: x.amount + amount, hits: x.hits + 1, players: players}
+    end)
+  end
+
+  @doc """
+  The report's mechanics, the most damage first: every spell that hit the group (`mechanics`, counted from the
+  creatures' casts) with the damage it did (`by_spell`), and the spells known by their damage only (a tick of a
+  spell on the player, a proxy).
+  """
+  def mechanics_rows(%{mechanics: mechanics, by_spell: by_spell, casts: casts}) do
+    ids = Enum.uniq(Map.keys(mechanics) ++ for({id, _} <- by_spell, is_integer(id), do: id))
+
+    rows =
+      for id <- ids do
+        damage = Map.get(by_spell, id, %{amount: 0, hits: 0, players: MapSet.new(), caster: nil})
+        hit = Map.get(mechanics, id, damage)
+
+        %{
+          spell4_id: id,
+          name: spell_name(id),
+          caster_creature_id: hit.caster,
+          hits: hit.hits,
+          players_hit: MapSet.size(hit.players),
+          casts: Map.get(casts, {hit.caster, id}, 0),
+          damage: damage.amount
+        }
+      end
+
+    Enum.sort_by(rows, &{-&1.damage, -&1.hits, &1.spell4_id})
+  end
 
   # -- the report ---------------------------------------------------------------------------
 
@@ -923,16 +976,13 @@ defmodule BezgelorWorld.EncounterSim do
                 dps: if(a.duration_s > 0, do: round(dealt / present_s), else: 0),
                 damage_taken: Map.get(s.damage_taken, cid, 0),
                 healing_received: Map.get(s.healing, cid, 0),
+                heal_casts: Map.get(s.heal_casts, cid, 0),
                 deaths: Map.get(s.deaths, cid, 0)
               }
             end,
-          mechanics:
-            s.mechanics
-            |> Enum.map(fn {spell4_id, x} ->
-              %{spell4_id: spell4_id, name: spell_name(spell4_id), caster_creature_id: x.caster, hits: x.hits, players_hit: MapSet.size(x.players),
-                casts: Map.get(s.casts, {x.caster, spell4_id}, 0)}
-            end)
-            |> Enum.sort_by(&(-&1.hits)),
+          mechanics: mechanics_rows(s),
+          # What no spell did: a fall, a drain, a script's own damage.
+          damage_without_spell: get_in(s.by_spell, [nil, :amount]) || 0,
           damage_taken_by_source: Map.new(s.by_source, fn {k, v} -> {to_string(k), v} end),
           # What the bots did: moves and casts.
           bot_actions: s.actions,

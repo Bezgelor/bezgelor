@@ -397,7 +397,11 @@ defmodule BezgelorWorld.TelemetryTest do
       assert_received {:event, :combat_kill, %{character_id: 42, participant_character_ids: [42, 43], creature_id: 2}}
 
       EventHooks.player_damaged(state, 100, cguid, 30)
-      assert_received {:event, :combat_damage_taken, %{character_id: 42, amount: 30, source_type: :creature}}
+      assert_received {:event, :combat_damage_taken, %{character_id: 42, amount: 30, source_type: :creature, spell4_id: nil}}
+
+      # (with the spell that did it, when one did)
+      EventHooks.player_damaged(state, 100, cguid, 30, 36_864)
+      assert_received {:event, :combat_damage_taken, %{amount: 30, spell4_id: 36_864}}
 
       EventHooks.died(state, 100, cguid)
       assert_received {:event, :combat_death, %{character_id: 42, killer_type: :creature}}
