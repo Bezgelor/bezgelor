@@ -17958,6 +17958,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   and the Botcave door (a captured door opened by the panel beside it, 60 s), and the panel spell's own 34 s sequence
   (its second SetBusy and its RavelSignal at 34 s), which covers the ride and the walk to the door; no data names what
   opened the door. Provenance guess. Status: designed; not tried in a client.
+  The door also opens by itself for a player who walks up to it from the lab behind it, and the achievement "Eldan
+  Secret: Levian Bay" (3507, type 65, whose objectId 6634 no client table explains) comes to a player in the open
+  doorway (`{:award, ...}`). Basis: a video of retail of 2014 (youtube.com/watch?v=hZ324KRaNMk, 2:00 to 2:05) shows
+  both. Chosen: 8 m from the door for the opening and 2.5 m from the middle of the doorway for the achievement, read
+  off the video by eye; the same 60 s, and the door waits while a player stands by it inside; a player who came by the
+  platform gets the achievement in the doorway too (the video's player came by the balcony's panel). From the
+  platform's side the door needs the panel, as before: the video does not show that side. Where:
+  `Scripts.ElderVaultDoor`, `elder_vault_platform_test.exs`. Provenance reference (that it opens from inside, and where
+  the achievement comes), guess (the distances, the time, the platform's side). Status: designed; not tried in a
+  client.
 
 ## Groups
 
