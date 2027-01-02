@@ -20291,8 +20291,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (YYZ 38482, 38481; 5150 46796, 46797). Here the landing is not the zone's exit marker, which lies on the wall under the
   exit console, but the client's second point beside each console, which no other table names: 30459 and 32610 on the
   gangways, 30492, 38045, 30497 and 38044 on the teleporters. Two recordings of the live game show players arrive on
-  30459, 32610 and 38044, facing as those rows do; the other three follow by the same pattern. The ways out of the ships
-  land on the entrance steps' markers 32779 and 38258. No quest gate.
+  30459, 32610 and 38044, facing as those rows do; the other three follow by the same pattern. The way out of the
+  Widowmaker lands on the entrance step's marker 38258. That of the Fist of Azrion (32779) lies under the edge of a wrecked
+  hull, where a player was stuck, so its way out lands 3.1 m from it on 46051, on the open deck (2027-01-01, #3926, measured on
+  the client's floors). No quest gate.
   The captures lack the four consoles inside the ships. Each stands where Jabbithole's users saw it, on its marker's
   wall, as high over the marker as its captured twin in the department (1.8 m and 1.6 m); how each is turned round its
   own axis is that twin's, but for the Widowmaker's exit console, which the recording shows upright. The teleporter
