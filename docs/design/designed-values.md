@@ -16103,14 +16103,18 @@ messages; everything below is ours.
   Explorer who uses the Unusual Rock (12946) or a Hidden Path switch (12982)
   gets a way of "Hidden Path" slabs (12973) to the next point (the rock to the
   vista of mission 35; the lower switch to the upper one, the upper one to the
-  vista of mission 36), seen by them alone, gone after 40 s (the rock, busy 35
-  s) or 45 s (the switches); using the object again starts it over. The slabs
-  stand on a straight line, as many as keep each step within 2.2 units up and
-  6 across, never under the terrain close under the line; a slab's origin is
-  4.3 units under where it is walked on. Basis: the objects are Explorer only
-  (prerequisite 2967) and a walkthrough of the zone says they open a way up;
-  retail placed the slabs and no capture saw them, so where, how many and for
-  how long are tuned in the game on a NexusForever server. Status: guess.
+  ground before the vista of mission 36), seen by them alone, gone after 60 s;
+  using the object again starts it over. The slabs are Platform units, which
+  carry a player (issue 3384). Their places (12, 15 and 3 of them) were computed
+  from the collision meshes of the slab and the map: each is 2.2 units over the
+  one before and at most 9 across, nothing hangs over the way, and none lies
+  where the user of the object stands; a slab's origin is 5.25 units under where
+  it is walked on. Basis: the client's row of the slab says Platform; the
+  objects are Explorer only (prerequisite 2967) and a walkthrough of the zone
+  says they open a way up; 60 s is one of the two times the client's explorer
+  platforms name (49966 "30 sec", 49967 "60 sec"). Retail placed the slabs and
+  no capture saw a way open, so where, how many and for how long are ours.
+  Status: guess.
 
 ### Soldier beacons and SWAT tools (2026-10-14)
 

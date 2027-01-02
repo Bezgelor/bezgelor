@@ -18,12 +18,14 @@ defmodule BezgelorWorld.Scripts.ExplorerHiddenPaths do
   Using the object again starts its way over; a player of another path gets nothing. Logs
   `[HiddenPath]`.
 
-  **Guess** (docs/design/designed-values.md, "Explorer Hidden Paths"): the slabs stand on a
-  straight line from the object to the next point, as many as keep each step within a jump
-  (`max_rise/0` up, `max_run/0` across), never under the terrain; a slab's origin is
-  `surface_offset/0` under where it is walked on (the slab is a rock about 4.3 m thick); the way
-  lasts `lifetime_ms/1` (the rock is busy 35 s). Retail placed them and no capture saw them. Tuned
-  in the game on a NexusForever server: fewer, higher steps were easier to climb.
+  The slabs are Platform units, as the client's row of them says: an ordinary unit carries no player, who fell through
+  the way (#3384). A slab is a rock 17 by 10 units wide and 5 thick, so a straight line of them would close round the
+  player and bury the foot of the way.
+
+  **Guess** (docs/design/designed-values.md, "Explorer Hidden Paths"): the places of the slabs (`steps/1`) and the time
+  they stand (`lifetime_ms/0`). Retail placed them and no capture saw a way open. The places were computed from the
+  collision meshes of the slab and of the map: each slab is 2.2 units over the one before and reaches under the next,
+  nothing hangs over the way, and none lies where the user of the object stands.
   """
   use BezgelorWorld.Script, map: [426]
 
@@ -36,25 +38,65 @@ defmodule BezgelorWorld.Scripts.ExplorerHiddenPaths do
   @switch 12_982
   @explorer 3
 
-  @rock_vista {4469.87, -701.59, -5516.24}
   @first_switch {4590.925, -713.1899, -5288.584}
   @second_switch {4643.363, -683.6536, -5299.523}
-  @switch_vista {4614.0, -668.0, -5251.0}
+  # EntityType Platform: the client lets a player stand on it.
+  @platform 11
+  # How far the flat of a slab is over its origin (the model's collision mesh).
+  @surface 5.25
+  @lifetime_ms 60_000
 
-  @max_rise 2.2
-  @max_run 6.0
-  @surface_offset -4.3
+  # Where each slab is walked on: from the rock to the vista on the pillar, from the lower switch to the shelf of the
+  # upper one, and from there to the ground that leads to the vista.
+  @rock_steps [
+    {4452.0, -728.04, -5516.0},
+    {4443.0, -725.84, -5516.0},
+    {4437.0, -723.64, -5513.0},
+    {4428.0, -721.44, -5513.0},
+    {4423.0, -719.24, -5517.0},
+    {4418.0, -717.04, -5521.0},
+    {4423.0, -714.84, -5525.0},
+    {4429.0, -712.64, -5522.0},
+    {4437.0, -710.44, -5522.0},
+    {4445.0, -708.24, -5522.0},
+    {4451.0, -706.04, -5525.0},
+    {4460.0, -703.84, -5525.0}
+  ]
 
-  @doc "The highest step of a way (units)."
-  def max_rise, do: @max_rise
-  @doc "The longest step across (units)."
-  def max_run, do: @max_run
+  @first_switch_steps [
+    {4585.0, -710.83, -5300.0},
+    {4585.0, -708.63, -5305.0},
+    {4580.0, -706.43, -5309.0},
+    {4586.0, -704.23, -5312.0},
+    {4592.0, -702.03, -5309.0},
+    {4601.0, -699.83, -5309.0},
+    {4606.0, -697.63, -5313.0},
+    {4611.0, -695.43, -5309.0},
+    {4616.0, -693.23, -5305.0},
+    {4611.0, -691.03, -5301.0},
+    {4611.0, -688.83, -5296.0},
+    {4619.0, -686.63, -5296.0},
+    {4624.0, -684.43, -5300.0},
+    {4624.0, -682.23, -5305.0},
+    {4633.0, -680.03, -5305.0}
+  ]
+
+  @second_switch_steps [
+    {4632.0, -681.67, -5297.0},
+    {4632.0, -679.47, -5292.0},
+    {4632.0, -677.27, -5287.0}
+  ]
+
+  @doc "Where the slabs of a way are walked on, from the object that opens it to the end."
+  def steps(:rock), do: @rock_steps
+  def steps(:first_switch), do: @first_switch_steps
+  def steps(:second_switch), do: @second_switch_steps
+
   @doc "How far a slab's origin is under where it is walked on (units)."
-  def surface_offset, do: @surface_offset
+  def surface, do: @surface
 
-  @doc "How long the way of an object stays (ms)."
-  def lifetime_ms(@rock), do: 40_000
-  def lifetime_ms(_switch), do: 45_000
+  @doc "How long a way stands after the last use of its object (ms)."
+  def lifetime_ms, do: @lifetime_ms
 
   @impl true
   def on_load(_ctx), do: {[], %{ways: %{}, next: 1}}
@@ -92,9 +134,8 @@ defmodule BezgelorWorld.Scripts.ExplorerHiddenPaths do
   defp reveal(guid, player, %{guid: source, creature_id: id, position: position}, ctx) do
     s = Context.state(ctx)
     key = {guid, source}
-    {from, to} = way(id, position)
     tag = {:hidden_path, s.next}
-    slabs = slabs(from, to, ctx.world_id)
+    slabs = slabs(way(id, position))
 
     old =
       case s.ways[key] do
@@ -111,49 +152,25 @@ defmodule BezgelorWorld.Scripts.ExplorerHiddenPaths do
 
     actions =
       old ++
-        Enum.map(slabs, &{:spawn, @slab, &1, %{tag: tag}}) ++
-        others ++ [{:timer, {:crumble, key}, lifetime_ms(id), s.next}]
+        Enum.map(
+          slabs,
+          &{:spawn, @slab, &1, %{tag: tag, entity_type: @platform, keep_height: true, yaw: 0.0}}
+        ) ++
+        others ++ [{:timer, {:crumble, key}, @lifetime_ms, s.next}]
 
     {actions, %{s | ways: Map.put(s.ways, key, %{tag: tag, n: s.next}), next: s.next + 1}}
   end
 
-  # The rock's way goes to its vista; the switch nearer the lower one goes to the upper one (ending
-  # a little under it, so it can be used from the way), the other to the vista.
-  defp way(@rock, position), do: {position, @rock_vista}
+  defp way(@rock, _position), do: :rock
 
   defp way(@switch, position) do
-    if distance(position, @first_switch) <= distance(position, @second_switch) do
-      {x, y, z} = @second_switch
-      {@first_switch, {x, y - 1.0, z}}
-    else
-      {@second_switch, @switch_vista}
-    end
+    if distance(position, @first_switch) <= distance(position, @second_switch),
+      do: :first_switch,
+      else: :second_switch
   end
 
-  @doc """
-  The slabs of a way from `from` to `to` (the first one step after `from`, the last at `to`),
-  as the positions of their origins.
-  """
-  def slabs({fx, fy, fz}, {tx, ty, tz}, world_id) do
-    rise = abs(ty - fy)
-    run = :math.sqrt((tx - fx) * (tx - fx) + (tz - fz) * (tz - fz))
-    count = max(1, ceil(max(rise / @max_rise, run / @max_run)))
-
-    for i <- 1..count do
-      t = i / count
-      {x, y, z} = {fx + (tx - fx) * t, fy + (ty - fy) * t, fz + (tz - fz) * t}
-
-      # Never under the terrain where the map has some close under the line (a cliff climbs
-      # faster than the way).
-      y =
-        case BezgelorData.Terrain.height_at(world_id, x, z) do
-          h when is_number(h) and h + 0.3 > y and h - y < 12 -> h + 0.3
-          _ -> y
-        end
-
-      {x, y + @surface_offset, z}
-    end
-  end
+  # The origins of a way's slabs.
+  defp slabs(way), do: for({x, y, z} <- steps(way), do: {x, y - @surface, z})
 
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz))
