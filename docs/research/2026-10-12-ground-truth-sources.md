@@ -136,6 +136,8 @@ Labels as in [provenance.md](../design/provenance.md): reference, derived, guess
   repository cites dozens). They record rules in prose ("Creatures will now aggro less often
   if you are of a much higher level"), tuning changes and bug fixes. They state *what changed*,
   rarely absolute numbers.
+  The rules the cached notes state, with their dates, are in [2026-12-30-patch-note-rules.md](2026-12-30-patch-note-rules.md)
+  (`tools/ground_truth/patch_rules.py`).
 * **Developer posts** (forums, "Dev Speak", AMAs) are the only source that could state aggro,
   leash, threat or drop rules outright. The official forums have a Wayback root snapshot
   (2018-11-26); we did not locate specific threads, and a search for developer statements on
