@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   `[:bezgelor, :teleporter, :use]` with the pad's `id`, `rule` and `provenance`.
   """
 
+  alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames, WaterTempleDoor}
   alias BezgelorWorld.Spell.Prerequisite
@@ -193,6 +194,13 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   # location fallback available even when no event data is installed.
   defp available?(state, guid, %{id: "exo-lab-prime-genesis-chamber:in"}) do
     OpeningDoors.chamber_open?(lab_run(state, guid))
+  end
+
+  # Keep the player on the surface until they hand in Eldan Insecurity. The call that
+  # offers Enter the Station (CommunicatorMessages 2679) waits for that hand-in.
+  defp available?(state, guid, %{id: "wl19318-wl20473:in"}) do
+    log = PlayerQuests.quest_log(state.player_info[guid])
+    QuestLog.quest_state(log, 5857) not in [QuestLog.state(:accepted), QuestLog.state(:achieved)]
   end
 
   # The portal behind the Water Temple's door on the lake bed.

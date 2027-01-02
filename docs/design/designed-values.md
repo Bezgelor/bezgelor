@@ -19199,13 +19199,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   fourteen more directions end with 19317/19318 as the way from anywhere else. None of the three rules pairs it,
   because The Elder Vault (zone 1309) is a child zone of Star-Comm Station (1306). The objective move of 1.1.0
   (9206, below) fires once, when the step completes, so a player who did the step on 1.0, or who left the vault,
-  could not get back in. The pad (`wl19318-wl20473:in`) carries anyone onto the hub pad's marker (20473), the
-  arrival of the Surfskitter Cave door and of the 9206 move. It has a reverse, the hub pad's way out (next entry).
+  could not get back in. The pad (`wl19318-wl20473:in`) leads to the hub pad's marker (20473), the arrival of the
+  Surfskitter Cave door and of the 9206 move. It stays off while "Eldan Insecurity" (5857) is accepted or achieved
+  (report 1497). CommunicatorMessages 2679 offers "Enter the Station" after both 5857 and "Rerouting Power" (5867)
+  are handed in. Keeping players on the surface until they hand in 5857 is a design choice. The hub pad's way
+  back to the surface stays open.
   The 9206 move stays: it fires at the edge of the step's 15 m area, before the player reaches the pad's sphere. A
   movement update that completes the step and reaches the pad together moves the player once: an objective move
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
-  Status: derived (the door, the arrival) / designed (one way).
+  Status: derived (the door, the arrival) / designed (the restriction during "Eldan Insecurity").
 - **The Elder Vault's north pad leads up to Surfskitter Cave, for anyone and any number of times** (2026-12-23, issue
   3248). Only step 9255 of "Lost in the Fog" (5865) moved a player there, once, when it completed (below). Who went back
   into the vault could not return to Greyshore. QuestDirection 12, the quest's way to Greyshore, names the pad
