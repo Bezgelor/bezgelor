@@ -257,15 +257,12 @@ def lattice_script(health):
         'interrupt_armor': -1,
         **engaged('volatility_lattice'),
         'phases': [ph(1, 100, 'reference', 'The room: Exit Power climbs to 100 (objective 1817); ' + rc('VolatilyLattice.lua'))],
-        'abilities': [
-            ab('Disintegration Sequence', 46725, 20000, 44000, 'random_player', SPELL + ' / ' + rc('VolatilyLattice.lua') + ' (beam 44 s / 58 s, first guess)',
-               'Spell4 46725 (cast 3 s, circle r5) -> Mark of Enmity 47160: "Avatus sets his focus on X!", a moving circle'),
-        ],
+        'abilities': [],
         'enrage': {'after_ms': 576000, 'actions': [{'yell': 'Avatus: data deleted.'}, {'hurt': 'players', 'amount': 100000000}],
                    'label': 'reference', 'basis': 'Enrage 576 s (' + rc('VolatilyLattice.lua') + ')'},
     }
-    return script('derived (spells, creatures 48213/48783/48984/48771/48439) / reference (Null and Void, Data Devour, Format C:\\, Omega Laser, Obliterate, the 576 s enrage) / guess (cadence, cube geometry)',
-                  DOC + ' "5. Volatility Lattice"; Exit Power, Null and Void, the devourers and the intermissions are Datascape.VolatilityLattice',
+    return script('derived (spells, creatures 48213/48783/48984/48771/48439) / reference (the timetable, Null and Void, Data Devour, Format C:\\, Omega Laser, Obliterate, the 576 s enrage) / guess (the first beam and its interval, cube geometry)',
+                  DOC + ' "5. Volatility Lattice"; Exit Power, the beam, Null and Void, the devourers and the intermissions are Datascape.VolatilityLattice',
                   'VolatilityLattice', enc)
 
 

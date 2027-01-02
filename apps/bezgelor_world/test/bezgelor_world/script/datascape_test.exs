@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   import BezgelorWorld.CombatCase, only: [cast: 4]
 
   alias BezgelorData.Instances
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Scripts.Datascape, as: Raid
@@ -328,6 +329,12 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   defp join(zone, position, id \\ 7_701) do
     guid = enter(zone, connection(), position: position, id: id, character: [level: 50])
     :ok = Instance.update_entity(zone, guid, &%{&1 | health: @sturdy, max_health: @sturdy})
+    guid
+  end
+
+  # One who cannot deflect, where a test waits for one hit (`ScriptCase.enter/3`, `luck: false`).
+  defp luckless(zone, guid) do
+    :ok = Instance.update_entity(zone, guid, &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0}))
     guid
   end
 
@@ -1126,7 +1133,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "Format C:\\ takes who stays in its square and nobody outside it; Obliterate kills who stands in its field, and spares who hides at a wall he looks at and who is behind him" do
       zone = raid_zone()
       {cx, cy, cz} = @lattice_at
-      stays = join(zone, {cx + 10.0, cy, cz})
+      # (the field strikes once)
+      stays = luckless(zone, join(zone, {cx + 10.0, cy, cz}))
       avatus = unit(zone, @wdb, @lattice_at)
       assert eventually(fn -> sstate(zone, VolatilityLattice, avatus).phase == 1 end, 8_000), "the room engages when a player is near"
       leaves = join(zone, {cx + 38.0, cy, cz}, 7_730)
@@ -1155,6 +1163,149 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert lost.(behind) < 0.01 * @sturdy, "who is behind him is not hurt"
       assert lost.(leaves) - hidden_before < 0.01 * @sturdy, "who is at a wall is not"
       refute sstate(zone, VolatilityLattice, avatus).hiding
+      drain_packets()
+    end
+  end
+
+  describe "Volatility Lattice's beam and timetable" do
+    # Spell4Effects: what the beam does to who is in it (46727) and what its ground does (69579)
+    @beam_hit 111_976
+    @ground_hit 188_175
+
+    defp lattice(offsets) do
+      zone = raid_zone()
+      {cx, cy, cz} = @lattice_at
+
+      players =
+        for {{x, z}, i} <- Enum.with_index(offsets),
+            do: luckless(zone, join(zone, {cx + x, cy, cz + z}, 7_740 + i))
+
+      avatus = unit(zone, @wdb, @lattice_at)
+
+      assert eventually(fn -> sstate(zone, VolatilityLattice, avatus).phase == 1 end, 8_000),
+             "the room engages when a player is near"
+
+      {zone, avatus, players}
+    end
+
+    defp told(zone) do
+      for {_, {:packet, guid, %ServerChat{channel_type: 23, text: text}}} <- actions(zone),
+          do: {guid, text}
+    end
+
+    # Was `guid` listed with that row in a ServerSpellGo `watcher` got, by now?
+    defp struck?(zone, watcher, guid, row) do
+      new =
+        for {:server_spell_go, data} <- packets_so_far(zone, watcher),
+            t <- BezgelorWorld.Test.SpellPacketDecode.go(data).targets,
+            e <- t.effects,
+            do: {t.unit_id, e.spell4_effect_id}
+
+      seen = Enum.uniq(Process.get(:struck, []) ++ new)
+      Process.put(:struck, seen)
+      {guid, row} in seen
+    end
+
+    defp place(zone, guid) do
+      c = Instance.get_creature(zone, guid)
+      CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+    end
+
+    defp apart({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+    test "the Devourers, Null and Void and the beam keep the published times, and each intermission is announced and begins them anew" do
+      {zone, avatus, [player]} = lattice([{10.0, 0.0}])
+      timers = fn -> for {_, {:timer, name, ms}} <- actions(zone), do: {name, ms} end
+
+      for first <- [devourer: 10_000, void: 45_000, beam: 20_000],
+          do: assert(first in timers.(), "#{inspect(first)} after the pull")
+
+      hold_timers(zone, script_id(zone, VolatilityLattice, avatus))
+      secure = {player, "The Secure Sector Enhancement Ports have been activated!"}
+      jump = {player, "The Vertical Locomotion Enhancement Ports have been activated!"}
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:devourer, nil])
+      assert {:devourer, 15_000} in timers.()
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:void, nil])
+      assert {:void, 50_000} in timers.()
+      assert {player, "Avatus prepares to delete all data!"} in told(zone)
+      refute secure in told(zone)
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:format, nil])
+      assert secure in told(zone)
+      for next <- [beam: 44_000, devourer: 53_000, void: 58_000], do: assert(next in timers.())
+
+      # (at 20 % Exit Power)
+      for _ <- 1..19, do: fire(zone, VolatilityLattice, avatus, :on_timer, [:power, nil])
+      refute jump in told(zone)
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:power, nil])
+      assert jump in told(zone)
+      for next <- [beam: 58_000, devourer: 68_000, void: 75_000], do: assert(next in timers.())
+      assert script_errors(zone) == []
+      drain_packets()
+    end
+
+    test "the beam marks a player, comes down where they stand, goes after them and leaves ground behind that burns" do
+      {zone, avatus, players} = lattice([{10.0, 0.0}, {10.0, 2.0}])
+      {cx, cy, cz} = @lattice_at
+      hold_timers(zone, script_id(zone, VolatilityLattice, avatus))
+
+      fire(zone, VolatilityLattice, avatus, :on_timer, [:beam, nil])
+
+      assert [marked] = for({_, {:cast, :self, 47_160, guid, _}} <- actions(zone), do: guid)
+      assert [other] = players -- [marked]
+      name = "Scripted#{7_740 + Enum.find_index(players, &(&1 == marked))}"
+      for guid <- players, do: assert({guid, "Avatus sets his focus on #{name}!"} in told(zone))
+      assert 46_725 in casts(zone)
+
+      beam = unit(zone, 48_556, @lattice_at, 40.0)
+      start = place(zone, beam)
+      assert apart(start, elem(Instance.get_entity(zone, marked), 1).position) < 0.5
+
+      # (a client is told of a creature's casts once it has the creature)
+      {world, instance} = zone
+
+      info =
+        (Instance.via_tuple(world, instance)
+         |> GenServer.whereis()
+         |> :sys.get_state()).player_info
+
+      for guid <- players,
+          unit <- [avatus, beam],
+          do: BezgelorWorld.CreatureViewers.add(unit, info[guid].connection)
+
+      # They run to the other side of the room.
+      Instance.player_moved(zone, marked, {cx - 25.0, cy, cz}, {0.0, 0.0, 0.0})
+      fire(zone, VolatilityLattice, avatus, :on_timer, [{:beam_burns, {:beam, 1}, marked}, nil])
+
+      assert eventually(fn -> struck?(zone, other, other, @beam_hit) end, 3_000),
+             "who stands in it"
+
+      assert eventually(fn -> struck?(zone, other, other, @ground_hit) end, 3_000), "its ground"
+      refute struck?(zone, other, marked, @beam_hit)
+
+      assert eventually(fn -> apart(place(zone, beam), start) > 12.0 end, 6_000),
+             "it goes after them"
+
+      late = luckless(zone, join(zone, start, 7_745))
+
+      assert eventually(fn -> struck?(zone, other, late, @ground_hit) end, 3_000),
+             "the ground it left burns on"
+
+      refute struck?(zone, other, late, @beam_hit)
+
+      assert eventually(fn -> struck?(zone, other, marked, @beam_hit) end, 9_000),
+             "it is where they stand now"
+
+      # its end: it stays where it is, and its unit goes when the last of its ground is out
+      fire(zone, VolatilityLattice, avatus, :on_timer, [{:beam_ends, {:beam, 1}}, nil])
+      Instance.player_moved(zone, marked, {cx + 20.0, cy, cz}, {0.0, 0.0, 0.0})
+      there = place(zone, beam)
+      Process.sleep(1_200)
+      assert apart(place(zone, beam), there) < 0.5
+      fire(zone, VolatilityLattice, avatus, :on_timer, [{:beam_gone, {:beam, 1}}, nil])
+      assert eventually(fn -> creatures_of(zone, 48_556, @lattice_at, 60.0) == [] end, 3_000)
+      assert script_errors(zone) == []
       drain_packets()
     end
   end
@@ -1463,11 +1614,11 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "Exploding Ice is drawn for 5 s before it hits, and spares who stands within 7 m of its middle" do
       zone = raid_zone()
       {x, y, z} = {3463.38, -723.37, -3532.19}
-      near = join(zone, {x, y, z})
+      near = luckless(zone, join(zone, {x, y, z}))
       warlock = unit(zone, 31_674, {x, y, z}, 170.0)
       {wx, wy, wz} = Instance.get_creature(zone, warlock).entity.position
       Instance.player_moved(zone, near, {wx + 6.0, wy, wz}, {0.0, 0.0, 0.0})
-      far = join(zone, {wx + 36.0, wy, wz}, 7_702)
+      far = luckless(zone, join(zone, {wx + 36.0, wy, wz}, 7_702))
       hold_timers(zone, script_id(zone, Encounter, warlock))
       join_fight(zone, warlock, [near, far])
       assert eventually(fn -> sstate(zone, Encounter, warlock).phase == 1 end, 2_000)

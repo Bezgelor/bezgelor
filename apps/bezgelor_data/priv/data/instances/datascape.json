@@ -8972,7 +8972,7 @@
    },
    "role": "boss",
    "script": {
-    "basis": "derived (spells, creatures 48213/48783/48984/48771/48439) / reference (Null and Void, Data Devour, Format C:\\, Omega Laser, Obliterate, the 576 s enrage) / guess (cadence, cube geometry); docs/raids/datascape.md \"5. Volatility Lattice\"; Exit Power, Null and Void, the devourers and the intermissions are Datascape.VolatilityLattice",
+    "basis": "derived (spells, creatures 48213/48783/48984/48771/48439) / reference (the timetable, Null and Void, Data Devour, Format C:\\, Omega Laser, Obliterate, the 576 s enrage) / guess (the first beam and its interval, cube geometry); docs/raids/datascape.md \"5. Volatility Lattice\"; Exit Power, the beam, Null and Void, the devourers and the intermissions are Datascape.VolatilityLattice",
     "encounter": {
      "tuning": {
       "normal": {
@@ -9013,18 +9013,7 @@
        "provenance": "reference"
       }
      ],
-     "abilities": [
-      {
-       "name": "Disintegration Sequence",
-       "spell4_id": 46725,
-       "first_ms": 20000,
-       "every_ms": 44000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (RaidCore https://github.com/Immemor/RaidCore/blob/master/Encounters/DS/VolatilyLattice.lua) (beam 44 s / 58 s, first guess); Spell4 46725 (cast 3 s, circle r5) -> Mark of Enmity 47160: \"Avatus sets his focus on X!\", a moving circle",
-       "provenance": "guess"
-      }
-     ],
+     "abilities": [],
      "enrage": {
       "after_ms": 576000,
       "actions": [
