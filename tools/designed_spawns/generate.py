@@ -55,7 +55,7 @@ where the quest says they are, from the client's own tables:
     worldLocation2Id00-03);
   * units of a quest where the archive saw them, when no capture has any (SIGHTED_QUEST_UNITS: the holes of Components
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
-  * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
+  * the same inside buildings and caves, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
     units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
   * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
     the hidden saboteurs of 5075), provenance reference;
@@ -388,6 +388,11 @@ CLUE_UNITS = [
     (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
 ]
 CORRECTED_PLACES = {
+    # "ASSASSINATION: The Roboticist" (path mission 1732; GitHub #4819): Roboticist Anglefin, 150 m from where he was seen.
+    (22, 31173, 0): ((-636.5, -640.98, -3451.5),
+                     "where Jabbithole's users saw him (Datacube creatures 11862 and 29355, 116 sightings), in the "
+                     "circle of the mission's second location (WorldLocation2 24279) and nowhere near the first; the "
+                     "height is the client's floor", 'reference', {'area': 3030}),
     # Units that stood in the air in the client's own map. The heights are the floor under them there
     # (tools/placement_check), each checked to be free to stand on.
     (51, 41516, 8167, (3206.1, 3090.5)): ((3218.094, -968.578, 3086.0), WALKWAY),
@@ -921,8 +926,26 @@ KILL_RESPAWN_MS = {52295: 120_000, 55019: 3_600_000}
 RESPAWNING_NPCS = {63620, 64909, 64914, 65070, 65072, 65074, 39135, 39136, 40080, 40081, 16814}
 
 # Units that walk a spline of the client's (Spline2), as captured spawns do: (world, creature, quest) -> (spline, client
-# spline mode, pace in m/s, why).
+# spline mode, pace in m/s, why). A fourth item of the key, (x, z), picks one of several units of the creature.
 PATROLS = {
+    # The Diluvian Depths (GitHub #4819): the client's own paths through the cave that no captured unit walks. Sightings of the
+    # unit lie along each. Mode 2 goes round a closed path, 8 out and back along an open one, as the captured
+    # probes do on theirs (9632 and 9638).
+    (22, 31172, 0): (9134, 8, 3.0,
+        "goes along Spline2 9134 of the cave behind its master, on which Jabbithole's users saw both; its pace, 3 m/s, "
+        "is that of the captured probes of the cave, a guess"),
+    (22, 31173, 0): (9134, 8, 3.0,
+        "goes along Spline2 9134 of the cave, on which Jabbithole's users saw him and his machine; his pace, 3 m/s, is "
+        "that of the captured probes of the cave, a guess"),
+    (22, 31474, 6647, (-691.5, -3393.5)): (9639, 2, 3.0,
+        "goes along Spline2 9639 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of "
+        "the captured probes of the cave, a guess"),
+    (22, 31474, 6647, (-617.5, -3586.5)): (14191, 2, 3.0,
+        "goes along Spline2 14191 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of "
+        "the captured probes of the cave, a guess"),
+    (22, 31474, 6647, (-512.5, -3534.5)): (14192, 8, 3.0,
+        "goes along Spline2 14192 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of "
+        "the captured probes of the cave, a guess"),
     # "Fallen Stars" (GitHub #3061): the ring of 18 m round the Exanite Resonance Tower that begins at the step's marker
     # (WorldLocation2 46995). Mode 2 goes round and round; the table's frame times are the distance along it, so the pace
     # is a guess.
@@ -1219,6 +1242,45 @@ SIGHTED_HIDDEN_UNITS = [
 # Units of a quest inside buildings, where the terrain is no floor: quest -> (world, [(creature, role, area id, how the archive is
 # cited, places)]), each with the height of the client's floor there (its collision geometry, tools/placement_check).
 SIGHTED_ROOM_UNITS = {
+    # The Diluvian Depths (GitHub #4819). The captures have the entrance and the north-west of the cave; the archive's users saw
+    # its Ikthians, Spineclaws and probes in every hall. Where no captured unit of the cave stands, one of each kind stands on
+    # every spot its sightings gather round, 25 m and more apart: how many there were at once is our count (COUNTED_ROOMS).
+    # The Slenderskin Infester (34839, "Security Protocol Spawn") is left out: 43 sightings lie in the one hall the captures
+    # have in full, and no captured unit, so it comes with an alarm and does not stand there.
+    # (0: of no quest)
+    0: (22, [
+        (31172, 'kill', 37, 'Datacube creatures 11725 and 29377', [  # Wavebound Protector, the machine of path mission 1732
+            (-630.5, -641.09, -3449.5),
+        ]),
+    ]),
+    6638: (22, [
+        (30538, 'kill', 37, 'Datacube creature 29286', [  # Slenderskin Implementer
+            (-752.5, -640.76, -3432.5), (-751.5, -640.57, -3391.5), (-707.5, -640.71, -3492.5),
+            (-669.5, -640.79, -3398.5), (-661.5, -640.70, -3491.5), (-583.5, -639.43, -3513.5),
+            (-556.5, -640.05, -3505.5), (-518.5, -659.53, -3622.5), (-483.5, -660.09, -3588.5),
+        ]),
+        (30553, 'kill', 37, 'Datacube creature 29315', [  # Slenderskin Slicer
+            (-755.5, -640.81, -3430.5), (-733.5, -639.40, -3515.5), (-667.5, -640.84, -3402.5),
+            (-642.5, -640.91, -3418.5), (-615.5, -641.31, -3453.5), (-553.5, -640.44, -3512.5),
+            (-532.5, -640.70, -3531.5),
+        ]),
+        (32096, 'kill', 37, 'Datacube creature 29376', [  # Shaleshell Spineclaw
+            (-753.5, -640.77, -3436.5), (-749.5, -640.87, -3397.5), (-566.5, -639.34, -3497.5),
+            (-517.5, -659.54, -3618.5), (-497.5, -660.00, -3596.5),
+        ]),
+        (34952, 'kill', 37, 'Datacube creatures 6190 and 29342', [  # Slenderskin Sentinel
+            (-764.5, -640.78, -3438.5), (-751.5, -640.92, -3393.5), (-711.5, -640.48, -3486.5),
+            (-665.5, -640.81, -3399.5), (-662.5, -640.62, -3496.5), (-555.5, -640.16, -3509.5),
+        ]),
+    ]),
+    # (the first three walk, PATROLS)
+    6647: (22, [
+        (31474, 'cast', 37, 'Datacube creatures 6248 and 29277', [  # Hijacked Eldan Probe
+            (-691.5, -640.52, -3393.5), (-617.5, -659.99, -3586.5), (-512.5, -644.75, -3534.5),
+            (-566.5, -659.71, -3604.5), (-724.5, -659.76, -3577.5), (-692.5, -659.98, -3596.5),
+            (-660.5, -660.05, -3615.5),
+        ]),
+    ]),
     # Misery Loves Company (9015): the corrupted Pell of the Nursery. The captures have them in the Checkpoint, some of the
     # Observation Rooms and a few chambers, and none in the Transfusion Chamber and nine of the twelve rooms at the ends of the
     # element chambers, where the archive's users saw them about 600 times. The same recording's minimap shows three to six in
@@ -1387,6 +1449,8 @@ SIGHTED_ROOM_UNITS = {
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
 # Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
 COUNTED_ROOMS = {
+    (6638, 37): 'one of each kind on every spot its sightings gather round, 25 m and more apart',
+    (6647, 37): 'one of each kind on every spot its sightings gather round, 25 m and more apart',
     (9015, 2860): 'as many for each sighting as in the Nursery Checkpoint, where the captures are fullest',
     (9015, 2859): 'five beside the captured eight, for the sightings that lie apart from those',
 }
@@ -4434,7 +4498,8 @@ def main():
 
     def set_patrols():
         for key, (spline, mode, speed, why) in sorted(PATROLS.items()):
-            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == key]
+            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == key[:3]
+                    and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
             if len(hits) != 1:
                 sys.exit('PATROLS: creature %d of quest %d in world %d matches %d placed units, not 1'
                          % (key[1], key[2], key[0], len(hits)))

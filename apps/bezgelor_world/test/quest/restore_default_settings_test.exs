@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Quest.RestoreDefaultSettingsTest do
   GitHub #2762 (reports 3314, 3328): "Restore Default Settings" (6647, objective 11555) counts four casts of Spell4
   35436 on Hijacked Eldan Probes 31474 in the Diluvian Depths. The spell removes the probe it resets (DespawnUnit, after
   4 s) and the capture has two probes, so every player waited for probes to come back. Two more stand on the patrol path
-  (spline 9638) of a captured one.
+  (spline 9638) of a captured one. (Those of the cave's other halls: diluvian_depths_test.exs.)
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,13 +20,14 @@ defmodule BezgelorWorld.Quest.RestoreDefaultSettingsTest do
     zone = start_zone(world_id: @world, instance_id: 854_000 + System.unique_integer([:positive]))
     {:ok, objective} = Store.get_quest_objective(@objective)
 
-    assert length(creatures_of(zone, @probe, @cave, 150.0)) == objective.count
+    assert length(creatures_of(zone, @probe, @cave, 100.0)) == objective.count
 
     {:ok, %{nodes: nodes}} = Store.get_spline(@path)
 
     added =
       for s <- BezgelorWorld.DesignedSpawns.for_world(@world),
           s.creature_id == @probe,
+          s.label =~ "the patrol path of a captured one",
           do: List.to_tuple(s.position)
 
     assert length(added) == 2

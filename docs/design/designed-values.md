@@ -13059,6 +13059,21 @@ first; everything after them is ours and gives way to any recording of the event
   at nodes 7 and 10 of spline 9638, the patrol path of a captured one, and come back after 60 s. Of the spell steps
   whose spell removes its target and whose units are captured, this is the only one with fewer units than it counts.
   Where: `tools/designed_spawns/generate.py`, `CAST_PATH_SPOTS`. Status: guess (number, places and time).
+- **The halls of the Diluvian Depths** (Ellevar, GitHub #4819): the captures have the entrance and the north-west of the cave;
+  the users of the Jabbithole archive (Datacube) saw its creatures in every hall. Where no captured unit of the cave stands, one
+  unit of each kind stands on every spot its sightings gather round, 25 m and more apart, when it was seen there at least three
+  times: 9 Slenderskin Implementers (30538), 7 Slicers (30553), 6 Sentinels (34952), 5 Shaleshell Spineclaws (32096) and 7
+  Hijacked Eldan Probes (31474). The height is the client's floor. They come back after 60 s and attack on sight. Three of the
+  probes go along the client's paths 9639, 14191 and 14192, which no captured unit walks and on which the sightings lie; the pace,
+  3 m/s, is that of the captured probes. Status: reference (the places); guess (how many, the time and the pace).
+- **Roboticist Anglefin and his Wavebound Protector** (31173, 31172; path mission 1732): all 116 sightings of him lie in the
+  circle of the mission's second location (WorldLocation2 24279) and none near the first, where he stood. Both go along Spline2
+  9134 through that circle, which the sightings of both follow, the machine 6 m behind him. Status: reference (place and path);
+  guess (who leads, and the pace, as above).
+- **Not placed:** the Slenderskin Infester (34839, "Security Protocol Spawn"). 43 of its 98 sightings lie in the one hall the
+  captures have in full, and no captured unit: it comes with an alarm the server does not have. Status: not done.
+  Where (all three): `SIGHTED_ROOM_UNITS`, `COUNTED_ROOMS`, `PATROLS` and `CORRECTED_PLACES` of
+  `tools/designed_spawns/generate.py`.
 - **Activation top-ups on their direction's points** (2026-12-14, reports 1563, 1597, 2209): an activation objective
   whose QuestDirection lists point locations (radius at most 1.5), one of which a captured unit of its targets stands
   on (within 2 m), has its top-ups on the points no unit of its targets holds, in the direction's order, before any
