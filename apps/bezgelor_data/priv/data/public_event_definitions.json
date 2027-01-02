@@ -515,6 +515,16 @@
       "counts": {"1898": 1}
     },
     {
+      "id": 242,
+      "name": "Kain's Arrival",
+      "provenance": "guess",
+      "basis": "reference: the objective and the 300 s are the client table's, and a recording of 2018 has the event in the tracker from the talk with Judge Kain to the victory of his defence (https://www.youtube.com/watch?v=NtYtp_dlICg&t=717); designed: the defence of The Justice Assembly (4784) names the members (scope) and ends it, and nothing is paid, as the recording shows no reward (docs/design/designed-values.md, The Justice Assembly)",
+      "start": {"kind": "script"},
+      "scope": "script",
+      "sequence": [[963]],
+      "no_reward": true
+    },
+    {
       "id": 379,
       "name": "Dueling Pit",
       "provenance": "guess",

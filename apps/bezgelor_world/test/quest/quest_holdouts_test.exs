@@ -74,6 +74,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @scientist 23_993
   @probe 22_290
   @augmentor 22_293
+  # "The Justice Assembly" (test/quest/the_justice_assembly_test.exs)
+  @assembly_step 6634
   # "Darkspur Karaoke" (test/quest/darkspur_karaoke_test.exs)
   @karaoke_step 13_274
   @pool 6956
@@ -257,6 +259,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         event = h.event
 
         case Enum.find(@stones, &(elem(&1, 0) == h.objective_id)) do
+          # ("Defend Judge Kain" has no data, its record names the event)
+          nil when h.objective_id == @assembly_step -> assert %{type: 5, data: 0} = step
           nil -> assert %{type: 25, data: ^event} = step
           {_, stone, ^event, _, _} -> assert %{type: 12, data: ^stone} = step
         end

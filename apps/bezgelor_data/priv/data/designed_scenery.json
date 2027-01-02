@@ -11547,6 +11547,60 @@
    "provenance": "guess"
   },
   {
+   "world_id": 51,
+   "creature_id": 17557,
+   "entity_type": 0,
+   "position": [
+    3860.0,
+    -996.8,
+    -3869.3
+   ],
+   "rotation": [
+    1.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 2843,
+   "display_info": 24602,
+   "outfit_info": 8567,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 4784,
+   "role": "scenery",
+   "basis": "Judge Kain, without his arm, on the ground at Kain's Camp after 'The Justice Assembly' (4784, Algoroc; GitHub #4292), for who has achieved it and not yet handed in 'The Next Steps' (4789). At WorldLocation2 12813, a row no other table names: a fit of the camera of a recording of the final client (https://www.youtube.com/watch?v=NtYtp_dlICg&t=817) has the body there to a few pixels, and Jabbithole's users saw it there (https://datacube.nexus/#/creatures/4891). It is turned as the recording's body is (yaw read off it beside ours in the client, to some 0.1). The gate is Prerequisite 14478, which is that of Judge Kain's Arm (34932): the creature's own (23342) says the same beside a condition on the public event 242.",
+   "provenance": "reference",
+   "prerequisite_id": 14478
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17671,
+   "entity_type": 0,
+   "position": [
+    3863.4,
+    -996.4,
+    -3867.1
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 2843,
+   "display_info": 29859,
+   "outfit_info": 8987,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 4784,
+   "role": "scenery",
+   "basis": "Justice Graybank on the ground at Kain's Camp after 'The Justice Assembly' (4784, Algoroc; GitHub #4292), for who has achieved it and not yet handed in 'The Next Steps' (4789). At WorldLocation2 12985, a row no other table names: a fit of the camera of a recording of the final client (https://www.youtube.com/watch?v=NtYtp_dlICg&t=817) has the body there to a few pixels, and Jabbithole's users saw it there (https://datacube.nexus/#/creatures/4953). It is turned as the recording's body is (half a turn from the marker's facing, seen beside ours in the client). The gate is Prerequisite 14478, which is that of Judge Kain's Arm (34932): the creature's own (23342) says the same beside a condition on the public event 242.",
+   "provenance": "reference",
+   "prerequisite_id": 14478
+  },
+  {
    "world_id": 22,
    "creature_id": 33660,
    "entity_type": 10,

@@ -3663,7 +3663,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # The units of the objective were killed rather than used (the overkill-gear bot's area spells
   # took the three Cartel holdouts of "The Justice Assembly" (4784, objective 6634) at 66 to 69 s
-  # of the drill of cace644e). A dead unit comes back after its respawn time (60 s for the holdouts),
+  # of the drill of cace644e). A dead unit comes back after its respawn time (60 s for the holdouts of that time),
   # so the bot waits for one of them to be alive again rather than giving the objective up.
   defp wait_for_dead_target(s, quest, objective, ids, budget) do
     used = used_units(s, quest, objective)

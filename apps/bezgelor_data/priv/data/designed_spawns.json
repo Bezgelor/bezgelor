@@ -25401,81 +25401,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 17558,
-   "entity_type": 0,
-   "position": [
-    3856.633,
-    -995.138,
-    -3860.069
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2843,
-   "display_info": 24383,
-   "faction1": 811,
-   "faction2": 811,
-   "level": 8,
-   "respawn_time_ms": 60000,
-   "quest_id": 4784,
-   "role": "activate",
-   "basis": "objective 6634 marker WorldLocation2 13034 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 17559,
-   "entity_type": 0,
-   "position": [
-    3861.133,
-    -994.934,
-    -3857.47
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2843,
-   "display_info": 24356,
-   "faction1": 811,
-   "faction2": 811,
-   "level": 8,
-   "respawn_time_ms": 60000,
-   "quest_id": 4784,
-   "role": "activate",
-   "basis": "objective 6634 marker WorldLocation2 13034 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 17560,
-   "entity_type": 0,
-   "position": [
-    3856.633,
-    -994.484,
-    -3854.872
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2843,
-   "display_info": 24390,
-   "faction1": 811,
-   "faction2": 811,
-   "level": 8,
-   "respawn_time_ms": 60000,
-   "quest_id": 4784,
-   "role": "activate",
-   "basis": "objective 6634 marker WorldLocation2 13034 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 21348,
    "entity_type": 0,
    "position": [
@@ -25509,7 +25434,7 @@
     -3872.979
    ],
    "rotation": [
-    0.0,
+    1.5708,
     0.0,
     0.0
    ],
@@ -25521,7 +25446,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4784,
    "role": "receiver",
-   "basis": "quest 4784 receiver location (WorldLocation2 27217)",
+   "basis": "quest 4784 receiver location (WorldLocation2 27217); corrected by hand: Judge Kain's Arm, turned as in a recording of the final client (https://www.youtube.com/watch?v=NtYtp_dlICg&t=816), seen beside ours in the client",
    "provenance": "derived"
   },
   {
@@ -80143,6 +80068,24 @@
    "role": "kill",
    "quest_id": 4601,
    "reason": "objective 6324 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 17558,
+   "role": "activate",
+   "quest_id": 4784,
+   "reason": "BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)"
+  },
+  {
+   "creature_id": 17559,
+   "role": "activate",
+   "quest_id": 4784,
+   "reason": "BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)"
+  },
+  {
+   "creature_id": 17560,
+   "role": "activate",
+   "quest_id": 4784,
+   "reason": "BezgelorWorld.Scripts.QuestHoldouts brings them in waves (designed_quest_holdouts.json, GitHub #4292)"
   },
   {
    "creature_id": 17621,

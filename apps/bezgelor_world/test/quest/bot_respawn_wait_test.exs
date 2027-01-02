@@ -4,7 +4,7 @@ defmodule BezgelorWorld.DayOne.RespawnWaitTest do
   (`BezgelorWorld.DayOne.Bot.respawn_wait/3`, `pending_respawns/2`). The overkill-gear bot killed
   the three Cartel holdouts of "The Justice Assembly" (4784, objective 6634) with its area spells
   at 66 to 69 s of the drill of cace644e, found none alive within 150 m, and gave the objective up:
-  their respawn is 60 s. In the drill of f1da7fda the bot had killed two of them at 72 and 74 s;
+  their respawn was 60 s. In the drill of f1da7fda the bot had killed two of them at 72 and 74 s;
   at 76 s, after the talk that starts the quest, the zone listed none of the three (a killed unit's
   corpse is taken out of the list, and it is back at its respawn), so the bot found no dead one in
   reach and gave up at once. A live spawn in reach that the zone does not list is waited for too.
