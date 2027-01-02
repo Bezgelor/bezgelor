@@ -245,6 +245,16 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       Jolt executes, hit or not (`on_finish_self/1`): Atomic Surge's Threaten (57616) is a caster-aimed
       Proxy of its own, and the Threatens that need a hit say so ("Landing a hit grants", 530912).
 
+    * Feedback (Spell4Base 26059, Engineer, every tier): it asks for its 5 s ready buff (70459, cast
+      prerequisite 29798), and "Feedback - Self Buff - MT - remove" (70461) force-removes that buff, but
+      no row casts 70461. The other abilities a proc makes ready take their buff off by a row of their
+      own (Atomic Spear, Breaching Strikes, Atomize, Dual Shock) or cast the remover by one (Flame
+      Burst). In all 121 uses in combat logs of 2017 and 2018 the buff goes within 40 ms of the hit, and
+      in none of the 36 where it could be seen does it run on to its 5 s. Its row aims at the primary
+      target, so it is cast with the Engineer as its target when Feedback executes, hit or not
+      (`on_finish_self/1`). Quick Burst (25673) has no remover and the logs never show its buff (58451),
+      so that one runs its 5 s.
+
     * Tier 8 Relentless Strikes (Spell4Base 18309 and its combo's later hits 18310, 18311 and 55309;
       Warrior, issue 2911): text 509188 promises Kinetic Boost (55534) on the third use of the ability,
       for the 3 s of row 132539. "Relentless Strikes - Counter - T8" (77319) counts the uses: a mark of
@@ -343,8 +353,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     60_002 => [70_662]
   }
 
-  # The same by Spell4Base, from a tier index up: Jolt's Threaten (see the moduledoc).
-  @self_tier_links %{35_468 => [{5, 49_855}]}
+  # The same by Spell4Base, from a tier index up: Jolt's Threaten and the remover of Feedback's ready buff
+  # (see the moduledoc).
+  @self_tier_links %{35_468 => [{5, 49_855}], 26_059 => [{1, 70_461}]}
 
   # An Engineer bot's ability button (Spell4Base) -> the Spell4Base that commands the bot.
   @bot_commands %{

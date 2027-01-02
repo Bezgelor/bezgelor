@@ -90,12 +90,12 @@ defmodule BezgelorWorld.Combat.GlanceProcsTest do
       assert {:ok, _cast_id, reader} = PacketReader.read_uint32(PacketReader.new(payload))
       assert {:ok, ^spell, _reader} = PacketReader.read_bits(reader, 18)
 
-      if base == 18_360 do
-        eventually(
-          fn -> is_nil(find_aura(zone, defender, &(&1.spell4_id == readiness))) end,
-          1_000
-        )
-      end
+      # The use takes the readiness off: Atomic Spear by its own row, Feedback by its linked remover.
+      eventually(
+        fn -> is_nil(find_aura(zone, defender, &(&1.spell4_id == readiness))) end,
+        1_000,
+        "#{unquote(name)} left its readiness on"
+      )
     end
   end
 

@@ -2125,6 +2125,20 @@ Within each area the most gameplay-relevant entries come first.
   #460, "retail packet data", not supplied). Where: `zone/spec_hooks.ex`
   `@class_start`, `spell/procs.ex` `@only_triggers` and
   `@glance_start_rows` and `@multi_heal_rows`. Status: designed.
+- **Feedback spends its ready buff when it is used** (2027-01-01). Feedback (Spell4Base 26059) asks for its 5 s
+  ready buff (70459, cast prerequisite 29798, type 50). "Engineer - Feedback - Self Buff - MT - remove" (70461, row
+  178870) force-removes that buff, and no row casts it. Atomic Spear, Breaching Strikes, Atomize and Dual Shock remove
+  theirs by a row of their own, and Flame Burst's ranks cast its remover (72484). Ours: every rank of Feedback casts
+  70461 with the Engineer as its target when it executes, hit or not. A press that is refused spends nothing, and a
+  later Glance readies Feedback again. Basis: combat logs of 2017-04-28 to 2018-07-24. In all 121 uses the buff goes
+  within 40 ms of the hit, and in none of the 36 where it could be seen does it run on to its 5 s. The "Feedback" buff
+  that starts at the same moment there is Tier 8's own (56110, 6 s); logs merge the two by name. The buff did not
+  allow an undeserved second use before: Feedback's 8 s cooldown falls to 6.8 s with the three Cooldown AMPs, which
+  outlasts the 5 s, and each Tier 4 cut below that comes from a Glance that readies Feedback anyway. What lasted too
+  long was the icon and the ready state on the bar. Quick Burst's buff (58451) is left to run its 5 s: the client has
+  no remover for it and no log shows it. Where: `spell/designed_links.ex` `@self_tier_links`. Test:
+  `test/combat/ready_buff_spent_test.exs`. Status: derived (the moment, from the logs), designed (the link), not
+  checked in a client.
 - **Fissure's one-use Actuator refund.** Displayed Tier 4 and higher grant
   helper 70598 in combat. Build 16042 tooltip 514917 says the next ability
   that spends Actuators refunds one. Group 82 contains costless proxies and
