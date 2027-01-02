@@ -28287,7 +28287,12 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
 - **Realm First** announcements (ServerRealmFirstAchievement) go to everyone
   when the first completer of a type 116 achievement finishes it. The packet
   has no player-vs-guild rule beyond the flag. Where: `Progress.Effects`.
-  Status: designed (no type 116 achievement is reachable yet; GM grants only).
+  Status: designed.
+- **Who gets a Realm First** (type 116): whoever completes the achievement its `objectId` names (the gold medal of an
+  adventure, a raid boss, level 50) when no character had completed it more than 60 s before. The 60 s are ours: a
+  group's members complete it one after the other, and each of them was first. An achievement somebody had completed
+  before this rule existed has no Realm First any more. Where: `Progress.Engine` (`:realm_first_claim`),
+  `Progress.Effects` `@together_s`. Status: the achievement and "first of your Realm" client data, the 60 s a guess.
 - **Title activation:** a title the player owns and has not lost; choosing the
   active one again does nothing (NexusForever). Where: `Progress.Titles.set_active/2`.
   Status: NF-default.

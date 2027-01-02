@@ -30,6 +30,7 @@ defmodule BezgelorData.AchievementIndex do
   @guild_key {__MODULE__, :guild_index}
   @guild_defs_key {__MODULE__, :guild_defs}
   @checklists_key {__MODULE__, :checklists}
+  @realm_firsts_key {__MODULE__, :realm_firsts}
 
   @type definition :: map()
   @type entry :: %{def: definition(), row: map() | nil}
@@ -63,7 +64,15 @@ defmodule BezgelorData.AchievementIndex do
     :persistent_term.put(@defs_key, Map.new(defs, &{&1.id, &1}))
     Logger.debug("[Achievements] indexed #{length(defs)} achievements under #{map_size(index)} keys")
     build_guild_index(checklists)
+    :persistent_term.put(@realm_firsts_key, build_realm_firsts())
     :ok
+  end
+
+  # A "Realm First" (type 116) names in `objectId` the achievement whose first completion on the realm it is for.
+  defp build_realm_firsts do
+    for a <- Store.list(:achievements), a.achievementTypeId == 116, a.objectId != 0, reduce: %{} do
+      acc -> Map.update(acc, a.objectId, [a.id], &Enum.sort([a.id | &1]))
+    end
   end
 
   # The guild achievements members' events advance (`AchievementTypes.guild_info/1`).
@@ -124,6 +133,10 @@ defmodule BezgelorData.AchievementIndex do
   @doc "The definition of an indexed (implemented, player) achievement."
   @spec definition(non_neg_integer()) :: definition() | nil
   def definition(achievement_id), do: Map.get(defs(), achievement_id)
+
+  @doc "The \"Realm First\" achievements (type 116) for the first completion of `achievement_id` on the realm."
+  @spec realm_firsts(non_neg_integer()) :: [non_neg_integer()]
+  def realm_firsts(achievement_id), do: Map.get(:persistent_term.get(@realm_firsts_key, %{}), achievement_id, [])
 
   @doc "Number of indexed achievements."
   @spec count() :: non_neg_integer()

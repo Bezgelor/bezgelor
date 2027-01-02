@@ -198,7 +198,7 @@ defmodule BezgelorData.AchievementTypes do
     102 => {:pvp, "team arena rating"},
     # Instances, public events, challenges
     85 => {:challenges, "challenges in a zone (needs the zone of the challenge on the counter)"},
-    116 => {:instances, "realm firsts (dungeon and raid kills)"},
+    116 => {:script, "realm firsts: no event counts them; the first completion of the achievement `objectId` names does"},
     143 => {:instances, "boss kills in later content"},
     157 => {:instances, "unlock tiers"},
     # Guild, circles, friends

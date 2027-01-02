@@ -70,6 +70,14 @@ defmodule BezgelorData.AchievementIndexTest do
     assert Enum.sort(guild) == [500, 1000, 2500, 5000, 10_000]
   end
 
+  test "a Realm First is found by the achievement it is the first completion of" do
+    # 5094 Realm First Gold Medal: The Hycrest Insurrection, of Freedom Fighter (3349)
+    assert AchievementIndex.realm_firsts(3349) == [5094]
+    # 5125 Realm First: Warrior Level 50, of Warrior Level 50 (5119)
+    assert AchievementIndex.realm_firsts(5119) == [5125]
+    assert AchievementIndex.realm_firsts(3348) == []
+  end
+
   test "unknown objects find nothing" do
     assert AchievementIndex.lookup(:kill_creature, 999_999_999) == []
     assert AchievementIndex.definition(999_999_999) == nil

@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Progress.Store do
   @callback save_reputation(character_id :: integer(), faction_id :: integer(), amount :: float()) :: :ok
   @callback delete_reputation(character_id :: integer(), faction_id :: integer()) :: :ok
   @callback completed_by_others?(character_id :: integer(), achievement_id :: integer()) :: boolean()
+  @doc "Did any character complete the achievement before `at`?"
+  @callback completed_before?(achievement_id :: integer(), at :: DateTime.t()) :: boolean()
 
   # Lore and exploration (BezgelorDb.Lore)
   @callback save_datacube(integer(), 0 | 2, integer(), integer()) :: :ok
@@ -147,6 +149,16 @@ defmodule BezgelorWorld.Progress.DbStore do
   @impl true
   def completed_by_others?(character_id, achievement_id) do
     Achievements.completed_by_others?(character_id, achievement_id)
+  rescue
+    _ -> true
+  end
+
+  @impl true
+  def completed_before?(achievement_id, at) do
+    Enum.any?(
+      Achievements.first_completions(ids: [achievement_id]),
+      &(DateTime.compare(&1.date_completed, at) == :lt)
+    )
   rescue
     _ -> true
   end
@@ -318,6 +330,20 @@ defmodule BezgelorWorld.Progress.MemoryStore do
     |> :ets.tab2list()
     |> Enum.any?(fn {id, d} ->
       id != character_id and match?(%{date_completed: %DateTime{}}, Map.get(d.achievements, achievement_id))
+    end)
+  end
+
+  @impl true
+  def completed_before?(achievement_id, at) do
+    ensure_table()
+
+    @table
+    |> :ets.tab2list()
+    |> Enum.any?(fn {_id, d} ->
+      case Map.get(d.achievements, achievement_id) do
+        %{date_completed: %DateTime{} = done} -> DateTime.compare(done, at) == :lt
+        _ -> false
+      end
     end)
   end
 
