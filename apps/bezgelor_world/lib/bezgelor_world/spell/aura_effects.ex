@@ -533,7 +533,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
       # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
       Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
-        if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
+        if InterruptArmor.stops_cast?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
 
       # Immune to Daze: the state does not land; the spell's other rows do.
       cc == @cc_daze and daze_immune?(t.unit) ->
@@ -586,8 +586,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         end
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
-      # interrupts the target's cast when it is an interrupting state.
-      InterruptArmor.interrupt?(cc) ->
+      # interrupts the target's cast when it is a state that stops one (not a Pushback).
+      InterruptArmor.stops_cast?(cc) ->
         acc
         |> listed(t, index, effect, effect_id)
         |> add_action({:interrupt_cast, t.unit.guid})

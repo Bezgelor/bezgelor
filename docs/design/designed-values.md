@@ -2716,15 +2716,37 @@ Within each area the most gameplay-relevant entries come first.
   interrupt armor**, at most what is left, and stays blocked when it takes
   the last point. Basis: 154 tooltips print the column as "Destroys
   $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge: 1 to tier 4, 2
-  from tier 5, "Now destroys 2 Interrupt Armor"). 0 (199 Stun rows) and -1
-  (57 rows) are not established and take 1, as every CC did before; a CC
-  that destroys more than is left still being blocked is our choice. A
-  PositionSwitch or Interrupt row with 0 is blocked and takes none: Spatial
-  Shift is a PositionSwitch (77340) and an Interrupt (216100) with 0 and a
-  Disorient (53673) with 1, and its tooltip prints the Disorient's 1 alone.
-  Where: `spell/interrupt_armor.ex` `points/1`, `hit/3`. Status: derived (the
-  count, and 0 for those two states), designed (0 for the others, -1 and the
-  overflow).
+  from tier 5, "Now destroys 2 Interrupt Armor"). A row with 0 is blocked and
+  takes none, whatever its state (2026-12-29, issue 3720: Tremor's Pushback,
+  row 84635, took a point). Basis for the Pushback: the retail combat logs (994
+  pulls), by the unit's own armor in the last reading up to 1.5 s before the
+  hit and the lowest up to 0.6 s after it, with no other crowd control that
+  takes armor within 1.5 s. 1,714 of 1,728 Pushbacks were followed by no loss,
+  4 by a loss and 10 by a rise (Tremor: 1,043 of 1,049, 2 and 4); 155 of 170
+  Pulls that take 1 were followed by the loss of 1. The armor a log entry says
+  it removed is no evidence: entries on units that have no armor give 1 or more
+  too. Basis for the other states: only that the tooltips read the column as a
+  count. Of the 154 references to it one points at a 0, the PositionSwitch of
+  Spatial Shift tier 5. No log shows it: 0 rows left 10 usable readings on
+  players (6 without a loss, 4 with one, which an armor buff that ran out gives
+  too) and 2 on creatures (the Esper set's Blind, no loss), and none for a
+  Stun, Fear, Disorient, Subdue, Pull or Silence. -1 (57 rows) is not
+  established and takes 1, as before; a CC that destroys more than is left still
+  being blocked is our choice. Where: `spell/interrupt_armor.ex` `points/1`,
+  `hit/3`. Status: derived (the count, and 0 for the Pushback), designed (0 for
+  the other states, -1 and the overflow).
+- **A Pushback that lands stops no cast** (2026-12-29). It is blocked by
+  interrupt armor like the states above, but Tremor and Whirlwind do not
+  interrupt. Basis: no row of the client's Spell4CCConditions, which lists the
+  states each spell can't be cast under, names the Pushback; and in the same
+  logs none of 3,110 Pushbacks by players that landed on a creature without
+  armor came with an interrupt of its own, where 258 of 1,419 Knockdowns and 185
+  of 1,174 Pulls did. In 14 of the 3,110 another ability interrupted the
+  creature within 400 ms after the push, so it was still casting. The Blind is
+  not changed here and stops every cast: in the logs it interrupted 4 times,
+  each time Skash's Moldwood Essence Siphon (63491), one of the 4 spells whose
+  row (14) names the Blind. Where: `spell/interrupt_armor.ex` `stops_cast?/1`.
+  Status: derived.
 - **Each cast of a stacking interrupt armor spell adds its points.** Stack
   group 1756 (cap 999) holds the three such spells: 76766, 76767 and 79875. A
   repeated cast adds to what the same caster's earlier casts have left, a

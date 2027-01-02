@@ -773,6 +773,9 @@ defmodule BezgelorWorld.Spell.AurasTest do
     test "which crowd control interrupts" do
       assert InterruptArmor.interrupt?(0) and InterruptArmor.interrupt?(8) and InterruptArmor.interrupt?(22)
       refute InterruptArmor.interrupt?(2) or InterruptArmor.interrupt?(21) or InterruptArmor.interrupt?(13)
+
+      # Armor blocks a Pushback, but one that lands stops no cast.
+      assert InterruptArmor.interrupts() -- Enum.filter(0..27, &InterruptArmor.stops_cast?/1) == [17]
     end
   end
 end

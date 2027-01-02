@@ -7,7 +7,7 @@ defmodule BezgelorWorld.EncounterSim.Kit do
     * `:damage` - deals damage (SpellEffectType Damage 8);
     * `:heal` - heals (Heal 10);
     * `:interrupt` - applies an interrupting crowd control (CCStateSet 4 with
-      a state `BezgelorWorld.Spell.InterruptArmor.interrupt?/1` accepts).
+      a state `BezgelorWorld.Spell.InterruptArmor.stops_cast?/1` accepts).
 
   Gear (designed, docs/design/designed-values.md "Encounter simulator"): one
   level `level-2..level` item per armor slot of the class's armor type, and a
@@ -92,7 +92,7 @@ defmodule BezgelorWorld.EncounterSim.Kit do
         case {Map.get(e, :effectType), Map.get(e, :dataBits00)} do
           {@damage, _} -> [:damage]
           {@heal, _} -> [:heal]
-          {@cc_state_set, cc} when is_integer(cc) -> if InterruptArmor.interrupt?(cc), do: [:interrupt], else: []
+          {@cc_state_set, cc} when is_integer(cc) -> if InterruptArmor.stops_cast?(cc), do: [:interrupt], else: []
           _ -> []
         end
       end)
