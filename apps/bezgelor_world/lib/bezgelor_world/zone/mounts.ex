@@ -94,6 +94,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   # UnitVehicle.vehicleTypeEnum of a hoverboard.
   @hoverboard_type 4
 
+  # A mount's own health: this share of its rider's maximum as they mount, all of it there at the start. The quarter is
+  # read from a player's video of an early version of the game (docs/design/designed-values.md, "A mount has health of its own").
+  @health_share 0.25
+
   @combat_result_hit 2
   @effect_proxy 0x1A
 
@@ -405,7 +409,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   """
   @spec as_fighter(map(), map() | nil) :: map()
   def as_fighter(unit, %{health: health, max_health: max, level: level, creature_id: creature_id})
-      when is_integer(max) do
+      when is_integer(max) and is_map_key(@fighting_vehicles, creature_id) do
     Map.merge(unit, %{
       level: level,
       combat_level: nil,
@@ -421,7 +425,16 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   def as_fighter(unit, _mount), do: unit
 
-  @doc "`mount` after a hit of `amount`: `{:ok, mount}` with what is left, or `:other` for one that is not hit in its pilot's place."
+  @doc """
+  Do the hits and falls of its rider cost `mount` health too, and is the rider off it when that is gone or they are Dazed? Yes for
+  an ordinary ride. Not for one with a vehicle bar (`vehicle_bar/1`): its pilot is hit and stays aboard, or it fights
+  with its own stats (`fights?/1`).
+  """
+  @spec takes_hits?(map() | nil) :: boolean()
+  def takes_hits?(%{max_health: max} = mount) when is_integer(max), do: vehicle_bar(mount) == nil
+  def takes_hits?(_mount), do: false
+
+  @doc "`mount` after a hit of `amount`: `{:ok, mount}` with what is left, or `:other` for one with no health of its own."
   @spec hit(map() | nil, non_neg_integer()) :: {:ok, mount()} | :other
   def hit(%{health: health, max_health: max} = mount, amount) when is_integer(max),
     do: {:ok, %{mount | health: max(health - amount, 0)}}
@@ -430,14 +443,18 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc "`mount` after a heal of `amount`, as `hit/2`: a fighting vehicle takes the heals its pilot is given as it takes the hits."
   @spec heal(map() | nil, non_neg_integer()) :: {:ok, mount()} | :other
-  def heal(%{health: health, max_health: max} = mount, amount) when is_integer(max),
-    do: {:ok, %{mount | health: min(health + amount, max)}}
+  def heal(%{health: health, max_health: max, creature_id: creature_id} = mount, amount)
+      when is_integer(max) and is_map_key(@fighting_vehicles, creature_id),
+      do: {:ok, %{mount | health: min(health + amount, max)}}
 
   def heal(_mount, _amount), do: :other
 
   @doc "The health and maximum that a share of the pilot's health is taken of: the fighting vehicle's, else `{health, max}`."
   @spec health(map() | nil, {number(), number()}) :: {number(), number()}
-  def health(%{health: health, max_health: max}, _own) when is_integer(max), do: {health, max}
+  def health(%{health: health, max_health: max, creature_id: creature_id}, _own)
+      when is_integer(max) and is_map_key(@fighting_vehicles, creature_id),
+      do: {health, max}
+
   def health(_mount, own), do: own
 
   @doc "Is `spell4_id` on the bar of some vehicle (`vehicle_bar/1`)?"
@@ -457,23 +474,6 @@ defmodule BezgelorWorld.Zone.Mounts do
   """
   @spec cast_dismounts?(map() | nil) :: boolean()
   def cast_dismounts?(mount), do: vehicle_bar(mount) == nil
-
-  @doc """
-  Does a hit on the rider take them off `mount`? Yes for an ordinary ride (the ride's combat log
-  entry says so); no for a vehicle whose bar is how its pilot acts (`vehicle_bar/1`): the pilot
-  fights from the saddle, and its bar's abilities are its only actions, as `cast_dismounts?/1`.
-  """
-  @spec damage_dismounts?(map() | nil) :: boolean()
-  def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
-
-  @doc """
-  Does damage by `attacker` take the rider off `mount`? As `damage_dismounts?/1` for a hit; no for a
-  fall (`:falling`): the rule stands in for the Daze of a creature's abilities, which a landing is
-  not (#2201). A fall that kills still ends the ride, as any death does.
-  """
-  @spec damage_dismounts?(map() | nil, non_neg_integer() | atom()) :: boolean()
-  def damage_dismounts?(_mount, :falling), do: false
-  def damage_dismounts?(mount, _attacker), do: damage_dismounts?(mount)
 
   @doc """
   The set the ride of a player (its `info`: a mount, a taxi or the world vehicle they sit in, `Zone.VehicleSeats.bar/1`)
@@ -517,8 +517,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   def mount_speed_property, do: @mount_speed_multiplier
 
   @doc """
-  A new mount for `player` (`%{guid, position, rotation, faction}` and, for the
-  flair it chose, `character_id`) from a SummonMount effect (`%{spell4_id,
+  A new mount for `player` (`%{guid, position, rotation, faction}`, for the flair it
+  chose `character_id`, and for the mount's own health `max_health`) from a SummonMount effect (`%{spell4_id,
   creature_id, vehicle_id, item_display_id}`), and the packets that summon it and
   seat the pilot. `return_to` in the effect, `{position, rotation}`, is kept with the mount for
   `return_pilot/4` of the zone (a remote-controlled probe, `BezgelorWorld.Quest.RemoteProbes`); without it they
@@ -551,7 +551,7 @@ defmodule BezgelorWorld.Zone.Mounts do
       max_health: nil
     }
 
-    mount = if fights?(mount), do: with_own_health(mount), else: mount
+    mount = if fights?(mount), do: with_own_health(mount), else: with_share_of_health(mount, player)
 
     mount = %{mount | flairs: chosen_flairs(mount, Map.get(player, :character_id))}
 
@@ -567,6 +567,13 @@ defmodule BezgelorWorld.Zone.Mounts do
     health = CreatureProperties.max_health(creature_id, level)
     %{mount | level: level, health: health, max_health: health}
   end
+
+  defp with_share_of_health(mount, %{max_health: max}) when is_integer(max) and max > 0 do
+    health = max(round(max * @health_share), 1)
+    if vehicle_bar(mount) == nil, do: %{mount | health: health, max_health: health}, else: mount
+  end
+
+  defp with_share_of_health(mount, _player), do: mount
 
   # The UnitVehicle of a mount: its creature's, else the summoning effect's. The client poses the rider by the
   # vehicle's posture (UnitVehicle.pilotPosture00: 3 on a bike, 4 on a board), and the effect's vehicle is
@@ -625,9 +632,9 @@ defmodule BezgelorWorld.Zone.Mounts do
   @doc """
   The packets that take the pilot off `mount` and remove it (NexusForever
   VehicleEntity.PassengerRemove: the last passenger leaving removes the
-  vehicle). With `dismounted_by_damage: true`, and for a quest's form however it ends (a recording has
-  "You're dismounted" in the chat then), a CombatLogMount (dismounted)
-  entry tells everyone.
+  vehicle). With `dismounted_by_damage: true` (its health is gone, or a Daze), and for a quest's form however it ends (a
+  recording has "You're dismounted" in the chat then), a CombatLogMount (dismounted)
+  entry tells everyone: before the rest for a mount that lost its health, after it for a form.
 
   With `wreck: true` the vehicle is not removed: it dies where it stands (ServerEntityDeathState), and its model's
   death, the Flank Tank's explosion and wreck, plays; the zone takes the wreck away later.
@@ -654,10 +661,12 @@ defmodule BezgelorWorld.Zone.Mounts do
   def dismount(mount, opts \\ []) do
     player = mount.owner
 
-    log =
-      if Keyword.get(opts, :dismounted_by_damage, false) or form?(mount),
-        do: [{:all, combat_log(mount, true)}],
-        else: []
+    {log_first, log} =
+      cond do
+        Keyword.get(opts, :dismounted_by_damage, false) -> {[{:all, combat_log(mount, true)}], []}
+        form?(mount) -> {[], [{:all, combat_log(mount, true)}]}
+        true -> {[], []}
+      end
 
     {control, control_taken} =
       if Keyword.get(opts, :control_back, true),
@@ -684,7 +693,8 @@ defmodule BezgelorWorld.Zone.Mounts do
         ],
         else: [Vehicles.destroy(mount.guid)]
 
-    Vehicles.off_vehicle(mount.guid, player, off_platform) ++
+    log_first ++
+      Vehicles.off_vehicle(mount.guid, player, off_platform) ++
       control ++ vehicle ++ control_taken ++ log
   end
 

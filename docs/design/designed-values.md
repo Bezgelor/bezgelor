@@ -21126,17 +21126,30 @@ stated.
   counted; without it the fall, and so the damage, can be counted from before the dismount. Where:
   `Mounts.dismount/2` (`falling:`), `handler/vehicle_disembark_handler.ex`, `handler/cast_spell_handler.ex`.
   Status: reference (it goes on falling) / derived (the flag) / designed (the bounds).
-- **Dismount when hit by a creature** (stands in for retail's Daze CC; creature
-  abilities aren't in any table), with a CombatLogMount "dismounted" entry.
-  Where: `zone/instance.ex` `damage_player/5` (`dismount_player(..., dismounted_by_damage: true)`),
-  guarded by `zone/mounts.ex` `damage_dismounts?/1`. A vehicle whose vehicle bar is how its pilot
-  acts (the rocket bike, below) does not dismount its pilot, unless the hit destroys it
-  ("Flank Tanks (7664, 8054)"). Status: designed.
-- **A fall does not dismount** (2026-12-22, #2201). Before, a fall's damage took the rider off, because it goes
-  through the same function as a hit. The rule above stands in for the Daze of a creature's abilities, and a landing
-  is no ability. Nothing in the client's tables, texts or interface scripts ties a fall to the mount (the scripts only
-  show the damage), and no patch note or recording that we have says what retail did. The fall's damage is unchanged,
-  and a fall that kills ends the ride, as any death does. Where: `zone/mounts.ex` `damage_dismounts?/2`. Status: designed.
+- **A mount has health of its own, and its rider is off it when that is gone or they are Dazed** (2027-01-01). Before, any
+  hit on the rider took them off at once, and a fall never did (2026-12-22, #2201). The client has a small health and shield bar for the mount
+  in its player frame, and a combat log line for a dismount (CombatLogMount). A forum post on a stream of November 2013,
+  before launch, has mounts with health and riders knocked off after enough hits, and another names a Daze as what
+  dismounted its writer (mmo-champion.com, thread 958664, page 532). The rules:
+  - The mount's health is a quarter of its rider's maximum as they mount (`@health_share`, 0.25), and a new mount is at
+    full health. The quarter is read from a player's video of an early version of the game; whether it was the same later
+    is not known. Level 3 stays the placeholder.
+  - A hit of another unit on the rider, a tick of damage over time included, and a fall are the rider's as on foot, and
+    cost the mount as much as they cost the rider, health and shield together. What an absorb takes costs the mount nothing. The
+    hit's packets name the rider; the mount has its own health update. That both are hurt, and that a fall can cost the
+    mount its last health, is a player's memory of the game; that they lose the same amount is our choice.
+  - With no health left: the mount's health update at 0, CombatLogMount "dismounted", then an ordinary dismount. No
+    slow or daze follows; the client shows none.
+  - A Daze (crowd control state 23) that takes hold of the rider takes them off too, whatever health the mount has. No
+    other state does. Mounted sprint has no Daze proc, as Sprint on foot (1316) has.
+  - Drowning, a drain and what riders do to themselves are the rider's alone, who stays mounted. That the rider pays for
+    a fall too is inferred: the client has a fall display for players alone. Death still takes the mount away.
+  - A spell aimed at a mount is aimed at its rider; a heal is the rider's.
+  Vehicles whose bar is how their pilot acts are as before: the rocket bike's pilot is hit and stays aboard, and a Flank
+  Tank fights with its own stats ("Flank Tanks (7664, 8054)"). Where: `zone/mounts.ex` `@health_share`, `takes_hits?/1`,
+  `zone/instance.ex` `strike_mount/4`, `daze_dismounts/3`. Status: derived (the client has a mount's health), reported by
+  players (the quarter, who is hurt, the Daze), designed (the amount per hit). A recording of a mount hit with both
+  healths in view would settle the amount.
 - **Mount ability items at Ability slots 256 and up**, so class abilities keep
   the lower slots (ours are computed, not stored). Where:
   `bezgelor_protocol/ability_packets.ex` `@mount_slot_base`. Status: designed.
@@ -21146,7 +21159,8 @@ stated.
 - **Unlocked mounts are stored as a character collection** keyed by Spell4 id
   (NF stores them as character spells). Where: `BezgelorDb.Collections`.
   Status: NF deviation.
-- **Mount entity stats Health 800, Level 3** are NF's placeholders ("temp"), but for a vehicle with its own health.
+- **Mount entity stats Health 800, Level 3** are NF's placeholders ("temp"). The health stands only for a vehicle with a
+  bar and no health of its own (the rocket bike); any other mount has its own, above.
   Where: `server_entity_create.ex` `mount/1`. Status: NF-default.
 - **No riding skill or level requirement, no mount cooldowns, no passengers**;
   `!mount unlock` stands in for item use. Status: designed gap.
@@ -21243,10 +21257,10 @@ stated.
   quest asks the pilot to fight from it; retail's behaviour was not captured. The rule is the cast
   rule (`cast_dismounts?/1`) applied to a hit: a hit takes off an ordinary rider, and not a pilot
   of a vehicle with a vehicle bar, unless it destroys one with its own health
-  ("Flank Tanks (7664, 8054)"). A fall takes no rider off, the pilot neither
-  (above, "A fall does not dismount"). Not changed: a pilot's death still dismounts it; the default attack and item
+  ("Flank Tanks (7664, 8054)"). A fall leaves the pilot aboard too: the bike has
+  no health for it to take (above, "A mount has health of its own"). Not changed: a pilot's death still dismounts it; the default attack and item
   use still dismount (not on the bar); a duel's start dismounts both players. No switch. Where:
-  `zone/mounts.ex` `damage_dismounts?/2`, `zone/instance.ex` `damage_player/5`. Status: designed.
+  `zone/mounts.ex` `takes_hits?/1`, `zone/instance.ex` `damage_player/5`. Status: designed.
   The barrage lands where it is aimed (2026-12-12, GitHub #1735): its one telegraph (TelegraphDamage
   9327, a 5 m circle) has no targetTypeFlags, so the client places it nowhere (below, "Ground-targeted
   telegraphs"); the server took it under the pilot and now places it at the point. Its rows on

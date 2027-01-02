@@ -66,11 +66,9 @@ defmodule BezgelorWorld.Zone.MountSummonVehicleTest do
       assert Mounts.cast_dismounts?(nil)
     end
 
-    # A creature's hit takes an ordinary rider off its mount, and not the pilot of a bar vehicle.
-    test "a hit keeps the pilot aboard the rocket bike; another ride's hit dismounts" do
-      refute Mounts.damage_dismounts?(bike())
-      assert Mounts.damage_dismounts?(%{creature_id: 34_552})
-      assert Mounts.damage_dismounts?(nil)
+    # An ordinary mount shares its rider's hits (MountHealthTest); the pilot of a bar vehicle takes them alone.
+    test "the rocket bike shares no hits with its pilot" do
+      refute Mounts.takes_hits?(bike())
     end
 
     test "no other ride has the bar" do
